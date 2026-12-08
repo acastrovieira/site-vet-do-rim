@@ -1,11 +1,11 @@
 # REL-FIX-047 — Planilha pública: salvar na própria aba não pode mostrar "Dados atualizados em outra aba"
 
-**Status:** Draft
+**Status:** Ready (GO 9/10 do `@po`, 2026-12-08)
 **Tipo:** correção de comportamento visível (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-50** de `docs/plano-conclusao-2026-12.md:110` (achado do `@qa` na B-23, relatório da B-23, seção 4; o relatório não está em `docs/` e não foi lido: a base da story é a linha B-50, o gate `docs/qa/gates/REL-FIX-015-dialogo-de-cadastro-da-planilha-publica-fica-preso-quando-a-releitura-e-ultrapassada.yml` e a execução desta story). Opcional, decisão do `@po` (D3): o resíduo **TEST-RF15-02** do mesmo gate (`:379-398`).
-**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,25 d; o `@sm` propõe **0,5 d** (0,6 d com o TEST-RF15-02), porque o defeito é mais largo que a linha descreve (ver "Divergências").
-**Dependência:** `REL-FIX-015` (B-23, Done, `9567778`, mesmo arquivo `FreeLabApp.tsx`). Árvore do levantamento: `main` em `6e867d3`, worktree `wt-b50`, branch `local/b50`.
-**Numeração:** `REL-FIX-047` indicada pelo orquestrador. Linha nova no plano: **só se o `@po` aceitar a D5** (B-102, o aviso que nunca some). A B-50 muda de texto no fechamento (ver "Texto proposto para o plano").
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,25 d; o `@sm` propôs 0,5 d (0,6 d com o TEST-RF15-02); **decidido 0,6 d** (D3 "sim"; ver "Decisões do `@po`").
+**Dependência:** `REL-FIX-015` (B-23, Done, `9567778`, mesmo arquivo `FreeLabApp.tsx`). Árvore do levantamento: `main` em `6e867d3`, worktree `wt-b50`, branch `local/b50`. **Nota do `@po`:** o `main` remoto está em `47b1831`; entre `6e867d3` e `47b1831` nenhum arquivo desta story mudou (`web/src/lib/lab-free`, `web/src/components/ferramentas/lab-free`, `tools-functional.spec.ts`, `lab-free-cache-entre-abas.test.ts`; a linha B-50 do plano continua igual, em `:110`). O `@dev` rebaseia sobre `origin/main` e usa como base a contagem de `npm test` da cabeça rebaseada.
+**Numeração:** `REL-FIX-047` indicada pelo orquestrador. Linha nova no plano: **nenhuma** (D5 do `@po`: a B-102 não é aberta). A B-50 muda de texto (ver "Texto proposto para o plano").
 **Sem banco, sem migration, sem rota, sem dado novo.** Muda comportamento visível da planilha pública `/ferramentas/planilha-laboratorial`: um aviso que aparece por engano deixa de aparecer. O texto do aviso e o aviso real entre abas **não mudam**.
 **Como foi conferido:** leitura e **execução** em cópias `git archive HEAD` de `6e867d3` fora da árvore (`web/node_modules` por hardlink; Chrome estável com Playwright 1.61, servidor de desenvolvimento do Next 16; evidências no rascunho `sm-b50/` da sessão, não versionado): sonda E2E com 12 casos por 20 repetições na árvore de hoje, mais dois desenhos prototipados em cópias separadas (A, a direção da linha; B, a recomendada) rodados com as mesmas sondas.
 
@@ -74,7 +74,7 @@ Leitura: a janela é de **cerca de 4 ms depois do `setItem`** neste ambiente (a 
 3. **"Entre o `setItem` e a aplicação da releitura do salvamento"**: o intervalo real começa no `setItem` de `storage.ts:452`, antes de `savePatient` resolver (janela 1), e não só depois.
 4. **Número de linhas:** `:70-72` e `:92-98` da linha B-50 batem com a árvore (`:70-72` e `:92-99`).
 5. **`storage` como gatilho:** a linha o lista; em uso real ele não nasce na aba que gravou (ver acima). Para a reprodução, só sintético.
-6. **O aviso nunca some** (`:55`, `:94`, `:214`): não é o defeito da B-50, mas amplia o efeito (o falso fica até recarregar). Fora de escopo (D5).
+6. **O aviso nunca some** (`:55`, `:94`, `:214`): não é o defeito da B-50, mas amplia o efeito (o falso fica até recarregar). Fora de escopo, sem linha nova (D5 do `@po`).
 7. **O relatório do `@qa` da B-23 (seção 4) não está em `docs/`**: não foi lido. O texto da linha e do gate da `REL-FIX-015` foram a fonte.
 
 ## Valor
@@ -115,23 +115,24 @@ Em `web/src/lib/lab-free/storage.ts`, em `commitState`, logo depois de confirmar
 - O registro vale por **aba e por carga da página**: depois de recarregar, o conjunto começa vazio (não há aviso na primeira leitura de qualquer jeito: `appliedStorageTokenRef` começa em `''`, `:70`).
 - Uma aba **antiga** (sem esta correção) em uso ao mesmo tempo continua com o defeito dela; não há como o código novo corrigir outra aba.
 - Se `OUTCOME_UNKNOWN` (`:455-465`: a gravação não pôde ser confirmada), o token **não** é registrado (só depois da confirmação), e a tela bloqueante já assume.
-- O conjunto é limitado (sugestão: 64 tokens, o mais antigo sai primeiro; D2). Uma releitura que **aplique** um token próprio já esquecido voltaria a avisar; com 64 gravações de folga e a ultrapassagem de `refreshRequestRef` isso não é alcançável em uso, e fica declarado.
+- O conjunto é limitado a **64 tokens, o mais antigo sai primeiro** (D2 do `@po`, afirmado no AC6). Uma releitura que **aplique** um token próprio já esquecido voltaria a avisar; com 64 gravações de folga e a ultrapassagem de `refreshRequestRef` isso não é alcançável em uso, e fica declarado.
 - O aviso verdadeiro continua dependendo de o navegador entregar `storage`/`focus`/`visibilitychange`: não se muda.
+- **(`@po`) Revisão anterior restaurada por fora.** O token é `v2:<documentId>:<revision>` e não olha o conteúdo. Se o armazenamento voltar a uma revisão anterior do **mesmo** documento (caso previsto em `lab-free-cache-entre-abas.test.ts`, "dados trocados por uma revisão anterior do mesmo documento") e outra aba gravar de novo uma revisão que esta aba já gravou, o token coincide com um próprio e esta aba não avisa. É o mesmo ponto cego que o token já tem hoje (duas gravações diferentes com o mesmo token não avisam nem sem esta story); declarado, sem teste.
 
 ## Critérios de Aceitação
 
 Regra comum: `@dev` não edita nenhum dos 10 casos da `REL-FIX-015` nem os testes de `lab-free-cache-entre-abas.test.ts`; os casos novos entram como bloco novo (`REL-FIX-047 ...`) e reaproveitam `installRereadHold`, `fireTrigger`, `fillSondaPatient`, `fillUreiaExam`, `createFreePatient` de `tools-functional.spec.ts` e `a11y-scenarios.ts`. Dados fictícios.
 
 1. **AC1 (janela 1, paciente; vermelho hoje):** gancho em `Storage.prototype.setItem`, armado só para a gravação da chave v2 do botão "Salvar Paciente", dispara em microtarefa `focus`; e, em casos separados, `focus` em `setTimeout(0)`, `visibilitychange` e `storage` sintético. Nos quatro, depois de o diálogo fechar e o dashboard do paciente abrir, `getByRole('status').filter({ hasText: 'Dados atualizados em outra aba' })` tem **contagem 0**. Hoje cada um dá aviso (20/20).
-2. **AC2 (janela 2, retenção da `REL-FIX-015`; vermelho hoje):** (as asserções de contagem 0 dos AC1 a AC3 vêm depois do estado final, diálogo fechado e dashboard ou lista visível, sem `waitForTimeout` fixo; o aviso é definido na mesma aplicação que abre o dashboard, `FreeLabApp.tsx:74-99`.) com `armOnCommit`, `expectHeld(2)`, `fireTrigger` e `releaseAll` (o roteiro do AC2 a AC4 da `REL-FIX-015`), mesma asserção de contagem 0, para `focus`, `storage` e `visibilitychange`, paciente e exame (`focus`). Hoje **4/4 vermelhos** (cópia sem correção); verdes com o desenho B.
+2. **AC2 (janela 2, retenção da `REL-FIX-015`; vermelho hoje):** (as asserções de contagem 0 dos AC1 a AC3 vêm depois do estado final, diálogo fechado e dashboard ou lista visível, sem `waitForTimeout` fixo; o aviso é definido na mesma aplicação que abre o dashboard, `FreeLabApp.tsx:74-99`. Conferido pelo `@po`: a contagem imediata e a contagem 300 ms depois deram o mesmo número em todos os 90 ensaios da janela 1 na árvore de hoje, e a asserção imediata da retenção cai 4/4 hoje.) com `armOnCommit`, `expectHeld(2)`, `fireTrigger` e `releaseAll` (o roteiro do AC2 a AC4 da `REL-FIX-015`), mesma asserção de contagem 0, para `focus`, `storage` e `visibilitychange`, paciente e exame (`focus`). Hoje **4/4 vermelhos** (cópia sem correção); verdes com o desenho B.
 3. **AC3 (as outras gravações):** o gancho do AC1 (`focus` em microtarefa) com **salvar exame**, **excluir paciente** (lista, confirmar "Excluir") e **excluir exame** (tabela, confirmar "Excluir"): contagem 0 do aviso. Hoje 10/10 cada com aviso falso.
-4. **AC4 (aviso real entre abas, cross-tab verdadeiro):** duas páginas do mesmo contexto do Playwright; a página B cadastra um paciente; a página A mostra `Dados atualizados em outra aba. Esta tela foi recarregada às HH:MM.` em `role="status"` (casar com `/Dados atualizados em outra aba\. Esta tela foi recarregada às \d{2}:\d{2}\./`) e a página B tem contagem 0. Sem `dispatchEvent` do teste: o evento é o do navegador. Verde hoje e depois (é o que impede a "cura" que apaga o aviso).
-5. **AC5 (misto, aba própria e outra aba na mesma releitura):** teste unitário com duas instâncias do módulo: A grava a revisão N+1 (token próprio em A), B grava N+2; a leitura de A devolve N+2, que **não** é próprio em A (`isOwn... === false`), e o token de B é próprio em B e não em A.
-6. **AC6 (registro, teste unitário em `web/tests/unit`):** depois de `savePatient`, `saveExam`, `deletePatient` e `deleteExam` que gravam, `isOwnFreeLabWriteToken(snapshot.storageToken)` é `true`; para uma leitura sem gravação própria é `false`; uma exclusão que não grava (item inexistente, `snapshotFromState` sem `commitState`) **não** registra; gravação que falha (`WRITE_FAILED`, `OUTCOME_UNKNOWN`) **não** registra; o limite do conjunto (D2) é afirmado se o `@po` o mantiver.
-7. **AC7 (token registrado antes do primeiro `await`):** teste unitário em que `publishCommitMarker` fica pendente (trava fake que não concede): com a promessa de `savePatient` ainda pendente, `isOwnFreeLabWriteToken` do token gravado já é `true`. É o que mata o registro tardio (mutante M2).
+4. **AC4 (aviso real entre abas, cross-tab verdadeiro; dois casos, ajustado pelo `@po`):** duas páginas do mesmo contexto do Playwright, sem `dispatchEvent` do teste (o evento é o do navegador). **(a)** A só abre a planilha; B cadastra um paciente. **(b)** A **cadastra antes** um paciente e volta para a lista (A passa a ter um token próprio do mesmo documento, revisão 1); B, aberta depois disso, cadastra outro (revisão 2). Nos dois, a página A mostra `Dados atualizados em outra aba. Esta tela foi recarregada às HH:MM.` em `role="status"` (casar com `/Dados atualizados em outra aba\. Esta tela foi recarregada às \d{2}:\d{2}\./`) e lista o paciente de B, e a página B tem contagem 0. Verdes hoje e depois (é o que impede a "cura" que apaga o aviso). O caso (b) é o único E2E que pega um registro que aceita outra revisão do mesmo documento (Mc1): medido pelo `@po`, o (a) passa 3/3 com o Mc1 e o (b) cai 3/3.
+5. **AC5 (misto, aba própria e outra aba na mesma releitura):** teste unitário com duas instâncias do módulo (`loadTabModule`), duas `FakeTab` e um `FakeLockManager`: A grava a revisão 1 (token próprio em A); B, com a cópia em dia, grava a revisão 2; A recebe a entrega (`deliver()`) e lê: o token lido é o de B e **não** é próprio em A (`isOwnFreeLabWriteToken === false`); o token de A é próprio em A e **não** em B; o de B é próprio em B.
+6. **AC6 (registro, teste unitário em `web/tests/unit`; detalhado pelo `@po`):** (i) depois de `savePatient`, `saveExam`, `deleteExam` e `deletePatient` que gravam, `isOwnFreeLabWriteToken(snapshot.storageToken)` é `true` e o token é o do armazenamento; a leitura inicial, sem gravação, é `false`; o token da revisão seguinte e o de outro documento são `false`. (ii) **Exclusão que não grava** (`deletePatient` e `deleteExam` de id inexistente, `snapshotFromState` sem `commitState`) feita **numa instância do módulo que não gravou a revisão atual** (gravada por outra instância): o token devolvido **não** é próprio nela. Na mesma aba que gravou, o token já seria próprio e o teste não distinguiria o M6. (iii) `setItem` que lança (`WRITE_FAILED`) não registra o token da revisão seguinte; `OUTCOME_UNKNOWN` com o valor **de fato gravado** (pré-condição afirmada: o armazenamento tem o token da revisão seguinte) e a conferência lendo outro valor também não registra. (iv) **Limite (D2):** 65 gravações próprias seguidas: o token da 1ª é `false`; o da 2ª e o da 65ª, `true`.
+7. **AC7 (token registrado antes do primeiro `await`):** teste unitário em que `publishCommitMarker` fica pendente: o `FakeLockManager` concede o lock exclusivo da mutação e **nunca** concede o pedido `shared` do marcador. Com a gravação já no armazenamento e a promessa de `savePatient` ainda pendente (pré-condição afirmada), `isOwnFreeLabWriteToken` do token gravado já é `true`. É o teste que mata o registro tardio (M2) sem depender de corrida; o AC1 também o mata no navegador (medido 10/10).
 8. **AC8 (assinaturas e arquivos):** `git diff --stat` do `@dev` mostra só `web/src/lib/lab-free/storage.ts` (+ ~10 linhas), `FreeLabApp.tsx` (+2 linhas e um `import`), os testes novos e esta story; `onSave`, `onSaved`, `onRefresh`, `onExamsChange` e as props de `FreePatientForm`, `FreeExamForm`, `FreeDashboard`, `FreePatientList`, `FreeEvolutionTable` ficam **idênticas**.
-9. **AC9 (nada existente quebra, sem edição):** os 10 casos da `REL-FIX-015` e o teste das duas abas de `cross-browser-smoke.spec.ts` verdes e inalterados; `lab-free-cache-entre-abas.test.ts` verde e inalterado; texto do aviso e `role="status"` iguais (`FreeLabApp.tsx:92-99` e `:214-222` só ganham a condição).
-10. **AC10 (TEST-RF15-02, só se a D3 for "sim"):** caso novo no mesmo bloco: o roteiro do AC16 da `REL-FIX-015` com `failNewest(4)` no lugar de `failNewest(2)` (as quatro leituras rejeitam), depois de "Tentar carregar novamente" o teste afirma a **lista** com "Abrir paciente Pet Sonda" e **nenhum** dashboard do paciente, 1 registro depois de recarregar, sem erro de console. Verde em `HEAD`; vermelho contra a mutação Q7 (o retorno de ultrapassada do `catch` de `readAndApplySnapshot` devolve `true`). Medido em cópia: o caso passa em `HEAD` (1/1) e cai contra a Q7 (3/3, na asserção "Abrir paciente Pet Sonda" visível, porque o dashboard abre no lugar da lista).
+9. **AC9 (nada existente quebra, sem edição):** os 10 casos da `REL-FIX-015` e o teste das duas abas de `cross-browser-smoke.spec.ts` verdes e inalterados; `lab-free-cache-entre-abas.test.ts` verde, **nenhum teste nem auxiliar existente editado** (os testes novos do AC5 ao AC7 entram no fim desse arquivo, bloco `REL-FIX-047`, reaproveitando `FakeTab`, `BrowserStorage`, `FakeLockManager`, `installTab`, `saveGlobals` e `loadTabModule`; `git diff -U0` do arquivo só com linhas acrescentadas); texto do aviso e `role="status"` iguais (`FreeLabApp.tsx:92-99` e `:214-222` só ganham a condição).
+10. **AC10 (TEST-RF15-02; D3 do `@po`: "sim"):** caso novo no mesmo bloco: o roteiro do AC16 da `REL-FIX-015` com `failNewest(4)` no lugar de `failNewest(2)` (as quatro leituras rejeitam), depois de "Tentar carregar novamente" o teste afirma a **lista** com "Abrir paciente Pet Sonda" e **nenhum** dashboard do paciente, 1 registro depois de recarregar, sem erro de console. Verde em `HEAD`; vermelho contra a mutação Q7 (o retorno de ultrapassada do `catch` de `readAndApplySnapshot` devolve `true`). Medido em cópia: o caso passa em `HEAD` (1/1) e cai contra a Q7 (3/3, na asserção "Abrir paciente Pet Sonda" visível, porque o dashboard abre no lugar da lista). Conferido pelo `@po` com caso próprio (lista visível e nenhum título "Pet Sonda" de dashboard): `HEAD` 3/3 verde, Q7 3/3 vermelho na mesma asserção.
 11. **AC11 (vermelho antes, verde depois, e repetição):** AC1 a AC3 vermelhos contra a árvore de hoje (`web/src` do `main`) e verdes com a correção; verdes **20/20** com 1 worker e com 2 workers (`--repeat-each=20 --retries=0`); controle sem gatilho verde nos dois lados.
 12. **AC12 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, "Piso de cobertura: OK." na saída, contagem de `npm test` igual à da base da cabeça rebaseada mais os testes novos; "E2E Public" com os casos novos executados (não pulados); `git status --porcelain` limpo. `npm run check:predeploy` recomendado.
 13. **AC13 (PII e invisíveis):** nenhum `console.*`, log ou texto novo; nomes fictícios; nenhum caractere invisível literal nos arquivos tocados (`rg -nP '[\x{00A0}\x{00AD}\x{034F}\x{061C}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{206F}\x{2800}\x{3000}\x{3164}\x{FEFF}\x{FFA0}]'`).
@@ -145,16 +146,24 @@ Aplicados **um por vez** à cópia `git archive HEAD` com a correção (fora da 
 |---|---|---|
 | M1 | tirar `&& !isOwnFreeLabWriteToken(...)` de `FreeLabApp.tsx:70-71` (volta o defeito) | AC1, AC2, AC3 |
 | M2 | registrar o token **depois** de `await publishCommitMarker` (registro tardio, equivale à direção A) | AC1 (microtarefa, `setTimeout(0)`), AC7 ; medido: 10/10 e 10/10 com aviso falso |
-| M3 | `isOwnFreeLabWriteToken` sempre `true` (apaga o aviso de qualquer jeito) | AC4, AC5 |
+| M3 | `isOwnFreeLabWriteToken` sempre `true` (apaga o aviso de qualquer jeito) | AC4, AC5, AC6 |
 | M4 | `changedSinceLastRead` sempre `false` ou `setSyncNotice` removido | AC4 |
-| M5 | registrar o token **antes** da conferência do `setItem` (também em `OUTCOME_UNKNOWN`/`WRITE_FAILED`) | AC6 |
-| M6 | registrar o token também na exclusão que não grava (`snapshotFromState`) | AC6 |
+| M5 | registrar o token **antes** do `setItem` (registra também em `WRITE_FAILED`) | AC6 (iii) |
+| M5b | registrar entre o `setItem` e a conferência (registra também em `OUTCOME_UNKNOWN`) | AC6 (iii), com a pré-condição do valor gravado |
+| M6 | registrar o token também na exclusão que não grava (`snapshotFromState`) | AC6 (ii), AC5 |
 | M7 | registrar `revision - 1` ou `revision + 1` em vez de `revision` | AC1 a AC3 e AC6 |
 | M8 | registrar só em `savePatient` (esquecer `saveExam`, `deletePatient`, `deleteExam`) | AC3 e AC6 |
-| M9 | a aba B passa a consultar o conjunto de A (módulo compartilhado em vez de por aba) | AC5 |
-| Q7 | (só com D3 "sim") o retorno de ultrapassada do `catch` de `readAndApplySnapshot` devolve `true` | AC10 |
+| M9 | a aba B passa a consultar o conjunto de A (módulo compartilhado em vez de por aba) | AC5, AC6 (ii) |
+| Mc1 | (`@po`) `isOwnFreeLabWriteToken` aceita qualquer revisão do mesmo documento (aceita o token de outra aba) | AC4 (b), AC5, AC6 |
+| Mc2 | (`@po`) registrar o token de toda leitura (`getFreeLabSnapshot`), inclusive a gravação de outra aba | AC4 (a) e (b), AC5, AC6 |
+| Md | (`@po`) conjunto nunca consultado (a consulta olha outro conjunto, sempre vazio) | AC1 a AC3, AC6, AC7 |
+| Me1 | (`@po`) no limite, descartar o token recém-registrado em vez do mais antigo | AC6 (iv) |
+| Me2 | (`@po`) no limite, esvaziar o conjunto | AC6 (iv) |
+| Me3 | (`@po`) sem limite | AC6 (iv) |
+| Me4 | (`@po`) limite com `>=` (guarda 63) | AC6 (iv), pela 2ª gravação |
+| Q7 | (D3 "sim") o retorno de ultrapassada do `catch` de `readAndApplySnapshot` devolve `true` | AC10 |
 
-Equivalentes declarados: trocar o conjunto por uma lista ou limitar a 32 ou 128 em vez de 64 não muda comportamento observável; o limite só é afirmado se o `@po` o mantiver (D2).
+Equivalentes declarados: trocar o `Set` por lista ou `Map` com a mesma ordem de saída. O limite é **64** por decisão (D2) e o AC6 (iv) o afirma; 32 ou 128 deixam de ser equivalentes (o Me4 mostra que o teste distingue). Medição do `@po` em protótipo, por mutante: ver "Validação do `@po`".
 
 ## Tarefas
 
@@ -162,16 +171,16 @@ TDD, nesta ordem:
 
 - [ ] 1. Escrever o gancho de `setItem` e os casos AC1 a AC3 em `tools-functional.spec.ts` (bloco `REL-FIX-047`); rodar contra `HEAD` e **guardar o vermelho** (contagem do aviso 1, não 0), com o controle sem gatilho verde.
 - [ ] 2. Escrever o AC4 (duas abas, aviso verdadeiro) e rodar contra `HEAD`: **verde** (é a rede que o desenho precisa não romper).
-- [ ] 3. Testes unitários AC5 a AC7 em `web/tests/unit/lab-free-cache-entre-abas.test.ts` (ou arquivo novo ao lado, mesmo padrão `FakeTab`); vermelhos porque a função ainda não existe.
+- [ ] 3. Testes unitários AC5 a AC7 no **fim** de `web/tests/unit/lab-free-cache-entre-abas.test.ts` (bloco `REL-FIX-047`, sem editar teste nem auxiliar existente; decisão do `@po`, AC9); vermelhos porque a função ainda não existe.
 - [ ] 4. Implementar `storage.ts` (registro depois da conferência, antes do primeiro `await`; consulta exportada) e `FreeLabApp.tsx` (condição de `:70-71` e `import`). Nada nos formulários.
 - [ ] 5. Verde: AC1 a AC7 e AC9; `--repeat-each=20 --retries=0` com 1 e com 2 workers (AC11).
-- [ ] 6. Mutantes M1 a M9 em cópia, um por vez; registrar quem mata cada um; qualquer sobrevivente vira teste ou fica declarado.
-- [ ] 7. (D3 "sim") AC10 e a mutação Q7.
+- [ ] 6. Mutantes M1 a M9, M5b, Mc1, Mc2, Md e Me1 a Me4 em cópia, um por vez; registrar quem mata cada um; qualquer sobrevivente vira teste ou fica declarado.
+- [ ] 7. AC10 e a mutação Q7 (D3 "sim").
 - [ ] 8. Gate da raiz (AC12), caracteres invisíveis (AC13), File List e Change Log.
 
 ## Riscos
 
-- **Esconder aviso verdadeiro.** Mitigado pelo argumento da revisão esperada (só se registra o que a própria aba gravou em cima do que ela mostrava) e pelo AC4/AC5. Risco residual: um erro futuro em `assertExpectedRevision` quebraria também esta garantia.
+- **Esconder aviso verdadeiro.** Mitigado pelo argumento da revisão esperada (só se registra o que a própria aba gravou em cima do que ela mostrava) e pelo AC4/AC5. Risco residual: um erro futuro em `assertExpectedRevision` quebraria também esta garantia. (`@po`) Uma consulta "mais esperta" que compare só o documento (Mc1) passa no AC4 do `@sm` e só cai no AC4 (b) e no AC5; por isso os dois são obrigatórios. Revisão anterior restaurada por fora: limite declarado.
 - **Registro depois do primeiro `await`** parece correto e não é (janela 1, medido 20/20 com a direção A). O AC7 e o M2 prendem isso.
 - **Teste instável por tempo.** O gancho do AC1 dispara por microtarefa/`setTimeout(0)` depois do `setItem`, sem esperar por relógio; o AC2 usa a retenção por sinal da `REL-FIX-015`. Nenhum caso depende de "a janela de 4 ms": ele a força.
 - **Direção A e parâmetro extra.** `refreshPatients(source)` já tem um parâmetro e é passado como `onRefresh`/`onExamsChange` (`FreeLabApp.tsx:231`, `:243`, `:254`); um segundo parâmetro de token em quatro componentes é o tipo de mudança que o desenho B evita.
@@ -179,7 +188,7 @@ TDD, nesta ordem:
 
 ## Fora de escopo
 
-- O aviso **nunca some** hoje (`:55`, `:94`, `:214`): fechar com tempo ou botão é decisão de produto (D5, B-102).
+- O aviso **nunca some** hoje (`:55`, `:94`, `:214`): fechar com tempo ou botão é decisão de produto; sem linha nova (D5 do `@po`: depois da correção o aviso só aparece quando é verdadeiro e traz a hora).
 - Texto do aviso, estilo, ordem na tela.
 - `readAndApplySnapshot`, `refreshPatients`, ouvintes e a lógica de `REL-FIX-015` além da condição do `:70-71`.
 - Mudar `storageToken`, o formato do documento v2, locks, marcadores de gravação (`REL-FIX-001`, `REL-FIX-008`).
@@ -199,7 +208,7 @@ TDD, nesta ordem:
 
 Sem banco, RLS, migration, rota, service role, cron ou dado clínico real; nada em produção; sem log nem PII (nomes fictícios, nenhum `console.*`); calculadoras não homologadas continuam contidas (esta planilha é a gratuita, sem cálculo clínico novo); `.aiox-core/` e `docs/` fora da lista de edição do `@dev` além desta story e do gate do `@qa`.
 
-## Decisões abertas para o `@po` (propostas do `@sm`)
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`", que prevalece)
 
 - **D1 (escopo):** quatro gravações (recomendado: o defeito é do mesmo ponto) ou só o cadastro de paciente como diz a linha. Com o desenho B o custo de cobrir as quatro é zero (um ponto só).
 - **D2 (limite do conjunto):** 64 tokens com o mais antigo saindo (recomendado) ou sem limite (a lista cresce uma string por gravação até recarregar). O limite exige um teste de 65 gravações; sem limite não há teste e o risco é só memória, desprezível.
@@ -208,13 +217,93 @@ Sem banco, RLS, migration, rota, service role, cron ou dado clínico real; nada 
 - **D5 (B-102, o aviso nunca some):** abrir linha **B-102** (baixa prioridade, `@sm`/`@po`/`@dev`/`@qa`, 0,2 d): "Planilha pública: o aviso 'Dados atualizados em outra aba' fica na tela até recarregar; definir quando some (por exemplo, ao navegar ou com botão Fechar) e testar". Não abrir se o `@po` considerar o aviso persistente desejado.
 - **D6 (desenho):** B (recomendado) ou A (a direção da linha, medida insuficiente).
 
+## Validação do `@po`
+
+**Veredito: GO, 9/10** (2026-12-08, Pax). Story bem levantada e medida: o defeito, as duas janelas, a insuficiência da direção da linha e o desenho B conferem por execução. O `@po` achou um furo nos testes propostos (o AC4 como escrito não pega um registro que aceita outra revisão do mesmo documento, Mc1, medido) e três ambiguidades que deixariam mutantes vivos (exclusão no-op na mesma aba, `OUTCOME_UNKNOWN` sem o valor gravado, contradição entre a Tarefa 3 e o AC9 sobre o arquivo de teste unitário); ACs, mutantes, tarefas, limites, File List e estimativa ajustados.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | Diz o que não pode acontecer, onde, e o texto do aviso |
+| 2 | Descrição completa | PASS | Linguagem simples e código com arquivo:linha conferidos (`FreeLabApp.tsx:59`, `:66-107`, `:109-116`, `:127-153`, `:165-175`; `storage.ts:426-480`, `:452`, `:456-465`) |
+| 3 | ACs testáveis | PARCIAL (corrigido pelo `@po`) | Testáveis e determinísticos (microtarefa, `setTimeout(0)`, retenção por sinal, unidade sem relógio); faltavam o AC4 (b), a exclusão no-op em outra instância e a pré-condição do `OUTCOME_UNKNOWN` no AC6, o mecanismo do AC7 e a regra do arquivo no AC9 |
+| 4 | Escopo (dentro e fora) | PASS | Quatro gravações por um ponto só (D1); aviso que não some fora, sem linha nova (D5) |
+| 5 | Dependências | PASS | REL-FIX-015 Done; `main` remoto `47b1831` sem mudança nos arquivos da story |
+| 6 | Estimativa | PASS (ajustada) | 0,6 d (D3) |
+| 7 | Valor | PASS | Aviso falso a quem trabalha com dado clínico, permanente na sessão |
+| 8 | Riscos | PASS (ampliados) | Mc1 e revisão restaurada por fora acrescentados |
+| 9 | Critério de pronto | PASS | AC11 a AC14: vermelho antes, 20/20 com 1 e 2 workers, gate da raiz, piso, CI na primeira tentativa |
+| 10 | Alinhamento com o plano | PARCIAL (corrigido) | Divergências 1 a 7 do `@sm` confirmadas; a linha B-50 precisa de texto novo (escopo, desenho, estimativa): ver "Texto proposto para o plano" |
+
+Executor `@dev`, gate `@qa`. Sem banco, rota, segurança nova ou PII; texto visível igual. CodeRabbit: não se aplica.
+
+### Conferido por execução
+
+Cópias `git archive HEAD` de `1ac29dc` (`web/src` igual a `6e867d3`) fora da árvore, `web/node_modules` por link, Node 22.23.5, Playwright 1.61.1 com o Chromium pré-instalado (`/opt/pw-browsers`, apontado na `playwright.config.ts` das cópias), servidor de desenvolvimento em porta própria, 1 worker, `--retries=0`; sondas próprias do `@po` (não as do `@sm`) no rascunho `po-b50/` da sessão, não versionado. Desenho B prototipado pelo `@po` como a story descreve (registro depois da conferência e antes do `await publishCommitMarker`, 64 tokens, consulta exportada, condição em `FreeLabApp.tsx:70-71`); `tsc --noEmit` limpo na cópia.
+
+1. **Janela 1, gancho em `Storage.prototype.setItem` armado só para a gravação da chave v2, 10 repetições por linha, contagem do aviso imediata e 300 ms depois:**
+
+| Caso | Hoje | Desenho B | M2 (registro depois do `await`) | Direção A da linha (só paciente) |
+|---|---|---|---|---|
+| paciente, controle sem gatilho | 0/10 | 0/10 | 0/10 | 0/10 |
+| paciente, `focus` em microtarefa | **10/10** | 0/10 | **10/10** | **10/10** |
+| paciente, `focus` em `setTimeout(0)` | **10/10** | 0/10 | **10/10** | **10/10** |
+| paciente, `visibilitychange` em microtarefa | **10/10** | 0/10 | **10/10** | **10/10** |
+| paciente, `storage` sintético em microtarefa | **10/10** | 0/10 | **10/10** | **10/10** |
+| salvar exame, `focus` em microtarefa | **10/10** | 0/10 | **10/10** | não medido |
+| salvar exame, `visibilitychange` em microtarefa | **10/10** | 0/10 | **10/10** | não medido |
+| excluir paciente, `focus` em microtarefa | **10/10** | 0/10 | **10/10** | não medido |
+| excluir exame, `focus` em microtarefa | **10/10** | 0/10 | **10/10** | não medido |
+
+Contagem imediata igual à de 300 ms em todos os ensaios: a asserção logo depois do estado final é suficiente.
+
+2. **Janela 2, retenção da `REL-FIX-015`** (`armOnCommit`, `expectHeld(2)`, `fireTrigger`, `expectHeld(4)`, `releaseAll`, contagem 0 imediata): hoje **4/4 vermelhos** (paciente com `focus`, `storage` e `visibilitychange`; exame com `focus`), na asserção do aviso; desenho B 4/4 verdes; M2 4/4 verdes (a retenção não pega o registro tardio: quem o pega é o AC1 e o AC7); direção A 3/3 verdes no paciente.
+3. **Aviso verdadeiro entre duas abas** (mesmo contexto, eventos do navegador, 3 repetições): hoje e com B, A avisa e B não, 3/3 no caso (a) e 3/3 no caso (b). **Mc1** (consulta aceita qualquer revisão do mesmo documento): (a) **3/3 verde** (sobrevive ao AC4 do `@sm`), (b) **0/3** (cai). **Mc2** (registra toda leitura): (a) e (b) 0/3 (cai).
+4. **Testes unitários do `@po`** (protótipo do AC5 ao AC7 e do limite, 6 testes com `FakeTab`, `FakeLockManager` e duas instâncias do módulo; 65 gravações em ~80 ms): 6/6 verdes com B, 6/6 vermelhos hoje (a função não existe). Mutantes, um por vez, cada um morto por: M2, pelo AC7; M5 (antes do `setItem`) e M5b (antes da conferência), pelo AC6 (iii); M6, pelo AC6 (i), AC6 (ii) e AC5; M7 (`revision + 1`), por todos menos o AC6 (ii); M8 (só `savePatient`), pelo AC6 (i); M9 (conjunto em `globalThis`), pelo AC6 (ii) e AC5; Mc1, pelo AC5, AC6 (i) e (iii) e limite; Mc2, pelo AC6 (i) e AC5; Md (conjunto nunca consultado), pelo AC6 (i), AC5, AC7 e limite; M3 (sempre `true`), por todos menos o AC7; Me1 (descarta o mais novo), Me2 (esvazia), Me3 (sem limite) e Me4 (`>=`), só pelo teste do limite. **Nenhum sobrevivente.**
+5. **TEST-RF15-02** (caso próprio: AC16 com `failNewest(4)`, lista com "Abrir paciente Pet Sonda", nenhum título "Pet Sonda" de dashboard, 1 registro depois de recarregar, sem erro de console), `--repeat-each=3`: `HEAD` 3/3 verde; Q7 (o `return` do `catch` para ultrapassada devolve `true`) 3/3 vermelho em "Abrir paciente Pet Sonda" visível. Confere com o `@sm`.
+6. **Divergências da linha B-50 com o código** (seção "Divergências"): 1 (escopo: quatro gravações) e 2 (a direção da linha não fecha a janela 1) confirmadas por execução (itens 1 e 2); 3 confirmada pela leitura de `commitState` (`setItem` em `:452`, `await publishCommitMarker` em `:465`, antes do retorno); 4 (linhas `:70-72` e `:92-98`) confere (o bloco vai até `:99`); 5 confere (o navegador não entrega `storage` à aba que gravou: no item 3, B nunca avisou); 6 confere (`setSyncNotice` só em `:94`, nenhum caminho limpa); 7 (relatório do `@qa` da B-23 fora de `docs/`) não reconferido.
+
+### Não conferido pelo `@po`
+
+- A implementação: só protótipos descartáveis; nomes, comentários e posição exata das linhas são do `@dev`.
+- Repetição 20/20 e 2 workers (AC11): o `@po` rodou 10 por linha com 1 worker; o desenho B com o AC10 (só `HEAD` e Q7).
+- Sondas de tempo fixo (`focus` a +2 ms ou mais): não refeitas (o `@sm` as mediu; não entram nos ACs).
+- `npm run lint`, `npm test` e piso de cobertura com a mudança; CI; Firefox e WebKit; servidor de produção.
+- Direção A em exame e exclusões (só paciente).
+
+## Decisões do `@po`
+
+Prevalecem sobre as propostas do `@sm` e sobre o texto antigo da story onde houver conflito.
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **Quatro gravações** (salvar paciente, salvar exame, excluir paciente, excluir exame) | Medido: as quatro têm o defeito (10/10 cada) e o desenho B as cobre por um ponto só (`commitState`), sem custo a mais; a linha pede "salvar na própria aba nunca mostra o aviso", e excluir também é gravar da própria aba |
+| D2 | **Limite de 64 tokens, o mais antigo sai primeiro, afirmado no AC6 (iv)** | Sem limite, o conjunto cresce uma string por gravação até recarregar; o limite custa ~5 linhas e um teste de 65 gravações (~80 ms medido) que mata os quatro jeitos errados de limitar (Me1 a Me4); 64 de folga é bem mais que as gravações que podem estar entre uma releitura e a aplicação dela |
+| D3 | **Sim: o TEST-RF15-02 vai nesta story (AC10)** | Mesmo arquivo e mesmo bloco, só teste, sem auxiliar novo; reconferido pelo `@po` (verde em `HEAD` 3/3, mata a Q7 3/3); o `@qa` aceita as duas opções e esta fecha o resíduo sem linha própria |
+| D4 | **Manter o texto do aviso** | A story corrige quando o aviso aparece, não o que ele diz; mudar texto exigiria rever o AC4 e os guardrails de texto sem pedido do dono |
+| D5 | **Não abrir a B-102** | Depois da correção o aviso só aparece quando outra aba gravou de fato e traz a hora da releitura ("Esta tela foi recarregada às HH:MM"), então continua verdadeiro enquanto fica na tela; não há relato nem medição de dano pelo aviso persistente; decidir quando ele some é produto, não defeito. Fica registrado em "Divergências" (6) e "Fora de escopo" |
+| D6 | **Desenho B**, com o AC4 (b) e o AC6 detalhado obrigatórios | Medido: B fecha as duas janelas nas quatro gravações e preserva o aviso verdadeiro (incluindo depois de a aba que recebe ter gravado); a direção A da linha deixa a janela 1 aberta (10/10 nos quatro gatilhos) e mexeria em cinco assinaturas. C e D descartados como o `@sm` argumentou |
+
+**Arquivos que o `@dev` toca:** `web/src/lib/lab-free/storage.ts`, `web/src/components/ferramentas/lab-free/FreeLabApp.tsx`, `web/tests/e2e/tools-functional.spec.ts` (bloco novo), `web/tests/unit/lab-free-cache-entre-abas.test.ts` (só acréscimo no fim) e esta story (caixas, File List, Dev Agent Record).
+
 ## Estimativa
 
-0,5 d (0,6 d com D3 "sim"): `storage.ts` e `FreeLabApp.tsx` ~0,05 d; testes unitários AC5 a AC7 ~0,1 d; casos E2E AC1 a AC4 ~0,2 d; mutantes e repetição ~0,1 d; gate e File List ~0,05 d. O plano diz 0,25 d para a direção A, que não fecha a janela 1.
+0,5 d (0,6 d com D3 "sim"): `storage.ts` e `FreeLabApp.tsx` ~0,05 d; testes unitários AC5 a AC7 ~0,1 d; casos E2E AC1 a AC4 ~0,2 d; mutantes e repetição ~0,1 d; gate e File List ~0,05 d. O plano diz 0,25 d para a direção A, que não fecha a janela 1. **Decidido pelo `@po`: 0,6 d** (D3 "sim"; os testes a mais do AC4 (b) e do AC6 são pequenos e cabem na margem dos mutantes).
 
 ## Texto proposto para o plano
 
-Substituir o final da linha **B-50** (depois da correção) por: `Concluída em <data> (story REL-FIX-047 Done, GO <n>/10 do @po; PR #<n>, <sha>)`. Cumprido: salvar paciente, salvar exame, excluir paciente e excluir exame na própria aba nunca mostram "Dados atualizados em outra aba" (vermelho antes 20/20 com `focus` em microtarefa, `setTimeout(0)`, `visibilitychange` e `storage` sintético; verde 20/20 com 1 e 2 workers); o aviso real entre duas abas continua aparecendo (teste novo, antes inexistente); `storage.ts` +~10 linhas e `FreeLabApp.tsx` +3 linhas, assinaturas intactas. Se D5 for aceita, linha nova: `| B-102 | Planilha pública: o aviso "Dados atualizados em outra aba" nunca some (FreeLabApp.tsx:55,94,214); definir quando some e testar | @sm @po @dev @qa | REL-FIX-047 | 0,2 d | O aviso some pela regra decidida, com teste, e continua aparecendo quando outra aba grava |`.
+**Decisão do `@po`:** a linha B-50 precisa de correção (escopo das quatro gravações, desenho B, TEST-RF15-02 incluído, estimativa 0,6 d). **Nenhuma linha nova** (D5: sem B-102).
+
+**Linha B-50 corrigida** (substitui a de `docs/plano-conclusao-2026-12.md:110`, igual no `main` em `47b1831`; 6 colunas e 7 barras, nenhuma barra dentro de célula):
+
+```
+| B-50 | Planilha pública, aviso falso "Dados atualizados em outra aba. Esta tela foi recarregada às HH:MM." depois de gravar na **própria** aba (story `REL-FIX-047`, GO 9/10 do `@po`): uma releitura `'remote'` disparada por `focus`, `visibilitychange` ou `storage` (este, na aba que gravou, só sintético) compara o `storageToken` da gravação da própria aba com o último aplicado (`FreeLabApp.tsx:70-72` e `:92-99`) e mostra o aviso, que fica até recarregar. Vale para salvar paciente, salvar exame, excluir paciente e excluir exame (medido pelo `@sm` e pelo `@po`: 10/10 cada com gatilho em microtarefa, também com `setTimeout` de 0 ms e na retenção da `REL-FIX-015`). Duas janelas: antes de a gravação resolver (entre o `setItem` e o fim de `publishCommitMarker` em `commitState`) e depois, antes de a releitura do salvamento aplicar; a direção anterior desta linha (o formulário passa o snapshot ao app) fecha só a segunda (medido: a primeira continua 10/10). Desenho decidido: `commitState` registra o token `v2:<documentId>:<revision>` num conjunto por aba (64, o mais antigo sai) logo depois de conferir a gravação e antes do primeiro `await`, e o app não avisa para token próprio; assinaturas de formulários e listas intactas. A mesma story leva o TEST-RF15-02 da REL-FIX-015 (só teste). Sem linha nova para o aviso que não some (decisão do `@po`) | `@dev`, `@qa` | REL-FIX-015 (mesmo arquivo) | 0,6 d | As quatro gravações na própria aba nunca mostram o aviso, com testes que falham antes e passam depois (gatilho em microtarefa, `setTimeout` de 0 ms, `visibilitychange` e `storage` sintético, e a retenção); o aviso continua aparecendo quando outra aba grava de fato, também depois de a aba que recebe ter gravado no mesmo documento (E2E de duas abas, eventos do navegador); testes unitários do registro (quatro gravações, falha e exclusão sem gravação não registram, registro antes do primeiro `await`, duas abas, limite); mutantes da story mortos; `lint`, `typecheck` e `test` verdes |
+```
+
+**Quando implementada:** o `@qa` e o orquestrador preenchem no início da primeira célula o veredito, o PR e o `N/N` do `npm test`, como nas demais linhas; as outras colunas ficam como acima.
+
+O texto que o `@sm` propôs para a B-102 **não foi aceito** (D5 do `@po`) e saiu desta seção; está na versão 0.1 da story (commit `1ac29dc`), só como histórico.
 
 ## File List (prevista)
 
@@ -222,8 +311,8 @@ Substituir o final da linha **B-50** (depois da correção) por: `Concluída em 
 |---|---|
 | `web/src/lib/lab-free/storage.ts` | Modificar: conjunto de tokens próprios, registro em `commitState`, consulta exportada |
 | `web/src/components/ferramentas/lab-free/FreeLabApp.tsx` | Modificar: `import` e condição de `:70-71` |
-| `web/tests/e2e/tools-functional.spec.ts` | Modificar: bloco novo `REL-FIX-047` (AC1 a AC4 e, se D3, AC10), sem editar caso existente |
-| `web/tests/unit/lab-free-cache-entre-abas.test.ts` (ou arquivo novo ao lado) | Modificar/criar: AC5 a AC7 |
+| `web/tests/e2e/tools-functional.spec.ts` | Modificar: bloco novo `REL-FIX-047` (AC1 a AC4, com AC4 (a) e (b), e AC10), sem editar caso existente |
+| `web/tests/unit/lab-free-cache-entre-abas.test.ts` | Modificar: só acrescentar, no fim, o bloco `REL-FIX-047` (AC5 a AC7); nenhum teste nem auxiliar existente editado |
 | `docs/stories/REL-FIX-047.aviso-falso-de-outra-aba-depois-de-salvar-na-propria-aba.md` | Esta story |
 | `docs/qa/gates/REL-FIX-047-....yml` e `docs/plano-conclusao-2026-12.md` | `@qa` e orquestrador, no fechamento |
 
@@ -245,3 +334,4 @@ Resultado: **GO para o `@po`**, com D1 a D6 abertas. Olhar primeiro a divergênc
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-50, com o aviso falso reproduzido por execução (20/20 em quatro gatilhos, também em salvar exame e nas duas exclusões), o aviso real entre abas confirmado, dois desenhos prototipados e medidos em cópias | `@sm` (River) |
+| 2026-12-08 | 0.2 | Validada: GO 9/10, status Ready. Reconferido por execução (janela 1 nas quatro gravações, janela 2, aviso real entre abas, direção A, TEST-RF15-02 e Q7); desenho B prototipado e atacado com 15 mutantes (unidade e E2E), nenhum sobrevivente com os ACs ajustados; D1 a D6 decididas (quatro gravações, limite 64 afirmado, TEST-RF15-02 incluído, texto mantido, sem B-102, desenho B); AC4 (b), AC5, AC6, AC7, AC9 e AC10 ajustados; mutantes M5b, Mc1, Mc2, Md e Me1 a Me4 novos; limite da revisão restaurada declarado; estimativa 0,6 d; texto da linha B-50 corrigida | `@po` (Pax) |

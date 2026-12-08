@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { isMutationOutcomeAmbiguous, requestJsonMutation } from '@/lib/client-mutation'
+import { especieLabel } from '@/lib/lab/especie-paciente'
 import { createIdempotentSubmitter } from '@/lib/lab/lab-submission'
 import { withUsableServerError } from '@/lib/lab/server-error-text'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
@@ -226,7 +227,7 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
             Lançar Exame Manualmente (Sem PDF / Custo Zero IA)
           </h2>
           <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-            Digite valores diretamente na planilha evolutiva{petSpecies ? ` (${petSpecies})` : ''}, sem upload de arquivo e sem consumo de cota de IA.
+            Digite valores diretamente na planilha evolutiva{petSpecies ? ` (${especieLabel(petSpecies)})` : ''}, sem upload de arquivo e sem consumo de cota de IA.
           </p>
         </div>
         <button

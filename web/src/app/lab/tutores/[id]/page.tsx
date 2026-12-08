@@ -8,6 +8,7 @@ import {
 import { TutorPetActions } from './TutorPetActions'
 import { ListPagination } from '@/components/lab/ListPagination'
 import { formatIdadePaciente, formatPesoKg, formatResumoPetDetalhes } from '@/lib/forms/paciente-form'
+import { especieLabel } from '@/lib/lab/especie-paciente'
 import { isUuid } from '@/lib/identifiers'
 import { listPageRange, parseListPage } from '@/lib/list-pagination'
 import { requireLabClinicContext } from '@/lib/server-lab-context'
@@ -186,7 +187,7 @@ export default async function TutorDetailPage({
                 }`}
               >
                 <div className="flex items-start gap-3 mb-4">
-                  <span className="text-2xl" role="img" aria-label={pet.especie}>
+                  <span className="text-2xl" aria-hidden="true">
                     {ESPECIE_EMOJI[pet.especie] ?? '🐾'}
                   </span>
                   <div className="flex-1 min-w-0">
@@ -197,7 +198,7 @@ export default async function TutorDetailPage({
                       {pet.nome}
                     </Link>
                     <p className="text-xs text-slate-400 dark:text-science-400">
-                      <span className="capitalize">{pet.especie}</span>
+                      {especieLabel(pet.especie)}
                       {formatResumoPetDetalhes({ raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}
                     </p>
                     {pet.peso_atual && (

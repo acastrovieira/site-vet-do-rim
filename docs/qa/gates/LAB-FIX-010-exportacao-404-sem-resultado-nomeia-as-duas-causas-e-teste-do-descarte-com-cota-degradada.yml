@@ -263,3 +263,24 @@ post_merge:
     PR #72 mesclado no sha conferido (86d561c). O filtro de período depois do limite de 200 laudos virou a linha B-49
     do plano. A mensagem continua aparecendo como JSON cru na ficha até a B-41.
 
+closure_rel_fix_051:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #114 (0d697c7), com o texto de closure_proposals do gate da REL-FIX-051 (escrito pelo @qa)'
+  itens: 'D4 da LAB-FIX-010 (filtro de período depois do limite de 200 laudos ficou fora e virou a linha B-49 do plano)'
+  how: >-
+    B-49, story REL-FIX-051 (opção B do @po). Função pura nova exportTruncatedSearchNotice em
+    web/src/lib/lab/export-selection.ts; o 404 "nada exportado" da rota web/src/app/api/lab/export/route.ts soma,
+    depois do texto de hoje (inclusive os textos de laudo ilegível desta story) e de um espaço, a frase "Atenção:
+    este paciente tem N laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). ..." quando
+    o total passa de 200, com e sem período. Consulta, autorização, 200, cabeçalhos e tela sem mudança. Gate:
+    docs/qa/gates/REL-FIX-051-exportacao-404-avisa-que-a-busca-leu-so-os-200-laudos-mais-recentes.yml (PASS).
+  status: >-
+    D4 fechada quanto à mensagem: o 404 deixa de afirmar que não há resultado no período quando a busca não leu
+    os laudos mais antigos que os 200 mais recentes; diz o total e quantos ficaram sem ler.
+  residual: >-
+    A opção A (filtrar o período na consulta por resultado_ia->>data_coleta) foi recusada pelo @po (D1 e D4 da
+    REL-FIX-051): quebraria a D2 da LAB-FIX-003 e só se verifica em banco real; laudos além dos 200 mais recentes
+    continuam inalcançáveis pela exportação. Reabrir só se o dono informar, só com contagem, que existe paciente
+    com mais de 200 laudos concluídos e que precisa do período antigo. Fica no gate da REL-FIX-051: TEST-RF51-01
+    (low, cabeçalho X-Export-* novo no 404 não fixado por teste) e a conferência opcional em produção
+    (COND-RF51-02).

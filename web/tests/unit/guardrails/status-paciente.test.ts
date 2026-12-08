@@ -108,10 +108,34 @@ test('AC4 b: STATUS_PACIENTE_LABELS só é declarado no módulo compartilhado', 
   assert.deepEqual(fora, [])
 })
 
+// REL-FIX-050 (TEST-LF14-02): antes de procurar, decodifica escapes (`\\uXXXX`, `\\u{...}`, `\\xHH`) e
+// entidades HTML de JSX (`&#NNN;`, `&#xHH;`, `&Oacute;`) e normaliza para NFC; uma cópia com o
+// rótulo em escape ou decomposto reprova. Continua procurando o literal entre aspas: "Óbito" existe
+// legitimamente como trecho de frase ("Óbito registrado") na ficha do paciente e na do tutor.
+const ENTIDADES_STATUS: Readonly<Record<string, string>> = { Oacute: '\u00d3', oacute: '\u00f3' }
+
+function decodificar(texto: string): string {
+  return texto
+    .replace(/\\u\{([0-9a-fA-F]+)\}/g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\x([0-9a-fA-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#[xX]([0-9a-fA-F]+);/g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&([a-zA-Z]+);/g, (entidade, nome: string) => ENTIDADES_STATUS[nome] ?? entidade)
+    .normalize('NFC')
+}
+
+const LITERAL_STATUS = /(['"`])(?:Em tratamento|\u00d3bito)\1/
+
+test('AC4 c: a decodifica\u00e7\u00e3o acha o r\u00f3tulo de status em escape, entidade ou forma decomposta', () => {
+  for (const variante of ["'\\u00d3bito'", "'\\u{D3}bito'", "'\\xd3bito'", "'O\\u0301bito'", "'&Oacute;bito'", "'&#211;bito'", "'&#xD3;bito'", "'O\u0301bito'"]) {
+    assert.match(decodificar(variante), LITERAL_STATUS, variante)
+  }
+})
+
 test('AC4 c: os rótulos "Em tratamento" e "Óbito" só existem como literal no módulo', () => {
-  const literal = /(['"`])(?:Em tratamento|Óbito)\1/
-  assert.match(read(MODULO), literal)
-  const fora = srcFiles.filter((rel) => rel !== MODULO && literal.test(read(rel).normalize('NFC')))
+  assert.match(read(MODULO), LITERAL_STATUS)
+  const fora = srcFiles.filter((rel) => rel !== MODULO && LITERAL_STATUS.test(decodificar(read(rel))))
   assert.deepEqual(fora, [], 'rótulo de status do paciente fora de src/lib/lab/status-paciente.ts')
 })
 
@@ -143,12 +167,16 @@ test('AC5/AC6: o selo da lista desenha statusLabel(pet.status_paciente), nunca o
   assert.doesNotMatch(read(LISTA), /\{\s*(?:pet|p)\.status_paciente\s*\}/, 'valor cru do banco como texto na lista')
 })
 
-test('AC5: o selo da lista não tem capitalize; a coluna Espécie continua com capitalize', () => {
+// REL-FIX-050 (B-47, TEST-LF14-01): a coluna Espécie deixa o capitalize e passa a desenhar o rótulo
+// do módulo; nenhum capitalize sobra na lista (nem no <td>, <tr> ou <table> em volta do selo).
+test('AC5: o selo da lista n\u00e3o tem capitalize; a coluna Esp\u00e9cie sem capitalize, com {especieLabel(pet.especie)}', () => {
   const { className } = seloDaLista()
-  assert.doesNotMatch(className, /\bcapitalize\b/)
-  const especie = read(LISTA).match(/<td className="([^"]*)">\{pet\.especie\}<\/td>/)
-  assert.ok(especie, 'coluna Espécie não encontrada')
-  assert.match(especie[1], /\bcapitalize\b/, 'a remoção do capitalize é só no selo (espécie é da B-47)')
+  assert.doesNotMatch(className, /capitalize/i)
+  const colunas = [...read(LISTA).matchAll(/<td className="([^"]*)">\{especieLabel\(pet\.especie\)\}<\/td>/g)]
+  assert.equal(colunas.length, 1, 'coluna Esp\u00e9cie n\u00e3o encontrada (ou duplicada)')
+  assert.equal(colunas[0][1], 'px-5 py-4 text-slate-600 dark:text-science-200 hidden sm:table-cell')
+  assert.doesNotMatch(read(LISTA), /capitalize/i, 'capitalize na lista de pacientes')
+  assert.doesNotMatch(read(LISTA), /\{\s*pet\.especie\s*\}/, 'valor cru da esp\u00e9cie como texto na lista')
 })
 
 test('AC8: classe do selo da lista indexada pelo valor do banco, com a reserva de hoje', () => {

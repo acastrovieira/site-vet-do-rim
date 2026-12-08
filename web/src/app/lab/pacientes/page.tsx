@@ -4,6 +4,7 @@ import { FlaskConical, Plus, Search, AlertTriangle, RefreshCw } from 'lucide-rea
 import { redirect } from 'next/navigation'
 import { ListPagination } from '@/components/lab/ListPagination'
 import { listPageRange, parseListPage } from '@/lib/list-pagination'
+import { especieLabel } from '@/lib/lab/especie-paciente'
 import { statusLabel } from '@/lib/lab/status-paciente'
 import { requireLabClinicContext } from '@/lib/server-lab-context'
 
@@ -183,7 +184,7 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-slate-600 dark:text-science-200 capitalize hidden sm:table-cell">{pet.especie}</td>
+                    <td className="px-5 py-4 text-slate-600 dark:text-science-200 hidden sm:table-cell">{especieLabel(pet.especie)}</td>
                     <td className="px-5 py-4 text-slate-600 dark:text-science-200 hidden md:table-cell">
                       {pet.tutores?.nome ?? '—'}
                     </td>

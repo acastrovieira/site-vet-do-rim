@@ -528,3 +528,21 @@ closure_rel_fix_035:
     presos no fonte) na linha B-89; L-B84-1 e L-B73-1 (limites declarados); pergunta ao dono sobre o texto
     "cadastro" no óbito (D7 da REL-FIX-035, sem linha); prova em navegador com o dono (COND-RF35-03, junto da
     COND-RF33-03 e da A-09).
+
+closure_rel_fix_036:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #102 (417ed2b), com o texto de closure_proposals do gate da REL-FIX-036 (escrito pelo @qa)'
+  itens: 'TEST-RF33-04 (B-87)'
+  how: >-
+    TEST-RF33-04: os três caminhos crus que o AC13 não via (corpo guardado noutro nome, valueOf() e segunda leitura
+    por clone()), mais os 13 do @sm e as burlas do @po, passam a cair no teste
+    web/tests/unit/server-error-text.test.ts por uma prova por AST (avaliarReserva): lista fechada dos usos de
+    reserveRes e reserveBody, de todo new LaudoUserError( e dos nomes protegidos, com contagens exatas do fonte
+    real e mutações em memória. AC6, AC13 e AC14 desta story sem mudança. Gate
+    docs/qa/gates/REL-FIX-036-prova-por-fonte-da-reserva-do-laudo.yml (PASS).
+  status: 'TEST-RF33-04 fechado; L-B73-2 reduzido de novo (B18, clone e text saem da lista).'
+  residual: >-
+    L-B87-1 (texto que chegue à tela sem LaudoUserError, como D14, e código em outro arquivo que faça a própria
+    requisição) e L-B73-1 (invisíveis), declarados; burla deliberada (L-B73-2); TEST-RF36-01, TEST-RF36-02 e
+    DOC-RF36-01 (low, sem linha: troca de protótipo global, auxiliar que reescreve a mensagem, estado novo no JSX e
+    a regra de parâmetro fora da tabela em memória); prova em navegador com o dono (COND-RF33-03, junto da A-09).

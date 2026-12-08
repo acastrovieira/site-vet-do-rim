@@ -911,3 +911,29 @@ post_merge:
     PR #89 mesclado no sha conferido (5c0fd9c). Os hashes citados neste gate são os de antes do rebase; o
     conteúdo é o mesmo. O campo status das condições acima fica como o @qa escreveu; este bloco é o registro
     do cumprimento.
+
+closure_rel_fix_039:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #104 (4a56be9), com o texto de closure_proposals do gate da REL-FIX-039 (escrito pelo @qa)'
+  itens: 'TEST-RF26-05 (low, chave repetida no mesmo mapa: DUP e MS1) e TEST-RF26-06 (low, mutante N04)'
+  how: >-
+    Só teste, web/src e .github sem diff (B-71, story REL-FIX-039), em
+    web/tests/unit/guardrails/ci-workflows.test.ts, por acréscimo:
+    - dupKeyProblems: chave repetida no mesmo mapa de bloco, por recuo, em todo workflow; CR, U+0085, U+2028 e
+      U+2029 dividem a linha; "? k" lido como k; tag antes da chave descartada; aspas sem escape normalizadas;
+      item "- " fecha só os mapas de recuo maior; corpo de escalar em bloco e comentário pulados;
+    - mensagem com arquivo, linha, chave, linha da primeira e conserto;
+    - 26 burlas e 13 controles em quatro workflows; fontes A67 (- *z), A68 (- &z), A69 (- com tabulação) e
+      A70 (? *z, equivalente) em YAML_REF_SOURCES.
+    Refeito pelo @qa em cópia.
+    Gate: docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml
+    (CONCERNS, não bloqueante).
+  status: >-
+    TEST-RF26-05 fechado: DUP e MS1 reprovam, e também W3 (with repetido), W4 (node-version), CR, U+0085,
+    U+2028, U+2029, aspas, chave explícita de uma linha, tag antes da chave e sequência no recuo do pai.
+    TEST-RF26-06 fechado: N04 morre por A67, A68 e A69; para o "?" o N04 é equivalente (A70).
+  residual: >-
+    Na B-95 (low): chave explícita em várias linhas (TEST-RF39-01), aspas simples ou coleção em fluxo em
+    várias linhas, que enganam o G2 e o G3 e também fecham o mapa do detector (TEST-RF39-02), e U+FEFF no
+    início do arquivo (TEST-RF39-03). Sem linha: como o GitHub Actions trata chave repetida (não conferido;
+    a regra reprova nos dois casos) e nome de input com outra caixa (INFO-RF39-01).

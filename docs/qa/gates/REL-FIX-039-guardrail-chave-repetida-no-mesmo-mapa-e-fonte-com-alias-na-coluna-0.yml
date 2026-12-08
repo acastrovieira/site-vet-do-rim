@@ -330,3 +330,22 @@ closure_proposals:
           várias linhas, que enganam o G2 e o G3 e também fecham o mapa do detector (TEST-RF39-02), e U+FEFF no
           início do arquivo (TEST-RF39-03). Sem linha: como o GitHub Actions trata chave repetida (não conferido;
           a regra reprova nos dois casos) e nome de input com outra caixa (INFO-RF39-01).
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 104
+  merge: '4a56be9'
+  ci_do_pr: >-
+    run `47967812478` (`pull_request`, cabeça `387bb4a`, tentativa 1): 11 jobs success e 1 skipped; 1 teste repetido (smoke do Firefox, "two tabs save same revision", B-26), que o PR não toca; "Quality Gates" com 1959 testes, `src/lib/**` 94.92%, 94.35% e 95.02% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47968834711` (`push`, `4a56be9`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1959 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment rate limited — retry in 24 hours* (02:11 UTC), sem publicação; produção segue em `3eb34fb`, e o PR só muda teste e documentação.
+  COND-RF39-01: >-
+    Cumprida com ressalva: CI do PR verde na cabeça mesclada (387bb4a), "Quality Gates" com 1959 testes (base 1913 + 46) e "Piso de cobertura: OK."; o smoke do Firefox "two tabs save same revision" falhou na tentativa 1 e passou na repetição automática; o teste não é tocado pelo PR e foi registrado como nona ocorrência na B-26, pela regra de teste repetido do STATUS.
+  achados: >-
+    TEST-RF39-01 a 03 e DOC-RF39-01 (low) abertos na B-95, por decisão de adiamento do @po (sem iteração 2).
+  closure: 'Bloco closure_rel_fix_039 colado no gate da REL-FIX-026.'
+  nota: >-
+    PR #104 mesclado no sha conferido (387bb4a). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

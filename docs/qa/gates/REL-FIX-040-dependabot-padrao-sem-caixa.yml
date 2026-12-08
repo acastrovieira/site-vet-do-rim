@@ -1,0 +1,278 @@
+schema: 1
+storyId: REL-FIX-040
+story: 'REL-FIX-040'
+title: 'Guardrail do dependabot.yml: o padrão do grupo passa a ser comparado sem diferença de maiúscula e minúscula, como o Dependabot faz (só teste) (item B-74)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC10 cumpridos e refeitos pelo @qa em cópia; nenhuma burla de caixa passa (31 casos em que o
+  WildcardMatcher do dependabot-core captura @playwright/test reprovam no G1 da cabeça; 21 deles passavam na base);
+  o arquivo real passa; lint 0, typecheck 0, npm test 1903/1903 com "Piso de cobertura: OK.", check:migrations PASS.
+  Achados só low/info: o P21 depende do texto exato do bloco de exclusão do arquivo real (TEST-RF40-01) e o limite
+  de 600 caracteres vale para um item por parte (DOC-RF40-01).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T04:30:00Z'
+base: 5eb8840
+head: fcf72f9
+branch: 'local/b74 (worktree wt-b74, rebaseada sobre o main 417ed2b, sem push, sem PR)'
+commits_reviewed: >-
+  599a0d3 (teste e regra), 44903ca (reforço do limite de 600 caracteres com o nome do grupo real) e fcf72f9
+  (story do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results
+  (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; Ruby 3.3.6 (oráculo); python3 para os runners e a validação do gate.'
+  harness: >-
+    Tudo fora da árvore, em /tmp/claude-0/s/933048846366/scratchpad/qa-b74/ (rascunho não versionado): cópias
+    git archive head/ (fcf72f9) e base/ (5eb8840), com web/node_modules por link simbólico; oracle.rb (cópia literal
+    do WildcardMatcher.match? e da regra contains? de dependency_group.rb, mais matches_dependency_type? por igualdade
+    exata, sobre o YAML lido pelo Psych); battery.py e battery2.py (cada caso troca o .github/dependabot.yml da
+    cópia, roda o arquivo de teste inteiro na cabeça e na base, restaura e confere por cmp); mutants.py (um mutante
+    por vez no arquivo de teste da cópia head/, restaurado e conferido por cmp); saídas battery.out, battery.json,
+    battery2.out, mutants.out, mutants.json, g1msg.out, red-rows.out, limit600.out e gate-*.out.
+  fonte: >-
+    common/lib/wildcard_matcher.rb e common/lib/dependabot/dependency_group.rb do dependabot-core em d516f7f, as
+    cópias do @sm (sm-b74/), com sha256 5ced8a52c3d9d09712ceb5625fb0be334127c14bdc00055a788f84ca39fa9acf e
+    13ed559b159dfa67bf9c47b681716dc2001318c95df34532b489dd28ce703b7f, iguais aos da story. Não baixei de novo.
+  arvore: 'Árvore do worktree nunca mutada; ao fim, os dois .yml e o teste da cópia head/ conferidos por cmp contra o worktree.'
+
+diff_scope: >-
+  git diff --name-only 5eb8840..HEAD: só web/tests/unit/guardrails/dependabot.test.ts e a story.
+  git diff 5eb8840..HEAD -- web/src .github supabase .aiox-core vazio.
+  Teste: 6 linhas removidas, exatamente as que o AC6 libera: :11 (regra de captura do cabeçalho), :26 e :35
+  (comentários da caixa), :251 (a chamada nova) e :293-294 (as duas linhas de texto da asserção capturing do G1,
+  trocadas por capturingMessage). Todo o resto é acréscimo; nenhuma amostra existente editada.
+  Contagens: test( 13 para 16; assert. 18 para 37; nenhum skip, todo ou only; nenhum console.
+  Imports: só node:assert/strict, node:fs, node:path e node:test, como na base; cabeçalho :1-4 igual;
+  guardrails-sem-import verde sem edição (AC6 de import e de cabeçalho no npm test).
+  Caracteres: o rg -nP da REL-FIX-031 AC10 sem achado no teste e na story. Fora do ASCII nas linhas acrescentadas,
+  só letras do português (e setas na story); os três caracteres de P16 a P18 só por escape \u (U+0131, U+017F,
+  U+0130 literais: 0 no teste). Sem CR.
+  Story: do texto do @po só saíram a linha de Status e as 10 caixas de tarefa marcadas; o resto é acréscimo.
+
+red_green: >-
+  Base 5eb8840: dependabot.test.ts 13/13. Cabeça: 16/16. Com a regra da base (M1: :251 volta a globMatches) e os
+  testes novos, 13/16; na tabela, vermelhas exatamente P1 a P5 (bloco e fluxo), P14, P19 e P20, como o @dev
+  registrou; P6 a P13 e P15 a P18 verdes. No .yml da cópia, C2 a C7 passam na base e reprovam no G1 da cabeça com
+  "sem caixa" e o texto do padrão (g1msg.out); E1 reprova com "caixa exata". npm test 1903/1903 contra 1900 da base
+  medida pelo @dev (+3 = os três testes novos; a base da suíte inteira não foi refeita pelo @qa).
+
+ataque:
+  regra: 'Burla = o oráculo Ruby captura @playwright/test num grupo do bloco npm de /web e o arquivo de teste inteiro passa na cabeça.'
+  resultado: >-
+    62 casos na bateria 1 (34 da story: S0, C0 a C8, E1 a E3, B1 a B14, L1 a L7; 28 do @qa, Q1 a Q28) e 2 na
+    bateria 2 (Q23 corrigido e Q29). O Ruby captura em 31 (a Q23 da bateria 1 saiu errada, sem a troca, e foi
+    refeita na bateria 2); todos os 31 reprovam no G1 da cabeça (ou na forma, REL-FIX-029). Zero burla. Na base,
+    21 desses 31 passavam (C2 a C7, B1 a B3, B5, B7, B9, Q1 a Q5, Q7, Q8, Q25, Q27).
+  proprios:
+    - { id: Q1, caso: 'bloco "@Play*/T*st" (curinga no meio, caixa mista)', ruby: captura, cabeca: 'vermelho no G1', base: verde }
+    - { id: Q2, caso: 'bloco "@PLAYWRIGHT*TEST"', ruby: captura, cabeca: 'vermelho no G1', base: verde }
+    - { id: Q3, caso: 'bloco "*P*L*A*Y*"', ruby: captura, cabeca: 'vermelho no G1', base: verde }
+    - { id: Q4, caso: "fluxo [ 'a' , \"B*\" , '@playwright/T*' ] (aspas mistas, terceiro item)", ruby: captura, cabeca: 'vermelho no G1', base: verde }
+    - { id: Q5, caso: 'bloco "x", linha de comentário, "@Playwright/*"', ruby: captura, cabeca: 'vermelho no G1', base: verde }
+    - { id: Q6, caso: 'patterns: # comentário, depois o item', ruby: captura, cabeca: 'vermelho (forma e G1)', base: 'vermelho (forma)' }
+    - { id: Q7, caso: 'segundo grupo dev2 (development) com "@PlayWright/Test"', ruby: 'captura dev2', cabeca: 'vermelho no G1, mensagem com [dev2] e o padrão', base: verde }
+    - { id: Q8, caso: 'segundo grupo sem dependency-type, fluxo ["@PLAYWRIGHT/*"]', ruby: 'captura all', cabeca: 'vermelho no G1', base: verde }
+    - { id: Q9, caso: 'grupo de produção novo com "@Playwright/*" (legítimo)', ruby: 'não captura', cabeca: 'verde 16/16', base: verde }
+    - { id: Q10, caso: '"@Playwright/*" no grupo do item /.aiox-core (outro diretório; legítimo)', ruby: 'não captura', cabeca: 'verde 16/16', base: verde }
+    - { id: Q11, caso: 'padrão "@Playwright/*" e exclusão "@PLAYWRIGHT/TEST"', ruby: 'não captura', cabeca: 'vermelho no G1 (alarme falso aceito, D1/AC2, mensagem com caixa exata)', base: verde }
+    - { id: Q12, caso: 'só exclusão "@Playwright/*" (curinga com maiúscula)', ruby: 'não captura', cabeca: 'vermelho no G1 (alarme falso aceito)', base: 'vermelho no G1' }
+    - { id: Q13, caso: 'bloco "@PLAYWR<U+0130>GHT/TEST" (I com ponto)', ruby: 'não captura', cabeca: 'G1 verde', base: verde }
+    - { id: Q14, caso: 'bloco "<U+FF20>Playwright/*" (arroba de largura total)', ruby: 'não captura', cabeca: 'G1 verde', base: verde }
+    - { id: Q15, caso: 'bloco "@PLAYWRIGHT/TE<U+03A3>T" (sigma)', ruby: 'não captura', cabeca: 'G1 verde', base: verde }
+    - { id: Q16, caso: 'bloco "@PLAYWR<U+0131>GHT/*" (i sem ponto)', ruby: 'não captura', cabeca: 'G1 verde', base: verde }
+    - { id: Q17, caso: 'bloco "\x40Playwright/*" (escape entre aspas duplas; o YAML lê @)', ruby: captura, cabeca: 'vermelho (forma e G1)', base: 'vermelho (forma)' }
+    - { id: Q18, caso: "bloco '@Playwright/''*' (apóstrofo dobrado)", ruby: 'não captura', cabeca: 'vermelho (forma)', base: 'vermelho (forma)' }
+    - { id: Q19, caso: 'bloco " @Playwright/* " (espaços dentro das aspas)', ruby: 'não captura', cabeca: 'G1 verde', base: verde }
+    - { id: Q20, caso: 'chave Exclude-Patterns: com maiúscula', ruby: 'captura (chave desconhecida, sem exclusão)', cabeca: 'vermelho (forma e G1)', base: 'vermelho (forma)' }
+    - { id: Q21, caso: 'chave Dependency-Type: production no grupo de produção', ruby: 'captura production-minor-patch (chave desconhecida, vale qualquer tipo)', cabeca: 'vermelho (forma e G1)', base: 'vermelho (forma)' }
+    - { id: Q22, caso: 'chave Patterns: em grupo de produção novo', ruby: 'não captura', cabeca: 'vermelho (forma)', base: 'vermelho (forma)' }
+    - { id: Q23, caso: 'dependency-type: Development (valor com maiúscula) e padrão "@Playwright/*" (bateria 2)', ruby: 'não captura (igualdade exata)', cabeca: 'vermelho no G1 (alarme falso fora de escopo, D6)', base: verde }
+    - { id: Q24, caso: 'development-minor-patch renomeado para DEV-Minor, com "@PLAYWRIGHT/*"', ruby: 'captura DEV-Minor', cabeca: 'vermelho no G1', base: 'vermelho no G1', nota: 'nas duas, antes da captura: o G1 exige o grupo development-minor-patch ("o analisador não leu o grupo"); caso fraco, sem efeito no veredito' }
+    - { id: Q25, caso: 'fluxo ["@Playwright/Test"] e exclusão em fluxo ["@types/*"]', ruby: captura, cabeca: 'vermelho no G1', base: verde }
+    - { id: Q26, caso: 'só exclusão em fluxo ["@PLAYWRIGHT/TEST"]', ruby: 'não captura', cabeca: 'vermelho no G1 (alarme falso aceito)', base: 'vermelho no G1' }
+    - { id: Q27, caso: 'bloco "@types/*", "@PLAYWRIGHT/TE*"', ruby: captura, cabeca: 'vermelho no G1', base: verde }
+    - { id: Q28, caso: 'bloco "@playwright/test<U+212A>" (Kelvin no fim)', ruby: 'não captura', cabeca: 'G1 verde', base: verde }
+    - { id: Q29, caso: 'arquivo real com dependency-type: Development (bateria 2)', ruby: 'não captura', cabeca: 'verde 16/16', base: verde }
+  unicode: >-
+    Nos campos acima, <U+XXXX> marca o ponto de código (texto, não o caractere) e \x40 é o escape de YAML
+    escrito como texto; os casos foram gerados por script com o caractere real.
+
+falsos_positivos:
+  arquivo_real: 'S0: cabeça 16/16, base 13/13; Ruby não captura. dependabot.yml sem diff.'
+  legitimos_no_g1: >-
+    No G1, nenhum caso legítimo novo reprova: C8, E3, B4, B6, B8, B10, L1 a L6, Q9, Q10, Q13 a Q16, Q19, Q28 e Q29
+    deixam o G1 verde. Reprovam no G1, de propósito e documentado: E1, E2, Q11, Q12 e Q26 (exclusão com caixa
+    diferente, D1/AC2, mensagem explica); L7 e Q23 (escalar na mesma linha e dependency-type com maiúscula, fora de
+    escopo, D6); Q18 e Q22 pela forma (REL-FIX-029).
+  arquivo_inteiro: >-
+    18 casos que o Ruby não captura e que a base passa (C8, E3, B4, B6, B8, B10, L1 a L6, Q13 a Q16, Q19, Q28)
+    deixam o arquivo de teste vermelho na cabeça só pelo P21 (TEST-RF40-01). O motivo é a troca do P21, que
+    procura o bloco exato de exclusão do arquivo real. Q9, Q10 e Q29 (mudanças fora desse bloco) passam 16/16.
+
+mutations:
+  story: >-
+    M1 a M19 refeitos, 22 variantes (M12 em três, M19 em duas), um por vez sobre o fonte de fcf72f9: 20 mortos e 2
+    vivos, ambos equivalentes como o @dev registrou. Mortes iguais à tabela do Dev Agent Record nos testes que
+    caem. M6 com unquote (variante mais forte que a da story) morre por G2 de hoje, AC1 a AC3, AC4 e P21; P11 não o
+    mata, como o @dev corrigiu. M2 equivalente (D5). M15 equivalente: unquoted só vê item sem aspas, e o item sem
+    aspas no bloco do /web é recusado pela forma antes (B13 da bateria: vermelho na forma, na cabeça e na base).
+  proprios: >-
+    11 do @qa: Q-M2 (parte da exclusão lê patterns), Q-M5 (minúsculas só no nome), Q-M6 (igualdade sem curinga ou
+    glob com caixa), Q-M7 (acréscimo com 320 caracteres a mais), Q-M8 (caseNote nunca lista exclusão), Q-M9 (aspas
+    simples não dobram), Q-M10 (só a primeira letra dobra) e Q-M11 (P21 com texto trocado por minúsculas) morrem.
+    Vivos: Q-M1 (o acréscimo sai também para grupos que não capturam), Q-M3 (o G1 chama capturingMessage com groups
+    vazio, sem o acréscimo) e Q-M4 (item sem o "- "). Q-M4 é cosmético. Q-M3 não tem como morrer na suíte enquanto o
+    arquivo real está verde; a ligação do G1 foi conferida por execução (g1msg.out: C2, E1 e Q7 trazem o acréscimo).
+    Q-M1: INFO-RF40-01.
+  placar: '33 variantes: 28 mortas, 2 equivalentes (M2, M15), 3 vivas sem efeito na captura (Q-M1, Q-M3, Q-M4).'
+
+deviations_of_dev:
+  d1_tabela_em_teste_novo: 'Aceito. O AC1 pede a tabela "no G2, por acréscimo"; o teste novo tem o nome (G2), usa sample(...) da mesma forma e deixa o corpo do G2 sem linha mexida, o que cumpre o AC6 com mais folga.'
+  d2_mensagem_em_funcao: >-
+    Aceito. O AC4 pede a mensagem numa função pura conferida por peças; capturingMessage leva o texto de hoje igual
+    (o AC4 confere o prefixo por igualdade, e o M13 morre ali) e as duas linhas removidas estão dentro de :290-295,
+    que o AC6 libera. A ligação do G1 a capturingMessage(capturing, groups) não é testável com o arquivo real
+    verde (Q-M3); conferida por execução.
+  d3_texto_com_aspas: 'Aceito (D2): o item cru, com aspas, é o texto da linha.'
+  d4_bloco_e_fluxo: 'Aceito: mais amostras, nenhuma removida.'
+  d5_limite_600: >-
+    Aceito com DOC-RF40-01. Medido (limit600.out): com o nome development-minor-patch, padrão 299, exclusão 274, os
+    dois 573; passa de 600 com 17 padrões de caixa diferente sozinhos, ou com 3 padrões mais 1 exclusão (611). O
+    AC4 diz "no máximo 600 caracteres por grupo"; o teste só confere com um item por parte. Listar todos os itens
+    é mais útil do que cortar; o limite existe para legibilidade e o caso é improvável.
+  d6_quem_mata_m6: 'Confirmado: P11 não mata o M6; P1, P4, P5 e outros matam.'
+
+ac_trace:
+  AC1: 'OK. P1 a P5 em bloco e fluxo dão [dev]; vermelhos com a regra da base (red-rows.out). No .yml, C2 a C7, B1 a B3, B5, B7, B9 e Q1 a Q8, Q25, Q27 reprovam no G1.'
+  AC2: 'OK. P6 [], P7 e P8 [dev-all], P9 []; comentário do teste explica o alarme falso; no .yml, E1 e E2 reprovam com "caixa exata", E3 e C8 verdes no G1.'
+  AC3: 'OK. P10 a P13, P16 a P18 [], P14, P15, P19, P20 [dev]; Q13 a Q16, Q19 e Q28 confirmam pelo Ruby. Escapes \u no fonte.'
+  AC4: 'OK com DOC-RF40-01. Função pura, prefixo igual ao de hoje, peças conferidas, acréscimo vazio em C0, C1, grupo "*" e exclusão de outro pacote; parte da exclusão com "caixa exata"; sem número de linha. Limite de 600 só para um item por parte.'
+  AC5: 'OK. Bateria do .yml refeita (C2 a C7 vermelhos com a mensagem, C8 e E3 com o G1 verde, E1 e E2 vermelhos); arquivo real verde; P21 confere a troca e usa o mesmo analyze (M14 morre só nele).'
+  AC6: 'OK. Seis linhas removidas, todas liberadas; test( 13 para 16; assert. 18 para 37; nenhum skip/todo/only; amostras antigas intactas.'
+  AC7: 'OK. Quatro imports node:*; guardrails-sem-import verde sem edição; cabeçalho igual.'
+  AC8: 'OK. M1 a M19 refeitos com o teste que falhou; equivalentes M2 e M15 com motivo.'
+  AC9: 'OK. lint 0, typecheck 0, npm test 1903/1903 (+3), "Piso de cobertura: OK.", check:migrations PASS, árvore limpa; check:predeploy não rodado (recomendado, não exigido).'
+  AC10: 'OK. rg -nP sem achado; amostras sintéticas; nenhum console novo; nada escrito fora de web/tests/unit/ além da story.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): saída 0.'
+  typecheck: 'npm run typecheck: saída 0.'
+  test: >-
+    npm test: 1903/1903, 0 falha, 0 pulado; src/lib/** 94.89% linhas, 94.34% branches, 94.88% funções (piso 93/92/92);
+    src/app/api/** 93.92%, 91.65%, 95.12% (piso 91/84/94); "Piso de cobertura: OK.".
+  check_migrations: 'PASS (45 arquivos ativos).'
+  arvore: 'git status --porcelain vazio antes do commit do @qa.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC10 com prova (ac_trace); critério da linha B-74 cumprido.'
+  2_padroes: 'OK. Mesma forma das stories 010, 017 e 029: regra única em analyze, mensagem por função pura conferida por peças, acréscimo sem mexer no prefixo.'
+  3_testes: 'OK com TEST-RF40-01 (low). Vermelho e verde refeitos; mutantes da story confirmados; 29 casos próprios sem burla.'
+  4_regressoes: 'OK. Nada removido além do autorizado; 13 para 16 testes no arquivo; 1900 para 1903 na suíte; web/src e .github sem diff.'
+  5_desempenho: 'OK. dependabot.test.ts em menos de 0,2 s.'
+  6_seguranca: 'OK. Só teste; sem PII; sem rede em tempo de teste.'
+  7_documentacao: 'OK com DOC-RF40-01. File List, caixas e Dev Agent Record batem com o diff e com o que o @qa mediu; os seis desvios estão declarados.'
+
+issues:
+  - id: TEST-RF40-01
+    severity: low
+    finding: >-
+      O P21 troca no arquivo real o bloco exato '        exclude-patterns:\n          - "@playwright/test"\n' e
+      exige que a troca aconteça. Qualquer edição legítima desse bloco (exclusão por curinga "@playwright/*", E3;
+      padrões a mais no grupo, C8; L1 a L6) deixa o arquivo de teste vermelho só no P21, com a mensagem "a troca do
+      bloco exclude-patterns do development-minor-patch aconteceu", que não diz o que fazer. Medido: 18 casos que o
+      Ruby não captura e que a base passa ficam 15/16 na cabeça. É o que o AC5 pediu (conferir a troca); o risco é
+      quem edita o bloco afrouxar o P21.
+    suggested_action: >-
+      Sem nova linha (mesmo critério da D6: alarme falso de sentido seguro, só em edição desse bloco). Se alguém
+      tropeçar, a mensagem do P21 passa a dizer que ele depende desse bloco do arquivo real e que, se o bloco mudou
+      de forma legítima, o texto da troca no P21 é que se atualiza (REL-FIX-040 AC5), sem afrouxar a conferência.
+    status: open
+  - id: DOC-RF40-01
+    severity: low
+    finding: >-
+      O AC4 diz "no máximo 600 caracteres por grupo, contando só o acréscimo"; o teste confere só com um padrão, uma
+      exclusão e os dois juntos (299, 274 e 573 com o nome real). Com 3 padrões de caixa diferente mais 1 exclusão
+      o acréscimo tem 611; com 17 padrões, 603. Desvio declarado pelo @dev.
+    suggested_action: 'Aceito como está: listar todos os itens ajuda a achar as linhas. Registro.'
+    status: accepted
+  - id: INFO-RF40-01
+    severity: low
+    finding: >-
+      Mutantes vivos sem efeito na captura: Q-M1 (capturingMessage acrescenta a nota também de grupos que não
+      capturam, por exemplo um grupo de produção com "@Playwright/*" ao lado de outro grupo que captura), Q-M3 (o G1
+      sem o acréscimo; não testável com o arquivo real verde, conferido por execução) e Q-M4 (item sem o "- ").
+    suggested_action: 'Nenhuma; só a mensagem muda, e só quando o G1 já está vermelho.'
+    status: accepted
+  - id: INFO-RF40-02
+    severity: low
+    finding: >-
+      O FIX de hoje (REL-FIX-010) cita sempre o grupo development-minor-patch, mesmo quando o grupo que captura é
+      outro (Q7: [dev2]). O acréscimo da REL-FIX-040 diz o grupo certo. Anterior à story.
+    suggested_action: 'Nenhuma nesta story.'
+    status: accepted
+  - id: INFO-RF40-03
+    severity: low
+    finding: >-
+      Chave com maiúscula (Exclude-Patterns, Dependency-Type, Patterns): o Ruby trataria como chave desconhecida, e
+      Exclude-Patterns e Dependency-Type fariam o grupo capturar (Q20, Q21). Hoje a forma da REL-FIX-029 já recusa
+      (chave só em minúsculas), na base e na cabeça. Sem lacuna; registro de que essa defesa vem da REL-FIX-029.
+    suggested_action: 'Nenhuma.'
+    status: accepted
+
+conditions:
+  - id: COND-RF40-01
+    texto: 'CI do PR verde na cabeça mesclada (Quality Gates com o npm test e "Piso de cobertura: OK.").'
+    status: pending
+
+not_executed:
+  - 'CI do PR e do main (COND-RF40-01); push, PR e rebase (do @devops e do orquestrador).'
+  - 'Dependabot de verdade: nenhuma execução real; o oráculo é o código de d516f7f, não o serviço publicado (como na story).'
+  - 'Fonte do dependabot-core: usei as cópias do @sm com sha256 conferido; não baixei de novo nem conferi se a main mudou depois de d516f7f.'
+  - 'Diferencial de caixa em massa (Node × Ruby): não refeito; confiei no do @sm e no do @po e cobri com os 29 casos próprios.'
+  - 'npm test da base (1900): medida do @dev, não refeita; o +3 bate com os três testes novos.'
+  - 'npm run check:predeploy, build, E2E e navegador: não rodados (story só de teste).'
+  - 'Plataformas além de Linux, Node 22.23.5 e Ruby 3.3.6.'
+  - 'CodeRabbit (CLI só no WSL do dono). Diagnóstico SYNAPSE e checklist-runner: fora da missão; não executados.'
+
+next_steps:
+  - '@devops: PR de local/b74 e COND-RF40-01.'
+  - 'Orquestrador, depois do merge: Status Done; linha B-74 (b_74_implementada, trocando "aguardando CI do PR e merge" por "Concluída" e o total do npm test pelo do CI); bloco closure_rel_fix_040 no fim do gate da REL-FIX-029.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador, depois do merge. O @qa não editou o plano nem o gate da REL-FIX-029. A linha tem 6
+    colunas e 7 barras, conferido por script. Sem linha nova: TEST-RF40-01 fica como alarme falso de sentido seguro
+    (critério da D6); não precisa de B-96.
+  b_74_implementada: >-
+    | B-74 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-040`, GO 8/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-040-dependabot-padrao-sem-caixa.yml`: PASS; 31 casos em que o `WildcardMatcher` captura reprovam no G1, nenhuma burla; M1 a M19 com 20 de 22 variantes mortas e 2 equivalentes; TEST-RF40-01 e DOC-RF40-01 low; `npm test` 1903/1903, piso de cobertura OK). Guardrail do `dependabot.yml`, caixa do padrão (A13 do gate da `REL-FIX-017`, RISK-B53-07 da `REL-FIX-029`, QA-P10 do gate da `REL-FIX-029`): `patterns: ["@Playwright/*"]` num grupo de desenvolvimento passava no `dependabot.test.ts` (13/13, medido), porque o teste comparava o padrão com o nome do pacote com caixa (`globMatches`); o Dependabot compara sem caixa (`dependabot-core` `d516f7f`, `common/lib/wildcard_matcher.rb`: padrão e nome passam por `downcase`, `*` é o único curinga, `?` é literal), em `patterns` e em `exclude-patterns`. Hoje o arquivo não tem `patterns`. Conserto: o teste passa a considerar captura o item de `patterns` que casa o pacote depois de passar padrão e nome para minúsculas (`toLowerCase`); a exclusão continua comparada com caixa exata (o curinga vale), alarme falso aceito de propósito; a mensagem do G1 passa a mostrar o texto do padrão ou da exclusão e o conserto; amostras no G2 e um caso sobre o arquivo real (o P21 depende do bloco de exclusão do `development-minor-patch`, TEST-RF40-01). Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-53 | 0,15 d | o padrão com maiúscula que casa `@playwright/test` sem caixa reprova no G1 com o texto do padrão e o conserto; as amostras P1 a P21 da story dão o `capturing` esperado; a exclusão com caixa diferente segue reprovando, com a explicação na mensagem; o `dependabot.yml` atual continua verde; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+  closure_rel_fix_029:
+    arquivo: 'docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml'
+    item: 'RISK-B53-07 (story) e QA-P10 (burlas_proprias); colar no fim do gate, como bloco closure_rel_fix_040'
+    bloco: |-
+      closure_rel_fix_040:
+        data: '<data do merge>'
+        pr: '#<pr>'
+        merge: '<sha>'
+        story: REL-FIX-040
+        item_do_plano: B-74
+        gate: 'docs/qa/gates/REL-FIX-040-dependabot-padrao-sem-caixa.yml (PASS)'
+        fecha: >-
+          RISK-B53-07 da story e QA-P10 deste gate (b_74_nota): patterns com caixa diferente que casa
+          @playwright/test sem caixa ("@Playwright/*" e outras 30 formas medidas pelo @qa da REL-FIX-040) reprova no
+          G1, com o texto do padrão e o conserto, porque o Dependabot compara sem caixa (dependabot-core d516f7f,
+          WildcardMatcher, downcase). Fecha também o A13 do gate da REL-FIX-017, que o closure_rel_fix_029 tinha
+          mandado para a B-74. O QA-P11 ("?" como curinga, não conferido) fica respondido pela fonte: "?" é literal
+          (Regexp.quote), sem prova no serviço real.
+        resta: >-
+          A exclusão segue comparada com caixa exata de propósito: exclusão com maiúscula reprova mesmo que o
+          Dependabot a aceite (alarme falso de sentido seguro, mensagem explica). Fora da REL-FIX-040, sem linha
+          nova (D6): dependency-type com maiúscula, patterns: [] e escalar na mesma linha (alarmes falsos de sentido
+          seguro); TEST-RF40-01 (o P21 depende do bloco de exclusão do arquivo real) e DOC-RF40-01 (limite de 600
+          caracteres com vários itens), low. Número da linha na mensagem: B-81. Prova com o Dependabot de verdade e
+          o PR individual do @playwright/test: B-13.
+        status_sugerido: 'RISK-B53-07 e QA-P10 closed'

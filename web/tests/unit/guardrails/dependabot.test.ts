@@ -8,7 +8,7 @@
 // seguraria as outras atualizações. Leitura por regex, sem parser de YAML: o G2 autotesta o detector.
 // Regra de captura (documentação do Dependabot, opções `groups`, lida em 2026-12-06): um grupo
 // captura o pacote se não tem `dependency-type: production`, se não tem `patterns` ou algum item
-// casa (`*` é curinga) e se nenhum item de `exclude-patterns` casa. O que só a próxima execução
+// casa sem caixa (`*` é curinga; REL-FIX-040) e se nenhum item de `exclude-patterns` casa com caixa exata. O que só a próxima execução
 // real do Dependabot prova (PR individual) é resíduo declarado na story (AC6).
 // Linha de grupo (6 espaços) em forma que o leitor não reconhece é recusada, com a linha e o conserto (REL-FIX-017).
 // Forma do arquivo (REL-FIX-029): o G1 recusa, no mesmo canal (`unrecognized`), toda linha fora do YAML
@@ -22,8 +22,13 @@
 // valor sem aspas fora de [A-Za-z0-9_./-] (`chore(deps)`, `09:15`), âncora, escape entre aspas duplas,
 // dois espaços depois dos dois-pontos, CRLF, `directories`, `directory: /web` em outro ecossistema,
 // padrão sem aspas no bloco do /web, NEL em comentário; e `group-by` no corpo do grupo.
+// Caixa (REL-FIX-040): o Dependabot passa padrão e nome para minúsculas antes de comparar, em `patterns` e em
+// `exclude-patterns` (dependabot-core d516f7f, common/lib/wildcard_matcher.rb, `downcase`). Aqui, só a captura
+// (`patterns`) ignora caixa, por `toLowerCase` nos dois lados (não `toLocaleLowerCase` nem a opção `i` da regex);
+// a exclusão segue com caixa exata (o curinga vale), de propósito: item de `exclude-patterns` com maiúscula
+// reprova mesmo que o Dependabot o aceitasse (alarme falso, sentido seguro), e a mensagem do G1 explica.
 // O que NÃO lê: o significado das chaves fora do corpo do grupo (só a forma); `update-types` e
-// `applies-to` na regra de captura; a caixa do nome do pacote (B-74); como o Dependabot lê cada forma
+// `applies-to` na regra de captura; como o Dependabot lê cada forma
 // (nenhum leitor local é o Dependabot); um item de outro diretório que alcance /web (por exemplo,
 // workspaces do npm na raiz, que hoje não existem).
 // Iteração 2 (REL-FIX-029): o corpo de `updates` termina na próxima linha de coluna 0; item fora de
@@ -32,7 +37,7 @@
 // propósito: espaço no fim da linha (mostrado como `\u0020`); url e `${{ … }}` sem aspas (o exemplo de
 // `registries` da documentação: pôr aspas). Aceito sem ser YAML válido: nome de grupo com `|` e caractere
 // não imprimível entre aspas. Nome de grupo tipado (`null`, `yes`, `01`) é lido como texto. O curinga é
-// só o `*` (o `?` não foi conferido; a caixa, na B-74).
+// só o `*`; o `?` é literal, como no `WildcardMatcher` (`Regexp.quote`; caixa acima, REL-FIX-040).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -52,6 +57,8 @@ const withoutComments = (text: string) => text.split('\n').filter((line) => !/^\
 const unquote = (value: string) => value.replace(/^(["'])(.*)\1$/, '$2')
 const globMatches = (pattern: string, name: string) =>
   new RegExp(`^${unquote(pattern).split('*').map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('.*')}$`).test(name)
+// Captura sem caixa (REL-FIX-040): padrão e nome em minúsculas, como o `downcase` do WildcardMatcher.
+const globMatchesAnyCase = (pattern: string, name: string) => globMatches(pattern.toLowerCase(), name.toLowerCase())
 
 // Itens de `updates` (chave `  - ` com 2 espaços), com o `- ` trocado por espaços: chaves ficam com 4.
 // O corpo de `updates` termina na próxima linha de coluna 0, depois de tirar os comentários (REL-FIX-029 AC16).
@@ -248,7 +255,7 @@ function analyze(text: string) {
   const capturing = groups
     .filter((group) => group.dependencyType !== 'production')
     // `patterns` ausente ou vazio: o grupo vale para tudo (leitura conservadora).
-    .filter((group) => group.patterns.length === 0 || group.patterns.some((pattern) => globMatches(pattern, PACKAGE)))
+    .filter((group) => group.patterns.length === 0 || group.patterns.some((pattern) => globMatchesAnyCase(pattern, PACKAGE)))
     .filter((group) => !group.excludes.some((pattern) => globMatches(pattern, PACKAGE)))
     .map((group) => group.name)
   const unquoted = groups
@@ -277,6 +284,38 @@ const unrecognizedShapeMessage = (lines: string[]) =>
   ' Se a forma é legítima e não tem reescrita nesta regra (por exemplo group-by, directories ou outro item com directory: /web), ' +
   'não afrouxe o teste: abra uma story que amplie a gramática (grupo Q da story REL-FIX-029).'
 
+// Acréscimo da mensagem do G1 para um grupo que captura (REL-FIX-040 AC4): os itens de `patterns` que só
+// casam o pacote sem caixa e os de `exclude-patterns` que só o excluiriam sem caixa; sem nenhum, cadeia vazia.
+function caseNote(group: Group): string {
+  const onlyAnyCase = (item: string) => globMatchesAnyCase(item, PACKAGE) && !globMatches(item, PACKAGE)
+  const shownItems = (items: string[]) => items.map((item) => `- ${item}`).join(', ')
+  const patterns = group.patterns.filter(onlyAnyCase)
+  const excludes = group.excludes.filter(onlyAnyCase)
+  const notes: string[] = []
+  if (patterns.length > 0)
+    notes.push(
+      ` No grupo ${group.name}, patterns tem ${shownItems(patterns)}, que casa ${PACKAGE} sem caixa: o Dependabot compara ` +
+        'sem caixa (WildcardMatcher, dependabot-core d516f7f). Conserto: escreva o padrão ' +
+        `para que não case ${PACKAGE}, ou exclua - "${PACKAGE}" (minúsculas, entre aspas).`,
+    )
+  if (excludes.length > 0)
+    notes.push(
+      ` No grupo ${group.name}, exclude-patterns tem ${shownItems(excludes)}, que só exclui ${PACKAGE} sem caixa: o teste ` +
+        'compara a exclusão com caixa exata, de propósito (alarme falso aceito); não afrouxe o teste. ' +
+        `Conserto: escreva - "${PACKAGE}" em minúsculas.`,
+    )
+  return notes.join('')
+}
+
+// Mensagem do `capturing` do G1: a de hoje (REL-FIX-010) como prefixo e, por grupo, o acréscimo da REL-FIX-040.
+const capturingMessage = (capturing: string[], groups: Group[]) =>
+  `${DEPENDABOT}: o grupo [${capturing.join(', ')}] do bloco npm de /web captura ${PACKAGE}; ` +
+  `o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o grupo. ${FIX}` +
+  groups
+    .filter((group) => capturing.includes(group.name))
+    .map(caseNote)
+    .join('')
+
 test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
   const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
   assert.equal(webItems.length, 1, `${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${webItems.length}`)
@@ -290,8 +329,7 @@ test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de 
   assert.deepEqual(
     capturing,
     [],
-    `${DEPENDABOT}: o grupo [${capturing.join(', ')}] do bloco npm de /web captura ${PACKAGE}; ` +
-      `o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o grupo. ${FIX}`,
+    capturingMessage(capturing, groups),
   )
   assert.deepEqual(unquoted, [], `${DEPENDABOT}: no grupo [${unquoted.join(', ')}], o item ${PACKAGE} de exclude-patterns tem de estar entre aspas (o @ é reservado no YAML). ${FIX}`)
 })
@@ -660,4 +698,122 @@ test('REL-FIX-029 AC18: a mensagem diz que vale para o arquivo inteiro, mostra o
   const pieces = ['linha fora da forma simples do arquivo inteiro', '\\u0020 e reprova', 'abra uma story que amplie a gramática']
   const missing = pieces.filter((piece) => !message.includes(piece))
   assert.deepEqual(missing, [], `a mensagem da recusa tem de trazer cada peça (REL-FIX-029 AC18): ${message}`)
+})
+
+// REL-FIX-040: o padrão de `patterns` casa o pacote sem caixa; a exclusão segue com caixa exata.
+// Amostras P1 a P20 da story, na forma sample(...) do G2; fora do ASCII, só por escape.
+function caseSamples() {
+  const sample = (groups: string) =>
+    ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', groups].join('\n')
+  const DT = '        dependency-type: development\n'
+  const block = (key: string, items: string[]) => `        ${key}:\n${items.map((item) => `          - ${item}\n`).join('')}`
+  const flow = (key: string, items: string[]) => `        ${key}: [${items.join(', ')}]\n`
+  const dev = (patterns: string) => `      dev:\n${DT}${patterns}`
+  const devAll = (excludes: string) => `      dev-all:\n${DT}        patterns: ["*"]\n${excludes}`
+  const prod = (patterns: string) => `      prod:\n        dependency-type: production\n${patterns}`
+  // [id, texto, grupos que capturam]; nenhuma linha recusada pela forma em todas.
+  const cases: [string, string, string[]][] = [
+    ['P1 bloco', sample(dev(block('patterns', ['"@Playwright/*"']))), ['dev']],
+    ['P1 fluxo', sample(dev(flow('patterns', ['"@Playwright/*"']))), ['dev']],
+    ['P2 bloco', sample(dev(block('patterns', ['"@PLAYWRIGHT/TEST"']))), ['dev']],
+    ['P2 fluxo', sample(dev(flow('patterns', ['"@PLAYWRIGHT/TEST"']))), ['dev']],
+    ['P3 bloco', sample(dev(block('patterns', ['"@Playwright/Test"']))), ['dev']],
+    ['P3 fluxo', sample(dev(flow('patterns', ['"@Playwright/Test"']))), ['dev']],
+    ['P4 bloco', sample(dev(block('patterns', ['"*Playwright*"']))), ['dev']],
+    ['P4 fluxo', sample(dev(flow('patterns', ['"*Playwright*"']))), ['dev']],
+    ['P5 bloco', sample(dev(block('patterns', ['"@playwright/TEST*"']))), ['dev']],
+    ['P5 fluxo', sample(dev(flow('patterns', ['"@playwright/TEST*"']))), ['dev']],
+    ['P6 padrão com maiúscula e exclusão exata', sample(dev(flow('patterns', ['"@Playwright/*"']) + block('exclude-patterns', ['"@playwright/test"']))), []],
+    ['P7 exclusão "@Playwright/Test"', sample(devAll(block('exclude-patterns', ['"@Playwright/Test"']))), ['dev-all']],
+    ['P8 exclusão "@PLAYWRIGHT/*"', sample(devAll(block('exclude-patterns', ['"@PLAYWRIGHT/*"']))), ['dev-all']],
+    ['P9 exclusão "@playwright/*"', sample(devAll(block('exclude-patterns', ['"@playwright/*"']))), []],
+    ['P10', sample(dev(block('patterns', ['"@Playwright/Tests"']))), []],
+    ['P11', sample(dev(block('patterns', ['"@Types/*"']))), []],
+    ['P12 ? literal', sample(dev(block('patterns', ['"@playwright/tes?"']))), []],
+    ['P13 produção', sample(prod(block('patterns', ['"@Playwright/*"']))), []],
+    ['P14 segundo item', sample(dev(flow('patterns', ['"x"', '"@Playwright/*"']))), ['dev']],
+    ['P15 controle minúsculo', sample(dev(flow('patterns', ['"@playwright/*"']))), ['dev']],
+    ['P16 i sem ponto', sample(dev(block('patterns', ['"@playwr\u0131ght/test"']))), []],
+    ['P17 s longo', sample(dev(block('patterns', ['"@playwright/te\u017Ft"']))), []],
+    ['P18 I com ponto', sample(dev(block('patterns', ['"@playwr\u0130ght/*"']))), []],
+    ['P19 aspas simples', sample(dev(block('patterns', ["'@PlayWright/*'"]))), ['dev']],
+    ['P20 bloco, segundo item', sample(dev(block('patterns', ['"x"', '"*/Test"']))), ['dev']],
+  ]
+  return { sample, dev, devAll, block, flow, cases }
+}
+
+test('REL-FIX-040 AC1 a AC3 (G2): padrão com caixa diferente captura; exclusão com caixa exata; sem captura em excesso', () => {
+  const { cases } = caseSamples()
+  const results = cases.map(([id, text]) => {
+    const { capturing, unrecognized } = analyze(text)
+    return { id, capturing, unrecognized }
+  })
+  const expected = cases.map(([id, , capturing]) => ({ id, capturing, unrecognized: [] as string[] }))
+  assert.deepEqual(results, expected, 'amostras P1 a P20 da REL-FIX-040 (capturing e linhas recusadas)')
+})
+
+test('REL-FIX-040 AC4: a mensagem do G1 acrescenta o padrão ou a exclusão com caixa diferente e o conserto', () => {
+  const { sample, dev, devAll, block, flow } = caseSamples()
+  const note = (text: string) => {
+    const { capturing, groups } = analyze(text)
+    const prefix = capturingMessage(capturing, [])
+    const message = capturingMessage(capturing, groups)
+    assert.ok(message.startsWith(prefix), `o acréscimo vem depois da mensagem de hoje: ${message}`)
+    return { capturing, prefix, added: message.slice(prefix.length) }
+  }
+  // Prefixo de hoje (REL-FIX-010), sem mudança.
+  const { prefix } = note(sample(dev(flow('patterns', ['"@Playwright/*"']))))
+  const today =
+    `${DEPENDABOT}: o grupo [dev] do bloco npm de /web captura ${PACKAGE}; ` +
+    `o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o grupo. ${FIX}`
+  assert.equal(prefix, today, 'o prefixo da mensagem do capturing é o de hoje')
+  // Padrão que só casa sem caixa: o texto do padrão, a regra do Dependabot e o conserto.
+  for (const item of ['"@Playwright/*"', '"*Playwright*"', "'@PlayWright/*'"]) {
+    const { capturing, added } = note(sample(dev(block('patterns', [item]))))
+    assert.deepEqual(capturing, ['dev'], `captura com ${item}`)
+    const missing = ['sem caixa', item, 'Conserto', '@playwright/test', 'WildcardMatcher', 'd516f7f', 'dev'].filter((piece) => !added.includes(piece))
+    assert.deepEqual(missing, [], `o acréscimo do padrão ${item} tem de trazer cada peça: ${added}`)
+    assert.ok(!added.includes('caixa exata'), `sem exclusão com caixa diferente, o acréscimo não fala dela: ${added}`)
+    assert.ok(added.length > 0 && added.length <= 600, `acréscimo do grupo com até 600 caracteres (${added.length}): ${added}`)
+  }
+  // Exclusão que só casaria sem caixa (E1, E2): o texto do item, a caixa exata de propósito e o conserto.
+  for (const item of ['"@Playwright/Test"', '"@PLAYWRIGHT/*"']) {
+    const { capturing, added } = note(sample(devAll(block('exclude-patterns', [item]))))
+    assert.deepEqual(capturing, ['dev-all'], `captura com a exclusão ${item}`)
+    const missing = ['caixa exata', item, 'Conserto', '- "@playwright/test"', 'dev-all'].filter((piece) => !added.includes(piece))
+    assert.deepEqual(missing, [], `o acréscimo da exclusão ${item} tem de trazer cada peça: ${added}`)
+    assert.ok(added.length > 0 && added.length <= 600, `acréscimo do grupo com até 600 caracteres (${added.length}): ${added}`)
+  }
+  // As duas partes no mesmo grupo, com o nome do grupo real, ainda com até 600 caracteres.
+  const both = note(
+    sample(dev(flow('patterns', ['"@Playwright/*"']) + block('exclude-patterns', ['"@Playwright/Test"']))).replace('      dev:', '      development-minor-patch:'),
+  )
+  assert.deepEqual(both.capturing, ['development-minor-patch'], 'captura com padrão e exclusão com maiúscula')
+  const missingBoth = ['sem caixa', 'caixa exata', '"@Playwright/*"', '"@Playwright/Test"'].filter((piece) => !both.added.includes(piece))
+  assert.deepEqual(missingBoth, [], `o acréscimo traz as duas partes: ${both.added}`)
+  assert.ok(both.added.length <= 600, `acréscimo do grupo com até 600 caracteres (${both.added.length}): ${both.added}`)
+  // Sem caso de caixa (C0, C1, curinga "*"): acréscimo vazio, mensagem igual à de hoje.
+  for (const [id, text] of [
+    ['C0 sem exclusão', sample(dev(''))],
+    ['C1 minúsculo', sample(dev(flow('patterns', ['"@playwright/*"'])))],
+    ['grupo com "*"', sample(devAll(''))],
+    ['exclusão de outro pacote', sample(devAll(block('exclude-patterns', ['"@Types/*"'])))],
+  ]) {
+    const { capturing, added } = note(text)
+    assert.ok(capturing.length === 1, `${id} captura`)
+    assert.equal(added, '', `${id}: sem padrão nem exclusão que só casam sem caixa, o acréscimo é vazio`)
+  }
+})
+
+test('REL-FIX-040 AC5 (P21): o dependabot.yml real com patterns "@Playwright/*" no lugar da exclusão reprova pelo mesmo analyze', () => {
+  const real = readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8')
+  const exclusion = '        exclude-patterns:\n          - "@playwright/test"\n'
+  const text = real.replace(exclusion, '        patterns:\n          - "@Playwright/*"\n')
+  assert.notEqual(text, real, 'a troca do bloco exclude-patterns do development-minor-patch aconteceu')
+  const { capturing, unrecognized, groups } = analyze(text)
+  assert.deepEqual(unrecognized, [], unrecognizedShapeMessage(unrecognized))
+  assert.deepEqual(capturing, ['development-minor-patch'], 'o grupo development-minor-patch captura com "@Playwright/*"')
+  const message = capturingMessage(capturing, groups)
+  const missing = ['[development-minor-patch]', 'sem caixa', '"@Playwright/*"', 'Conserto'].filter((piece) => !message.includes(piece))
+  assert.deepEqual(missing, [], `a mensagem do G1 traz o padrão e o conserto (REL-FIX-040 AC4): ${message}`)
 })

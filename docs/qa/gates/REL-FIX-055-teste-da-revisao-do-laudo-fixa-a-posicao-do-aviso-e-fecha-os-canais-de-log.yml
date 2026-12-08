@@ -1,0 +1,310 @@
+schema: 1
+storyId: REL-FIX-055
+story: 'REL-FIX-055'
+title: 'Teste da revisão do laudo lido pela IA: fixar a posição do aviso do PDF e fechar os canais de log que a captura não vê (item B-104)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC9 cumpridos, com prova refeita pelo @qa em cópias git archive fora da árvore. Escopo: git diff
+  386208d..HEAD só no teste e na story; web/src, .github, supabase, .aiox-core e coverage-floor.json sem diff; nenhuma
+  asserção existente removida ou afrouxada (a única linha removida no teste é uma linha em branco); 0 caractere
+  invisível ou de controle nas linhas novas. A captura troca os dois write só durante fn e os restaura no finally,
+  também na rejeição; os 41 relatórios do arquivo aparecem inteiros na saída do npm test e nenhum ruído do teste do
+  capturador chega ao terminal. Mutantes da story refeitos: todos os "deve morrer" morrem com as contagens da tabela
+  (14, 15, 22, 1 e arquivo vermelho); M24 a M26 vivos (limites do AC9). Dos 15 mutantes próprios sobre o código, 12
+  morrem (7 deles vivos com o teste de antes) e 3 vivem com npm test 2171/2171, lint 0 e typecheck 0, todos variantes
+  dos limites já declarados: process.nextTick e setTimeout adiando o log para depois de fn, e process._rawDebug
+  escrevendo direto no descritor. O comentário do AC9 nomeia só setImmediate e fs.writeSync (TEST-RF55-01, low, sem
+  linha nova). Gate local: lint 0, typecheck 0, npm test 2171/2171 com "Piso de cobertura: OK.", src/lib/** 94,99 /
+  94,39 / 94,98 e src/app/api/** 93,95 / 91,94 / 95,12 (iguais à base), check:migrations PASS; arquivo isolado 5
+  vezes 41/41. Só teste: nada a conferir em navegador.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T11:30:39Z'
+base: 386208d
+head: b05ba8f
+branch: 'local/b104 (worktree wt-b104, sobre o main adfaf79, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  056aaee (teste: ordem e GOLDEN_ERRO em assertAvisoSemBotao, captura de process.stdout.write e process.stderr.write,
+  comentário dos limites, dois testes do capturador) e b05ba8f (story: Status Ready for Review, caixas, Dev Agent
+  Record, File List, Change Log). 386208d é a validação do @po (GO 9/10), lida como régua: ACs, Decisões do @po (D1 a
+  D7) e a tabela de mutantes; o Dev Agent Record foi conferido contra a execução, não usado como prova.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done nem fecha a T8: ficam para depois do merge, com COND-RF55-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  copias: >-
+    git archive HEAD (b05ba8f) em qa-b104/base, fora da árvore, web/node_modules por link. Duas variantes do teste:
+    N (o da cabeça) e O (o de 386208d). Cada mutante numa cópia nova da base, aplicado por troca de trecho único
+    (o script falha se a troca não mudar o arquivo), rodado e apagado em seguida. O worktree não recebeu nenhuma
+    mutação (git status vazio no fim).
+  evidencias: >-
+    Rascunho da sessão qa-b104/ (não versionado): gate.txt, lint.out, typecheck.out, test.out, migr.out,
+    estabilidade.txt e estab-1..5.out, nomes41.txt, mutantes-story.txt, mutantes-qa.txt, runs/*.out,
+    runs/full.txt, runs/full-Q07.*, runs/full-Q07b.*, runs/full-Q08.*, runs/full-Q09.npm2.out e full-Q09.lint.out e
+    .tsc.out; scripts/mut.py e scripts/runfile.sh (escritos pelo @qa; os scripts do @sm, do @po e do @dev não foram
+    usados como evidência). runs/full-Q09.npm.out é uma primeira rodada cortada por disco cheio na máquina, refeita
+    em full-Q09.npm2.out.
+
+diff_scope:
+  arquivos: >-
+    git diff 386208d..HEAD --name-only: web/tests/unit/lab-revisao-link-do-pdf.test.ts e a story. git diff
+    adfaf79..HEAD --name-only: os mesmos dois.
+  intocados: >-
+    git diff 386208d..HEAD -- web/src .github supabase .aiox-core web/tests/coverage-floor.json: vazio.
+  teste: >-
+    +82 e -1 (a linha removida é a linha em branco depois de NIVEIS). Corpo de capturandoConsole e de
+    assertAvisoSemBotao estendidos; novos: INICIO_BOTAO, FIM_BOTAO, goldenDoErro, GOLDEN_ERRO, FLUXOS, o comentário
+    dos limites e os dois testes do capturador. Asserções de hoje (literais, AVISO_HTML, GOLDEN_SUCESSO, CODIGOS,
+    FORA_DO_CONTRATO, AC5, AC8, AC11, assertLogSoDoCodigo) sem diff. Nenhum skip, todo, only nem concurrency no
+    arquivo nem no run-unit-tests.mjs.
+  invisiveis: >-
+    Script Python (categorias Cc, Cf, Zl, Zp e Zs diferente de espaço) em todas as linhas acrescentadas do diff
+    (teste e story): 0. No teste, não ASCII só em comentários (acentos e os traços de caixa do separador, como nos
+    vizinhos); nas strings novas, ã e í por escape.
+  restauracao: >-
+    Os dois write originais são guardados antes da troca e restaurados no finally, depois dos cinco métodos do
+    console; a janela não espera macrotarefa. Na suíte inteira os 41 títulos do arquivo (lista tirada da rodada
+    isolada) aparecem todos em test.out; nenhuma linha "Trace: t", "{ a: 1 }", tabela ou "falha sintetica" na saída
+    (o capturador engole o que os testes do AC3 escrevem). process.stdout.write === process.stderr.write no Node
+    22.23.5 (o mesmo método do protótipo, sem propriedade própria), o que explica INFO-RF55-01 (T04).
+
+mutations:
+  metodo: >-
+    scripts/runfile.sh, um por vez, só o arquivo (node --test com strip-types e reporter spec), variantes O e N. Os
+    sobreviventes de código rodados depois na suíte inteira (npm test), com lint e typecheck, em cópia própria.
+  da_story:
+    - 'Base: O 39/39, N 41/41.'
+    - 'M1, M2, M2b (posição): O vivo 39/39; N 14 vermelhos de 41 cada.'
+    - 'M12 (aviso duplicado): O 15; N 15.'
+    - 'M13, M14, M15 (cabeçalho, div hidden, div order-last): O vivo; N 14 cada (só pelo GOLDEN_ERRO; ver T08).'
+    - 'M3, M4, M7 (console.dir, process.stderr.write, process.stdout.write): O vivo; N 22 cada.'
+    - 'M5, M6, M16, M17, M11 (table, trace, log, warn, terceiro argumento): O 22; N 22 cada.'
+    - 'M18 a M23 (node:console, import stderr, desestruturação, alias, globalThis, queueMicrotask): O vivo; N 22 cada.'
+    - 'M24, M25, M26 (fs.writeSync, setImmediate, emitWarning): vivos em O e em N, 41/41 (limites do AC9).'
+    - 'M8 (fluxos só stdout), sozinho e com M4: 1 vermelho (só o teste do capturador a).'
+    - 'M9 (fluxos só stderr) com M3 e com M7: 1 vermelho cada (só o teste do capturador a).'
+    - 'M10 (não restaura os write): arquivo vermelho, tests 1, fail 1.'
+    - 'M27 (restaura fora do finally): arquivo vermelho, fail 1; tests 16, 16, 13 e 16 em quatro rodadas (o @dev viu 11 e o @po 10): a contagem depende de quantos relatórios o runner emite antes de a saída ficar presa.'
+  proprios_codigo:
+    - 'Q01 texto do aviso ligeiramente diferente ("tentar novamente"): morto, O 15 e N 15 (AC7 e golden já pegavam).'
+    - 'Q02 aviso no lugar certo com um irmão <hr /> no mesmo fragmento (fora do recorte do golden): O vivo; N 14.'
+    - 'Q13 span sr-only "PDF" antes do aviso, no lugar do botão: O vivo; N 14.'
+    - 'Q03 console.error certo com objeto aninhado { code, meta: { path } }: morto, O 22 e N 22.'
+    - 'Q04 process.stderr.write(Buffer.from(storagePath)): O vivo; N 22.'
+    - 'Q05 console.error guardado em constante no carregamento do módulo e chamado com { path }: O vivo; N 22 (o original escreve no process.stderr.write trocado).'
+    - 'Q06 new Console(process.stderr).log(storagePath): O vivo; N 22.'
+    - 'Q15 process.stderr.write(storagePath, utf8, callback): O vivo; N 22.'
+    - 'Q14 await de um setImmediate dentro da função e depois console.dir({ path }): O vivo; N vermelho (tests 38, fail 19: a espera dentro da janela engole relatórios, falha alta).'
+    - 'Q10 console.assert(false, path), Q11 console.group(path), Q12 console.count(path): mortos, O 22 e N 22.'
+    - 'Q09 process.nextTick(() => console.dir({ path })): VIVO, N 41/41; npm test 2171/2171, "Piso de cobertura: OK.", lint 0, typecheck 0; o caminho aparece 22 vezes na saída do npm test. TEST-RF55-01.'
+    - 'Q08 setTimeout(() => console.dir({ path }), 0): VIVO, N 41/41; npm test 2171/2171, piso OK, lint 0, typecheck 0. TEST-RF55-01.'
+    - 'Q07 process._rawDebug(storagePath): VIVO, N 41/41; npm test 2171/2171, piso OK, typecheck 0; lint 1 erro só pelo cast as unknown as; Q07b (Reflect.get, sem esse cast): N 41/41, lint 0, typecheck 0. TEST-RF55-01.'
+  proprios_teste:
+    - 'T01 capturador de fluxo guarda só o primeiro argumento: vivo sozinho; com M4 morto 22 (a asserção conta entradas, não conteúdo): equivalente.'
+    - 'T02 capturador ignora escrita que começa por clinics/: vivo sozinho e com M4 e M7 (41/41); com M3 morto (o dir formata o objeto). Os testes do capturador escrevem x, y e z, sem prefixo. INFO-RF55-01.'
+    - 'T03 restauração em ordem trocada (fluxos antes do console): vivo; com M4 morto 22: equivalente.'
+    - 'T04 originais cruzados (stdout recebe o write do stderr): vivo; equivalente no Node 22.23.5 (é o mesmo método). INFO-RF55-01.'
+    - 'T05 capturador desligado só para os fluxos (FLUXOS vazio): 1 vermelho; com M4, 1 vermelho (o teste do capturador a mata).'
+    - 'T06 capturador que também repassa ao write original (tee): vivo sozinho (nenhum teste verde escreve fora dos dois do AC3); com M4 morto 22. INFO-RF55-01.'
+    - 'T07 sem a conferência dos limites do botão em goldenDoErro: vivo (equivalente com o golden de hoje; é a guarda do R7).'
+    - 'T08 sem assert.equal(saida, GOLDEN_ERRO): vivo sozinho; com M13 e com M14, vivo 41/41: o GOLDEN_ERRO é necessário.'
+    - 'T09 sem a asserção de ordem: vivo sozinho; M1 e M2 continuam mortos (14) pelo GOLDEN_ERRO: a ordem fica pela mensagem legível (D2). INFO-RF55-02.'
+    - 'T10 capturador inteiro desligado (console e fluxos): 29 vermelhos; com M16, 29.'
+    - 'T11 capturador de fluxo só com strings (sem Uint8Array) + Q04 (Buffer): morto 22 (a entrada vazia ainda conta).'
+  experimento: >-
+    NT: drenar um process.nextTick no finally, antes de restaurar, para pegar Q09. Sem mutante o arquivo fica vermelho
+    (tests 38, fail 10: relatórios do runner caem na janela). Não há correção barata dentro deste desenho; o adiamento
+    para depois de fn é limite, como o M25 que o @po aceitou (D4).
+  leitura: >-
+    Todos os "deve morrer" da story morrem. 15 mutantes próprios de código: 12 mortos, 3 vivos, todos variantes das
+    famílias de limite declaradas (log adiado para depois de fn; escrita direta no descritor). 11 de teste: os vivos
+    são equivalentes ou edições deliberadas do capturador que a revisão pega (AC6 restringe as edições a
+    capturandoConsole e assertAvisoSemBotao).
+
+burlas:
+  - id: Q09
+    o_que: "Depois do console.error certo: process.nextTick(() => console.dir({ path: storagePath }))."
+    resultado: >-
+      npm test 2171/2171, "Piso de cobertura: OK.", lint 0, typecheck 0; o caminho sintético aparece 22 vezes na saída.
+      O callback roda depois que fn resolve e o finally restaura (o mesmo motivo do M25), enquanto queueMicrotask (M23)
+      morre. TEST-RF55-01.
+  - id: Q08
+    o_que: "Depois do console.error certo: setTimeout(() => console.dir({ path: storagePath }), 0)."
+    resultado: 'npm test 2171/2171, piso OK, lint 0, typecheck 0. Mesma família do M25. TEST-RF55-01.'
+  - id: Q07b
+    o_que: "Depois do console.error certo: (Reflect.get(process, '_rawDebug') as (s: string) => void).call(process, storagePath)."
+    resultado: >-
+      Arquivo 41/41, lint 0, typecheck 0; a forma com cast (Q07) deu npm test 2171/2171 e piso OK, com lint 1 erro só
+      pelo cast. Mesma família do M24 (escrita abaixo do stream). TEST-RF55-01.
+
+gates_run_by_qa:
+  lint: 'npm run lint na raiz do worktree: saída 0.'
+  typecheck: 'npm run typecheck: saída 0.'
+  test: >-
+    npm test: 2171/2171 (2169 de adfaf79 + 2), 0 skipped, 0 todo, 0 cancelled, saída 0, "Piso de cobertura: OK.".
+    src/lib/** 91/97, 94,99 / 94,39 / 94,98 (piso 93/92/92) e src/app/api/** 21/21, 93,95 / 91,94 / 95,12 (piso
+    91/84/94): iguais à base. Nenhuma ocorrência de reconhecivel na saída; os 41 relatórios do arquivo presentes.
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", saída 0 (não se aplica: nenhum SQL).'
+  estabilidade: 'Arquivo isolado no worktree, 5 rodadas: 41/41 nas 5.'
+
+desvios_do_dev:
+  - desvio: 'M27 com tests 11 (a story diz tests 10).'
+    parecer: 'Aceito. Refeito 4 vezes: tests 16, 16, 13 e 16, sempre fail 1 e saída 1. A contagem varia; o que o AC5 exige (vermelho, nunca verde) vale.'
+  - desvio: 'goldenDoErro() acrescentado (o protótipo do @po não conferia os limites).'
+    parecer: >-
+      Aceito: é o que o AC1 b pede ("antes de derivar, confere que cada limite aparece exatamente uma vez"). Roda no
+      carregamento do arquivo: se um limite sumir ou repetir, o arquivo inteiro cai com a mensagem do limite, alto.
+      T07 confirma que hoje é guarda, não asserção que muda resultado.
+  - desvio: 'Plano (docs/plano-conclusao-2026-12.md) fora da File List implementada.'
+    parecer: 'Aceito. A File List prevista diz que a linha B-104 é do orquestrador ou do @po (D4, D5); o texto vai em closure_proposals.b_104_implementada.'
+  - desvio: 'T8 aberta.'
+    parecer: 'Correto: a T8 inclui o gate do @qa. O @qa não marca caixas fora de QA Results; o orquestrador fecha a T8 com este gate.'
+
+ac_trace:
+  AC1: >-
+    PASS. Nos 14 casos de falha (11 de CODIGOS e 3 de FORA_DO_CONTRATO) assertAvisoSemBotao confere as três marcas uma
+    vez cada, índices crescentes com os três na mensagem, sem classe, role nem ícone; e saida igual a GOLDEN_ERRO,
+    derivado de GOLDEN_SUCESSO com os dois limites conferidos uma vez cada. M1, M2, M2b, M13, M14, M15, Q02 e Q13: 14
+    cada.
+  AC2: >-
+    PASS. Os dois write trocados só durante fn, registrados como process.stdout e process.stderr, restaurados no
+    finally (inclusive na rejeição: AC11, o da função que rejeita e o teste do capturador b, verdes); assertLogSoDoCodigo
+    sem diff; nenhuma espera de macrotarefa na janela. Suíte verde sem saída nova.
+  AC3: >-
+    PASS. Dois testes (D6): (a) níveis exatos ['process.stdout', 'log', 'error', 'process.stdout', 'process.stderr'] e
+    identidade de dir, table, trace e dos dois write; (b) rejeição com o mesmo erro e identidade de dir, error, log e dos
+    dois write. M8, M9 e T05: 1 vermelho, só o (a). Ressalva sem ação: a identidade não distingue os write cruzados
+    (mesmo método; T04).
+  AC4: 'PASS. Arquivo 41/41; npm test 2171/2171, piso OK; nenhum arquivo de web/src no diff.'
+  AC5: 'PASS. Todos os "deve morrer" refeitos e mortos com as contagens da tabela; M1, M3, M4 e M7 vivos com o teste de 386208d (39/39).'
+  AC6: 'PASS. Só os corpos de capturandoConsole e assertAvisoSemBotao mudam em código existente; asserções de hoje sem diff; o resto é novo.'
+  AC7: 'PASS. Dados sintéticos do arquivo; nada do teste novo chega ao terminal; reconhecivel ausente da saída do npm test.'
+  AC8: 'PASS. lint, typecheck e test verdes; check:migrations PASS (não se aplica); supabase, .aiox-core, web/src e coverage-floor.json sem diff; nenhum skip ou todo.'
+  AC9: >-
+    PASS com ressalva low. O comentário junto de capturandoConsole declara fs.writeSync, setImmediate, emitWarning,
+    logger com destino próprio, processo filho e a janela sem macrotarefa; M24 a M26 vivos, como declarado. Não nomeia
+    process.nextTick, setTimeout nem process._rawDebug, que escapam pelo mesmo motivo (TEST-RF55-01).
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC9 rastreados; D1 (captura, sem guardrail de fonte), D2 (ordem no helper e GOLDEN_ERRO), D3 (marca do stub), D4 (sem linha nova), D5 (texto da B-104), D6 (dois testes) e D7 (2169 + 2) seguidas.'
+  '2_padroes_de_codigo': 'PASS. Mesmo estilo do arquivo (split para contagem, node:assert/strict, constantes no topo); strings novas por escape; comentários com o id da story.'
+  '3_testes': 'PASS com ressalva low. 2 testes novos e 14 casos reforçados; todos os mutantes "deve morrer" mortos; 12 de 15 próprios de código mortos, os 3 vivos nas famílias de limite (TEST-RF55-01); arquivo estável em 5 rodadas.'
+  '4_seguranca': 'PASS. Reforça o invariante 7: o caminho do arquivo passa a ser pego também por dir, stdout e stderr, inclusive por alias, import de node:process, globalThis, Console novo e Buffer. Nenhum código de produção muda.'
+  '5_desempenho': 'PASS. Só teste; o arquivo roda em cerca de 2 s isolado.'
+  '6_documentacao': 'PASS com ressalva low. Story, File List e Dev Agent Record conferem com a execução (2171, contagens, piso); M27 varia (desvio aceito); o comentário do AC9 é estreito (TEST-RF55-01).'
+  '7_regressao': 'PASS. Nenhuma asserção existente editada; suíte inteira verde, cobertura igual à base, relatórios do runner inteiros.'
+
+conferencia_no_navegador: >-
+  Nada a conferir, confirmado: só muda um arquivo de teste; nenhuma tela, rota, status ou log de produção muda.
+  Navegador não aberto. A COND-RF49-02 (aviso no navegador com o dono) segue da REL-FIX-049, sem mudança.
+
+issues:
+  - id: TEST-RF55-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O comentário do AC9 nomeia o log adiado só por setImmediate e a escrita abaixo do stream só por fs.writeSync.
+      Três variantes das mesmas famílias passam em npm test 2171/2171, lint 0 e typecheck 0 com o caminho na saída:
+      process.nextTick (Q09; contraintuitivo, porque queueMicrotask, M23, morre), setTimeout (Q08) e process._rawDebug
+      (Q07b). Nenhum está no código entregue (laudo-pdf-link.ts só tem as duas chamadas console.error com { code }).
+      Drenar um nextTick dentro da janela engole os relatórios do runner (experimento NT): não há correção barata
+      neste desenho.
+    recommendation: >-
+      Na próxima story que tocar este arquivo, ampliar o comentário dos limites: "log adiado para depois de fn
+      (process.nextTick, setTimeout, setImmediate)" e "escrita abaixo do stream (fs.writeSync, process._rawDebug)".
+      Sem linha nova no plano (D4 do @po: limites declarados, sem trabalho futuro pedido; dano nulo no código entregue).
+  - id: INFO-RF55-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Enfraquecer o próprio capturador de fluxo de formas específicas passa nos dois testes do AC3: filtrar escritas
+      pelo prefixo do caminho (T02, revive M4 e M7), repassar ao write original (T06, só faz ruído) e cruzar os
+      originais na restauração (T04, equivalente: no Node 22.23.5 process.stdout.write e process.stderr.write são o
+      mesmo método). Os testes do AC3 escrevem x, y e z, sem prefixo. São edições deliberadas do teste, que a revisão
+      pega e o AC6 limita; sem ação.
+  - id: INFO-RF55-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      A asserção de ordem do AC1 a é subsumida pelo GOLDEN_ERRO (T09: sem ela, M1 e M2 continuam com 14 vermelhos). Fica
+      pela mensagem legível com os três índices, como a D2 decidiu; sem ação. M27 com contagem de relatórios variável
+      (10, 11, 13, 16) registrada para não ser reinvestigada.
+
+conditions:
+  - id: COND-RF55-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Quality Gates" com a contagem do main de então mais 2 e "Piso de cobertura:
+      OK.", e os dois testes "capturador:" ok no relatório.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF55-01).'
+  - 'npm run build, check:predeploy e E2E: não refeitos pelo @qa (não exigidos no AC8).'
+  - 'npm test inteiro com cada mutante da story: rodado só o arquivo (o AC5 pede o arquivo); a suíte inteira só nos três sobreviventes próprios (Q07, Q08, Q09).'
+  - 'lint e typecheck dos mutantes mortos: não rodados (morrem no teste).'
+  - 'Suíte da cabeça rebaseada sobre um main mais novo que adfaf79: não rodada (o rebase é do orquestrador).'
+  - 'Código do Node: não lido; o roteamento de table e trace e a ordem nextTick contra o finally são medidos, não lidos.'
+  - 'console.group aninhado com indentação, process.stdout.end e worker_threads: não medidos.'
+  - 'Navegador: nada a conferir; não aberto.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: 'Não. Só um arquivo de teste muda.'
+  conferencia: 'Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK."). Sem runbook novo, sem migration, sem passo manual.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF55-01).'
+  - 'Depois do merge: orquestrador marca a T8 e o Status da story, troca a linha B-104 do plano por closure_proposals.b_104_implementada, atualiza o STATUS.md e acrescenta closure_proposals.closure_rel_fix_049.bloco ao fim do gate da REL-FIX-049.'
+  - '@dev (sem bloquear): TEST-RF55-01 na próxima story que tocar o arquivo.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-049. A linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). Parte do "Texto proposto para o plano" da story (versão do @po), com o começo trocado pelo estado e pelo
+    gate. Sem linha nova (D4 do @po; TEST-RF55-01 é low, documental, sem dano no código entregue).
+  b_104_implementada: |-
+    | B-104 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-055`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC9 cumpridos; mutantes da story refeitos um por vez em cópia (M1, M2, M2b e M13 a M15: 14 vermelhos de 41 cada; M12: 15; M3 a M7, M11 e M16 a M23: 22 cada; M8 e M9: 1, só o teste do capturador; M10 e M27: arquivo vermelho, com contagem de relatórios variável; M24 a M26 vivos, limites declarados); dos 15 mutantes próprios do `@qa` sobre o código, 12 morrem (7 deles vivos com o teste de antes: aviso com um irmão extra, texto extra antes do aviso, `Buffer` no `process.stderr`, `console.error` guardado no carregamento do módulo, `new Console(process.stderr)`, escrita com callback e log depois de um `setImmediate` dentro da função) e 3 vivem com `npm test` 2171 de 2171, `lint` e `typecheck` verdes, todos variantes dos limites declarados no AC9 (`process.nextTick` e `setTimeout` adiando o log para depois da função; `process._rawDebug` escrevendo direto no descritor; TEST-RF55-01, low, sem linha nova); `npm test` 2171 de 2171 (+2), `src/lib/**` 94,99 / 94,39 / 94,98 e `src/app/api/**` 93,95 / 91,94 / 95,12 iguais à base, "Piso de cobertura: OK."; os 41 relatórios do arquivo inteiros na saída do `npm test`; arquivo isolado 5 vezes 41 de 41; `check:migrations` PASS; nada a conferir em navegador), teste da revisão do laudo lido pela IA (`web/tests/unit/lab-revisao-link-do-pdf.test.ts`), pendências low do gate da `REL-FIX-049` (origem: B-57): (1) TEST-RF49-01: o teste confere que o aviso "Não foi possível abrir o PDF original agora..." aparece, mas não onde; o mutante que o põe abaixo de `AiReviewStandalone` passa em `npm test` (2169/2169 em `adfaf79`), `lint` e `typecheck`; conferir, nos 14 casos de falha da página, a ordem título, aviso, `AiReviewStandalone` por índice de três marcas e o HTML inteiro igual ao golden do sucesso com o botão trocado pelo aviso (sem isso, o aviso dentro do cabeçalho ou embrulhado em `<div hidden>` passa); (2) TEST-RF49-02: a captura de log do teste cobre `console.error`, `warn`, `log`, `info` e `debug`; por execução, o mutante que manda o caminho do arquivo por `console.dir`, `process.stderr.write` ou `process.stdout.write` passa em tudo, enquanto `console.table` e `console.trace` já ficam vermelhos hoje (22 testes cada, por chegarem como `log` e `error`; a linha dizia que passavam); ampliar a captura para `process.stdout.write` e `process.stderr.write` e testar o próprio capturador (canais e restauração, também quando a função rejeita); sem guardrail de fonte de `web/src/lib/lab/laudo-pdf-link.ts` (medido: enganado por `import { stderr } from 'node:process'` e por `globalThis`, frágil a refatoração legítima); escrita direta no descritor, log adiado e `process.emitWarning` ficam como limites declarados. O código de hoje não tem nenhum dos dois defeitos; é só proteção contra mudança futura; nenhum arquivo de `web/src` muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-57 | 0,1 d | Teste que falha com o aviso fora do lugar do botão (abaixo de `AiReviewStandalone`, acima do título, no cabeçalho ou escondido) e com o caminho enviado por `console.dir`, `process.stderr` ou `process.stdout`, e passa com o código de hoje; o capturador testado (cinco canais e restauração); `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_049:
+    arquivo: 'docs/qa/gates/REL-FIX-049-aviso-e-log-quando-o-link-do-pdf-na-revisao-do-laudo-nao-e-gerado.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    item: 'TEST-RF49-01 e TEST-RF49-02 (low), linha B-104'
+    bloco: |
+      closure_rel_fix_055:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-055 (escrito pelo @qa)'
+        itens: 'TEST-RF49-01 (posição do aviso não conferida no teste) e TEST-RF49-02 (canais de log fora da captura do teste), low; linha B-104'
+        how: >-
+          B-104, story REL-FIX-055, só teste (web/tests/unit/lab-revisao-link-do-pdf.test.ts; nenhum arquivo de web/src
+          muda). assertAvisoSemBotao confere, nos 14 casos de falha da página, o título, o aviso e o AiReviewStandalone
+          uma vez cada e nessa ordem, e o HTML inteiro igual a GOLDEN_ERRO (GOLDEN_SUCESSO com o botão trocado pelo
+          aviso, limites conferidos). capturandoConsole passa a trocar também process.stdout.write e
+          process.stderr.write durante fn, com restauração no finally; dois testes do próprio capturador (cinco canais
+          e rejeição). Gate:
+          docs/qa/gates/REL-FIX-055-teste-da-revisao-do-laudo-fixa-a-posicao-do-aviso-e-fecha-os-canais-de-log.yml (PASS).
+        status: >-
+          TEST-RF49-01 fechado: aviso abaixo de AiReviewStandalone, acima do título ou do link de volta, no cabeçalho,
+          embrulhado (div hidden, order-last) ou com irmão extra fica vermelho (14 casos). TEST-RF49-02 fechado: o
+          caminho do arquivo enviado por console.dir, process.stderr.write ou process.stdout.write, também por alias,
+          import de node:process, node:console, globalThis, queueMicrotask, Console novo ou Buffer, fica vermelho (22
+          casos).
+        residual: >-
+          Limites declarados no teste (AC9), não fechados: escrita direta no descritor (fs.writeSync,
+          process._rawDebug), log adiado para depois da função (setImmediate, process.nextTick, setTimeout),
+          process.emitWarning, logger com destino próprio e processo filho. O comentário nomeia só parte deles
+          (TEST-RF55-01, low, no gate da REL-FIX-055, sem linha nova). Fica com o dono: COND-RF49-02 (navegador) e A-09
+          (storage real).

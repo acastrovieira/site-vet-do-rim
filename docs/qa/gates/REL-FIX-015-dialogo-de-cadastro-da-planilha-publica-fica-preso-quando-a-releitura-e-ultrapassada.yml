@@ -603,3 +603,22 @@ post_merge:
     o mesmo que o @qa conferiu (web/src só com FreeLabApp.tsx). O campo status das condições acima fica como o @qa
     escreveu; este bloco é o registro do cumprimento.
 
+closure_rel_fix_047:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #117 (adfaf79), com o texto de closure_proposals do gate da REL-FIX-047 (escrito pelo @qa)'
+  story: REL-FIX-047
+  item_do_plano: B-50
+  gate: 'docs/qa/gates/REL-FIX-047-aviso-falso-de-outra-aba-depois-de-salvar-na-propria-aba.yml (CONCERNS, não bloqueante)'
+  fecha: >-
+    O achado da B-23 registrado na linha B-50: gravar na própria aba (salvar paciente, salvar exame, excluir
+    paciente, excluir exame) não mostra mais "Dados atualizados em outra aba", nas duas janelas (antes e depois de
+    a gravação resolver), com focus, visibilitychange e storage. commitState registra o token de cada gravação
+    confirmada num conjunto por aba (64) antes do primeiro await, e o app não avisa para token próprio. O aviso
+    verdadeiro entre abas continua, agora com teste (AC4 a e b, eventos do navegador). TEST-RF15-02 fechado: o
+    caso AC10 (AC16 com failNewest(4)) está no bloco REL-FIX-047, verde na cabeça e vermelho contra a Q7.
+  resta: >-
+    O aviso continua sem fechar até recarregar (decisão D5 do @po, sem linha). TEST-RF47-01 e TEST-RF47-02 (low)
+    na linha B-108: falta teste de "voltar para a aba sem mudança não avisa" e de token de outra aba com revisão
+    que começa com a de uma revisão própria. Firefox e WebKit não rodam o bloco; eventos reais de foco e de troca
+    de aba só na conferência do dono (COND-RF47-02 do gate da REL-FIX-047).
+  status_sugerido: 'B-50 implementada; TEST-RF15-02 fechado; B-108 aberta (só teste)'

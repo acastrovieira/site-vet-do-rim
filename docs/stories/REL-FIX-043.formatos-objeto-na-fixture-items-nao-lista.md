@@ -1,6 +1,6 @@
 # REL-FIX-043 — Testes da leitura de `extracao_local.items`: a fixture ganha `items` parecido com lista e `items` com chave `find` (só testes)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-56** de `docs/plano-conclusao-2026-12.md:116` (o que sobra do gate da `LAB-FIX-012`): achado `TEST-LF12-01` (low) de `docs/qa/gates/LAB-FIX-012-tabela-evolutiva-nao-cai-com-items-que-nao-e-lista.yml` (`issues:` em `:199-214`; mutantes Q2, Q4 e Q5 em `:99-103`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, duas entradas, quatro testes novos medidos). Baixa prioridade.
@@ -145,15 +145,15 @@ Contagens de falha medidas pelo `@po` nos dois arquivos que usam a lista (`lab-e
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `LAB-FIX-012` (`:99-103`, `:199-214`) e os três arquivos de teste citados.
-- [ ] Rebasear em `main`; cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); medir a base (1913 testes e 120 arquivos em `ea9bc4c`), `lint` e `typecheck` 0; se o `main` tiver mudado `transform-laudo-data.ts`, `export/route.ts` ou a fixture, conferir que os trechos "De" dos mutantes ainda existem letra a letra.
-- [ ] **Vermelho antes de escrever (AC4, AC5):** aplicar Q2, Q4, Q5, R1, R3, R4 e E1 ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde (os sete vivos); guardar o resultado.
-- [ ] Acrescentar as duas entradas (AC1, AC2) e ajustar os comentários de `laudo-items-nao-lista.ts`; ver a suíte verde sem mutante (base + 4; 1917/1917 em `ea9bc4c`) (AC3).
-- [ ] **Vermelho depois (AC4, AC5):** reaplicar Q2, Q4, Q5, R1, R3, R4 e E1 com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste. Conferir que Q3, M7 e R2 continuam mortos.
-- [ ] Teste de remoção: tirar cada entrada nova e confirmar que o mutante correspondente volta a viver; devolver a entrada.
-- [ ] Conferir AC6 a AC9 (`git diff --stat` só tem a fixture; `rg` dos invisíveis; dados sintéticos).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total` e o teste que caiu).
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `LAB-FIX-012` (`:99-103`, `:199-214`) e os três arquivos de teste citados.
+- [x] Rebasear em `main`; cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); medir a base (1913 testes e 120 arquivos em `ea9bc4c`), `lint` e `typecheck` 0; se o `main` tiver mudado `transform-laudo-data.ts`, `export/route.ts` ou a fixture, conferir que os trechos "De" dos mutantes ainda existem letra a letra.
+- [x] **Vermelho antes de escrever (AC4, AC5):** aplicar Q2, Q4, Q5, R1, R3, R4 e E1 ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde (os sete vivos); guardar o resultado.
+- [x] Acrescentar as duas entradas (AC1, AC2) e ajustar os comentários de `laudo-items-nao-lista.ts`; ver a suíte verde sem mutante (base + 4; 1917/1917 em `ea9bc4c`) (AC3).
+- [x] **Vermelho depois (AC4, AC5):** reaplicar Q2, Q4, Q5, R1, R3, R4 e E1 com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste. Conferir que Q3, M7 e R2 continuam mortos.
+- [x] Teste de remoção: tirar cada entrada nova e confirmar que o mutante correspondente volta a viver; devolver a entrada.
+- [x] Conferir AC6 a AC9 (`git diff --stat` só tem a fixture; `rg` dos invisíveis; dados sintéticos).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total` e o teste que caiu).
 
 ## Riscos
 
@@ -333,3 +333,73 @@ Resultado: **GO para o `@po`**, com as decisões D1 a D5 abertas. Olhar primeiro
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-56 e do gate da `LAB-FIX-012`; Q2, Q4 e Q5 reproduzidas (vivas hoje, caem com os dois formatos); E1 (exportação) acrescentado; formatos extras medidos e descartados | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Afirmações centrais refeitas por execução; R1 a R5 medidos (R1, R3 e R4 entram no AC4); Q3 e M7 refeitos; AC3 relativo à base; risco do rebase; D1 a D5 decididas; texto do plano proposto | `@po` (Pax) |
+| 2026-12-08 | 0.3 | Implementada: duas entradas em `FORMATOS_NAO_LISTA` e comentário; base 1962 → 1966; os sete mutantes vivos caem, Q3, M7 e R2 seguem mortos, R5 equivalente; teste de remoção feito. Status: Ready → Ready for Review | `@dev` (Dex) |
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-08, modo YOLO. Worktree `local/b56` rebaseado de `ea9bc4c` para `origin/main` em `f1d4375`. Node 22.23.5. Evidências fora do repositório em `/tmp/claude-0/s/933048846366/scratchpad/dev-b56/`: `base/` (`git archive HEAD` depois do rebase, `web/node_modules` por link), `scripts/mutate.mjs` (o do `@po`, com a injeção de formatos desligada; falha se o trecho "De" não existir), `scripts/run.sh` (uma cópia por medição, apagada no fim), `scripts/depois.sh`, `antes.txt`, `depois.txt`, `alvo-resumo.txt`, `logs/` (um log por medição) e `gate-*.log`.
+
+### Rebase e base medida
+
+- `ea9bc4c..f1d4375` não toca `transform-laudo-data.ts`, `export/route.ts`, a fixture nem os dois testes consumidores (só `guardrails/ci-workflows.test.ts` e `guardrails/dependabot.test.ts`). Os trechos "De" de Q2 a R5, Q3, M7 e E1 existem letra a letra: o `mutate.mjs` aplicou todos sem erro, e cada cópia mutada difere da base (conferido com `diff`).
+- Base (`npm test` da raiz, antes de mexer na fixture): **1962 testes, 120 arquivos, 0 falhas**, "Piso de cobertura: OK.". A base de `ea9bc4c` (1913) não vale mais; o AC3 vira 1962 → 1966.
+
+### Vermelho antes (fixture de hoje, fonte real em cópia)
+
+Suíte inteira + `eslint src/ scripts/ tests/` + `tsc --noEmit`, um mutante por cópia:
+
+| Mutante | Suíte | Piso | `lint` | `typecheck` |
+|---|---|---|---|---|
+| Q2, Q4, Q5, E1, R1, R3, R4 (cada um) | 1962/1962 (vivo) | OK | 0 | 0 |
+
+### Verde e vermelho depois (fixture nova)
+
+| Cópia | Suíte inteira | Nos dois arquivos da lista | Testes que caem |
+|---|---|---|---|
+| código intacto | 1966/1966, piso OK, `lint` 0, `tsc` 0 | 0/80 | nenhum |
+| Q2 | 4 falhas/1966 | 4/80 | AC1/AC2 e AC4 `[items com chave find]`, AC6, AC8 (`result.extracao_local?.items?.find is not a function`) |
+| R4 | 4/1966 | 4/80 | os mesmos de Q2 (`items.find` não é função) |
+| Q4 | 2/1966 | 2/80 | AC1/AC2 `[items parecido com lista]` e AC6 (vaza `unit: 'µmol/L'` e `referenceStatus: 'not_classified'`) |
+| Q5 | 2/1966 | 2/80 | os mesmos de Q4 |
+| R1 | 2/1966 | 2/80 | os mesmos de Q4 |
+| R3 | 2/1966 | 2/80 | os mesmos de Q4 |
+| E1 | 1/1966 | 1/80 | `GET /api/lab/export [LAB-FIX-012 AC5]: formatos não-lista…` (o CSV traz `µmol/L`) |
+| Q3 | não rodada | 10/76 hoje → 14/80 | continua morta (somam AC1/AC2 e AC4 dos dois formatos novos) |
+| M7 | não rodada | 10/76 → 14/80 | continua morta |
+| R2 | não rodada | 8/76 → 12/80 | continua morta |
+| R5 | não rodada | 0/76 → 0/80 | equivalente (declarado pelo `@po`; nada novo) |
+
+Nenhuma falha fora dos dois arquivos que usam a lista. Vivo sem equivalência provada: nenhum.
+
+### Teste de remoção (nos dois arquivos da lista, 78 testes)
+
+| Fixture | Q2 | R4 | Q4 | Q5 | R1 | R3 | E1 |
+|---|---|---|---|---|---|---|---|
+| sem `items com chave find` | 0 (volta a viver) | 0 (volta a viver) | 2 | 2 | 2 | 2 | 1 |
+| sem `items parecido com lista` | 4 | 4 | 0 (volta a viver) | 0 (volta a viver) | 0 (volta a viver) | 0 (volta a viver) | 0 (volta a viver) |
+
+Confere com o previsto: cada entrada nova é necessária.
+
+### Gate local (raiz do worktree, fixture nova)
+
+- `npm run lint` 0; `npm run typecheck` 0; `npm run check:migrations` PASS (45 arquivos).
+- `npm test`: **1966/1966**, 120 arquivos, "Piso de cobertura: OK."; `src/lib/**` linhas 94.92%, branches 94.35%, funções 95.02%; `src/app/api/**` linhas 93.92%, branches 91.65%, funções 95.12% (iguais à base: a fixture não muda cobertura).
+- `git diff origin/main -- web/src .github supabase web/tests/unit/lab-evolucao-items-nao-lista.test.ts web/tests/unit/api-handlers-lab.test.ts` vazio (AC6).
+- `rg` de caracteres invisíveis (U+200B a U+200F, U+202A a U+202E, U+2060 a U+2064, U+FEFF, U+00A0, U+00AD, U+2028, U+2029) na fixture e nesta story: nenhum. O `µ` é U+00B5 visível, literal como nos outros testes de unidade (a story não pede escape).
+
+### Decisões e desvios
+
+- `[AUTO-DECISION]` Base do AC3 → 1962 (medida depois do rebase), não 1913 (motivo: o AC3 manda medir no `main` rebaseado).
+- `[AUTO-DECISION]` Cópias "depois" usam o arquivo real da fixture do worktree, não uma substituição de texto (motivo: medir exatamente o que vai para o commit).
+- Q3, M7, R2 e R5 medidos só nos dois arquivos da lista, não na suíte inteira (não pedidos no AC4).
+- IDS: REUSE do harness do `@po` (`mutate.mjs`), ADAPT do `run.sh`; na árvore, ADAPT da fixture existente (sem arquivo novo).
+
+### Self-critique e DoD
+
+- ACs 1 a 9 conferidos acima; esperados continuam literais (AC7: só a fixture mudou); dados sintéticos sem PII nem UUID (AC8).
+- Comentário da fixture atualizado (`:1-6` e lista F) para os dois formatos novos.
+
+## File List
+
+- `web/tests/unit/support/laudo-items-nao-lista.ts` (modificado: duas entradas e comentário)
+- `docs/stories/REL-FIX-043.formatos-objeto-na-fixture-items-nao-lista.md` (esta story: status, tarefas, Dev Agent Record, File List)

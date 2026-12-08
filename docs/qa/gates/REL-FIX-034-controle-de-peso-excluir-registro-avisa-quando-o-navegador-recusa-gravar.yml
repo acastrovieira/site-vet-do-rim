@@ -507,3 +507,25 @@ post_merge:
     PR #95 mesclado no sha conferido (e4a9e8d). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_037:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #103 (ea9bc4c), com o texto de closure_proposals do gate da REL-FIX-037 (escrito pelo @qa)'
+  itens: 'B-85 (TEST-RF34-02, TEST-RF34-03, TEST-RF34-04 e INFO-RF34-03 deste gate, mais os residuais do @po: aviso fora da vista e falha repetida sem reanúncio)'
+  how: >-
+    handleLimpar passa a usar limparHistoricoComAviso (web/src/lib/peso-controller.ts): com removeItem que lança,
+    mostra o texto de apagar, a confirmação fica aberta e o gravado não muda; a forma do handleLimpar é presa por
+    AST (web/tests/unit/controle-peso-limpar-componente.test.ts). Um contador usado como key do bloco role="alert"
+    reinsere o aviso a cada falha de excluir ou limpar. Cinco testes de navegador em
+    web/tests/e2e/weight-history-safety.spec.ts (relógio falso, Storage.prototype sobrescrito depois da carga)
+    provam por comportamento o aviso visível, o registro intacto, o botão clicável, tentar de novo e o reanúncio.
+    O teste do AC5 deste gate ganhou só as 4 linhas do contador (D9 da REL-FIX-037), provado sem afrouxar.
+  status: >-
+    TEST-RF34-02 fechado (C1 a C9 mortos por AST). TEST-RF34-03 fechado (R03a, R03b e R03c mortos no navegador).
+    TEST-RF34-04 fechado (R05a, R05b e R06 a R11 mortos no navegador, também no ramo do "Limpar tudo"). Reanúncio
+    da falha repetida fechado para excluir e limpar.
+  residual: >-
+    INFO-RF34-03/R01 segue vivo: a posição do aviso não é contrato e, numa lista longa, ele fica fora da vista
+    (medido: intersectionRatio 0), até a resposta do dono (pergunta 1, AC11 condicional). Salvar com falha
+    repetida sem reanúncio vai para a B-91. Burlas no filho do aviso que o escondem sem tocar no bloco (TEST-RF37-01
+    e 02, low) vão para a B-94. COND-RF34-03 segue com o dono (navegador real).

@@ -422,3 +422,27 @@ A decisão do `@po` está escrita (feito na validação). A atualização da lin
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir de B-43; reprodução por execução em cópia (`fea3791`); duas opções e uma descartada; ACs, mutantes e decisões abertas | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validada GO (9/10) — Status: Draft → Ready. Reprodução, força bruta, chamador único e laudo refeitos; diferença de contagem em `America/Sao_Paulo` explicada (artefato do laço); M1 a M17 medidos (M4 corrigido; M7, M9, M10 medidos; M11 a M17 novos); Q1 a Q6 decididas (opção B, "1 ano"); AC2, AC3, AC4 (janela fixa) e AC7 (+9 testes) ajustados; T5, T7 e File List atualizados; linha B-43 corrigida, sem B-103 | Pax (`@po`) |
 | 2026-12-08 | 0.3 | Implementada (opção B), TDD: vermelho `379efa7`, verde `3cd49d4`; M1 a M17 medidos (vivos só M10, M11, M13, equivalência refeita por varredura); gate local verde (1976 → 1985 testes, piso OK, `age.ts` 100%). Status: Ready → Ready for Review | Dex (`@dev`) |
+
+## QA Results
+
+**Gate do `@qa` (Quinn), 2026-12-08: CONCERNS, não bloqueante.** Arquivo: `docs/qa/gates/REL-FIX-048-idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.yml`. Cabeça revisada `3083e3a`, base `336801b`. Tudo refeito em cópias `git archive` fora da árvore (rascunho da sessão, `qa-b43/`, não versionado); a árvore do worktree não foi mutada.
+
+| Verificação | Resultado |
+|---|---|
+| Escopo | Em `web/src` só `age.ts`; `.github`, `supabase`, `.aiox-core`, `coverage-floor.json`, E2E, `paciente-form.ts`, `reviewed-result.ts`, `FreeDashboard.tsx` e rotas sem diff. No teste, só a linha 21 muda de valor; comentário da tabela atualizado; o resto é acréscimo |
+| Quem usa o texto | Só `FreeDashboard.tsx:75` (cabeçalho e linha "Idade"). PDF do Lab Free, `storage.ts`, `/lab` e laudo gravado não usam o texto |
+| PII e invisíveis | Só datas sintéticas; 0 caracteres invisíveis ou de controle nos três arquivos tocados |
+| Vermelho | Testes da cabeça com o `age.ts` da base: 33/36, falham linhas 21, 31 e AC4 (`UTC` e `America/Sao_Paulo`). Código B com os testes da base: 26/27, só a linha 21 antiga |
+| Verde | 36/36 nos dois fusos, `age.ts` 100/100/100 |
+| M1 a M17 | Mesmo resultado do Dev Agent Record nos dois fusos; M10, M11 e M13 equivalentes por varredura própria (5.218.052 pares em cada fuso, 0 textos diferentes da opção B) |
+| Reescritas próprias | 18: 10 mortas, 6 equivalentes por varredura, 1 viva só em `UTC`, onde não muda nada (A05), e **1 burla (A11)** |
+| Gate local | `lint` 0, `typecheck` 0, `npm test` 1985/1985 (base 1976 + 9), `src/lib/**` 94.92/94.35/95.02, `src/app/api/**` 93.92/91.65/95.12, "Piso de cobertura: OK.", `check:migrations` PASS |
+| Teste do AC4 | 2,8 s (`UTC`) e 3,8 s (`America/Sao_Paulo`) isolado com cobertura; 5,5 s e 15,7 s dentro do `npm test`, com a máquina carregada |
+
+Achados (nenhum bloqueia):
+
+- **TEST-RF48-01 (low), burla:** a reescrita "365 dias = 1 ano" (`months >= 12` ou `differenceInDays(now, birth) >= 365`) passa a suíte inteira, o `lint` e o `typecheck` e escreve "1 ano" em vez de "11 meses" na véspera do primeiro aniversário de quem nasceu entre 01/03 de um ano e 28/02 do ano bissexto seguinte (1095 pares na varredura). O código entregue está certo. Um caso fixo (`2023-03-01` em `2024-02-29` → "11 meses") a mata (medido em cópia). Linha nova **B-103** proposta no gate.
+- **DOC-RF48-01 (low):** a T2 e a linha M1 dizem que o vermelho falha só na linha 21; falham 3 (21, 31 e AC4), por desenho. Desvio declarado pelo `@dev` e aceito.
+- INFO-RF48-01 a 03: tempo do AC4 sob carga; os workflows não fixam TZ (sem ação); linha de `storage.ts` na tabela por arquivo varia entre execuções sem efeito no piso.
+
+AC1 a AC7 e AC9: PASS. AC8: aberto por desenho (linha do plano com o orquestrador). Condições: **COND-RF48-01** (bloqueante), CI do PR verde na cabeça mesclada; **COND-RF48-02** (opcional, com o dono), ver no navegador um pet sintético nascido em `2024-02-29` com o relógio em 28/02/2025: "1 ano" no cabeçalho e na linha "Idade"; em 27/02/2025, "11 meses". Status mantido em Ready for Review: o orquestrador põe Done depois do merge.

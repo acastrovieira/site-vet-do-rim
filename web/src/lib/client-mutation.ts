@@ -96,6 +96,7 @@ export async function requestJsonMutation(
  * Indica que o cliente não consegue provar se a mutação foi ou não
  * confirmada pelo servidor. Reenviar imediatamente nesses casos pode duplicar
  * um cadastro enquanto a API ainda não possui idempotência transacional.
+ * A recusa antes de gravar tem predicado próprio: `isMutationRefusedBeforeWrite`.
  */
 export function isMutationOutcomeAmbiguous(result: ClientMutationResult): boolean {
   if (result.ok) return false
@@ -106,10 +107,28 @@ export function isMutationOutcomeAmbiguous(result: ClientMutationResult): boolea
     || (typeof result.status === 'number' && result.status >= 500)
 }
 
+/**
+ * Indica que o servidor recusou a mutação antes de gravar: as rotas só
+ * respondem `AUTHORIZATION_UNAVAILABLE` (503) antes de criar o cliente service
+ * role e chamar a RPC de gravação. Decide pelo código exato, sem olhar `status`
+ * nem `error`. Nesse caso o formulário não trava e a tela diz que nada foi salvo
+ * nesta tentativa.
+ */
+export function isMutationRefusedBeforeWrite(result: ClientMutationResult): boolean {
+  return !result.ok && result.code === 'AUTHORIZATION_UNAVAILABLE'
+}
+
 export function getMutationErrorCopy(
   result: ClientMutationResult,
   entityLabel: 'tutor' | 'paciente',
 ): { title: string; message: string } {
+  if (isMutationRefusedBeforeWrite(result)) {
+    return {
+      title: 'Autorização temporariamente indisponível',
+      message: 'Nada foi salvo nesta tentativa: sua permissão não pôde ser confirmada agora. Os dados preenchidos continuam na tela. Aguarde um pouco e tente de novo.',
+    }
+  }
+
   if (isMutationOutcomeAmbiguous(result)) {
     const listLabel = entityLabel === 'tutor' ? 'tutores' : 'pacientes'
     return {
@@ -129,13 +148,6 @@ export function getMutationErrorCopy(
     return {
       title: 'Acesso não autorizado',
       message: `Sua conta não tem permissão para cadastrar este ${entityLabel}. Se o problema persistir, contate o suporte.`,
-    }
-  }
-
-  if (result.code === 'AUTHORIZATION_UNAVAILABLE') {
-    return {
-      title: 'Autorização temporariamente indisponível',
-      message: 'O cadastro foi bloqueado porque sua permissão não pôde ser confirmada. Aguarde e tente novamente.',
     }
   }
 

@@ -8,6 +8,7 @@ import { useAccessibleDialog } from '@/hooks/useAccessibleDialog'
 import {
   getMutationErrorCopy,
   isMutationOutcomeAmbiguous,
+  isMutationRefusedBeforeWrite,
   requestJsonMutation,
 } from '@/lib/client-mutation'
 import { withUsableServerError } from '@/lib/lab/server-error-text'
@@ -168,7 +169,7 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
         )
 
         if (!result.ok || !result.id) {
-          if (isMutationOutcomeAmbiguous(result) || result.code === 'STATE_CONFLICT') {
+          if ((isMutationOutcomeAmbiguous(result) && !isMutationRefusedBeforeWrite(result)) || result.code === 'STATE_CONFLICT') {
             releaseMutation = false
             setRequiresVerification(true)
             router.refresh()

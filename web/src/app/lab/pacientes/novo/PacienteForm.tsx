@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/Toast'
 import {
   getMutationErrorCopy,
   isMutationOutcomeAmbiguous,
+  isMutationRefusedBeforeWrite,
   requestJsonMutation,
 } from '@/lib/client-mutation'
 import {
@@ -126,7 +127,7 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
         const result = await requestJsonMutation('/api/pets', payload)
 
         if (!result.ok || !result.id) {
-          if (isMutationOutcomeAmbiguous(result)) {
+          if (isMutationOutcomeAmbiguous(result) && !isMutationRefusedBeforeWrite(result)) {
             releaseSubmission = false
             setRequiresVerification(true)
           }

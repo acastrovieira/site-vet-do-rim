@@ -318,3 +318,22 @@ closure_proposals:
           (TEST-RF58-01 a 03: desestruturação em parâmetro de callback, @utility e var() em globals.css, CSS global
           importado pelo layout raiz) seguem na linha B-112. COND-RF50-02 (navegador e leitor de tela com o dono) segue
           pendente, junto da COND-RF54-02.
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 123
+  merge: '47905b7'
+  ci_do_pr: >-
+    run `48110296006` (`pull_request`, cabeça `2a853d7`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2210 testes, `src/lib/**` 95.05%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 215 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48111889726` (`push`, `47905b7`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2210 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed* em Production (deployment `8385172965`, 2026-12-08 16:55 UTC) e em Preview.
+  COND-RF58-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (2a853d7), sem repetição de teste; "Quality Gates" com 2210 testes (base 2200 + 10) e "Piso de cobertura: OK.", cobertura igual à base.
+  achados: >-
+    TEST-RF58-01 a 03 (low: desestruturação em parâmetro; `@utility` ou `var()` de `text-transform` no CSS; CSS global novo importado pelo layout) viraram a linha nova B-112; DOC-RF58-01 (o cabeçalho do guardrail diz "por qualquer caminho"); INFO-RF58-01 (família dos limites da D8) e INFO-RF58-02 (um `petSpecies` em comentário deixou de contar, sem efeito na tela). O @qa mediu 2209 sobre 490e3af; no PR, sobre e93a42b, 2210 (base 2200 + 10).
+  closure: 'Bloco closure_rel_fix_058 colado no gate da REL-FIX-050.'
+  nota: >-
+    PR #123 mesclado no sha conferido (2a853d7). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

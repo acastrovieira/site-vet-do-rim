@@ -307,3 +307,21 @@ closure_rel_fix_013:
     (src/lib/** 94,03 / 93,21 / 93,96 contra o piso 90/90/92). No CI: Node 22.18.0, 83/89 arquivos, linhas 94.03%, branches 93.21%, funções 93.96% (iguais aos locais), no CI do PR e de novo no CI do `main`. Provas no gate da REL-FIX-013. O
     campo status do achado acima fica como o @qa escreveu; este bloco é o registro do fechamento.
 
+closure_rel_fix_048:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #112 (1b88d06), com o texto de closure_proposals do gate da REL-FIX-048 (escrito pelo @qa)'
+  story: REL-FIX-048
+  item_do_plano: B-43
+  gate: 'docs/qa/gates/REL-FIX-048-idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.yml (CONCERNS, não bloqueante)'
+  fecha: >-
+    A decisão D4 sobre o limite de 29/02: o @po decidiu a opção B (D1 da REL-FIX-048). Com 0 anos e 12 meses
+    completos, o que só acontece em 28/02 de ano não bissexto para quem nasceu em 29/02, formatLabFreeAge
+    devolve "1 ano", não mais "12 meses". A linha 21 do teste passou a "1 ano"; a linha 22 e os outros 24 casos
+    da tabela ficaram iguais; 8 casos novos (linhas 26 a 33) e um teste de propriedade com janela fixa
+    2023 a 2024. Na varredura de 2018 a 2030 só os 3 pares 29/02 → 28/02 do ano seguinte mudaram.
+  resta: >-
+    EVID-LF7-03 segue aberto com o dono (a tela não foi vista em produção; a REL-FIX-048 também provou só na
+    função pura, COND-RF48-02 do gate dela). TEST-RF48-01 (low) na linha B-103: falta caso fixo de véspera do
+    primeiro aniversário com um 29/02 no meio (a reescrita "365 dias = 1 ano" passa a suíte). Os workflows não
+    fixam TZ (INFO-RF48-02, sem ação). Convenção legal ou clínica de 29/02 não pesquisada.
+  status_sugerido: 'D4 (limite de 29/02) decidida e implementada; EVID-LF7-03 aberto'

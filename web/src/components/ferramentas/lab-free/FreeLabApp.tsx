@@ -7,6 +7,7 @@ import {
   FREE_LAB_STATE_KEY,
   FreeLabStorageError,
   getFreeLabSnapshot,
+  isOwnFreeLabWriteToken,
   PATIENTS_KEY,
 } from '@/lib/lab-free/storage'
 import { FreePatientList } from './FreePatientList'
@@ -69,6 +70,7 @@ export function FreeLabApp() {
       if (requestId !== refreshRequestRef.current) return latestRefreshRef.current ?? false
       const changedSinceLastRead = appliedStorageTokenRef.current !== ''
         && appliedStorageTokenRef.current !== snapshot.storageToken
+        && !isOwnFreeLabWriteToken(snapshot.storageToken)
       appliedStorageTokenRef.current = snapshot.storageToken
       let removedPatientDraftPreserved = false
       setPatients(snapshot.patients)

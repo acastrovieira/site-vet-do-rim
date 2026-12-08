@@ -540,6 +540,106 @@ test('GET /api/lab/export [LAB-FIX-010 C6]: ilegíveis e legível sem valor extr
   await assertEmptyExport(await doExport(), MIXED_EMPTY_2, [skippedLog(2)])
 })
 
+// REL-FIX-051 (B-49): com mais de 200 laudos concluídos, o 404 "nada exportado"
+// soma, depois do texto de hoje e de um espaço, a frase do limite (D2 do @po).
+// O dublê não ordena: o laudo antigo vai por último na lista e a ordem real
+// (`created_at desc` + `limit 200`) é provada pelos `modifiers` da consulta.
+const SEARCH_NOTICE_P1 = 'Atenção: este paciente tem 201 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). O laudo mais antigo não foi lido e pode ter resultados no período pedido.'
+const SEARCH_NOTICE_PN = 'Atenção: este paciente tem 250 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os 50 laudos mais antigos não foram lidos e podem ter resultados no período pedido.'
+const SEARCH_NOTICE_SN = 'Atenção: este paciente tem 250 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os 50 laudos mais antigos não foram lidos e podem ter resultados.'
+const PERIOD_2024 = `petId=${IDS.petA}&format=csv&from=2024-01-01&to=2024-12-31`
+/** `n` laudos legíveis e recentes (coleta em 2026-06-15), ids sintéticos distintos. */
+const recentLaudos = (n: number) => Array.from({ length: n }, (_, i) => ({
+  ...laudoRow({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, clinicId: IDS.clinicA, creatinina: 1.5, dataColeta: '2026-06-15' }),
+  created_at: '2026-06-15T12:00:00.000Z',
+}))
+/** O laudo antigo, com coleta dentro do período de 2024. */
+const oldLaudo = () => ({
+  ...laudoRow({ id: '00000000-0000-4000-9000-000000000001', clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2024-03-10' }),
+  created_at: '2024-03-10T12:00:00.000Z',
+})
+const assertLaudosQueryIntact = (ctx: ReturnType<typeof setupClinical>) => {
+  const [laudosQuery] = ctx.user.fromCalls('laudos_pdf')
+  assert.deepEqual(laudosQuery.filters, [
+    ['eq', 'pet_id', IDS.petA],
+    ['eq', 'clinic_id', IDS.clinicA],
+    ['eq', 'status', 'concluido'],
+  ])
+  assert.deepEqual(laudosQuery.modifiers, [
+    ['select', 'id, nome_arquivo, tipo_exame, created_at, resultado_ia', { count: 'exact' }],
+    ['order', 'created_at', { ascending: false }],
+    ['limit', 200],
+  ])
+}
+/** 404 "nada exportado" sem cabeçalho de arquivo (nem truncamento, nem descarte). */
+async function assertEmptyExportNoFileHeaders(response: Response, error: string, expectedLogs: string[]) {
+  assert.equal(response.headers.get('x-export-truncated'), null, '404 não é arquivo')
+  await assertEmptyExport(response, error, expectedLogs)
+}
+
+test('GET /api/lab/export [REL-FIX-051 AC3]: 201 laudos e o do período é o 201º → 404 com o texto de hoje e a frase do limite (singular)', async () => {
+  const ctx = setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [...recentLaudos(200), oldLaudo()] } })
+  await assertEmptyExportNoFileHeaders(await doExport(PERIOD_2024), `${NOTHING_FOUND_PERIOD} ${SEARCH_NOTICE_P1}`, [])
+  assertLaudosQueryIntact(ctx)
+})
+
+test('GET /api/lab/export [REL-FIX-051 AC4]: total 250 e período sem resultado → 404 com a frase do limite (plural, com período)', async () => {
+  const ctx = setupClinical({ tables: { pets: [exportPet()], laudos_pdf: recentLaudos(200) }, tableCounts: { laudos_pdf: 250 } })
+  await assertEmptyExportNoFileHeaders(await doExport(PERIOD_2024), `${NOTHING_FOUND_PERIOD} ${SEARCH_NOTICE_PN}`, [])
+  assertLaudosQueryIntact(ctx)
+})
+
+test('GET /api/lab/export [REL-FIX-051 AC5]: total 250 sem período (ou com `from=` e `to=` vazios) → frase sem "no período pedido"', async () => {
+  const tables = () => ({ pets: [exportPet()], laudos_pdf: Array.from({ length: 200 }, noValueLaudo) })
+  setupClinical({ tables: tables(), tableCounts: { laudos_pdf: 250 } })
+  await assertEmptyExportNoFileHeaders(await doExport(), `${NOTHING_FOUND} ${SEARCH_NOTICE_SN}`, [])
+
+  resetRouteTestState()
+  setupClinical({ tables: tables(), tableCounts: { laudos_pdf: 250 } })
+  await assertEmptyExportNoFileHeaders(await doExport(`petId=${IDS.petA}&format=csv&from=&to=`), `${NOTHING_FOUND} ${SEARCH_NOTICE_SN}`, [])
+})
+
+test('GET /api/lab/export [REL-FIX-051 AC6]: junto do descarte → primeiro o texto de hoje do descarte, depois a frase do limite', async () => {
+  const outside = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 3.3, dataColeta: '2025-08-01' })
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [outside, malformedLaudo()] }, tableCounts: { laudos_pdf: 250 } })
+  await assertEmptyExportNoFileHeaders(await doExport(`petId=${IDS.petA}&format=csv&from=2025-10-01`), `${MIXED_EMPTY_1} ${SEARCH_NOTICE_PN}`, [skippedLog(1)])
+
+  resetRouteTestState()
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [malformedLaudo()] }, tableCounts: { laudos_pdf: 250 } })
+  await assertEmptyExportNoFileHeaders(await doExport(PERIOD_2024), `${SKIPPED_EMPTY_1} ${SEARCH_NOTICE_PN}`, [skippedLog(1)])
+
+  resetRouteTestState()
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [malformedLaudo()] }, tableCounts: { laudos_pdf: 250 } })
+  await assertEmptyExportNoFileHeaders(await doExport(), `${SKIPPED_EMPTY_1} ${SEARCH_NOTICE_SN}`, [skippedLog(1)])
+})
+
+test('GET /api/lab/export [REL-FIX-051 AC7]: exatamente 200 laudos → o do período (200º) exporta; 404 sem a frase do limite', async () => {
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [...recentLaudos(199), oldLaudo()] } })
+  const found = await doExport(PERIOD_2024)
+  assert.equal(found.status, 200)
+  assert.equal(found.headers.get('x-export-truncated'), null)
+  const csv = await found.text()
+  assert.ok(csv.includes('2024-03-10,Bioquímica Renal,Creatinina,"2,1",mg/dL'), 'o laudo antigo (200º) é lido')
+  assert.ok(!csv.includes('Atenção:'), 'nenhuma frase nova no arquivo')
+
+  resetRouteTestState()
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: recentLaudos(200) } })
+  await assertEmptyExportNoFileHeaders(await doExport(PERIOD_2024), NOTHING_FOUND_PERIOD, [])
+})
+
+test('GET /api/lab/export [REL-FIX-051 AC8]: 201 laudos e período só recente → 200 com o aviso de truncamento de hoje, sem a frase nova', async () => {
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [...recentLaudos(200), oldLaudo()] } })
+  const response = await doExport(`petId=${IDS.petA}&format=csv&from=2026-01-01&to=2026-12-31`)
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('x-export-truncated'), 'total=201; limit=200')
+  const csv = await response.text()
+  assert.equal(
+    csv.split('\r\n').at(-1),
+    '"AVISO: arquivo parcial. Exportados os 200 laudos mais recentes de 201; 1 laudos mais antigos ficaram fora deste arquivo."',
+  )
+  assert.ok(!csv.includes('Atenção:'), 'a frase do 404 não vai para o arquivo')
+})
+
 // LAB-FIX-012 (B-37, AC5 e AC6): caracterização da exportação para os formatos
 // de `extracao_local` "não-lista" (fixture única com o teste da tabela). Fixa o
 // comportamento de antes da correção da tabela: a rota não muda.

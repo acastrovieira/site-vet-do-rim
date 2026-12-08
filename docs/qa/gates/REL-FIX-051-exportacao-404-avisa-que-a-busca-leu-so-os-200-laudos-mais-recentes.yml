@@ -1,0 +1,336 @@
+schema: 1
+storyId: REL-FIX-051
+story: 'REL-FIX-051'
+title: 'Exportação do laboratório: com mais de 200 laudos, o 404 "nada exportado" avisa que a busca leu só os 200 mais recentes (item B-49)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC14 cumpridos, com prova refeita pelo @qa em cópias git archive fora da árvore. Escopo: em web/src só
+  export-selection.ts (+14, função pura nova) e route.ts (+4 -1: import e bloco do 404); .github, supabase,
+  coverage-floor.json, export-download.ts, ExportDownloadLinks.tsx, fake-supabase.ts e E2E sem diff; nos testes só
+  linhas acrescentadas (0 linhas removidas). AC14 conferido lendo o diff da rota: só a constante do período, a
+  mensagem de hoje movida para uma constante (o ?? e o Boolean(fromDate || toDate) são os de antes) e a junção
+  [mensagem, exportTruncatedSearchNotice(totalLaudos, EXPORT_LAUDO_LIMIT, periodRequested)].filter(Boolean).join(' ');
+  nenhum literal de texto, comparação, if, ternário, && ou ?? novo. Consulta e autorização intactas; frase só com
+  números e texto fixo; nenhum console novo; 0 caractere invisível nas linhas acrescentadas. Vermelho refeito sobre
+  4fa4c34; verde 77/77 nos três arquivos de exportação. Os 22 mutantes da story morrem, menos os equivalentes
+  declarados (M8, e Mf e Mf2, ausentes do diff entregue). Dos 27 próprios do @qa, 22 morrem e 5 vivem com npm test
+  2094/2094, lint 0 e typecheck 0: 4 equivalentes fora do diff entregue e 1 cabeçalho X-Export-* novo no 404 que o
+  teste não fixa (TEST-RF51-01, low, sem PII nem texto errado, pego por leitura do AC14). Gate local: lint 0,
+  typecheck 0, npm test 2094/2094 com "Piso de cobertura: OK.", src/app/api/** igual à base, export-selection.ts
+  100/100/100, check:migrations PASS, guardrails ui-e-textos e mensagens-de-erro-com-acento 32/32. Só muda texto de
+  corpo JSON de 404; a tela não o mostra (nada a conferir em navegador).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T05:36:27Z'
+base: 4fa4c34
+head: 2856761
+branch: 'local/b49 (worktree wt-b49, sobre o main cea530f, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  6719573 (vermelho: 2 testes de unidade em lab-export-selection.test.ts e 6 de rota em api-handlers-lab.test.ts),
+  693df86 (exportTruncatedSearchNotice e o bloco do 404 da rota) e 2856761 (story: caixas, Dev Agent Record, File
+  List, Change Log, Status Ready for Review). 4fa4c34 é a validação do @po (GO 9/10), lida como régua: ACs,
+  Decisões do @po (D1 a D6) e a tabela de mutantes.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF51-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  copias: >-
+    git archive HEAD (2856761) em qa-b49/copy (mutantes) e git archive 4fa4c34 em qa-b49/copy-base (vermelho com os
+    dois arquivos de teste da cabeça; depois reextraída intocada para o npm test da base), fora da árvore,
+    web/node_modules por link. Cada mutante sozinho, por troca de trecho único (contagem 1 conferida), arquivos
+    restaurados depois de cada um; no fim, diff -rq de web/src da cópia contra o worktree vazio. O worktree não
+    recebeu nenhuma mutação.
+  evidencias: >-
+    Rascunho da sessão qa-b49/ (não versionado): red.txt, green.txt, mut-output.txt, mut-survivors-full.txt,
+    probe.txt, npm-test-head.txt, npm-test-base.txt, lint.txt, typecheck.txt, migr.txt; scripts em qa-scripts/
+    (mut.py, probe.ts, mkline.py). Script de mutação do @dev não usado como evidência.
+
+diff_scope:
+  arquivos: >-
+    git diff 4fa4c34..HEAD --name-only: a story, web/src/app/api/lab/export/route.ts,
+    web/src/lib/lab/export-selection.ts, web/tests/unit/api-handlers-lab.test.ts e
+    web/tests/unit/lab-export-selection.test.ts. Nada mais. git diff cea530f..4fa4c34: só a story.
+  intocados: >-
+    git diff 4fa4c34..HEAD -- .github supabase web/tests/coverage-floor.json web/src/lib/lab/export-download.ts
+    web/src/components/lab/ExportDownloadLinks.tsx web/tests/unit/support/fake-supabase.ts web/tests/e2e
+    docs/plano-conclusao-2026-12.md docs/STATUS.md .aiox-core: vazio.
+  testes_existentes: 'git diff 4fa4c34..HEAD -- web/tests: 0 linhas removidas; nenhum teste existente editado, pulado ou afrouxado.'
+  ac14_leitura_do_diff_da_rota: >-
+    Hunk 1: só a linha do import de exportTruncatedSearchNotice. Hunk 2, dentro de if (items.length === 0): (a) const
+    periodRequested = Boolean(fromDate || toDate), o mesmo Boolean(fromDate || toDate) que já estava na linha
+    removida; (b) const emptyMessage = exportSkippedEmptyMessage(...) ?? exportNothingFoundMessage(periodRequested), o
+    ?? que já estava na linha removida; (c) error: [emptyMessage, exportTruncatedSearchNotice(totalLaudos,
+    EXPORT_LAUDO_LIMIT, periodRequested)].filter(Boolean).join(' '), a junção que o AC14 autoriza. Sem literal de
+    texto, sem comparação com EXPORT_LAUDO_LIMIT ou totalLaudos, sem if, ? :, && ou ?? novo; sem cabeçalho novo;
+    totalLaudos passado direto (D6). Mf, Mf2 e os equivalentes próprios Q06, Q07 e Q14 não estão no diff.
+  seguranca: >-
+    Autorização (authorizeClinicalRoute), cota, consulta do pet (eq clinic_id) e consulta de laudos_pdf (eq pet_id,
+    eq clinic_id, eq status, count exact, order created_at desc, limit 200) sem mudança; o teste novo afirma filters
+    e modifiers exatos (AC9). Tenancy por clinic_id + membership preservada (invariante 2); sem service role. A frase
+    expõe só a contagem de laudos concluídos do pet da própria clínica, já exposta hoje no 200 por
+    X-Export-Truncated; pet de outra clínica continua no 404 "Pet não encontrado." antes da contagem (Mb3 morto).
+    Nenhum console novo; PII ausente (frase só com total, limite e resto; M14 e Q17 mortos).
+  caracteres_invisiveis: 'Script sobre as linhas + do diff (categorias Cf e Zs exceto espaço, NBSP, soft hyphen, tab, CR): 0.'
+  independencia_do_dev: >-
+    A função entregue é igual à referência do @po em po-b49/ref-sel.diff, salvo nomes (unread/end no lugar de
+    rest/tail) e o JSDoc; a rota segue a D6 (sem ?? null, que a referência tinha). Os testes são próprios (helpers,
+    posição e controles diferentes dos da sonda do @po). Forma quase igual é esperada: a story fixa assinatura,
+    guarda e literais. Sem efeito no veredito.
+
+red_green:
+  vermelho: >-
+    Cópia de 4fa4c34 com lab-export-selection.test.ts e api-handlers-lab.test.ts da cabeça: 55 testes, 50 pass, 5
+    fail. lab-export-selection.test.ts falha ao carregar ("does not provide an export named
+    'exportTruncatedSearchNotice'", AC1 e AC2); AC3, AC4, AC5 e AC6 falham porque o corpo veio só com "Nenhum
+    resultado encontrado para este pet no período." (sem a frase); AC7 e o controle do 200 (AC8) passam, como
+    controles.
+  verde: 'Cabeça: api-handlers-lab, lab-export-selection e lab-export-output, 77/77.'
+
+mutations:
+  metodo: >-
+    qa-scripts/mut.py: um mutante por vez na cópia, rodando api-handlers-lab.test.ts, lab-export-selection.test.ts e
+    lab-export-output.test.ts (77 testes). Sobreviventes rodados de novo com tsc --noEmit, eslint do arquivo e npm
+    test completo (runner real com piso).
+  da_story:
+    M0_sem_implementacao: 'morto 4/77 (AC3 a AC6)'
+    M1_maior_ou_igual: 'morto 2/77 (AC1, AC7)'
+    M2_readableLaudos: 'morto 4/77'
+    M2b_laudos_length: 'morto 4/77'
+    M3_so_no_generico: 'morto 1/77 (AC6)'
+    M4_periodo_invertido: 'morto 4/77'
+    M5a_singular_plural: 'morto 6/77'
+    M5b_resto_total_menos_1: 'morto 6/77'
+    M5c_resto_total: 'morto 6/77'
+    M6_200_fixo_na_funcao: 'morto 1/77 (AC2 com 7 e 5)'
+    M7a_frase_antes: 'morto 4/77'
+    M7b_sem_espaco: 'morto 4/77'
+    M7c_ponto_a_menos: 'morto 6/77'
+    M7d_ponto_a_mais: 'morto 6/77'
+    M8_sem_guarda_com_exclamacao: 'vivo, equivalente (null <= 200 é verdadeiro); declarado pelo @po'
+    M8b_sem_guarda_sem_exclamacao: 'vivo nos testes (equivalente), mas typecheck recusa: TS18047 em export-selection.ts:101 e :102'
+    M9_limit_1000: 'morto 3/77 (teste existente da consulta e AC3, AC4)'
+    M9b_sem_order: 'morto 3/77'
+    M10_X_Export_Truncated_no_404: 'morto 5/77'
+    M11_frase_no_200: 'morto 4/77 (LAB-FIX-003 AC6c, AC8, lab-export-output)'
+    M12_periodo_sem_Boolean: 'morto 2/77 (LAB-FIX-010 AC4, AC5)'
+    M13_so_com_descarte: 'morto 3/77'
+    M14_nome_do_pet: 'morto 4/77'
+    R1_periodo_na_consulta: 'morto 28/77 (dublê não implementa gte)'
+    Mb1_sem_olhar_limite: 'morto 12/77'
+    Mb2_maior_que_zero: 'morto 11/77'
+    Mb3_frase_no_pet_nao_encontrado: 'morto 1/77 (teste existente de outra clínica)'
+    Me1_texto_de_hoje_trocado: 'morto 4/77'
+    Me2_texto_de_hoje_alterado: 'morto 7/77'
+    Mf_ramo_na_rota: 'vivo por desenho: npm test 2094/2094, piso OK, lint 0, typecheck 0; ausente do diff (AC14)'
+    Mf2_literal_na_rota: 'vivo por desenho: npm test 2094/2094, piso OK, typecheck 0, lint 0 erro (1 warning de import sem uso); ausente do diff (AC14)'
+    resumo: '22 da story (mais M0, M2b e M8b como variantes): 19 mortos; M8 equivalente; Mf e Mf2 vivos por desenho, ausentes do diff.'
+  proprios_do_qa:
+    Q01_resto_total_menos_limite_menos_1: 'morto 6/77'
+    Q02_resto_mais_1_so_no_plural: 'morto 4/77'
+    Q03_singular_em_resto_2: 'morto 3/77'
+    Q04_frase_so_com_periodo: 'morto 4/77 (AC5, AC6, AC1, AC2)'
+    Q05_frase_tambem_no_200_limitNotice: 'morto 4/77'
+    Q06_frase_no_500_erro_ao_buscar: 'vivo, equivalente (com erro da consulta o count é null e a função devolve null); fora do bloco do 404, ausente do diff'
+    Q07_limite_200_fixo_na_rota: 'vivo, equivalente (EXPORT_LAUDO_LIMIT = 200); literal na rota que o AC14 proíbe, ausente do diff'
+    Q08_periodo_so_com_from: 'morto 1/77 (LAB-FIX-010 C2-to)'
+    Q09_periodo_so_com_to: 'morto 3/77'
+    Q10_periodo_com_e_logico: 'morto 4/77'
+    Q11_juncao_com_quebra_de_linha: 'morto 4/77'
+    Q12_espaco_duplo_na_frase: 'morto 6/77'
+    Q13_ponto_final_faltando_so_no_singular_sem_periodo: 'morto 2/77'
+    Q14_totalLaudos_ou_0_na_rota: 'vivo, equivalente (0 <= 200 dá null); ?? novo que o AC14 proíbe, ausente do diff'
+    Q15_guarda_solta_igual_null: 'vivo, equivalente dentro do tipo number | null (ver INFO-RF51-02)'
+    Q16_cabecalho_X_Export_Search_Limit_no_404: 'vivo: npm test 2094/2094, piso OK, lint 0, typecheck 0 (TEST-RF51-01); ausente do diff'
+    Q17_petId_na_frase: 'morto 4/77'
+    Q18_log_novo_com_contagem: 'morto 14/77 (logs comparados inteiros)'
+    Q19_limite_igual_laudos_length: 'morto 1/77 (AC6)'
+    Q20_sem_filter_Boolean: 'morto 11/77'
+    Q21_data_de_coleta_no_parentese: 'morto 6/77'
+    Q22_guarda_limite_mais_1: 'morto 3/77'
+    Q23_resto_negativo: 'morto 6/77'
+    Q24_sem_Atencao: 'morto 6/77'
+    Q25_frase_so_sem_descarte: 'morto 1/77 (AC6)'
+    Q26_X_Export_Truncated_no_200_sem_sobra: 'morto 3/77'
+    Q27_sem_acento_em_periodo: 'morto 5/77'
+    resumo: '27 próprios: 22 mortos, 5 vivos (Q06, Q07, Q14, Q15 equivalentes; Q16 burla de cabeçalho, low). Nenhum vivo está no código entregue.'
+
+burlas:
+  definicao: 'Texto errado, frase onde não devia ou PII, com a suíte inteira verde, lint e typecheck verdes.'
+  resultado: >-
+    Nenhuma burla de texto, de lugar da frase ou de PII passou. Passou só Q16 (cabeçalho X-Export-Search-Limit com
+    total e limite no 404): sem PII e sem texto errado, mas fora do escopo e não fixado por teste (TEST-RF51-01).
+    Mf, Mf2, Q06, Q07 e Q14 têm comportamento igual e só o AC14 (leitura do diff) os barra; o diff entregue não os
+    contém.
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça 2856761): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test (raiz): exit 0, tests 2094, pass 2094, fail 0, skipped 0. src/lib/** 94,95 / 94,40 / 95,05 (piso
+    93/92/92; base 94,94 / 94,38 / 95,04); src/app/api/** 93,92 / 91,64 / 95,12 (21/21; piso 91/84/94), igual à base;
+    export-selection.ts 100 / 100 / 100; lab/export/route.ts 100 / 97,89 / 100, igual à base; "Piso de cobertura: OK.".
+  test_base: 'npm test na cópia intocada de 4fa4c34: exit 0, 2086/2086, src/lib/** 94,94 / 94,38 / 95,04, src/app/api/** 93,92 / 91,64 / 95,12, "Piso de cobertura: OK." (2094 = 2086 + 8 novos).'
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  guardrails: 'tests/unit/guardrails/ui-e-textos.test.ts e mensagens-de-erro-com-acento.test.ts, por nome: 32/32.'
+
+ac_trace:
+  AC1: 'PASS. Teste de unidade com os seis nulos e 201 com e sem período (T-P-1, T-S-1) por strictEqual; M1, M5a, Q03, Q22 mortos.'
+  AC2: 'PASS. 250 com e sem período (T-P-N, T-S-N) e os literais inteiros de (7, 5, true) e (6, 5, false); M6 morto.'
+  AC3: 'PASS. 201 laudos, o antigo por último, período 2024: 404 com NOTHING_FOUND_PERIOD + espaço + T-P-1, sem X-Export-Truncated e sem X-Export-Skipped, logs vazios, assertLogsClean; filters e modifiers exatos.'
+  AC4: 'PASS. 200 linhas e tableCounts 250: 404 com T-P-N; consulta conferida.'
+  AC5: 'PASS. 200 noValueLaudo e tableCounts 250: sem período e com from= e to= vazios, o mesmo corpo com T-S-N; M12 morto.'
+  AC6: 'PASS. M-MIX-1 + T-P-N; M-SKIP-1 + T-P-N com período; M-SKIP-1 + T-S-N sem período; log só skippedLog(1) e assertLogsClean(EXPORT_PII); M3, Q19, Q25 mortos.'
+  AC7: 'PASS. 200 laudos com o antigo como 200º: 200 com a linha do antigo no CSV, sem X-Export-Truncated, sem "Atenção:"; 200 laudos e período sem resultado: 404 com o texto de hoje exato; M1 morto.'
+  AC8: 'PASS. Testes existentes sem edição (0 linhas removidas) e verdes; controle novo: 201 laudos, período 2026, 200 com X-Export-Truncated total=201; limit=200 e última linha do CSV igual ao aviso de hoje, sem "Atenção:"; M11 e Q05 mortos.'
+  AC9: 'PASS. Teste existente da consulta verde sem edição; assertLaudosQueryIntact nos testes novos; M9, M9b, R1 mortos.'
+  AC10: 'PASS. Frase só com números e texto fixo; nenhum console novo no diff (grep: 0); M14, Q17, Q18 mortos.'
+  AC11: 'PASS. export-download.ts e ExportDownloadLinks.tsx com 0 bytes de diff; o 404 vira o texto fixo empty da tela (export-download.ts:26 e :44).'
+  AC12: 'PASS. Nenhuma função ou ramo novo na rota; coverage-floor.json sem diff; src/app/api/** igual à base; src/lib/** sobe 0,01 a 0,02.'
+  AC13: 'PASS. lint, typecheck, test e check:migrations verdes; diff só com os arquivos da File List; supabase/ sem diff.'
+  AC14: 'PASS por leitura do diff (ver diff_scope.ac14_leitura_do_diff_da_rota); Mf, Mf2, Q07 e Q14 ausentes.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC14 rastreados; D1 (opção B), D2 (literais letra a letra), D3 (sem período e com descarte), D4 (sem B-106), D5 (nenhum 200 nem cabeçalho muda) e D6 (totalLaudos direto, período uma vez) seguidas.'
+  '2_padroes_de_codigo': 'PASS. Função pura de 7 linhas ao lado de exportTruncationNotice, com JSDoc do porquê; rota no mesmo padrão .filter(Boolean).join(" ") já usado no 200; import com @/ (Artigo VI).'
+  '3_testes': 'PASS com ressalva low. 8 testes novos, vermelho pelo motivo certo, literais inteiros, consulta conferida; 19/19 mutantes não equivalentes da story mortos, 22/27 próprios mortos; Q16 vivo (TEST-RF51-01).'
+  '4_seguranca': 'PASS. Autorização, tenancy por clinic_id + membership e consulta intactas; sem service role; sem PII e sem log novo; contagem só para membro da clínica, já exposta no 200.'
+  '5_desempenho': 'PASS. Nenhuma consulta nova; a contagem já vinha da mesma consulta (count exact).'
+  '6_documentacao': 'PASS. Story, File List, Dev Agent Record e Change Log conferidos contra a execução (2094 testes, piso, mutantes). O Dev Agent Record descreve M1 como guarda < no lugar de <=, o que é o mesmo mutante.'
+  '7_regressao': 'PASS. Nenhum teste existente editado; todos os 404 continuam { error } sem ok/code; 200, cabeçalhos e arquivos iguais (lab-export-output por bytes); suíte inteira verde com piso OK.'
+
+texto_em_portugues_simples:
+  frase: >-
+    "Atenção: este paciente tem N laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os R
+    laudos mais antigos não foram lidos e podem ter resultados no período pedido." Aprovada. Diz o número real, o que
+    foi lido e o que ficou de fora, sem prometer que há dado ("podem ter"). "Pela data de envio" evita confundir com
+    a data do exame. Singular e plural concordam ("O laudo mais antigo não foi lido e pode ter"). Acentuação correta
+    (Atenção, concluídos, só, período). Junto do texto de hoje ("Nenhum resultado encontrado para este pet no
+    período. Atenção: ...") a leitura fica clara: primeiro o que a busca achou, depois o limite.
+  observacao: 'O texto de hoje diz "pet" e a frase nova diz "paciente"; a D2 aprovou assim e a ficha já usa "paciente". Sem ação (INFO-RF51-03).'
+
+conferencia_no_navegador: >-
+  Nada a conferir, confirmado: a tela só envia petId e format (export-download.ts:53-55) e mapeia o 404 para o texto
+  fixo empty (export-download.ts:26 e :44), sem ler o corpo; export-download.ts e ExportDownloadLinks.tsx sem diff.
+
+issues:
+  - id: TEST-RF51-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O teste do 404 confere a ausência de X-Export-Truncated e X-Export-Skipped, mas não de outro cabeçalho
+      X-Export-*. O mutante Q16 (X-Export-Search-Limit com total e limite no 404) passa em npm test 2094/2094 ("Piso
+      de cobertura: OK."), lint 0 e typecheck 0. Sem PII e sem texto errado; o código entregue não tem cabeçalho novo
+      (leitura do diff, AC14 proíbe literal novo no bloco).
+    recommendation: >-
+      Em assertEmptyExportNoFileHeaders, afirmar que nenhum cabeçalho da resposta 404 começa com x-export-. Sem linha
+      nova no plano (D4 do @po): dano nulo e o AC14 já barra por leitura; fica registrado aqui e no residual do
+      closure, para quem mexer na exportação depois.
+  - id: INFO-RF51-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Vivos equivalentes, registrados para não serem reinvestigados: M8 (com !), M8b (sem !, recusado pelo typecheck,
+      TS18047), Mf, Mf2, Q06 (frase no 500: com erro o count é null), Q07 (200 fixo na rota), Q14 (?? 0 na rota) e
+      Q15 (== null). Nenhum está no diff entregue.
+  - id: INFO-RF51-02
+    severity: info
+    category: code
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Fora do tipo, a função escreve o valor cru: undefined dá "tem undefined laudos ... Os NaN laudos" e NaN dá "tem
+      NaN laudos" (probe.txt). O tipo é number | null e o postgrest-js só põe número (parseInt do content-range) com
+      count exact; a função irmã exportTruncationNotice, já em produção, tem a mesma guarda. Sem ação.
+  - id: INFO-RF51-03
+    severity: info
+    category: docs
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Observações sem ação: (a) "pet" no texto de hoje e "paciente" na frase nova, na mesma mensagem (aprovado na
+      D2); (b) o aviso do 200 continua com "1 laudos mais antigos" quando sobra 1 (observação do @po, fora do escopo,
+      fixado pelo controle de AC8); (c) a implementação é igual à referência do @po salvo nomes e a D6, com testes
+      próprios.
+
+conditions:
+  - id: COND-RF51-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Piso de cobertura: OK." no "Quality Gates" e os 8 testes REL-FIX-051 ok no
+      log.
+  - id: COND-RF51-02
+    status: optional
+    owner: 'dono'
+    blocking_merge: false
+    description: >-
+      Conferência opcional em produção, depois do deploy, só se existir paciente com mais de 200 laudos concluídos:
+      logado, abrir /api/lab/export?petId=<id>&format=csv&from=2000-01-01&to=2000-01-02 e ler o JSON do 404 (deve
+      terminar com a frase "Atenção: este paciente tem ..."). Sem essa prova, o comportamento fica registrado como
+      não conferido em produção. Nenhum dado do paciente vai para relatório.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF51-01).'
+  - 'Banco real e produção: sem credencial (invariante 6); a contagem real de pacientes com mais de 200 laudos não é conhecida (COND-RF51-02).'
+  - 'Ordem real por created_at no PostgREST: o dublê não ordena; a ordem é provada só pelos modifiers da consulta.'
+  - 'Integrações fora do repositório que leiam o texto do 404 de forma literal: não conferido (R4 da story).'
+  - 'Navegador: nada a conferir (a tela não lê o corpo do 404); não aberto.'
+  - 'npm run build, check:predeploy e E2E: não rodados (não exigidos no AC13).'
+  - 'Suíte da cabeça rebaseada sobre um main mais novo que cea530f: não rodada (o rebase é do orquestrador).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: >-
+    Não na tela. Muda só o texto do corpo JSON do 404 "nada exportado", e só quando o paciente tem mais de 200 laudos
+    concluídos; quem vê é quem abre a URL da exportação à mão ou um programa que a chame.
+  conferencia: 'Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK.", Vercel "Deployment has completed"). Sem runbook novo, sem migration, sem passo manual.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF51-01).'
+  - 'Depois do merge: orquestrador muda o Status da story, troca a linha B-49 do plano por closure_proposals.b_49_implementada, atualiza o STATUS.md e acrescenta closure_proposals.closure_lab_fix_010.texto ao fim do gate da LAB-FIX-010.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da LAB-FIX-010. A linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). A B-49 parte do "Texto proposto para o plano" da story, com o começo trocado pelo estado e pelo gate.
+    Sem linha nova (D4 do @po): TEST-RF51-01 é low, sem dano, e o AC14 já o barra por leitura.
+  b_49_implementada: |-
+    | B-49 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-051`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC14 cumpridos; vermelho refeito (os testes novos sobre a base `4fa4c34`: 4 testes de rota vermelhos pelo corpo sem a frase e o arquivo da função falha ao carregar, AC7 e o controle do 200 verdes); os 22 mutantes da story morrem, menos os equivalentes declarados (M8; Mf e Mf2, fora do diff entregue por leitura, AC14); dos 27 próprios do `@qa`, 22 morrem e 5 vivem com `npm test` 2094 de 2094, `lint` e `typecheck` verdes: 4 equivalentes fora do diff (limite 200 fixo na rota, `?? 0` na rota, frase no 500, guarda `== null`) e 1 cabeçalho novo no 404 que o teste não fixa (TEST-RF51-01, low, sem linha nova); `npm test` 2094 de 2094, `src/app/api/**` 93,92 / 91,64 / 95,12 igual à base, `export-selection.ts` 100 / 100 / 100, "Piso de cobertura: OK."; nada a conferir em navegador: a tela não lê o corpo do 404). Exportação do laboratório com mais de 200 laudos concluídos: a consulta ordena por `created_at` e corta em 200 (`web/src/app/api/lab/export/route.ts:120-127`, comentário em `:118-119`) e o filtro de `from`/`to` roda depois, no laço, sobre a `data_coleta` do JSON (`:151-153`); um laudo mais antigo que os 200 mais recentes, mesmo dentro do período pedido, não é lido, e se nada sobrar o 404 (`:205-210`) não menciona o limite: com período, "Nenhum resultado encontrado para este pet no período."; sem período, "Nenhum resultado encontrado para este pet."; com laudo ilegível, os textos da `LAB-FIX-010` (o aviso de truncamento só sai no 200: montado em `:134`, usado em `:214`, cabeçalho em `:219`). Achado por leitura de código (`@sm`, `LAB-FIX-010`); reproduzido de novo no dublê pelo `@sm` e pelo `@po` da `REL-FIX-051` (201 laudos, o antigo por último → 404; com 200 → 200; o dublê não ordena, a ordem é provada pelos `modifiers`), não reproduzido contra banco. Alcance: só quem monta a URL (a tela não envia `from`/`to` e não lê o corpo do 404, `web/src/lib/lab/export-download.ts:26`, `:53-55`). **Decisão do `@po` (story `REL-FIX-051`, GO 9/10): opção B**: o 404 "nada exportado" ganha, depois do texto de hoje, uma frase com o total, o limite e quantos laudos mais antigos não foram lidos, com e sem período e também junto dos textos de laudo ilegível, só quando o total passa de 200 (função pura `exportTruncatedSearchNotice` em `web/src/lib/lab/export-selection.ts`); 200, cabeçalhos, consulta e tela sem mudança. Opção A (filtrar o período na consulta por `resultado_ia->>data_coleta`) recusada agora: quebra a regra D2 da `LAB-FIX-003` (sonda do `@po`: 2 testes existentes falham) e só se verifica em banco real; reabrir só se o dono informar, só com contagem, que existe paciente com mais de 200 laudos concluídos e que precisa do período antigo. Sem migration | `@po` `@sm` `@dev` `@qa` | B-28 | 0,25 d | Decisão do `@po` registrada; teste de unidade da função com os quatro literais letra a letra e as bordas (nulo, 200, 201, 250, limite por parâmetro); teste de rota com mais de 200 laudos (404 com a frase, com e sem período, com laudo ilegível), borda de 200 sem a frase e 200 com mais de 200 laudos sem a frase; consulta e testes existentes sem edição; `lint`, `typecheck` e `test` verdes com o piso de cobertura |
+  closure_lab_fix_010:
+    arquivo: 'docs/qa/gates/LAB-FIX-010-exportacao-404-sem-resultado-nomeia-as-duas-causas-e-teste-do-descarte-com-cota-degradada.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_051:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-051 (escrito pelo @qa)'
+        itens: 'D4 da LAB-FIX-010 (filtro de período depois do limite de 200 laudos ficou fora e virou a linha B-49 do plano)'
+        how: >-
+          B-49, story REL-FIX-051 (opção B do @po). Função pura nova exportTruncatedSearchNotice em
+          web/src/lib/lab/export-selection.ts; o 404 "nada exportado" da rota web/src/app/api/lab/export/route.ts soma,
+          depois do texto de hoje (inclusive os textos de laudo ilegível desta story) e de um espaço, a frase "Atenção:
+          este paciente tem N laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). ..." quando
+          o total passa de 200, com e sem período. Consulta, autorização, 200, cabeçalhos e tela sem mudança. Gate:
+          docs/qa/gates/REL-FIX-051-exportacao-404-avisa-que-a-busca-leu-so-os-200-laudos-mais-recentes.yml (PASS).
+        status: >-
+          D4 fechada quanto à mensagem: o 404 deixa de afirmar que não há resultado no período quando a busca não leu
+          os laudos mais antigos que os 200 mais recentes; diz o total e quantos ficaram sem ler.
+        residual: >-
+          A opção A (filtrar o período na consulta por resultado_ia->>data_coleta) foi recusada pelo @po (D1 e D4 da
+          REL-FIX-051): quebraria a D2 da LAB-FIX-003 e só se verifica em banco real; laudos além dos 200 mais recentes
+          continuam inalcançáveis pela exportação. Reabrir só se o dono informar, só com contagem, que existe paciente
+          com mais de 200 laudos concluídos e que precisa do período antigo. Fica no gate da REL-FIX-051: TEST-RF51-01
+          (low, cabeçalho X-Export-* novo no 404 não fixado por teste) e a conferência opcional em produção
+          (COND-RF51-02).

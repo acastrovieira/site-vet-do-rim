@@ -17,6 +17,7 @@ import {
   exportNothingFoundMessage,
   exportSkippedEmptyMessage,
   exportSkippedNotice,
+  exportTruncatedSearchNotice,
   exportTruncationNotice,
   sortExportItemsMostRecentFirst,
 } from '@/lib/lab/export-selection'
@@ -203,8 +204,10 @@ export async function GET(request: Request) {
   }
 
   if (items.length === 0) {
+    const periodRequested = Boolean(fromDate || toDate)
+    const emptyMessage = exportSkippedEmptyMessage(skippedLaudos, readableLaudos) ?? exportNothingFoundMessage(periodRequested)
     return privateApiJson(
-      { error: exportSkippedEmptyMessage(skippedLaudos, readableLaudos) ?? exportNothingFoundMessage(Boolean(fromDate || toDate)) },
+      { error: [emptyMessage, exportTruncatedSearchNotice(totalLaudos, EXPORT_LAUDO_LIMIT, periodRequested)].filter(Boolean).join(' ') },
       { status: 404 },
     )
   }

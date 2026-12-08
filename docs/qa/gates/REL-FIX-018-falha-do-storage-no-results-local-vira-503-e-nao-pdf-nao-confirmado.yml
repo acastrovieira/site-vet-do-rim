@@ -370,3 +370,24 @@ closure_rel_fix_045:
     TEST-RF45-01 (objeto String sem amostra no teste da função) e DOC-RF45-01 (frase sobre não ASCII por escape).
     Seguem fora: a B-57 (createSignedUrl da revisão), que só reaproveita safeLogCode, e a prova com storage real
     (A-09, do dono).
+
+closure_rel_fix_049:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #113 (cea530f), com o texto de closure_proposals do gate da REL-FIX-049 (escrito pelo @qa)'
+  itens: 'D6 (ii) da REL-FIX-018: falha de createSignedUrl na revisão do laudo lido pela IA sumia em silêncio (sem aviso e sem log); linha B-57'
+  how: >-
+    B-57, story REL-FIX-049. Função nova createLaudoPdfLink em web/src/lib/lab/laudo-pdf-link.ts (mesmo bucket
+    laudos e 300 s): erro do storage, inclusive falha de rede, ou resposta sem link viram 'unavailable' e uma
+    linha console.error com etiqueta fixa e só { code } (safeLogCode do statusCode, ou UNKNOWN); exceção lançada
+    continua subindo, como antes. Componente novo PdfOriginalIndisponivelAviso (role note, sem props) no lugar do
+    botão "Abrir PDF original para conferir". Teste que executa a página real
+    (web/tests/unit/lab-revisao-link-do-pdf.test.ts, suporte em web/tests/unit/support/pagina/), com golden do
+    sucesso igual ao HTML de antes. Gate:
+    docs/qa/gates/REL-FIX-049-aviso-e-log-quando-o-link-do-pdf-na-revisao-do-laudo-nao-e-gerado.yml (PASS).
+  status: >-
+    D6 (ii) fechada: com erro do storage ou sem link, quem revisa vê o aviso e o servidor registra só o código,
+    sem path, id, nome de arquivo nem message; com o link gerado, a página é igual à de antes.
+  residual: >-
+    Na B-104 (low): TEST-RF49-01 (posição do aviso não conferida no teste) e TEST-RF49-02 (canais de log fora da
+    captura do teste). Fica com o dono: conferência do aviso em navegador (COND-RF49-02) e prova com storage real
+    (A-09). Segue fora: D6 (i), a Edge Function parse-laudo (download do storage), não conferida quanto a log.

@@ -91,3 +91,17 @@ export function exportNothingFoundMessage(periodRequested: boolean): string {
   if (periodRequested) return 'Nenhum resultado encontrado para este pet no período.'
   return 'Nenhum resultado encontrado para este pet.'
 }
+
+/**
+ * Frase somada ao 404 "nada exportado" quando o paciente tem mais laudos
+ * concluídos do que o limite lido (REL-FIX-051, B-49), ou null. "Mais recentes"
+ * é pela data de envio (`created_at`), não pela data de coleta. Só números, sem PII.
+ */
+export function exportTruncatedSearchNotice(totalLaudos: number | null, limit: number, periodRequested: boolean): string | null {
+  if (totalLaudos === null || totalLaudos <= limit) return null
+  const unread = totalLaudos - limit
+  const head = `Atenção: este paciente tem ${totalLaudos} laudos concluídos e a busca leu só os ${limit} mais recentes (pela data de envio).`
+  const end = periodRequested ? ' no período pedido.' : '.'
+  if (unread === 1) return `${head} O laudo mais antigo não foi lido e pode ter resultados${end}`
+  return `${head} Os ${unread} laudos mais antigos não foram lidos e podem ter resultados${end}`
+}

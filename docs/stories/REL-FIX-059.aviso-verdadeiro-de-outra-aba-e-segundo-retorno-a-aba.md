@@ -1,0 +1,395 @@
+# REL-FIX-059 — Planilha pública: testes do aviso verdadeiro "Dados atualizados em outra aba" e do segundo retorno à aba
+
+**Status:** Draft (2026-12-08; escrita pelo `@sm`, aguarda `@po *validate`)
+**Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-08
+**Origem:** item **B-111** de `docs/plano-conclusao-2026-12.md:161` (achados **TEST-RF57-01**, **TEST-RF57-02** e **TEST-RF57-03**, low, do gate `docs/qa/gates/REL-FIX-057-testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.yml`, e o mutante **M18** da story `docs/stories/REL-FIX-057.testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.md`; o mecanismo vem da `REL-FIX-015`, da `REL-FIX-047` e da `REL-FIX-057`, todas mescladas).
+**Executor:** `@dev` (os casos novos) e `@qa` (mutantes próprios, gate) · **Estimativa:** **0,15 d** (a da linha B-111; os quatro roteiros já foram escritos e medidos em cópia pelo `@sm`, ver "Reprodução por execução").
+**Dependência:** B-108 (`REL-FIX-057`), mesclada (PR #122, `main` `e93a42b`). Os blocos `REL-FIX-047`, `REL-FIX-052` e `REL-FIX-057` já estão no fim de `tools-functional.spec.ts`; o bloco novo convive com eles **sem editá-los**.
+**Árvore do levantamento:** `main` em `e93a42b`, Node 22.23.5, Chromium 1243 do Playwright (`/opt/pw-browsers`), `next dev`, `--retries=0`. A medição do `@qa` da B-108 que originou a linha foi feita em cópia de `1c63132` (mesmo código de `web/src` para o que importa aqui).
+**Numeração:** `REL-FIX-059` indicada pelo orquestrador. Linha nova no plano: **nenhuma**; se o `@po` quiser separar algo (por exemplo o caso unitário da D4, que exigiria mexer em `web/src`), o número reservado é **B-112**.
+**Sem banco, sem migration, sem rota, sem dado novo, sem texto novo na tela.** O código de hoje está certo nos quatro pontos; falta teste que o prove.
+
+## Problema
+
+### Em linguagem simples (para o dono)
+
+Quando a planilha pública está aberta em duas abas do navegador e uma delas grava um paciente ou um exame, a outra mostra, ao ser retomada, "Dados atualizados em outra aba. Esta tela foi recarregada às HH:MM." As duas stories anteriores (`REL-FIX-047` e `REL-FIX-057`) prenderam por teste o aviso **falso**: gravar na própria aba, ou voltar para a aba sem que ninguém tenha gravado, não pode mostrar o aviso. Falta o outro lado: **o aviso verdadeiro precisa continuar aparecendo** quando a outra aba grava, e o aviso falso não pode voltar no **segundo** retorno à aba. Hoje alguém pode estragar o código de quatro jeitos e a suíte inteira (`lint`, `typecheck`, `npm test`, E2E) continua verde; só uma pessoa, olhando as duas abas, veria:
+
+1. **Passagem da revisão 9 para a 10 (TEST-RF57-01).** Se a planilha comparasse o que leu com o que já tinha na tela "por ordem de texto" ("o token avançou"), a revisão 9 viria depois da 10 (porque "9" vem depois de "1"), e a aba A, que gravou até a revisão 9, **não veria o aviso** quando a aba B gravasse a 10 (e o mesmo de 99 para 100).
+2. **Cadastrar paciente e a outra aba cadastrar (TEST-RF57-02).** Se, depois de cadastrar um paciente, a planilha esquecesse o que já tinha lido, a aba A (ainda no dashboard do paciente que cadastrou) **não veria o aviso** da primeira gravação da aba B.
+3. **Segundo retorno à aba (TEST-RF57-03).** Se a conferência "nada mudou desde a última leitura" deixasse de valer a partir do **segundo** `focus`, o aviso **falso** voltaria no segundo retorno à aba. O teste de hoje (`REL-FIX-057`) dispara um gatilho por carga e não vê.
+4. **Aviso verdadeiro só pelo `focus` (M18 da `REL-FIX-057`).** Aba suspensa pelo navegador pode perder os eventos de gravação (`storage`) e só reler quando a pessoa volta. Se o `focus` (ou a troca de aba) lesse como se fosse a própria aba, o aviso verdadeiro **nunca viria por esse caminho**, e nenhum teste de hoje percebe.
+
+Esta story só acrescenta os casos que prendem esses quatro pontos. Nada do produto muda.
+
+### No código (conferido em `e93a42b`)
+
+- `web/src/components/ferramentas/lab-free/FreeLabApp.tsx:71-73`:
+  ```ts
+  const changedSinceLastRead = appliedStorageTokenRef.current !== ''
+    && appliedStorageTokenRef.current !== snapshot.storageToken
+    && !isOwnFreeLabWriteToken(snapshot.storageToken)
+  ```
+  O token aplicado é atualizado em `:74`. O aviso sai em `:94-101` quando `source === 'remote'` e `changedSinceLastRead`. Os gatilhos `'remote'` são `storage` (`:139`), `focus` (`:142`) e `visibilitychange` com a aba visível (`:143-145`); as releituras `'local'` (padrão de `refreshPatients`) vêm da carga (`:130`), de `handleSavePatient` (`:168`), de `handleBack` (`:182`) e do botão "Tentar carregar novamente" (`:208`). Uma vez mostrado, o aviso fica até recarregar (decisão D5 da `REL-FIX-047`, fora de escopo).
+- `web/src/lib/lab-free/storage.ts:431-445`: registro de tokens próprios (limite de 64, variável de módulo: **vazio depois de recarregar**). O token é `v2:<documentId>:<revision>` (`:384`, `:486`); estado sem documento tem token `v1:...` (`:369`).
+- Testes de hoje que tocam o aviso verdadeiro: `tools-functional.spec.ts`, bloco `REL-FIX-047`, AC4 (`:914-945`), duas abas com revisões 1 e 2 (a aba A só abriu, ou gravou e voltou à lista antes); bloco `REL-FIX-057` (`:1066-1132`), um gatilho por carga e sem outra aba; `lab-free-cache-entre-abas.test.ts`, só o contrato de `isOwnFreeLabWriteToken` (storage, não a tela). **Nenhum** usa revisão de dois dígitos na aba A, cadastra na aba A e fica no dashboard antes de a outra gravar, dispara dois gatilhos na mesma carga, nem entrega o aviso só pelo `focus`.
+
+## Reprodução por execução (2026-12-08) — a régua da linha B-111
+
+Scripts e saídas em `/tmp/claude-0/s/933048846366/scratchpad/sm-b111/` (rascunho não versionado: `mkcopy.sh`, `mkt.sh`, `mut.py`, `e2e.sh`, `loop-*.sh`, `draft/e2e-append.ts`, `r-*.log`). **Árvore do worktree sem alteração**: todas as mutações em cópias `git archive HEAD` (`e93a42b`) com `web/node_modules` por hardlink, uma cópia por laço, apagadas ao fim; o Chromium 1243 só por variável de ambiente (`SM_CHROME`) na `playwright.config.ts` **da cópia**; `PLAYWRIGHT_CHANNEL` vazio, `--retries=0`, `next dev` em portas altas (3971 a 3973, livres antes e depois). Máquina de 4 CPUs **compartilhada** (carga de 10 a 16 durante as medições; os tempos abaixo são de pior caso).
+
+### 1. As três reescritas e o M18 passam tudo (o achado, reproduzido)
+
+Código de `e93a42b` com **uma** reescrita por cópia e **sem** os casos novos:
+
+| Reescrita (uma por cópia, só em `FreeLabApp.tsx`) | `lint` | `typecheck` | `npm test` | blocos E2E `REL-FIX-047` e `057` (17 casos, 2 workers) |
+|---|---|---|---|---|
+| N1 (1): `&& appliedStorageTokenRef.current.localeCompare(snapshot.storageToken) < 0` no lugar de `!==` ("o token avançou") | exit 0 | exit 0 | 2200/2200, "Piso de cobertura: OK." | **17/17** |
+| N2 (2): `appliedStorageTokenRef.current = ''` logo depois de `const applied = await refreshPatients()` em `handleSavePatient` | exit 0 | exit 0 | 2200/2200, "Piso de cobertura: OK." | **17/17** |
+| N3 (3): `useRef` contador incrementado em `handleFocus` e `\|\| contador >= 2` na regra (a) | exit 0 | exit 0 | 2200/2200, "Piso de cobertura: OK." | **17/17** |
+| N4 (M18): `handleFocus` chama `refreshPatients()` (padrão `'local'`) | exit 0 | exit 0 | 2200/2200, "Piso de cobertura: OK." | **17/17** |
+
+Base (`e93a42b` sem reescrita): `npm test` 2200/2200. As três reescritas são exatamente as Q1b, Q5 e Q3L do gate; o M18 é o da story `REL-FIX-057` (e do gate: "o `focus` relê como `local`").
+
+### 2. O efeito de cada uma no navegador
+
+Com os **casos novos** (bloco `REL-FIX-059`, desenho abaixo) rodando sobre cada cópia mutada (`--repeat-each=3`, 2 workers, `--retries=0`; 6 casos × 3 = 18 execuções por cópia):
+
+| Cópia | Caso que cai (3 de 3 repetições) | O que se vê no navegador | Passam |
+|---|---|---|---|
+| N1 | AC1 (A grava 1 a 9, B grava a 10) | `Expected: visible`, `Error: element(s) not found` (10 s): **o aviso verdadeiro some** na passagem da revisão 9 para a 10 | 15 de 18 |
+| N2 | AC2 (A cadastra e fica no dashboard, B cadastra) | o mesmo: **o aviso verdadeiro da primeira gravação de B some** | 15 de 18 |
+| N3 | AC3 `focus` (dois disparos) | `Expected: 0`, `Received: 1`: **o aviso falso volta no segundo retorno** (a falha vem depois do segundo disparo, já com a pré-condição de releitura satisfeita) | 15 de 18 |
+| N4 | AC4 `focus` (storage de A engolido) | `element(s) not found` **depois** de a pré-condição de releitura (`digest` +2) passar: o `focus` releu, mas como `'local'`, e **o aviso verdadeiro não vem** | 15 de 18 |
+
+Em todas, o caso que cai é só o do roteiro, e as outras 15 execuções de 18 passam, ou seja, **os casos não derrubam por acaso**. O código de hoje (sem mutação): o bloco novo passa **60/60** (`--repeat-each=10`) com 1 worker e **60/60** com 2 workers (ver AC5); na primeira medição do rascunho, 18/18 (`--repeat-each=3`, 2 workers).
+
+### 3. Mutantes próprios do `@sm` (em cópia, um por vez, com os casos novos)
+
+| # | Mutação | Resultado (`--repeat-each=3`, 18 execuções) |
+|---|---|---|
+| N5 | `handleVisibility` relê como `'local'` | cai **só** o AC4 `visibilitychange` (3/3); o AC4 `focus` passa. É o motivo de o AC4 ter os dois gatilhos (D3) |
+| N6 | contador de retorno só no `visibilitychange` | cai **só** o AC3 `visibilitychange` (3/3) |
+| N7 | contador de retorno incrementado nos dois ouvintes | caem os **dois** casos do AC3 (6/6) |
+| N8 | contador de retorno `>= 3` no `focus` | **sobrevive**, 18/18: com dois disparos o terceiro retorno não existe. Três disparos custam o mesmo e o matam (D1; não medido) |
+| N9 | tirar a comparação com o token aplicado (M1 da `REL-FIX-057`) | caem os dois casos do AC3 (6/6); o AC1 e o AC2 passam (o aviso verdadeiro continua) |
+| N10 | `isOwnFreeLabWriteToken` por prefixo (`[...ownWriteTokens].some((own) => token.startsWith(own))`, M6 da `REL-FIX-057`, em `storage.ts`) | cai **só** o AC1 (3/3), **no navegador**: o aviso verdadeiro da revisão 10 some porque o token da revisão 1 é prefixo. Era o caso unitário da `REL-FIX-057`; agora também há prova na tela |
+
+### 4. Variantes dos casos que NÃO podem ser o desenho final
+
+| Variante | Mutante | Resultado | Por que o desenho é o que é |
+|---|---|---|---|
+| V1: A grava só até a revisão 8 e B grava a 9 (sem cruzar de um para dois dígitos) | N1 | **sobrevive** (3/3 passam): "8" vem antes de "9" na ordem de texto | **A grava até a 9 e B a 10** |
+| V2: A cadastra e volta à lista ("Voltar para pacientes") antes de B cadastrar (o roteiro do AC4 do bloco `047`) | N2 | **sobrevive** (3/3 passam): a releitura local de `handleBack` recompõe o token aplicado e cura a limpeza | **A fica no dashboard** até B gravar |
+| V3: um disparo por carga (o bloco `REL-FIX-057` de hoje) | N3 | **sobrevive**: blocos `047` e `057` 17/17 (tabela 1) | **dois disparos**, com a pré-condição em cada um |
+| V4: aviso pelo `storage` natural, sem engolir (o bloco `047` AC4 de hoje) | N4 e N5 | **sobrevivem**: blocos `047` e `057` 17/17 com N4 e 17/17 com N5 | **engolir os eventos `storage` de A** (o `focus` só aparece quando o `storage` não chega) |
+
+### 5. Custo e unitário
+
+- **Tempo (pior caso, carga 10 a 16):** o bloco novo inteiro, 1 worker, `--reporter=list`: AC1 **18,0 s**, AC2 6,0 s, AC3 `focus` 3,3 s, AC3 `visibilitychange` 3,4 s, AC4 `focus` 3,8 s, AC4 `visibilitychange` 3,9 s, total 45,6 s (6/6); `--repeat-each=10` (60 execuções): 6,0 min com 1 worker e 3,7 min com 2 workers; CI (sem a carga de aqui) deve ficar bem abaixo. O AC1 sozinho é ~40% do tempo do bloco.
+- **Nenhum caso cabe como unitário.** As quatro reescritas estão em `FreeLabApp.tsx` (`readAndApplySnapshot` e os três ouvintes do `useEffect`), um componente `'use client'` cujo comportamento só existe depois de montar e de receber eventos. O harness de unitários de componente do repositório (`tests/unit/support/render/render.ts`) usa `renderToStaticMarkup` (só o primeiro render no servidor: não executa `useEffect`, não recebe `focus` nem `storage`; o próprio `controle-peso-limpar-componente.test.ts` registra que "o harness de render não clica"), e `jsdom`, `happy-dom` e `@testing-library` **não estão** em `web/node_modules`. A regra de decisão (`changedSinceLastRead`) está embutida num `useCallback`, não é função pura exportada; extraí-la seria mexer em `web/src`, o que a linha proíbe. Um teste "por fonte" (AST de `FreeLabApp.tsx`, como o de `ControlePesoTool.tsx`) travaria **uma forma** do código (`!==`) em vez do comportamento e deixaria passar reescritas equivalentes às medidas aqui (contador, `localeCompare`, limpeza do token). O que **é** contrato do `storage.ts` (token próprio por igualdade, revisões de um e de dois dígitos) já tem o caso unitário da `REL-FIX-057` (AC2). Conclusão: os quatro roteiros ficam no E2E; `npm test` não ganha caso (contagem da base, 2200 em `e93a42b`). Alternativa para o `@po` (D4): extrair a decisão para uma função pura em outra story (B-112), com unitário barato.
+
+## Valor
+
+Fecha as lacunas que o `@qa` mediu depois do bloco `REL-FIX-057`: sem os casos, uma edição inocente em `FreeLabApp.tsx` (trocar `!==` por uma comparação "de ordem", "limpar o estado ao salvar", "ignorar leituras repetidas" ou "ler o `focus` como local") passa o CI inteiro e esconde o aviso verdadeiro ou traz de volta o aviso falso, que só uma pessoa com duas abas notaria. Custo: quatro roteiros, seis execuções, cerca de 46 s sequenciais (o de nove gravações pela tela leva 18 s e é o mais lento).
+
+## Desenho (proposta do `@sm`; decisão do `@po`, D1 a D6)
+
+Um **`test.describe('REL-FIX-059 aviso verdadeiro de outra aba e segundo retorno à aba', ...)` novo, depois do bloco `REL-FIX-057`** (último do arquivo), em `web/tests/e2e/tools-functional.spec.ts`, **sem tocar nas linhas existentes** (nem no bloco `REL-FIX-047`, nem no `057`, nem na linha de `import`: tudo que o bloco precisa já está no arquivo). Seis execuções em quatro roteiros (os roteiros 3 e 4 rodam uma vez por gatilho: `focus` e `visibilitychange`):
+
+1. **AC1 (TEST-RF57-01).** A cadastra um paciente e grava 8 exames pela tela (revisões 1 a 9, conferidas no armazenamento a cada gravação), sem aviso em A; B abre a planilha e cadastra um paciente (revisão 10, conferida); A mostra o aviso verdadeiro (texto completo, com a hora); ao voltar para a lista, A mostra o paciente de B; B não mostra aviso. `test.slow()` (nove gravações pela tela, cerca de 2 s cada na máquina carregada).
+2. **AC2 (TEST-RF57-02).** A cadastra um paciente e **fica no dashboard** (não volta à lista: uma releitura local posterior, como a de "Voltar para pacientes", recompõe o token aplicado e esconderia a limpeza); B cadastra outro (revisão 2); A mostra o aviso verdadeiro; ao voltar para a lista, A mostra o paciente de B.
+3. **AC3 (TEST-RF57-03).** Cadastrar, **recarregar**, disparar o gatilho **duas vezes** sem gravar; em **cada** disparo, a pré-condição de que a releitura terminou (`digest` resolvido pelo menos duas vezes a mais) e a contagem 0 do aviso depois de duas voltas de quadro e um `setTimeout(0)`. Reaproveita `installDigestCounter`, `settledDigests` e `expectNoNoticeWithoutWrite` do bloco `REL-FIX-057` (sem editá-los).
+4. **AC4 (M18).** A, aba suspensa simulada: um ouvinte de captura em `window` conta e **engole** todo evento `storage` antes do ouvinte da planilha; B cadastra; pré-condições: o evento chegou a A (contagem >= 1), nenhuma releitura em A e o paciente de B ainda não está na lista de A; dispara-se o gatilho (`focus`, depois `visibilitychange`, um por caso) **só em A**; pré-condição de releitura (`digest` +2); A mostra o aviso verdadeiro e o paciente de B. Sem engolir os eventos o caso não distinguiria o `focus` do `storage` (o bloco `REL-FIX-047` AC4 já é esse caso e o M18 sobrevive a ele).
+
+Reaproveita sem editar: `openFreeLab`, `createFreePatient` (já importado), `fillSondaPatient`, `fillUreiaExam`, `openSondaPatientWithExam`, `collectPageErrors`, `fireTrigger`, `RereadTrigger`, `OTHER_TAB_NOTICE_FULL`, `expectNoOtherTabNotice`, `FREE_LAB_STATE_KEY`, `installDigestCounter`, `settledDigests`, `expectNoNoticeWithoutWrite`. Auxiliares novos, só no bloco: `storedRevision`, `declineAnalyticsConsent`, `swallowStorageEvents`, `swallowedStorageEvents`, `expectOtherTabNotice`, tipo `StorageSeenWindow` (contador próprio `__relFix059StorageSeen`, sem conflito com `__relFix015Hold`, `__relFix047CommitTrigger` nem `__relFix057Digests`). `storedRevision` lê o campo `revision` do documento v2 em `localStorage`; se o formato mudar, a pré-condição **falha alto**.
+
+Código medido (cópia do `@sm`, `/tmp/claude-0/s/933048846366/scratchpad/sm-b111/draft/e2e-append.ts`, 168 linhas; o `@dev` pode ajustar nomes e comentários mantendo o comportamento dos ACs):
+
+```ts
+// ---------------------------------------------------------------------------
+// REL-FIX-059 (B-111, TEST-RF57-01 a 03 e M18 da REL-FIX-057): o aviso VERDADEIRO "Dados
+// atualizados em outra aba" e o segundo retorno à aba. Quatro roteiros: (1) A grava as revisões
+// 1 a 9 e B grava a 10 (a revisão passa de um para dois dígitos); (2) A cadastra e fica no
+// dashboard, B cadastra (o token aplicado de A não pode ser limpo ao cadastrar); (3) dois
+// gatilhos seguidos depois de recarregar, cada um com a pré-condição de que a releitura terminou;
+// (4) aviso verdadeiro só pelo `focus` ou `visibilitychange`, com os eventos `storage` de A
+// engolidos (aba suspensa). Dados fictícios.
+// ---------------------------------------------------------------------------
+
+type StorageSeenWindow = Window & { __relFix059StorageSeen: { count: number } }
+
+const storedRevision = (page: import('@playwright/test').Page) =>
+  page.evaluate((stateKey) => {
+    const raw = localStorage.getItem(stateKey)
+    return raw ? (JSON.parse(raw) as { revision: number }).revision : 0
+  }, FREE_LAB_STATE_KEY)
+
+async function declineAnalyticsConsent(context: import('@playwright/test').BrowserContext) {
+  await context.addInitScript(() => {
+    localStorage.setItem('vetdorim_analytics_consent', 'declined')
+  })
+}
+
+// Aba suspensa simulada: o ouvinte de captura engole todo evento `storage` antes do ouvinte da
+// planilha (registrado depois, na fase de bolha) e conta quantos chegaram.
+async function swallowStorageEvents(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    const seen = { count: 0 }
+    ;(window as unknown as StorageSeenWindow).__relFix059StorageSeen = seen
+    window.addEventListener('storage', (event) => {
+      seen.count += 1
+      event.stopImmediatePropagation()
+    }, true)
+  })
+}
+
+const swallowedStorageEvents = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => (window as unknown as StorageSeenWindow).__relFix059StorageSeen.count)
+
+async function expectOtherTabNotice(page: import('@playwright/test').Page) {
+  await expect(
+    page.getByRole('status').filter({ hasText: OTHER_TAB_NOTICE_FULL }),
+    'aviso verdadeiro "Dados atualizados em outra aba" depois de a outra aba gravar',
+  ).toBeVisible()
+}
+
+test.describe('REL-FIX-059 aviso verdadeiro de outra aba e segundo retorno à aba', () => {
+  test('AC1: A grava as revisões 1 a 9 e B grava a 10; A mostra o aviso', async ({ context, page: pageA }) => {
+    test.slow() // nove gravações pela tela (cerca de 2 s cada); o limite de 30 s do arquivo não basta
+    const errors = collectPageErrors(pageA)
+    await declineAnalyticsConsent(context)
+    await openFreeLab(pageA)
+    await openSondaPatientWithExam(pageA)
+    for (let revision = 3; revision <= 9; revision += 1) {
+      const dialog = await fillUreiaExam(pageA)
+      await dialog.getByRole('button', { name: /Salvar Exame/i }).click()
+      await expect(dialog).toBeHidden()
+      await expect.poll(() => storedRevision(pageA), { message: `pré-condição: A gravou a revisão ${revision}` }).toBe(revision)
+    }
+    await expectNoOtherTabNotice(pageA)
+
+    const pageB = await context.newPage()
+    const errorsB = collectPageErrors(pageB)
+    await openFreeLab(pageB)
+    await expect(pageB.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+    await createFreePatient(pageB)
+    expect(await storedRevision(pageB), 'pré-condição: B gravou a revisão 10').toBe(10)
+
+    await expectOtherTabNotice(pageA)
+    await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+    await expectNoOtherTabNotice(pageB)
+    expect(errors).toEqual([])
+    expect(errorsB).toEqual([])
+  })
+
+  test('AC2: A cadastra e fica no dashboard, B cadastra; A mostra o aviso', async ({ context, page: pageA }) => {
+    const errors = collectPageErrors(pageA)
+    await declineAnalyticsConsent(context)
+    await openFreeLab(pageA)
+    await createFreePatient(pageA)
+    expect(await storedRevision(pageA), 'pré-condição: A gravou a revisão 1').toBe(1)
+    await expectNoOtherTabNotice(pageA)
+
+    const pageB = await context.newPage()
+    const errorsB = collectPageErrors(pageB)
+    await openFreeLab(pageB)
+    await expect(pageB.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+    const dialog = await fillSondaPatient(pageB)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await storedRevision(pageB), 'pré-condição: B gravou a revisão 2').toBe(2)
+
+    await expectOtherTabNotice(pageA)
+    await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+    await expectNoOtherTabNotice(pageB)
+    expect(errors).toEqual([])
+    expect(errorsB).toEqual([])
+  })
+
+  const returnTriggers: RereadTrigger[] = ['focus', 'visibilitychange']
+
+  for (const trigger of returnTriggers) {
+    test(`AC3: cadastrar, recarregar e disparar ${trigger} duas vezes sem gravar não mostra o aviso`, async ({ page }) => {
+      const errors = collectPageErrors(page)
+      await installDigestCounter(page)
+      await openFreeLab(page)
+      await createFreePatient(page)
+      await page.reload()
+      await expect(page.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+      await expectNoNoticeWithoutWrite(page)
+
+      for (const returnNumber of [1, 2]) {
+        const settledBefore = await settledDigests(page)
+        await fireTrigger(page, trigger)
+        await expect.poll(() => settledDigests(page), {
+          message: `pré-condição: o ${returnNumber}º ${trigger} provocou uma releitura`,
+        }).toBeGreaterThanOrEqual(settledBefore + 2)
+        await page.evaluate(() => new Promise<void>((done) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0)))
+        }))
+        await expectNoNoticeWithoutWrite(page)
+      }
+      await expect(page.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+      expect(errors).toEqual([])
+    })
+  }
+
+  for (const trigger of returnTriggers) {
+    test(`AC4: com os eventos storage de A engolidos, só o ${trigger} traz o aviso verdadeiro`, async ({ context, page: pageA }) => {
+      const errors = collectPageErrors(pageA)
+      await declineAnalyticsConsent(context)
+      await swallowStorageEvents(pageA)
+      await installDigestCounter(pageA)
+      await openFreeLab(pageA)
+
+      const pageB = await context.newPage()
+      const errorsB = collectPageErrors(pageB)
+      await openFreeLab(pageB)
+      const dialog = await fillSondaPatient(pageB)
+      await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+      await expect(dialog).toBeHidden()
+      expect(await storedRevision(pageB), 'pré-condição: B gravou a revisão 1').toBe(1)
+
+      await expect.poll(() => swallowedStorageEvents(pageA), {
+        message: 'pré-condição: o evento storage da gravação de B chegou a A e foi engolido',
+      }).toBeGreaterThanOrEqual(1)
+      const settledBefore = await settledDigests(pageA)
+      await expectNoNoticeWithoutWrite(pageA)
+      await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toHaveCount(0)
+
+      await fireTrigger(pageA, trigger)
+
+      await expect.poll(() => settledDigests(pageA), {
+        message: `pré-condição: ${trigger} provocou uma releitura em A`,
+      }).toBeGreaterThanOrEqual(settledBefore + 2)
+      await expectOtherTabNotice(pageA)
+      await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+      await expectNoOtherTabNotice(pageB)
+      expect(errors).toEqual([])
+      expect(errorsB).toEqual([])
+    })
+  }
+})
+```
+
+## Mutantes e reescritas que `@dev` e `@qa` devem matar
+
+Numeração própria desta story (**N**, para não colidir com os M1 a M18 da `REL-FIX-057`):
+
+| # | Mutação (em `FreeLabApp.tsx`, em cópia) | Deve morrer em |
+|---|---|---|
+| N1 (Q1b, TEST-RF57-01) | `&& appliedStorageTokenRef.current.localeCompare(snapshot.storageToken) < 0` no lugar de `!==` | **só** AC1 |
+| N2 (Q5, TEST-RF57-02) | `appliedStorageTokenRef.current = ''` logo depois de `const applied = await refreshPatients()` em `handleSavePatient` | **só** AC2 |
+| N3 (Q3L, TEST-RF57-03) | `useRef` contador incrementado em `handleFocus` e `\|\| contador >= 2` na regra (a) | AC3 `focus` (só ele) |
+| N4 (M18) | `handleFocus` chama `refreshPatients()` (local) | AC4 `focus` (só ele), com a pré-condição de releitura satisfeita |
+| N5 | `handleVisibility` chama `refreshPatients()` (local) | AC4 `visibilitychange` (só ele) |
+| N6 | N3 com o contador em `handleVisibility` | AC3 `visibilitychange` (só ele) |
+| N7 | N3 com o contador incrementado nos dois ouvintes | AC3, os dois gatilhos |
+| N8 | N3 com `>= 3` (aviso falso só a partir do terceiro retorno) | **sobrevive** com dois disparos (D1: três disparos custam o mesmo e o matam) |
+| N9 (M1 da `REL-FIX-057`) | tirar a comparação com o token aplicado | AC3, os dois gatilhos (e o bloco `REL-FIX-057`) |
+| N10 (M6 da `REL-FIX-057`, `storage.ts`) | `isOwnFreeLabWriteToken` por prefixo (`startsWith`) | AC1 (no navegador) e o caso unitário da `REL-FIX-057` |
+
+**Variantes dos casos que NÃO podem ser o desenho final** (documentar o motivo no Dev Agent Record): V1, A grava só até a revisão 8 e B a 9, deixa N1 vivo; V2, A volta à lista antes de B cadastrar, deixa N2 vivo; V3, um disparo por carga (o bloco `REL-FIX-057` de hoje), deixa N3 vivo; V4, AC4 sem engolir os eventos `storage` (o bloco `REL-FIX-047` AC4 de hoje), deixa N4 e N5 vivos.
+
+O `@dev` e o `@qa` refazem a tabela com os testes commitados (o rascunho do `@sm` fica fora da árvore). Mutantes são **sempre em cópia `git archive`**, nunca no worktree.
+
+## Critérios de Aceitação
+
+1. **AC1 (E2E; TEST-RF57-01).** Em `tools-functional.spec.ts`, bloco novo `REL-FIX-059`: A grava as revisões 1 a 9 **pela tela** (com a pré-condição de que a revisão no armazenamento é 9 e de que A não mostra aviso), B grava **uma** vez (pré-condição: revisão 10) e A mostra o aviso "Dados atualizados em outra aba. Esta tela foi recarregada às HH:MM." e, ao voltar para a lista, o paciente de B; B não mostra aviso.
+2. **AC2 (E2E; TEST-RF57-02).** A cadastra e **permanece no dashboard** (pré-condição: revisão 1, sem aviso), B cadastra (pré-condição: revisão 2) e A mostra o aviso verdadeiro e, na lista, o paciente de B; B não mostra aviso.
+3. **AC3 (E2E; TEST-RF57-03).** Cadastrar, recarregar e disparar `focus` **duas vezes** (um caso) e `visibilitychange` **duas vezes** (outro caso), sem gravar: contagem 0 do aviso depois de cada disparo, com a **pré-condição de releitura em cada um** (`digest` resolvido pelo menos duas vezes a mais), e o paciente ainda na lista.
+4. **AC4 (E2E; M18).** Com os eventos `storage` de A engolidos (pré-condições: o evento chegou a A e foi engolido; A não releu; o paciente de B não está na lista de A), disparar só em A `focus` (um caso) e `visibilitychange` (outro caso): pré-condição de releitura (`digest` +2); A mostra o aviso verdadeiro e o paciente de B; B não mostra aviso.
+5. **AC5 (código de hoje verde).** Os seis casos passam no código de hoje: `--repeat-each=10 --retries=0` do bloco novo (60 execuções) **60/60 com 1 worker e 60/60 com 2 workers**; blocos `REL-FIX-015`, `047`, `052`, `057` e `059` juntos 76/76 (`--repeat-each=2`, 2 workers); `tools-functional.spec.ts` inteiro 61/61 (55 de hoje + 6); smoke das duas abas (`cross-browser-smoke.spec.ts`, projeto `chromium-tablet-smoke`) 3/3.
+6. **AC6 (as reescritas caem).** Em cópia, um por vez: N1 derruba só o AC1; N2 só o AC2; N3 só o AC3 `focus`; N4 só o AC4 `focus`; N5 só o AC4 `visibilitychange`; N6 só o AC3 `visibilitychange`; N7 os dois do AC3; N9 os dois do AC3; N10 o AC1. N8 registrado como sobrevivente (D1) se os disparos forem dois. Tudo em todas as repetições (`--repeat-each=3` ou mais, `--retries=0`), cada falha com a mensagem do roteiro, e `lint`, `typecheck` e `npm test` verdes **antes** dos casos (a régua: as reescritas passam tudo hoje).
+7. **AC7 (testes anteriores intactos).** `git diff -U0` de `tools-functional.spec.ts`: **0 linhas removidas**, só acréscimo no fim (nenhuma linha de `import` alterada); os blocos `REL-FIX-015`, `047`, `052` e `057` passam sem edição; nenhum arquivo de teste unitário muda.
+8. **AC8 (gate).** `lint`, `typecheck` e `npm test` verdes na raiz; `npm test` com a **mesma contagem da base do dia** (2200 em `e93a42b`: a story não acrescenta caso unitário) e "Piso de cobertura: OK."; `tools-functional.spec.ts` inteiro verde (Chromium) e o smoke das duas abas (`cross-browser-smoke.spec.ts`, projeto `chromium-tablet-smoke`) verde.
+9. **AC9 (só teste).** `git diff --stat` do PR: só `web/tests/e2e/tools-functional.spec.ts` e esta story (e a linha do plano, pelo `@po` ou `@devops`); **nenhum** arquivo de `web/src`, de `supabase/`, de `.aiox-core/` nem o `playwright.config.ts`; `executablePath` do Chromium nunca num arquivo commitado.
+10. **AC10 (CI).** CI do PR verde na cabeça mesclada, com os seis casos novos em "E2E Public" e sem repetição (`retries` ligado no CI: um caso que só passa na segunda tentativa é achado, não ruído).
+
+## Tarefas (TDD; o "vermelho" é contra mutantes, porque o código de hoje já está certo)
+
+- [ ] T1 (verde de partida). Escrever o bloco `REL-FIX-059` (AC1 a AC4) e rodá-lo contra o código de hoje: verde (`--repeat-each=3` primeiro). Registrar.
+- [ ] T2 (vermelho, as três reescritas e o M18). Em cópia `git archive`, aplicar N1, N2, N3 e N4 um por vez em `FreeLabApp.tsx` e rodar o bloco novo (`--repeat-each=3 --retries=0`): cada um cai só no caso da tabela, com a mensagem do roteiro (N1 e N2: aviso verdadeiro "element(s) not found"; N3: contagem `Received: 1`; N4: aviso verdadeiro ausente **depois** da pré-condição de releitura). Antes, confirmar que cada uma passa `lint`, `typecheck`, `npm test` e os blocos `047` e `057` (a régua).
+- [ ] T3 (mutantes próprios). N5 a N10 como na tabela; registrar N8 como sobrevivente (ou matá-lo, se o `@po` aceitar a D1 com três disparos).
+- [ ] T4 (variantes inválidas). V1 a V4: todas **sobrevivem** ao mutante correspondente; registrar que é o motivo de A gravar até a 9 e B a 10, de A ficar no dashboard, de dois disparos e de engolir os eventos.
+- [ ] T5 (estabilidade). `--repeat-each=10 --retries=0` do bloco novo com 1 worker e com 2 workers; depois `-g "REL-FIX-0(15|47|52|57|59)"` junto.
+- [ ] T6 (regressão). `tools-functional.spec.ts` inteiro (Chromium), o smoke das duas abas e `git diff -U0` (0 linhas removidas).
+- [ ] T7 (gate local). `lint`, `typecheck`, `npm test` (mesma contagem), `check:migrations`, na raiz.
+- [ ] T8. File List e Dev Agent Record (inclusive o `executablePath` do Chromium só por variável de ambiente numa cópia, nunca em arquivo commitado).
+- [ ] T9 (`@qa`). Mutantes próprios do `@qa` (por exemplo: aviso atrasado por relógio, `focus` que só relê com `document.hasFocus()`, token aplicado limpo depois de excluir paciente ou exame, 99 para 100), gate, CI (AC10).
+
+## Riscos
+
+1. **Duração do AC1.** Nove gravações pela tela (paciente e 8 exames, ~2 s cada na máquina carregada, ~20 s no total) ultrapassam o limite de 30 s do arquivo; por isso o caso usa `test.slow()` (90 s). Não há atalho fiel: a linha pede que **A grave** as revisões 1 a 9 (escrever a revisão 9 à mão em `localStorage` e recarregar A deixaria A sem token próprio e acoplaria o teste ao formato interno do documento; **não medido**, D2). Se o CI repetir o caso por lentidão, é achado.
+2. **Estabilidade das asserções negativas (AC3).** Contagem 0 pode passar "à toa" se for lida antes de a releitura ser aplicada. Mitigação (a mesma da `REL-FIX-057`, agora **por disparo**): espera o `digest` terminar (`>= antes + 2`) e duas voltas de quadro mais `setTimeout(0)`; a prova de que basta é N3, N6 e N9 caírem em todas as repetições. O limite (aviso atrasado por relógio sobrevive, M17 da `REL-FIX-057`, D3 do `@po`) continua aceito.
+3. **Acoplamento ao `digest` e ao campo `revision`.** A pré-condição conta chamadas de `crypto.subtle.digest` (detalhe de `storage.ts:328-339`) e `storedRevision` lê `revision` do documento v2. Se qualquer dos dois mudar, os casos **falham alto**, não passam em silêncio.
+4. **Aba suspensa simulada (AC4).** O ouvinte de captura em `window` engole o `storage` antes do da planilha (ordem de registro e de fase, comportamento do Chromium atual: captura antes de bolha no próprio alvo). A pré-condição de contagem >= 1 e a de "A não releu" garantem que o caso não passa por engano se a ordem mudar; ainda assim é simulação de uma aba suspensa, não a suspensão real do navegador.
+5. **Firefox e repetição no CI (B-26).** O bloco novo roda só no projeto `chromium` de `tools-functional.spec.ts` (esse arquivo não faz parte do grupo `cross-browser`): não soma ao timeout de 60 s do teste das duas abas no Firefox que a B-26 acompanha. **Não** mover os casos para o smoke.
+6. **Tempo do arquivo.** `tools-functional.spec.ts` inteiro, 2 workers, carga de 10 a 16: 1,9 min para 61 casos (os 6 novos somam ~46 s sequenciais com 1 worker). Aceito (baixa prioridade; o AC1 usa `test.slow()`).
+7. **Paralelismo.** Cada caso usa o `context` próprio do Playwright (o `localStorage` é por contexto), então `fullyParallel` não mistura casos; duas abas do mesmo caso compartilham o `localStorage` de propósito.
+8. **Contagem de testes.** `npm test` não muda (2200 em `e93a42b`, base do dia + 0); se o `main` andar até o PR, usar a base do dia.
+
+## Fora de escopo
+
+Qualquer arquivo de `web/src` (o código está certo), inclusive extrair a regra de decisão para uma função pura (D4, B-112 se o `@po` quiser); fechar o aviso sem recarregar (D5 da `REL-FIX-047`); aviso atrasado por relógio (M17 da `REL-FIX-057`, D3); o `storage` sintético sem gravação (D1 da `REL-FIX-057`); mover ou editar os blocos `047` e `057`; Firefox e WebKit; tornar o smoke obrigatório (B-02); eventos reais de foco e de suspensão de aba do sistema (só sintéticos e os do navegador entre páginas); a conferência do dono da `REL-FIX-047` (COND-RF47-02).
+
+## Não conferido
+
+- Firefox e WebKit (não há local; o bloco só roda em Chromium); build de produção (`next dev` apenas); CI; eventos reais de foco, de visibilidade e de suspensão (só `dispatchEvent` sintético e a simulação de aba suspensa por captura de evento).
+- O roteiro do AC1 com o atalho de escrever a revisão 9 à mão (R1 de Riscos): **não medido**.
+- Revisões 99 para 100 (mesmo mecanismo do N1): não medido; o caso de 9 para 10 basta para o mutante de ordem de texto.
+- N8 (contador `>= 3`) e qualquer contador maior: sobrevivem a dois disparos; família infinita, só o limite escolhido (D1).
+- Que as contagens se repitam em outra máquina e com a carga normal do CI (as daqui foram com carga de 10 a 16 em 4 CPUs).
+- `npm run check:migrations` e `check:predeploy`: `check:migrations` PASS na cópia (45 arquivos ativos; a story não toca migration); `check:predeploy` **não rodado** (o `@dev` roda no gate local).
+- Cobertura (`coverage-floor.json`): nenhum arquivo de `src` muda; o relatório por arquivo oscila entre execuções (INFO-RF47-02), só vale o do CI.
+
+## Invariantes respeitados
+
+Sem migration e sem manifesto; sem service role e sem `NEXT_PUBLIC_*`; sem cron; calculadoras não homologadas continuam contidas; nada em produção e nada contra produção (tudo em `127.0.0.1`, cópia local); **sem PII** (dados fictícios: "Rex E2E", "Tutor E2E", "Pet Sonda", "Tutor Sonda"; nenhum nome, e-mail, CPF ou conteúdo clínico real; nenhum log com dado); nenhum arquivo de `.aiox-core/` tocado; `executablePath` do Chromium só em `playwright.config.ts` **de cópia** fora da árvore; nenhum arquivo de `web/src`, do plano, de gate ou de teste editado pelo `@sm` (as 168 linhas de teste estão só na cópia e dentro desta story como texto).
+
+## File List (prevista)
+
+- `web/tests/e2e/tools-functional.spec.ts` (acréscimo no fim: comentário, tipo `StorageSeenWindow`, auxiliares `storedRevision`, `declineAnalyticsConsent`, `swallowStorageEvents`, `swallowedStorageEvents`, `expectOtherTabNotice` e o `describe` `REL-FIX-059` com 6 execuções; ~168 linhas; 0 linhas removidas)
+- `docs/stories/REL-FIX-059.aviso-verdadeiro-de-outra-aba-e-segundo-retorno-a-aba.md` (esta story)
+- `docs/plano-conclusao-2026-12.md` (linha B-111, pelo `@po`/`@devops`; **não** editado pelo `@sm`)
+- Nenhum arquivo de `web/src`, `web/tests/unit` nem `playwright.config.ts`.
+
+## Decisões abertas para o `@po` (propostas do `@sm`)
+
+- **D1.** Disparos do AC3: **dois** por caso (a linha pede dois). N8 (contador `>= 3`) sobrevive a dois. Alternativa: **três** disparos, mesmo custo (~50 ms cada), mata N3 e N8; não medida. Recomendação do `@sm`: dois, como a linha, e registrar N8 como família aceita.
+- **D2.** AC1 pela tela (proposta, fiel à linha, ~20 s e `test.slow()`). Alternativa: preparar a revisão 9 escrevendo o documento direto em `localStorage` e recarregar A (rápido, mas fabrica estado interno e A fica sem token próprio; **não medida**). Recomendação: pela tela.
+- **D3.** AC4 com os **dois** gatilhos (`focus` e `visibilitychange`; proposta). A linha cita só o `focus`; o `visibilitychange` custa um caso a mais e mata N5, que o `focus` não mata. Alternativa: só `focus`.
+- **D4.** Sem caso unitário (proposta; nenhum cabe sem mexer em `web/src`, ver "Custo e unitário"). Alternativa: B-112 (extrair a decisão `changedSinceLastRead` para função pura e testá-la como unitário), fora desta linha.
+- **D5.** Bloco novo **no fim**, depois do `057` (proposta; a linha pede "sem editar os blocos `REL-FIX-047` e `REL-FIX-057`"). Alternativa: dentro do `describe` do `057`, o que edita o bloco.
+- **D6.** Estimativa: manter **0,15 d** da linha (os roteiros já estão escritos e medidos; falta o `@dev` aplicar e repetir e o `@qa` atacar). Prioridade: baixa, como a linha.
+- **D7.** `storedRevision` por `JSON.parse` do documento v2 (proposta; a pré-condição é o que dá sentido às revisões 9 e 10). Alternativa: nenhuma pré-condição de revisão (o caso perderia a prova de que A estava na revisão 9 e B na 10).
+
+## Texto proposto para o plano
+
+Substituir a linha **B-111** (`docs/plano-conclusao-2026-12.md:161`) inteira (6 colunas, 7 barras):
+
+> | B-111 | **Story `REL-FIX-059` escrita em 2026-12-08 (Draft, aguarda `@po`).** Planilha pública, testes do aviso **verdadeiro** "Dados atualizados em outra aba" e do segundo retorno à aba (achados TEST-RF57-01 a 03, low, do gate da `REL-FIX-057`, e o M18 da mesma story; `web/tests/e2e/tools-functional.spec.ts`, bloco novo `REL-FIX-059` no fim do arquivo, sem editar os blocos `REL-FIX-047` e `REL-FIX-057`). Três reescritas de `FreeLabApp.tsx` e o M18 passam `lint`, `typecheck`, `npm test` 2200/2200 ("Piso de cobertura: OK.") e os blocos `REL-FIX-047` e `057` 17/17 (medido pelo `@sm` em cópia do `main` `e93a42b`, Chromium 1243, `next dev`, `--retries=0`): (1) a comparação com o último token aplicado por ordem de texto ("o token avançou", `localeCompare(...) < 0`) esconde o aviso verdadeiro quando a revisão passa de 9 para 10 (ou de 99 para 100); (2) limpar o token aplicado depois de cadastrar paciente esconde o aviso da primeira gravação da outra aba (A cadastra e fica no dashboard, B cadastra); (3) a comparação sumir a partir do segundo `focus` (contador) traz de volta o aviso falso, porque o caso `REL-FIX-057` dispara um gatilho por carga; (4) M18: o `focus` relê como `'local'`, e o aviso verdadeiro que só chega pelo `focus` (aba suspensa, eventos `storage` perdidos) fica sem teste. O código de hoje está certo nos quatro pontos. Seis casos E2E novos (A grava as revisões 1 a 9 pela tela e B a 10; A cadastra e fica no dashboard, B cadastra; `focus` e `visibilitychange` duas vezes depois de recarregar, com a pré-condição de releitura em cada disparo; aviso verdadeiro só pelo `focus` e só pelo `visibilitychange` com os eventos `storage` de A engolidos): verdes no código de hoje (60/60 com 1 e com 2 workers, `--repeat-each=10`; `tools-functional.spec.ts` inteiro 61/61), cada reescrita cai só no caso dela (3 de 3) e as quatro variantes mais simples (A só até a revisão 8, A volta à lista antes, um disparo por carga, `storage` sem engolir) deixam o mutante vivo. Nenhum caso unitário cabe sem mexer em `web/src` (as quatro reescritas são do componente `FreeLabApp.tsx`; o harness de unitários de componente só faz render estático e não há `jsdom`; a alternativa é extrair a regra para função pura, B-112, fora desta linha). O caso de nove gravações pela tela leva ~18 s na máquina carregada (`test.slow()`). Só teste, nenhum arquivo de `web/src`. Baixa prioridade | `@dev` `@qa` | B-108 | 0,15 d | Os casos novos verdes no código de hoje e vermelhos contra as três reescritas e o M18, cada um no caso dele; testes anteriores verdes sem edição (0 linhas removidas); `lint`, `typecheck` e `test` verdes (mesma contagem da base: o `npm test` não ganha caso) |
+
+Linha nova: **nenhuma** (B-112 não usada).
+
+## Checklist do `@sm` (`story-draft-checklist.md`, 2026-12-08)
+
+| Seção | Resultado | Observação |
+|---|---|---|
+| 1. Objetivo e contexto | PASS | Objetivo em linguagem simples (quatro lacunas), relação com B-50, B-108 e o gate da `REL-FIX-057`, dependência (mesclada), valor. |
+| 2. Orientação técnica | PASS | Arquivos e linhas (`FreeLabApp.tsx:71-74`, `:94-101`, `:139-145`, `:168`, `:182`; `storage.ts:431-445`), auxiliares reaproveitados e novos, código dos seis casos. Sem variável de ambiente nova no código; `SM_CHROME` é só da cópia do `@sm`. |
+| 3. Referências | PASS | Gate, story, plano e testes por caminho e linha; o que importa do gate está resumido no texto. |
+| 4. Autocontida | PASS | Cada roteiro explica por que é assim (9 e 10; ficar no dashboard; dois disparos; engolir o `storage`), com as variantes inválidas medidas. |
+| 5. Testes | PASS | ACs 1 a 10, tabela de mutantes N1 a N10, tarefas em ordem TDD (vermelho contra mutantes), estabilidade, tempo, CI, avaliação do unitário. |
+| 6. CodeRabbit | N/A | A CLI só existe no WSL do dono; as stories vizinhas (`REL-FIX-047`, `REL-FIX-052`, `REL-FIX-057`) não têm a seção. Story só de teste. |
+
+Pendências do `@sm`: nenhuma bloqueante. Decisões D1 a D7 são do `@po`.
+
+## Change Log
+
+| Data | Versão | Descrição | Autor |
+|---|---|---|---|
+| 2026-12-08 | 0.1 | Story criada (Draft) a partir da linha B-111: as três reescritas e o M18 reproduzidos por execução (passam `lint`, `typecheck`, `npm test` e os blocos `REL-FIX-047` e `057`), seis casos E2E novos escritos e medidos em cópia (verdes no código de hoje; cada reescrita cai só no caso dela), mutantes próprios N5 a N10 e variantes inválidas V1 a V4 medidas, avaliação do unitário (nenhum cabe sem mexer em `web/src`), ACs, tarefas, riscos e decisões D1 a D7. | `@sm` (River) |

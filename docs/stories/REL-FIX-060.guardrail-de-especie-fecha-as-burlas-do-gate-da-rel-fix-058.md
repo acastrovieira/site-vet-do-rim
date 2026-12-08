@@ -436,3 +436,14 @@ Só a linha B-112 muda; nenhuma linha nova. Seis colunas, sete barras, nenhuma b
 - Tempo do arquivo: 2627, 2684 e 2830 ms; alternado com o de antes, dentro do ruído. Navegador: nada a conferir.
 
 **Não executado:** CI do PR e Node 22.18.0 (COND-RF60-01); S2, S5, S9, S10, S13, S17 e S19 (medidos pelo `@dev`); protótipo só no arquivo do guardrail; `build`, E2E, CodeRabbit, SYNAPSE e `checklist-runner`.
+
+### Iteração 2 (re-gate, 2026-12-08): **PASS**
+
+Revisados `ee7451b` (teste) e `6d02420` (story) sobre `40197a4`. Gate atualizado no mesmo arquivo (`iteration_2`, com a iteração 1 preservada em `iteration_1`); `closure_proposals` com o veredito final. Status não alterado.
+
+- **Achados da iteração 1, fechados:** TEST-RF60-01 (Q14 e Q14b: 2210 pass, 1 fail, piso OK, `tsc` 0); TEST-RF60-02 (Q9: 1 fail, `lint` 0, `tsc` 0; sem falso positivo com `.dark\:text-gradient-gold` nem com escape em classe sem caixa, R6 e R10); DOC-RF60-01 (Dev Agent Record corrigido); INFO-RF60-01 a 03 escritos como limite (Q8, Q10 e Q12 seguem vivos, 2211/2211).
+- **Regressão** (`npm test` completo, uma cópia por laço): A2, A8, A9, A10, P2, S1, S6, S11, S12 e S14 morrem (1 vermelho cada); limites A5b, A11, A12, S15, P1, P3 e P4 vivos; F1 a F5 passam.
+- **Ataques às regras novas (11):** morrem R3 (`[text-transform:_uppercase]`), R4 (`var()`), R5 (variante encadeada com `!`), R7 (`.dark\:md\:caixa-alta`), R8 (escape com `:hover`) e R11 (`uppercase!important` no colchete); passam, como devem, R1 (`![text-transform:none]` e `[text-transform:none]!`), R2 (`NONE`), R6 e R10; vive R9 (escape hexadecimal `.\32 caixa`, forma ausente de `web/src`): limite pela D9, INFO-RF60-04.
+- **Reduções:** U22, U23 e U24 caem no autoteste; U25 (só valores literais no `[text-transform:...]`) vive por falta de autoteste com `var()`: INFO-RF60-05, sem bloqueio.
+- **Gate local** (raiz do worktree): `lint` 0, `typecheck` 0, `npm test` 2211/2211, "Piso de cobertura: OK.", `check:migrations` PASS (45 ativos). Tempo do arquivo: 2122, 2287 e 2146 ms. Navegador: nada a conferir.
+- **Condição:** COND-RF60-01 (CI do PR verde na cabeça mesclada). **Não executado:** CI e Node 22.18.0, `build`, E2E, CodeRabbit, SYNAPSE e `checklist-runner`; parte da amostra S (medida pelo `@dev`).

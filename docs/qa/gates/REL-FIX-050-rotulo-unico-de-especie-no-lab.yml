@@ -458,3 +458,31 @@ closure_d1_rel_fix_054:
     COND-RF50-02 (conferência em navegador e leitor de tela) segue pendente e passa a ser feita junto da
     COND-RF54-02. A linha B-47 do plano ainda cita a pergunta como aberta: anotar "respondida em 2026-12-08,
     ver B-110" ao atualizá-la.
+
+closure_rel_fix_058:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #123 (47905b7), com o texto de closure_proposals do gate da REL-FIX-058 (escrito pelo @qa)'
+  itens: 'TEST-RF50-01 a TEST-RF50-04 (low), linha B-106; mutantes Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21, LF14-Q5u e o Q3 deste gate'
+  how: >-
+    B-106, story REL-FIX-058, só teste (web/tests/unit/guardrails/especie-paciente.test.ts e
+    web/tests/unit/especie-paciente.test.ts; nenhum arquivo de web/src muda). O guardrail lê a árvore do typescript:
+    nenhuma classe de caixa (uppercase, lowercase, capitalize, com variantes, ou classe de regra de caixa de
+    globals.css) em ancestral de especieLabel, statusLabel ou {children} do /lab, nem CSS do /lab ou importado por
+    ele com text-transform (TEST-RF50-01); valor cru de especie de qualquer objeto só como argumento de
+    especieLabel ou nos pares ManualExamForm.petSpecies e LabEvolutionTable.especie, e PONTOS, USOS e as contagens
+    lidos sem comentários (TEST-RF50-02); importadores por AST (import, export from, export *, import(), require,
+    import x = require, import type) com @/ e relativo, e o texto especie-paciente só em especificador
+    (TEST-RF50-03); caso iguana no teste do módulo e regra de texto fixando toLocaleUpperCase('pt-BR')
+    (TEST-RF50-04). Gate: docs/qa/gates/REL-FIX-058-guardrail-de-especie-fecha-as-folgas-do-gate-da-rel-fix-050.yml
+    (CONCERNS, sem bloqueio).
+  status: >-
+    TEST-RF50-01 a TEST-RF50-04 fechados: os 11 mutantes da linha B-106 e o Q3 deste gate falham com npm test
+    completo (medido pelo @dev e de novo pelo @qa, um por cópia). DOC-RF50-01 já estava fechado (eb23645).
+  residual: >-
+    Limites aceitos (D8 da REL-FIX-058), vivos e escritos no teste: classe de caixa de constante de outro arquivo
+    ou de chamada não resolvida (P2), rótulo por variável, array ou prop antes do JSX (P7, P9), espalhamento
+    {...pet} (P4), chave calculada (P10), import() com nome montado (P5c), regra global só por seletor de elemento;
+    normal-case, font-variant-caps e ::first-letter por CSS fora. Novos achados do gate da REL-FIX-058
+    (TEST-RF58-01 a 03: desestruturação em parâmetro de callback, @utility e var() em globals.css, CSS global
+    importado pelo layout raiz) seguem na linha B-112. COND-RF50-02 (navegador e leitor de tela com o dono) segue
+    pendente, junto da COND-RF54-02.

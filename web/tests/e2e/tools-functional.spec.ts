@@ -1130,3 +1130,170 @@ test.describe('REL-FIX-057 voltar para a aba sem gravação não mostra aviso de
     })
   }
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-059 (B-111, TEST-RF57-01 a 03 e M18 da REL-FIX-057): o aviso VERDADEIRO "Dados
+// atualizados em outra aba" e o segundo retorno à aba. Quatro roteiros: (1) A grava as revisões
+// 1 a 9 e B grava a 10 (a revisão passa de um para dois dígitos); (2) A cadastra e fica no
+// dashboard, B cadastra (o token aplicado de A não pode ser limpo ao cadastrar); (3) três
+// gatilhos seguidos depois de recarregar, cada um com a pré-condição de que a releitura terminou;
+// (4) aviso verdadeiro só pelo `focus` ou `visibilitychange`, com os eventos `storage` de A
+// engolidos (aba suspensa). Dados fictícios.
+// ---------------------------------------------------------------------------
+
+type StorageSeenWindow = Window & { __relFix059StorageSeen: { count: number } }
+
+const storedRevision = (page: import('@playwright/test').Page) =>
+  page.evaluate((stateKey) => {
+    const raw = localStorage.getItem(stateKey)
+    return raw ? (JSON.parse(raw) as { revision: number }).revision : 0
+  }, FREE_LAB_STATE_KEY)
+
+async function declineAnalyticsConsent(context: import('@playwright/test').BrowserContext) {
+  await context.addInitScript(() => {
+    localStorage.setItem('vetdorim_analytics_consent', 'declined')
+  })
+}
+
+// Aba suspensa simulada: o ouvinte de captura engole todo evento `storage` antes do ouvinte da
+// planilha (registrado depois, na fase de bolha) e conta quantos chegaram.
+async function swallowStorageEvents(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    const seen = { count: 0 }
+    ;(window as unknown as StorageSeenWindow).__relFix059StorageSeen = seen
+    window.addEventListener('storage', (event) => {
+      seen.count += 1
+      event.stopImmediatePropagation()
+    }, true)
+  })
+}
+
+const swallowedStorageEvents = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => (window as unknown as StorageSeenWindow).__relFix059StorageSeen.count)
+
+async function expectOtherTabNotice(page: import('@playwright/test').Page) {
+  await expect(
+    page.getByRole('status').filter({ hasText: OTHER_TAB_NOTICE_FULL }),
+    'aviso verdadeiro "Dados atualizados em outra aba" depois de a outra aba gravar',
+  ).toBeVisible()
+}
+
+test.describe('REL-FIX-059 aviso verdadeiro de outra aba e segundo retorno à aba', () => {
+  test('AC1: A grava as revisões 1 a 9 e B grava a 10; A mostra o aviso', async ({ context, page: pageA }) => {
+    test.slow() // nove gravações pela tela (cerca de 2 s cada); o limite de 30 s do arquivo não basta
+    const errors = collectPageErrors(pageA)
+    await declineAnalyticsConsent(context)
+    await openFreeLab(pageA)
+    await openSondaPatientWithExam(pageA)
+    for (let revision = 3; revision <= 9; revision += 1) {
+      const dialog = await fillUreiaExam(pageA)
+      await dialog.getByRole('button', { name: /Salvar Exame/i }).click()
+      await expect(dialog).toBeHidden()
+      await expect.poll(() => storedRevision(pageA), { message: `pré-condição: A gravou a revisão ${revision}` }).toBe(revision)
+    }
+    await expectNoOtherTabNotice(pageA)
+
+    const pageB = await context.newPage()
+    const errorsB = collectPageErrors(pageB)
+    await openFreeLab(pageB)
+    await expect(pageB.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+    await createFreePatient(pageB)
+    expect(await storedRevision(pageB), 'pré-condição: B gravou a revisão 10').toBe(10)
+
+    await expectOtherTabNotice(pageA)
+    await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+    await expectNoOtherTabNotice(pageB)
+    expect(errors).toEqual([])
+    expect(errorsB).toEqual([])
+  })
+
+  test('AC2: A cadastra e fica no dashboard, B cadastra; A mostra o aviso', async ({ context, page: pageA }) => {
+    const errors = collectPageErrors(pageA)
+    await declineAnalyticsConsent(context)
+    await openFreeLab(pageA)
+    await createFreePatient(pageA)
+    expect(await storedRevision(pageA), 'pré-condição: A gravou a revisão 1').toBe(1)
+    await expectNoOtherTabNotice(pageA)
+
+    const pageB = await context.newPage()
+    const errorsB = collectPageErrors(pageB)
+    await openFreeLab(pageB)
+    await expect(pageB.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+    const dialog = await fillSondaPatient(pageB)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await storedRevision(pageB), 'pré-condição: B gravou a revisão 2').toBe(2)
+
+    await expectOtherTabNotice(pageA)
+    await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+    await expectNoOtherTabNotice(pageB)
+    expect(errors).toEqual([])
+    expect(errorsB).toEqual([])
+  })
+
+  const returnTriggers: RereadTrigger[] = ['focus', 'visibilitychange']
+
+  for (const trigger of returnTriggers) {
+    test(`AC3: cadastrar, recarregar e disparar ${trigger} três vezes sem gravar não mostra o aviso`, async ({ page }) => {
+      const errors = collectPageErrors(page)
+      await installDigestCounter(page)
+      await openFreeLab(page)
+      await createFreePatient(page)
+      await page.reload()
+      await expect(page.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+      await expectNoNoticeWithoutWrite(page)
+
+      for (const returnNumber of [1, 2, 3]) {
+        const settledBefore = await settledDigests(page)
+        await fireTrigger(page, trigger)
+        await expect.poll(() => settledDigests(page), {
+          message: `pré-condição: o ${returnNumber}º ${trigger} provocou uma releitura`,
+        }).toBeGreaterThanOrEqual(settledBefore + 2)
+        await page.evaluate(() => new Promise<void>((done) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0)))
+        }))
+        await expectNoNoticeWithoutWrite(page)
+      }
+      await expect(page.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+      expect(errors).toEqual([])
+    })
+  }
+
+  for (const trigger of returnTriggers) {
+    test(`AC4: com os eventos storage de A engolidos, só o ${trigger} traz o aviso verdadeiro`, async ({ context, page: pageA }) => {
+      const errors = collectPageErrors(pageA)
+      await declineAnalyticsConsent(context)
+      await swallowStorageEvents(pageA)
+      await installDigestCounter(pageA)
+      await openFreeLab(pageA)
+
+      const pageB = await context.newPage()
+      const errorsB = collectPageErrors(pageB)
+      await openFreeLab(pageB)
+      const dialog = await fillSondaPatient(pageB)
+      await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+      await expect(dialog).toBeHidden()
+      expect(await storedRevision(pageB), 'pré-condição: B gravou a revisão 1').toBe(1)
+
+      await expect.poll(() => swallowedStorageEvents(pageA), {
+        message: 'pré-condição: o evento storage da gravação de B chegou a A e foi engolido',
+      }).toBeGreaterThanOrEqual(1)
+      const settledBefore = await settledDigests(pageA)
+      await expectNoNoticeWithoutWrite(pageA)
+      await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toHaveCount(0)
+
+      await fireTrigger(pageA, trigger)
+
+      await expect.poll(() => settledDigests(pageA), {
+        message: `pré-condição: ${trigger} provocou uma releitura em A`,
+      }).toBeGreaterThanOrEqual(settledBefore + 2)
+      await expectOtherTabNotice(pageA)
+      await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+      await expectNoOtherTabNotice(pageB)
+      expect(errors).toEqual([])
+      expect(errorsB).toEqual([])
+    })
+  }
+})

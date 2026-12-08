@@ -1,0 +1,347 @@
+schema: 1
+storyId: REL-FIX-057
+story: 'REL-FIX-057'
+title: 'Planilha pública: testes do aviso "Dados atualizados em outra aba" travam a comparação de token e a revisão 10 (item B-108)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC9 cumpridos e refeitos pelo @qa em cópias git archive fora da árvore; AC10 (CI) é a COND-RF57-01.
+  Escopo: git diff 2480715..HEAD só com os dois arquivos de teste e a story; web/src, .github, supabase,
+  .aiox-core e coverage-floor.json sem diff; 0 linhas removidas nos testes; bloco E2E fora do describe da B-50
+  (D2); 0 caractere invisível ou emoji; nenhum only, skip, fixme, waitForTimeout ou timeout novo. As duas
+  reescritas caem: (1) derruba os dois casos E2E 20/20 (contagem depois do gatilho, Received: 1), mas passa
+  lint, typecheck e npm test 2200/2200 (o unitário não a vê, como previsto); (2) passa lint e typecheck e derruba
+  só o caso unitário novo (npm test 2199/2200). M1 a M18 refeitos: como a tabela (M11 e M15 equivalentes; M17
+  e M18 vivos, aceitos por D3 e D1). 11 mutantes próprios: 6 mortos, 1 equivalente, 1 vivo aceito por D1 e 3
+  vivos com lint, typecheck, npm test 2200/2200 e tools-functional mais o smoke das duas abas 58/58 verdes
+  (TEST-RF57-01 a 03, low, fora do escopo dos ACs ou artificiais; linha nova B-111 proposta, só teste).
+  Estabilidade: bloco 057 20/20 com 1 e 2 workers; blocos 015/047/052/057 64/64; tools-functional inteiro 55/55.
+  Gate local: lint 0, typecheck 0, npm test 2200/2200 (base 2199 medida + 1), "Piso de cobertura: OK.",
+  check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T15:20:00Z'
+base: '2480715 (story validada pelo @po, GO 9/10, sobre o main 490e3af)'
+head: '1c63132'
+branch: 'local/b108 (worktree wt-b108, sobre o main 490e3af; sem push, sem PR)'
+commits_reviewed: >-
+  b5911e2 (test(lab-free): bloco E2E REL-FIX-057 no fim de tools-functional.spec.ts, 70 linhas, e caso
+  REL-FIX-057 AC2 no fim de lab-free-cache-entre-abas.test.ts, 48 linhas) e 1c63132 (story: Status Ready for
+  Review, tarefas, File List, Dev Agent Record, Change Log 0.3). Régua: ACs, Decisões do @po (D1 a D6) e a tabela
+  de mutantes M1 a M18 de 2480715; o Dev Agent Record só como referência.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF57-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  navegador: >-
+    Chromium 1243 do Playwright (/opt/pw-browsers/chromium-1243/chrome-linux64/chrome), passado por variável de
+    ambiente (QA_CHROME) a um launchOptions.executablePath acrescentado só no playwright.config.ts das cópias;
+    nada commitado. PLAYWRIGHT_CHANNEL vazio, --retries=0, next dev em 127.0.0.1:3961 (cabeça), 3962 (mutantes e
+    sondas) e 3963 (suíte dos sobreviventes), conferidas livres antes e depois. Máquina de 4 CPUs compartilhada
+    (carga de 10 a 13 durante as rodadas).
+  copias: >-
+    git archive HEAD (1c63132) em qa-b108/head (estabilidade), qa-b108/mue2e (laço E2E de mutantes e sondas),
+    qa-b108/muunit (laço unitário) e qa-b108/rw (reescritas e sobreviventes com lint, typecheck, npm test e E2E;
+    também a contagem da base), uma por laço, web/node_modules por hardlink. Cada mutante gerado da cópia limpa
+    por troca de trecho único (contagem 1 conferida) e restaurado ao fim; no fim as quatro cópias foram
+    conferidas com cmp contra o worktree (FreeLabApp.tsx, storage.ts e os dois testes) e apagadas. O worktree
+    não recebeu nenhuma mutação.
+  incidente: >-
+    A primeira rodada das sondas falhou por um defeito da própria sonda (faltava declarar o consentimento de
+    analytics; o banner cobria "Salvar Paciente"). A rodada foi parada pelo PID do @qa e o servidor órfão dela
+    encerrado pelo grupo de processos que o @qa iniciou; a sonda corrigida foi rodada do zero. Nenhum efeito no
+    worktree nem em processos de outros agentes.
+  evidencias: >-
+    Rascunho da sessão qa-b108/ (não versionado): gate-lint.log, gate-tc.log, gate-test.log, gate-mig.log,
+    base-npmtest.log, unit-*.log (cabeça, M6 a M15, R2, Q2a, Q2b, V2), e2e-head-057-w1.log, e2e-head-057-w2.log,
+    e2e-head-blocks.log, e2e-head-full.log, e2e-mu-*.log (M1 a M5, M16 a M18, R1, Q1a, Q1b, Q3, Q4 a Q9, V1, V3,
+    V3h), rw-R1-*.log, rw-R2-*.log, sv-{Q1b,Q3,Q3L,Q5}-{lint,tc,npmtest,e2e}.log, probe-{RESTORE,Q1b,Q5}.log;
+    scripts mkcopy.sh, mut.py, e2e.sh, unit1.sh, loop-*.sh, rw.sh, surv.sh, probe.sh e summ.py (escritos pelo
+    @qa; os do @sm, do @po e do @dev não foram usados como evidência).
+
+diff_scope:
+  arquivos: >-
+    git diff 2480715..HEAD --name-only (e também 490e3af..HEAD): a story, web/tests/e2e/tools-functional.spec.ts
+    (+70 -0) e web/tests/unit/lab-free-cache-entre-abas.test.ts (+48 -0). É a File List real do @dev.
+    docs/plano-conclusao-2026-12.md sem diff (fica com o orquestrador).
+  intocados: 'git diff 2480715..HEAD -- web/src .github supabase web/tests/coverage-floor.json .aiox-core: vazio.'
+  testes: >-
+    git diff -U0: 0 linhas removidas nos dois arquivos; um hunk só em cada um, depois da última linha (1062 e
+    1197). Nenhum auxiliar existente editado (fireTrigger, RereadTrigger, OTHER_TAB_NOTICE, collectPageErrors,
+    openFreeLab, saveGlobals, loadTabModule, installTab, FakeTab, FakeLockManager, BrowserStorage, tokenParts
+    reaproveitados como estão). Nas linhas acrescentadas: nenhum only, skip, fixme, waitForTimeout, timeout,
+    retries nem console.; o único setTimeout é o setTimeout(done, 0) depois de duas voltas de quadro, do desenho
+    (AC8: espera por sinal, sem relógio fixo). Dados fictícios ("Rex E2E", "Tutor E2E", "Paciente Aba A",
+    "Paciente Aba B").
+  d2: >-
+    Profundidade de chaves antes do comentário do bloco 057 = 0 (script): o describe da REL-FIX-052 fecha na
+    linha 1062 e o bloco novo é um describe próprio no nível do módulo, depois dele. O bloco REL-FIX-047 sem diff.
+  invisiveis: 'Script Python (categorias Cf, Co, Cs, espaços diferentes de U+0020, U+00A0, U+FEFF e faixas de emoji) nas linhas acrescentadas dos três arquivos: 0.'
+  cosmetico: 'Duas linhas em branco entre o fim do bloco 052 e o comentário do bloco 057; o lint aceita. Sem ação.'
+
+code_review:
+  e2e: >-
+    installDigestCounter troca SubtleCrypto.prototype.digest por addInitScript e conta promessas resolvidas
+    (finally, sem engolir erro); settledDigests lê o contador; a pré-condição espera settled >= antes + 2 (cada
+    leitura do armazenamento faz dois digest) e depois duas voltas de requestAnimationFrame e um setTimeout(0).
+    O recarregamento é o que dá sentido ao caso (o conjunto de tokens próprios é variável de módulo e começa vazio
+    a cada carga). A contagem 0 antes do gatilho (leitura inicial) prova que o ref aplicado vazio não avisa. O
+    paciente ainda na lista e errors vazio fecham o caso. O campo started do rascunho saiu (não era lido).
+  unitario: >-
+    Duas instâncias do módulo (loadTabModule) com FakeTab próprias sobre o mesmo BrowserStorage e o mesmo
+    FakeLockManager; A grava a revisão 1, B grava 2 a 10 (nove savePatient, guardando cada token), A recebe os
+    eventos (deliver) e lê. Pré-condições: revisão 1, revisão 10, mesmo documento e token da 1 prefixo do da 10.
+    Afirmações: 1 é própria em A; cada token de B, e o lido (10), não é. Restaura os globais no finally.
+  leitura: 'Os dois casos seguem o desenho do @sm e as decisões do @po sem desvio de comportamento.'
+
+red_green:
+  verde: >-
+    Cabeça: arquivo de abas 31/31 (unit-head.log); bloco REL-FIX-057 20/20 com 1 worker (3,5 min) e 20/20 com 2
+    workers (2,2 min), --repeat-each=10 --retries=0.
+  reescrita_1: >-
+    Cópia rw com os testes novos: lint 0, typecheck 0, npm test 2200/2200, "Piso de cobertura: OK." (o unitário não
+    vê a regra (a)); bloco REL-FIX-057 0/20 (os dois casos 10/10 vermelhos, todos em tools-functional.spec.ts:1127,
+    Expected: 0, Received: 1, depois do gatilho; nenhum antes). Sem os testes novos, o bloco REL-FIX-047 passa 15/15:
+    o achado TEST-RF47-01 se mantém na base 490e3af.
+  reescrita_2: >-
+    Cópia rw com os testes novos: lint 0, typecheck 0, npm test 2199/2200, a única falha é REL-FIX-057 AC2 (a
+    revisão 10 é própria em A). No laço unitário, 30/31, só o caso novo. Os 30 casos anteriores do arquivo passam
+    com ela: o achado TEST-RF47-02 se mantém na base.
+
+mutations:
+  metodo: >-
+    mut.py gera cada mutante da cópia limpa (troca de trecho único). Unitários: arquivo de abas inteiro (31 casos).
+    E2E: bloco REL-FIX-057 com --repeat-each=10 (M1), 5 (M2 a M5, Q3, Q4, V1), 3 (M17, Q8, Q9, V3, V3h) ou os
+    blocos 047 e 057 juntos, 17 testes (M16, M18, Q1a, Q1b, Q5, Q6, Q7); R1 também no bloco 047 sozinho. Todo
+    mutante vivo de código foi para a cópia rw: lint, typecheck, npm test e tools-functional.spec.ts inteiro mais
+    cross-browser-smoke.spec.ts no chromium-tablet-smoke (58 testes, 2 workers).
+  da_story:
+    - 'M1 (reescrita (1)): morto. E2E focus 10/10 e visibilitychange 10/10, na contagem depois do gatilho.'
+    - 'M2 (aviso extra só no focus, marcador do último gatilho): morto. Só o caso focus, 5/5; visibilitychange 5/5 verde.'
+    - 'M3 (aviso extra só no visibilitychange): morto. Só o caso visibilitychange, 5/5; focus 5/5 verde.'
+    - 'M4 (handleFocus não relê): morto. Caso focus 5/5, pela pré-condição ("pré-condição: focus provocou uma releitura"); visibilitychange 5/5 verde.'
+    - 'M5 (handleVisibility não relê): morto. Caso visibilitychange 5/5, pela pré-condição; focus 5/5 verde.'
+    - 'M6 (startsWith): morto. Unitário 30/31, só o caso novo.'
+    - 'M7 (includes): morto. Unitário 30/31, só o caso novo.'
+    - 'M8 (só a revisão): morto já hoje. REL-FIX-047 AC6 (i), 30/31.'
+    - 'M9 (só o documento): morto. 26/31: AC6 (i), AC6 (iii), AC5, AC6 (iv) e o caso novo.'
+    - 'M10 (own.startsWith(token)): morto já hoje. AC6 (iv), 30/31.'
+    - 'M11 (endsWith): equivalente confirmado, 31/31. Um token v2:<uuid>:<n> só termina com outro token inteiro se for igual a ele.'
+    - 'M12 (último caractere ignorado): morto. Unitário 30/31, só o caso novo.'
+    - 'M13 (prefixo de um caractere a mais): morto. Unitário 30/31, só o caso novo.'
+    - 'M14 (mesmo documento, revisão menor ou igual): morto já hoje. AC5 e AC6 (iv), 29/31.'
+    - 'M15 (revisão por parseInt): equivalente confirmado, 31/31 (tokens do código têm revisão decimal sem zero à esquerda).'
+    - 'M16 (ref só atualizado em releitura remote): morto já hoje. REL-FIX-047 AC4 (a) e (b), 15/17 nos blocos 047 e 057.'
+    - 'M17 (M1 com o aviso atrasado 600 ms): vivo confirmado, 6/6 (D3, aceito).'
+    - 'M18 (focus relê como local): vivo confirmado, 17/17 nos blocos 047 e 057 (D1, aceito; entra na B-111 proposta).'
+  variantes:
+    - 'V1 (sem recarregar, volta à lista por "Voltar para pacientes", com M1): vivo 10/10. Confirma por que o caso recarrega.'
+    - 'V2 (B só até a revisão 9, com M6): vivo 31/31. Confirma por que o caso vai até a revisão 10.'
+    - 'V3 (própria do @qa: o caso dispara o gatilho duas vezes, com Q3L): caso focus 3/3 vermelho; V3h (o mesmo teste no código de hoje) 6/6 verde.'
+  proprios:
+    - 'Q1a (regra (a) por localeCompare(...) !== 0): vivo, equivalente (17/17 nos blocos 047 e 057). Tokens só com [0-9a-f:v-]; strings ASCII diferentes não colam como iguais na colação padrão.'
+    - 'Q1b (regra (a) como "o token avançou": localeCompare(aplicado, lido) < 0): VIVO. Blocos 047 e 057 17/17; cópia rw: lint 0, typecheck 0, npm test 2200/2200 com "Piso de cobertura: OK.", tools-functional inteiro e smoke das duas abas 58/58. Sonda do @qa (A grava as revisões 1 a 9, B grava a 10, A volta): aviso em A 0 de 3; código de hoje 3 de 3. "...:9" vem depois de "...:10" na ordem de texto. TEST-RF57-01.'
+    - 'Q2a (mesmo documento e revisão como prefixo de texto): morto. Unitário 30/31, só o caso novo.'
+    - 'Q2b (mesmo documento e revisão comparada como texto, lida <= própria): morto. AC5 e AC6 (iv), 29/31 (o caso novo passa: "10" > "1" na ordem de texto).'
+    - 'Q3/Q3L (regra (a) some a partir do segundo focus, contador): VIVO. Bloco 057 10/10; Q3L (contador num useRef, sem cast): lint 0, typecheck 0, npm test 2200/2200 com piso OK, tools-functional e smoke 58/58. (Q3, com cast as unknown as, cai só no lint pela regra ITER-004 AC11, não por teste.) Com o caso disparando o gatilho duas vezes (V3) cai 3/3. TEST-RF57-03.'
+    - 'Q4 (visibilitychange só relê com document.hidden): morto. Caso visibilitychange 5/5, pela pré-condição.'
+    - 'Q5 (limpa o token aplicado depois de cadastrar paciente): VIVO. Blocos 047 e 057 17/17; lint 0, typecheck 0, npm test 2200/2200 com piso OK, tools-functional e smoke 58/58. Sonda (A cadastra, B cadastra, A volta): aviso em A 0 de 3; código de hoje 3 de 3. TEST-RF57-02.'
+    - 'Q6 (regra (a) compara só o documento): morto. REL-FIX-047 AC4 (b), 16/17.'
+    - 'Q7 (regra (a) some só no evento storage, marcador): vivo, 17/17. Storage sem gravação de outra aba não acontece no navegador (D1); registrado, sem ação.'
+    - 'Q8 (M1 com o aviso num setTimeout de 0 ms): morto. Os dois casos 3/3.'
+    - 'Q9 (M1 com o aviso num setTimeout de 50 ms): morto. Os dois casos 3/3. Com M17 (600 ms) vivo, o limite da asserção negativa fica entre 50 e 600 ms de atraso artificial (D3).'
+  leitura: >-
+    18/18 da story como a tabela (14 mortos, 2 equivalentes, M17 e M18 vivos aceitos). Próprios: 6 mortos, 1
+    equivalente, 1 vivo aceito (Q7, D1) e 3 vivos com a suíte inteira verde. Q1b e Q5 escondem o aviso
+    verdadeiro, fora do que a B-108 pede (aviso falso e consulta de token), e se juntam ao M18 que o @po já
+    deixou registrado; Q3L é artificial (contador de focus), mas reintroduz o aviso falso que o AC1 prende, só
+    no segundo retorno, e cai com um segundo disparo no mesmo caso.
+
+burlas:
+  - id: Q1b
+    o_que: "appliedStorageTokenRef.current.localeCompare(snapshot.storageToken) < 0 no lugar de !== em FreeLabApp.tsx."
+    resultado: >-
+      lint 0, typecheck 0, npm test 2200/2200, "Piso de cobertura: OK.", tools-functional.spec.ts inteiro e smoke
+      das duas abas 58/58 (--retries=0). Esconde o aviso verdadeiro na passagem 9 -> 10 (e 99 -> 100): sonda 0 de 3
+      contra 3 de 3 no código de hoje. TEST-RF57-01.
+  - id: Q5
+    o_que: "appliedStorageTokenRef.current = '' logo depois de const applied = await refreshPatients() em handleSavePatient."
+    resultado: >-
+      lint 0, typecheck 0, npm test 2200/2200, piso OK, 58/58. Esconde o aviso verdadeiro da primeira gravação da
+      outra aba depois de cadastrar paciente: sonda 0 de 3 contra 3 de 3. TEST-RF57-02.
+  - id: Q3L
+    o_que: "focusCountRef incrementado em handleFocus e || focusCountRef.current >= 2 na regra (a)."
+    resultado: >-
+      lint 0, typecheck 0, npm test 2200/2200, piso OK, 58/58. Aviso falso a partir do segundo focus sem gravação;
+      o caso 057 dispara um gatilho por carga. Com dois disparos o caso cai 3/3 (V3) e o código de hoje passa 6/6
+      (V3h). TEST-RF57-03.
+
+stability:
+  bloco_057: '20/20 com 1 worker e 20/20 com 2 workers (--repeat-each=10 --retries=0), máquina com carga 10 a 13.'
+  blocos_juntos: '-g "REL-FIX-0(15|47|52|57)" --repeat-each=2, 2 workers: 64/64.'
+  arquivo_inteiro: 'tools-functional.spec.ts inteiro (chromium, 2 workers): 55/55.'
+  sobreviventes: 'tools-functional mais o smoke das duas abas (chromium-tablet-smoke): 58/58 em cada uma das quatro cópias de sobrevivente, nenhuma falha intermitente.'
+
+gates_run_by_qa:
+  lint: 'npm run lint na raiz do worktree: saída 0.'
+  typecheck: 'npm run typecheck: saída 0.'
+  test: >-
+    npm test: 2200/2200, 0 fail, 0 skipped, 0 todo, saída 0, "Piso de cobertura: OK."; src/lib/** 93/98 arquivos,
+    95,05 / 94,40 / 94,87 (piso 93/92/92); src/app/api/** 21/21, 93,95 / 91,94 / 95,12 (piso 91/84/94). Base
+    (cópia rw com o arquivo de abas de 490e3af): 2199/2199, piso OK. Base + 1, como o AC7 pede.
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", saída 0.'
+  desvio_da_contagem: >-
+    O AC7 cita 2197 -> 2198 (main aa03d5a, medido pelo @po); na base de hoje (490e3af) a régua "base + 1" do
+    próprio AC7 e do Risco 6 dá 2199 -> 2200. Medido pelo @qa (base 2199, cabeça 2200). Desvio aceito; o
+    @dev o declarou sem alterar o AC (DOC-RF57-01, info).
+
+ac_trace:
+  AC1: 'PASS. Bloco REL-FIX-057, dois casos (focus, visibilitychange): cadastra, recarrega, contagem 0 antes e depois do gatilho, pré-condição settled >= antes + 2, paciente na lista, errors vazio. M1 cai 20/20; M4, M5 e Q4 caem pela pré-condição.'
+  AC2: 'PASS. Caso REL-FIX-057 AC2 com as quatro pré-condições; revisão 1 própria, 2 a 10 não. M6, M7, M12, M13 e Q2a caem só nele; V2 confirma a revisão 10.'
+  AC3: 'PASS. E2E 20/20 com 1 e com 2 workers (--repeat-each=10 --retries=0); unitário 31/31.'
+  AC4: 'PASS. R1/M1 derruba os dois casos em todas as repetições; R2/M6 e M7 derrubam só o caso novo; M2 a M5, M9, M12, M13 mortos; M8, M10, M14, M16 continuam mortos pelos testes de hoje; M11, M15 equivalentes; M17, M18 vivos registrados.'
+  AC5: 'PASS. 0 linhas removidas; só acréscimo no fim; nenhum auxiliar editado; blocos 047 (15), 052 (5) e 015 passam (64/64 com 057, --repeat-each=2); arquivo de abas 31/31 (30 anteriores).'
+  AC6: 'PASS. Só os dois testes e a story; web/src, .github, supabase, .aiox-core e coverage-floor.json sem diff.'
+  AC7: 'PASS. lint 0, typecheck 0, npm test 2200/2200 (base 2199 + 1; desvio de contagem aceito, ver gates_run_by_qa), "Piso de cobertura: OK.", check:migrations PASS.'
+  AC8: 'PASS. Sem only, skip, fixme, timeout novo, waitForTimeout, relógio fixo, console. novo, caractere invisível ou PII.'
+  AC9: 'PASS. 20/20 com 1 e 2 workers; com 015, 047 e 052 no mesmo -g 64/64 (--repeat-each=2).'
+  AC10: 'Pendente (COND-RF57-01): CI do PR.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC9 rastreados e refeitos; AC10 na condição. D1 (só focus e visibilitychange), D2 (bloco no fim, fora do describe da B-50), D3 (pré-condição por digest), D4 (caso unitário no fim), D5 e D6 seguidas.'
+  '2_padroes_de_codigo': 'PASS. Auxiliares novos só no bloco, nomes próprios (__relFix057Digests); o cast window as unknown as DigestWindow segue o padrão que o arquivo já tinha (14 ocorrências na base); lint 0.'
+  '3_testes': 'PASS com ressalvas low. Os dois testes matam o que a story pede; 3 próprios vivos com a suíte inteira verde (TEST-RF57-01 a 03), fora dos ACs ou artificiais.'
+  '4_seguranca': 'PASS. Só teste; nada de rota, banco, service role, CRON_SECRET, tenancy, log ou PII.'
+  '5_desempenho': 'PASS. +2 casos E2E no projeto chromium (20 execuções em 2,2 min com 2 workers numa máquina carregada) e +1 unitário.'
+  '6_documentacao': 'PASS. File List e Dev Agent Record conferem com a execução; o desvio de contagem está declarado (DOC-RF57-01, info).'
+  '7_regressao': 'PASS. Nenhum teste existente editado; tools-functional inteiro 55/55; npm test base + 1.'
+
+issues:
+  - id: TEST-RF57-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Burla medida (Q1b): trocar a regra (a) de FreeLabApp.tsx por "o token avançou"
+      (appliedStorageTokenRef.current.localeCompare(snapshot.storageToken) < 0) passa lint, typecheck, npm test
+      2200/2200 com piso OK, tools-functional.spec.ts inteiro e o smoke das duas abas (58/58) e esconde o aviso
+      verdadeiro quando a revisão passa de 9 para 10 (ou de 99 para 100): A grava as revisões 1 a 9, B grava a 10,
+      A não vê aviso (0 de 3; código de hoje 3 de 3). Os E2E do aviso verdadeiro (REL-FIX-047 AC4) usam revisões
+      baixas. Fora do que a B-108 pede (aviso falso e consulta de token); código entregue certo (!==).
+    suggested_action: 'Linha nova B-111 (closure_proposals.b_111_nova): E2E de duas abas com A gravando 1 a 9 e B a 10, aviso visível em A.'
+  - id: TEST-RF57-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Burla medida (Q5): limpar o token aplicado logo depois de cadastrar paciente (handleSavePatient) passa a mesma
+      suíte e esconde o aviso verdadeiro da primeira gravação da outra aba: A cadastra, B cadastra, A volta, sem aviso
+      (0 de 3; código de hoje 3 de 3). Os E2E da B-50 voltam à lista (releitura local) antes de a outra aba gravar.
+    suggested_action: 'Na B-111: E2E A cadastra, B cadastra, A volta, aviso visível em A.'
+  - id: TEST-RF57-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Mutante artificial vivo (Q3L): a regra (a) some a partir do segundo focus (contador num ref) e a suíte inteira,
+      lint e typecheck passam; o caso REL-FIX-057 dispara um gatilho por carga, então o aviso falso no segundo
+      retorno à aba não é visto. Medido: com dois disparos no mesmo caso (V3, só em cópia) Q3L cai 3/3 e o código
+      de hoje passa 6/6. Exige um contador que o código não tem; mesmo tipo de limite que o M17.
+    suggested_action: 'Na B-111: caso novo que dispara o gatilho duas vezes (sem editar o bloco 057), com a pré-condição de digest em cada disparo.'
+  - id: DOC-RF57-01
+    severity: info
+    category: docs
+    owner: 'orquestrador'
+    blocking: false
+    status: closed
+    finding: >-
+      O AC7 e o Risco 6 citam 2197 -> 2198 (main aa03d5a); na base 490e3af a contagem é 2199 -> 2200 (medida pelo
+      @qa). O @dev declarou o desvio no Dev Agent Record sem mexer no AC; a régua "base do dia + 1" é a do próprio
+      AC7. O texto proposto para o plano (do @po) cita números de aa03d5a; b_108_implementada usa os do @qa.
+    suggested_action: 'Nenhuma; registrado.'
+  - id: INFO-RF57-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    finding: >-
+      Vivos aceitos pelas decisões do @po: M17 (aviso atrasado 600 ms, D3; Q8 com 0 ms e Q9 com 50 ms morrem, o
+      limite fica entre 50 e 600 ms), M18 (focus relê como local, D1) e Q7 (regra (a) some só no storage, D1: storage
+      sem gravação de outra aba não acontece no navegador). Equivalentes: M11, M15 e Q1a. Registrado para não ser
+      reinvestigado; M18 entra na B-111 proposta junto com TEST-RF57-01 a 03.
+
+conditions:
+  - id: COND-RF57-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada: todos os jobs success (ou skipped previsto), sem repetição de teste;
+      "Quality Gates" com a contagem da base + 1 (2200 se a base for 490e3af) e "Piso de cobertura: OK."; "E2E
+      Public" executando os 2 casos REL-FIX-057 (nenhum pulado) e os 15 REL-FIX-047 na primeira tentativa; "E2E
+      Smoke" intocado e verde. Se o teste das duas abas repetir no Firefox, registrar na B-26.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF57-01).'
+  - 'Firefox e WebKit (não há local); o bloco 057 só roda no projeto chromium; o smoke das duas abas só no chromium-tablet-smoke e só nas cópias dos sobreviventes.'
+  - 'Build de produção (npm run build, check:predeploy): não rodados; E2E só contra next dev.'
+  - 'Eventos reais de foco e de troca de aba do sistema: só dispatchEvent sintético (e bringToFront nas sondas).'
+  - 'Suíte inteira (lint, typecheck, npm test, tools-functional e smoke) só para R1, R2, Q1b, Q3, Q3L e Q5; os demais mutantes só no arquivo unitário ou nos blocos E2E citados (Q7 incluso, aceito por D1).'
+  - 'Suíte E2E além de tools-functional.spec.ts e cross-browser-smoke.spec.ts: não rodada (só teste muda; nenhum arquivo de web/src).'
+  - 'Sonda da reescrita (2) no navegador (A grava 1 a 9, B grava a 10, com startsWith): não refeita pelo @qa (a do @po mediu 0 de 3); a mesma sonda foi usada para o Q1b.'
+  - 'Cobertura por arquivo fora dos escopos do piso: não comparada (só teste muda).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: 'Não. Só teste; nenhum arquivo de web/src.'
+  conferencia: 'Gate normal depois do merge (CI do PR e do main). Sem runbook novo, sem passo manual, sem conferência do dono.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF57-01).'
+  - 'Depois do merge: orquestrador muda o Status da story, troca a linha B-108 do plano por closure_proposals.b_108_implementada (ajustando o estado), cola closure_proposals.closure_rel_fix_047.bloco no fim do gate da REL-FIX-047 e decide a linha B-111 (closure_proposals.b_111_nova).'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-047. As linhas têm 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido
+    por script). b_108_implementada parte do "Texto proposto para o plano" da story (versão do @po), com o começo
+    trocado pelo estado e pelo gate e os números medidos pelo @qa na base 490e3af. Linha nova B-111 proposta
+    (só teste, baixa): três burlas medidas com a suíte inteira verde, duas delas escondendo o aviso verdadeiro no
+    navegador, mais o M18; o orquestrador pode recusá-la por escrito (nesse caso TEST-RF57-01 a 03 ficam abertos
+    só neste gate).
+  b_108_implementada: >-
+    | B-108 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-057`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC9 cumpridos, AC10 é o CI do PR; `npm test` 2200/2200 (base 2199 + 1, medida), "Piso de cobertura: OK.", `lint` e `typecheck` 0, `check:migrations` PASS; E2E `REL-FIX-057` 20/20 com 1 e com 2 workers (`--repeat-each=10`, `--retries=0`), blocos `REL-FIX-015`, `047`, `052` e `057` juntos 64/64 e `tools-functional.spec.ts` inteiro 55/55; a reescrita (1) derruba os dois casos E2E 20/20 e a (2) só o caso unitário novo; mutantes M1 a M18 da story refeitos como a tabela (M11 e M15 equivalentes; M17 e M18 vivos, aceitos); 11 próprios do `@qa`: 6 mortos, 1 equivalente, 1 vivo aceito e 3 vivos com `lint`, `typecheck`, `npm test` e `tools-functional` mais o smoke das duas abas verdes (aviso verdadeiro escondido na passagem da revisão 9 para a 10 por comparação de texto, aviso verdadeiro escondido na primeira gravação da outra aba depois de cadastrar paciente, aviso falso a partir do segundo `focus`): TEST-RF57-01 a 03, low, na linha nova B-111). Planilha pública, testes do aviso "Dados atualizados em outra aba" (`web/tests/e2e/tools-functional.spec.ts`, bloco novo `REL-FIX-057` no fim do arquivo, sem editar o bloco `REL-FIX-047`, e `web/tests/unit/lab-free-cache-entre-abas.test.ts`, caso novo no fim), achados TEST-RF47-01 e TEST-RF47-02 (low) do gate da `REL-FIX-047`. (1) Nenhum teste afirmava que voltar para a aba sem nenhuma gravação não mostra o aviso: tirar a comparação `appliedStorageTokenRef.current !== snapshot.storageToken` de `FreeLabApp.tsx` faz o aviso falso aparecer a cada `focus` ou `visibilitychange` depois de recarregar. (2) Uma consulta de token próprio por prefixo (`startsWith`) esconde o aviso verdadeiro quando outra aba grava uma revisão que começa com os dígitos de uma revisão própria; no navegador basta a aba A ter gravado as revisões 1 a 9 e a aba B gravar uma vez (revisão 10), sem eventos perdidos (`@po`: aviso 0 de 3 com a reescrita, 3 de 3 no código de hoje). O código de hoje está certo nos dois pontos. Acrescentados um caso E2E (cadastrar, **recarregar**, `focus` e `visibilitychange` sem gravação, contagem 0 do aviso, com a pré-condição de que a releitura do gatilho terminou) e um unitário (A grava a revisão 1, B grava até a 10, a 10 não é própria em A); o recarregamento e a revisão 10 são necessários (sem eles, as reescritas sobrevivem). Limites registrados no gate: aviso atrasado por relógio sobrevive à asserção negativa (sem espera fixa, decisão do `@po`); aviso verdadeiro só pelo `focus` sem teste (B-111). Só teste, nenhum arquivo de `web/src`. Baixa prioridade | `@dev` `@qa` | B-50 | 0,1 d | Os dois casos novos verdes (E2E 20/20 em `--repeat-each=10` com 1 e 2 workers; unitário no arquivo de abas); as duas reescritas caem (e `includes`, o aviso só no `focus` e só no `visibilitychange`, o gatilho morto pela pré-condição, o último caractere ignorado e o prefixo de um caractere); testes anteriores verdes sem edição (0 linhas removidas); `lint`, `typecheck` e `test` verdes (base + 1) |
+  b_111_nova: >-
+    | B-111 | Planilha pública, testes do aviso **verdadeiro** "Dados atualizados em outra aba" e do segundo retorno à aba (achados TEST-RF57-01 a 03, low, do gate da `REL-FIX-057`, e o M18 da mesma story). Três reescritas de `FreeLabApp.tsx` passam `lint`, `typecheck`, `npm test` 2200/2200 ("Piso de cobertura: OK.") e `tools-functional.spec.ts` mais o smoke das duas abas 58/58 (medido pelo `@qa` em cópia de `1c63132`, Chromium 1243, `next dev`, `--retries=0`): (1) a comparação com o último token aplicado feita por ordem de texto ("o token avançou", `localeCompare(...) < 0`) esconde o aviso verdadeiro quando a revisão passa de 9 para 10 (ou de 99 para 100): A grava as revisões 1 a 9, B grava a 10, A não vê aviso (0 de 3; código de hoje 3 de 3); (2) limpar o token aplicado depois de cadastrar paciente esconde o aviso da primeira gravação da outra aba (A cadastra, B cadastra: 0 de 3; hoje 3 de 3); (3) a comparação sumir a partir do segundo `focus` (contador) traz de volta o aviso falso, porque o caso `REL-FIX-057` dispara um gatilho por carga (com dois disparos o caso cai 3 de 3 e o código de hoje passa 6 de 6). Junto, o M18 da `REL-FIX-057` (o `focus` relê como `'local'`: aviso verdadeiro que só chega pelo `focus` sem teste). O código de hoje está certo nos quatro pontos. Acrescentar, sem editar os blocos `REL-FIX-047` e `REL-FIX-057`: E2E de duas abas com A gravando as revisões 1 a 9 e B a 10 (aviso visível em A); E2E A cadastra, B cadastra, A volta (aviso visível em A); caso que dispara o gatilho duas vezes depois de recarregar, com a pré-condição de releitura em cada disparo; aviso verdadeiro pelo `focus` com os eventos `storage` de A suprimidos. Só teste, nenhum arquivo de `web/src`. Baixa prioridade | `@dev` `@qa` | B-108 | 0,15 d | Os casos novos verdes no código de hoje e vermelhos contra as três reescritas e o M18, cada um no caso dele; testes anteriores verdes sem edição (0 linhas removidas); `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_047:
+    arquivo: 'docs/qa/gates/REL-FIX-047-aviso-falso-de-outra-aba-depois-de-salvar-na-propria-aba.yml'
+    item: 'TEST-RF47-01 e TEST-RF47-02 (low), abertos na linha B-108; colar no fim do gate, depois de post_merge, como bloco closure_rel_fix_057'
+    bloco: |-
+      closure_rel_fix_057:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-057 (escrito pelo @qa)'
+        story: REL-FIX-057
+        item_do_plano: B-108
+        gate: 'docs/qa/gates/REL-FIX-057-testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.yml (PASS)'
+        fecha: >-
+          TEST-RF47-01: o bloco REL-FIX-057 de tools-functional.spec.ts (cadastrar, recarregar, focus e
+          visibilitychange sem gravação, contagem 0 do aviso, com a pré-condição de que a releitura do gatilho
+          terminou) derruba a Q12 (tirar appliedStorageTokenRef.current !== snapshot.storageToken) 20 de 20 e o
+          gatilho morto pela pré-condição. TEST-RF47-02: o caso REL-FIX-057 AC2 de lab-free-cache-entre-abas.test.ts
+          (A grava a revisão 1, B grava até a 10, a 10 não é própria em A) derruba a Q08a (startsWith), includes, o
+          último caractere ignorado e o prefixo de um caractere, e só ele. Código de hoje verde; npm test base + 1.
+        resta: >-
+          M17 (aviso atrasado por relógio sobrevive à asserção negativa, decisão D3 do @po da REL-FIX-057, sem espera
+          fixa) e M18 (o focus relê como local: aviso verdadeiro que só chega pelo focus sem teste, D1). O M18 e os
+          achados TEST-RF57-01 a 03 (aviso verdadeiro escondido na passagem 9 -> 10 e depois de cadastrar paciente;
+          aviso falso a partir do segundo focus) seguem na linha B-111, se aberta. O aviso continua sem fechar até
+          recarregar (D5 da REL-FIX-047, sem linha). Firefox e WebKit não rodam os blocos.
+        status_sugerido: 'B-108 concluída; TEST-RF47-01 e TEST-RF47-02 fechados; M17 aceito; M18 na B-111'

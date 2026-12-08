@@ -395,6 +395,18 @@ Linha nova: **nenhuma** (B-111 não usada).
 
 Pendências do `@sm`: nenhuma bloqueante. Decisões D1 a D6 são do `@po`.
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-08. **Gate: PASS.** Arquivo: `docs/qa/gates/REL-FIX-057-testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.yml`. Revisado `2480715..1c63132` (branch `local/b108`, sobre o `main` `490e3af`) em cópias `git archive` fora da árvore (rascunho `qa-b108/`, não versionado; uma cópia por laço, apagadas no fim); o worktree não recebeu mutação.
+
+- **Escopo:** `git diff 2480715..HEAD` só com os dois arquivos de teste e esta story; `web/src`, `.github`, `supabase`, `.aiox-core` e `coverage-floor.json` sem diff; 0 linhas removidas nos testes (um hunk no fim de cada arquivo); bloco E2E fora do `describe` da B-50 (D2, profundidade de chaves 0); 0 caractere invisível ou emoji; nenhum `only`, `skip`, `fixme`, `waitForTimeout`, `timeout` ou `console.` novo.
+- **Reescritas:** (1) derruba os dois casos E2E 20/20 (contagem depois do gatilho, `Received: 1`) e passa `lint`, `typecheck` e `npm test` 2200/2200 (o unitário não a vê); sem os testes novos, o bloco `REL-FIX-047` passa 15/15. (2) passa `lint` e `typecheck` e derruba só o caso unitário novo (`npm test` 2199/2200).
+- **Mutantes da story:** M1 a M18 refeitos, como a tabela: 14 mortos (M4 e M5 pela pré-condição; M8, M10, M14 e M16 pelos testes de hoje), M11 e M15 equivalentes, M17 e M18 vivos (aceitos, D3 e D1). V1 e V2 sobrevivem, o que confirma o recarregamento e a revisão 10.
+- **Mutantes próprios (11):** 6 mortos (revisão como prefixo de texto, revisão comparada como texto, `visibilitychange` só com `document.hidden`, regra (a) só pelo documento, aviso em `setTimeout` de 0 e de 50 ms); 1 equivalente (`localeCompare(...) !== 0`); 1 vivo aceito por D1 (regra (a) some só no `storage`); **3 vivos com `lint`, `typecheck`, `npm test` 2200/2200 e `tools-functional` mais o smoke das duas abas 58/58 verdes**: TEST-RF57-01 (regra (a) por ordem de texto esconde o aviso verdadeiro de 9 para 10; sonda 0 de 3 contra 3 de 3), TEST-RF57-02 (limpar o token aplicado depois de cadastrar paciente esconde o aviso verdadeiro; 0 de 3 contra 3 de 3) e TEST-RF57-03 (regra (a) some a partir do segundo `focus`; com dois disparos no caso ele cai 3 de 3 e o código de hoje passa 6 de 6). Todos low, fora dos ACs ou artificiais; linha nova **B-111** proposta (só teste), com o M18.
+- **Estabilidade (Chromium 1243, `next dev`, `--retries=0`):** bloco `REL-FIX-057` 20/20 com 1 worker e 20/20 com 2 workers (`--repeat-each=10`); blocos `015`, `047`, `052` e `057` juntos 64/64 (`--repeat-each=2`); `tools-functional.spec.ts` inteiro 55/55.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2200/2200 (base 2199 medida + 1; desvio de contagem do AC7 aceito, DOC-RF57-01 info), `src/lib/**` 95,05 / 94,40 / 94,87, `src/app/api/**` 93,95 / 91,94 / 95,12, "Piso de cobertura: OK.", `check:migrations` PASS.
+- **Condição:** COND-RF57-01 (CI do PR verde na cabeça mesclada, "E2E Public" com os 2 casos novos, sem repetição). Propostas no gate: linha B-108 implementada, linha nova B-111 e o bloco `closure_rel_fix_057` para o gate da `REL-FIX-047` (fecha TEST-RF47-01 e TEST-RF47-02; restam M17 e M18).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

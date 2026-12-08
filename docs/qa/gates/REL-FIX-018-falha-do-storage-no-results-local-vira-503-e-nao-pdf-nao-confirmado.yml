@@ -349,3 +349,24 @@ post_merge:
     hashes citados neste gate (fb25d09, 44f0cc3, 8bc7c15) são os de antes do rebase; o conteúdo é o mesmo. O campo
     status das condições acima fica como o @qa escreveu; este bloco é o registro do cumprimento.
 
+closure_rel_fix_045:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #109 (ff2d800), com o texto de closure_proposals do gate da REL-FIX-045 (escrito pelo @qa)'
+  itens: 'SEC-RF18-01 (low, statusCode do storage no log sem conferir a forma) e TEST-RF18-01 (low, Q20 vivo: erro com message vazia)'
+  how: >-
+    B-58, story REL-FIX-045. Nova função pura safeLogCode em web/src/lib/safe-log-code.ts: só string de 1 a 32
+    caracteres de [A-Za-z0-9_.-] vai ao log, qualquer outra coisa (inclusive não string) vira 'UNKNOWN', sem
+    lançar. Na results-local, o log do 503 do storage passa a gravar { code: safeLogCode(storageError.statusCode) };
+    if (storageError) {, status, corpo e cabeçalhos iguais. Testes: safe-log-code.test.ts (AC1 e AC2) e, em
+    api-handlers-laudos.test.ts, os 8 valores estranhos com argumentos crus do console.error (AC3), o controle
+    NoSuchBucket (AC4) e dois casos de message vazia em LOCAL_STORAGE_ERRORS (AC5). Gate:
+    docs/qa/gates/REL-FIX-045-codigo-do-storage-validado-no-log-do-results-local.yml (PASS).
+  status: >-
+    SEC-RF18-01 fechado: texto longo, path, frase, quebra de linha, objeto, lista, número e toString que lança
+    viram UNKNOWN no log, com 503. TEST-RF18-01 fechado: Q20 (storageError && storageError.message) e as
+    variantes M-R3 e M-R4 ficam vermelhas.
+  residual: >-
+    Na B-100 (low): os outros vinte pontos de log de código do banco nas rotas (mesma classe, outra fonte),
+    TEST-RF45-01 (objeto String sem amostra no teste da função) e DOC-RF45-01 (frase sobre não ASCII por escape).
+    Seguem fora: a B-57 (createSignedUrl da revisão), que só reaproveita safeLogCode, e a prova com storage real
+    (A-09, do dono).

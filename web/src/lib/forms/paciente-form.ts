@@ -62,8 +62,8 @@ export function formatIdadePaciente(
  * Cauda da linha de resumo do pet, o que vem depois da espécie (LAB-FIX-009): raça se houver e
  * idade se houver, cada uma precedida de " · " (" · SRD · 3 anos e 5 meses", " · 1 ano"); cadeia
  * vazia quando não há nenhuma das duas. É o único lugar da regra do separador. Existe à parte
- * porque o cartão da ficha do tutor escreve a espécie num `<span className="capitalize">` e a cauda
- * logo depois, sem `capitalize` (raça como foi gravada, "3 anos e 5 meses" em minúsculas).
+ * porque o cartão da ficha do tutor escreve a espécie pelo rótulo (`especieLabel`, REL-FIX-050) e a
+ * cauda logo depois, como foi gravada (raça como veio, "3 anos e 5 meses" em minúsculas).
  * `idade` é o texto de `formatIdadePaciente`; raça nula ou vazia não entra.
  */
 export function formatResumoPetDetalhes({ raca, idade }: {

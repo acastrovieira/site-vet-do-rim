@@ -10,6 +10,7 @@ import {
 } from '@/lib/server-query-safety'
 import { ListPagination } from '@/components/lab/ListPagination'
 import { ReanalyzeLaudoAction } from '@/components/lab/ReanalyzeLaudoAction'
+import { especieLabel } from '@/lib/lab/especie-paciente'
 import { reanalysisEligibility } from '@/lib/lab/laudo-reanalysis'
 import { isUuid } from '@/lib/identifiers'
 import { listPageRange, parseListPage } from '@/lib/list-pagination'
@@ -134,7 +135,7 @@ export default async function LaudosPacientePage({ params, searchParams }: Props
           Laudos — {pet.nome}
         </h1>
         <p className="text-sm text-slate-500 dark:text-science-200 mt-1">
-          {pet.especie}{pet.raca ? ` · ${pet.raca}` : ''} · Análise de hemograma e bioquímica por IA
+          {especieLabel(pet.especie)}{pet.raca ? ` · ${pet.raca}` : ''} · Análise de hemograma e bioquímica por IA
         </p>
       </div>
 

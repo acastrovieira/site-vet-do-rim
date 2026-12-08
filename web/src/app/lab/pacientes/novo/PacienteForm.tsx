@@ -18,19 +18,8 @@ import {
   readPesoPaciente,
   type CampoDadoFisico,
 } from '@/lib/forms/paciente-form'
+import { ESPECIES_PACIENTE } from '@/lib/lab/especie-paciente'
 import { statusLabel } from '@/lib/lab/status-paciente'
-
-const especies = [
-  { value: 'canino', label: 'Canino (Cão)' },
-  { value: 'felino', label: 'Felino (Gato)' },
-  { value: 'equino', label: 'Equino (Cavalo)' },
-  { value: 'bovino', label: 'Bovino (Boi/Vaca)' },
-  { value: 'suino', label: 'Suíno (Porco)' },
-  { value: 'ave', label: 'Ave' },
-  { value: 'roedor', label: 'Roedor' },
-  { value: 'reptil', label: 'Réptil' },
-  { value: 'outro', label: 'Outro' },
-]
 
 const statusOptions = [
   { value: 'ativo', label: statusLabel('ativo') },
@@ -196,7 +185,7 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
             >
               <option value="">Selecione…</option>
-              {especies.map(e => (
+              {ESPECIES_PACIENTE.map(e => (
                 <option key={e.value} value={e.value}>{e.label}</option>
               ))}
             </select>

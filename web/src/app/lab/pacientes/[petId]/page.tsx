@@ -9,6 +9,7 @@ import { ExportDownloadLinks } from '@/components/lab/ExportDownloadLinks'
 import { ManualExamForm } from '@/components/lab/ManualExamForm'
 import { excludeUnreadableLaudos, isLaudoInEvolution, type ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import { PATIENT_LAUDO_WINDOW } from '@/lib/lab/export-selection'
+import { especieLabel } from '@/lib/lab/especie-paciente'
 import { statusPaciente } from '@/lib/lab/status-paciente'
 import { formatIdadePaciente, formatPesoKg } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
@@ -213,7 +214,7 @@ export default async function PacienteDetailPage({ params }: Props) {
       {/* Header do paciente */}
       <div className="bg-white dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 p-6">
         <div className="flex items-start gap-4">
-          <div className="h-14 w-14 rounded-2xl bg-brand-50 flex items-center justify-center text-2xl shrink-0">
+          <div className="h-14 w-14 rounded-2xl bg-brand-50 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">
             {ESPECIE_EMOJI[pet.especie] ?? '🐾'}
           </div>
           <div className="flex-1 min-w-0">
@@ -224,7 +225,7 @@ export default async function PacienteDetailPage({ params }: Props) {
               </span>
             </div>
             <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5">
-              <span className="capitalize">{pet.especie}</span>{pet.raca ? ` · ${pet.raca}` : ''}
+              {especieLabel(pet.especie)}{pet.raca ? ` · ${pet.raca}` : ''}
               {idadeStr ? ` · ${idadeStr}` : ''}
               {pet.peso_atual ? ` · ${formatPesoKg(pet.peso_atual)} kg` : ''}
             </p>
@@ -386,7 +387,7 @@ export default async function PacienteDetailPage({ params }: Props) {
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div>
             <dt className="text-xs text-slate-400 dark:text-science-400 mb-0.5">Espécie</dt>
-            <dd className="text-sm font-semibold text-slate-800 dark:text-white capitalize">{pet.especie}</dd>
+            <dd className="text-sm font-semibold text-slate-800 dark:text-white">{especieLabel(pet.especie)}</dd>
           </div>
           {pet.raca && (
             <div>

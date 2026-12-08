@@ -208,9 +208,10 @@ test('AC5: contagem de especieLabel( por arquivo e import de @/lib/lab/especie-p
 })
 
 test('AC5/AC10: s\u00f3 o formul\u00e1rio e as cinco telas importam o m\u00f3dulo de esp\u00e9cie', () => {
-  const importam = srcFiles.filter((rel) => rel !== MODULO && read(rel).includes('especie-paciente'))
+  const importa = /\bfrom\s*['"][^'"]*\/especie-paciente(?:\.ts)?['"]|\bimport\s*\(\s*['"][^'"]*\/especie-paciente/
+  const importam = srcFiles.filter((rel) => rel !== MODULO && importa.test(read(rel)))
   assert.deepEqual(importam, [FICHA_PACIENTE, LAUDOS, FORMULARIO, LISTA, FICHA_TUTOR, MANUAL].sort())
-  const usamFuncao = srcFiles.filter((rel) => rel !== MODULO && /\bespecieLabel\b/.test(read(rel)))
+  const usamFuncao = srcFiles.filter((rel) => rel !== MODULO && /\bespecieLabel\s*\(/.test(read(rel)))
   assert.deepEqual(usamFuncao, Object.keys(USOS).sort())
 })
 

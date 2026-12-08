@@ -24,7 +24,8 @@ const N = new Date(2026, 11, 6, 12, 0, 0)
 const N0 = new Date(2026, 11, 6, 0, 0, 0)
 const N23 = new Date(2026, 11, 6, 23, 59, 59)
 
-// Tabela "Casos de exibição" da story, 25 linhas, esperados escritos à mão.
+// Tabela "Casos de exibição" da story, 33 linhas (25 da LAB-FIX-007; linha 21 reescrita e linhas 26 a
+// 33 da REL-FIX-048), esperados escritos à mão.
 
 test('linha 1: nascido hoje → "menos de 1 mês" (primeiro mês, dia 0)', () => {
   assert.strictEqual(formatLabFreeAge('2026-12-06', N), 'menos de 1 mês')
@@ -106,8 +107,8 @@ test('linha 20: dia inexistente 2026-02-30 → null', () => {
   assert.strictEqual(formatLabFreeAge('2026-02-30', N), null)
 })
 
-test('linha 21: nascido em 29/02, em 28/02 do ano seguinte → "12 meses" (número do date-fns)', () => {
-  assert.strictEqual(formatLabFreeAge('2024-02-29', new Date(2025, 1, 28, 12, 0, 0)), '12 meses')
+test('linha 21: nascido em 29/02, em 28/02 do ano seguinte → "1 ano" (decisão do @po, REL-FIX-048)', () => {
+  assert.strictEqual(formatLabFreeAge('2024-02-29', new Date(2025, 1, 28, 12, 0, 0)), '1 ano')
 })
 
 test('linha 22: nascido em 29/02, em 01/03 do ano seguinte → "1 ano"', () => {
@@ -124,6 +125,81 @@ test('linha 24: par dependente de now, 2020-03-15 → "2 meses"', () => {
 
 test('linha 25: par dependente de now, 2023-01-15 → "3 anos"', () => {
   assert.strictEqual(formatLabFreeAge('2020-01-15', new Date(2023, 0, 15, 12, 0, 0)), '3 anos')
+})
+
+// REL-FIX-048: com 0 anos e 12 meses completos (só acontece em 28/02 para quem nasceu em 29/02),
+// o texto é "1 ano". Linhas 26 a 33: a regra não vaza para a véspera, para o segundo e o quarto
+// aniversário nem para quem nasceu no dia 31.
+
+test('linha 26: nascido em 29/02, em 27/02 do ano seguinte → "11 meses" (véspera continua em meses)', () => {
+  assert.strictEqual(formatLabFreeAge('2024-02-29', new Date(2025, 1, 27, 12, 0, 0)), '11 meses')
+})
+
+test('linha 27: nascido em 29/02, em 28/02 dois anos depois → "1 ano"', () => {
+  assert.strictEqual(formatLabFreeAge('2024-02-29', new Date(2026, 1, 28, 12, 0, 0)), '1 ano')
+})
+
+test('linha 28: nascido em 29/02, em 01/03 dois anos depois → "2 anos"', () => {
+  assert.strictEqual(formatLabFreeAge('2024-02-29', new Date(2026, 2, 1, 12, 0, 0)), '2 anos')
+})
+
+test('linha 29: nascido em 29/02, em 28/02 quatro anos depois (ano bissexto) → "3 anos"', () => {
+  assert.strictEqual(formatLabFreeAge('2024-02-29', new Date(2028, 1, 28, 12, 0, 0)), '3 anos')
+})
+
+test('linha 30: nascido em 29/02, em 29/02 quatro anos depois → "4 anos"', () => {
+  assert.strictEqual(formatLabFreeAge('2024-02-29', new Date(2028, 1, 29, 12, 0, 0)), '4 anos')
+})
+
+test('linha 31: nascido em 29/02/2020, em 28/02 do ano seguinte → "1 ano"', () => {
+  assert.strictEqual(formatLabFreeAge('2020-02-29', new Date(2021, 1, 28, 12, 0, 0)), '1 ano')
+})
+
+test('linha 32: nascido em 31/01, em 30/01 do ano seguinte → "11 meses"', () => {
+  assert.strictEqual(formatLabFreeAge('2025-01-31', new Date(2026, 0, 30, 12, 0, 0)), '11 meses')
+})
+
+test('linha 33: nascido em 31/01, em 31/01 do ano seguinte → "1 ano"', () => {
+  assert.strictEqual(formatLabFreeAge('2025-01-31', new Date(2026, 0, 31, 12, 0, 0)), '1 ano')
+})
+
+// AC4 da REL-FIX-048: nenhum texto novo e nenhuma regressão. Janela fixa: nascimentos de 2023-01-01
+// a 2024-12-31 (731, inclui 29/02 e os fins de mês de um ano comum e de um bissexto), cada dia até
+// 3 × 366 dias depois, sempre ao meio-dia local (803.369 pares). A ordem é lida do texto, não do
+// date-fns. Não alargar a janela (custo medido pelo @po).
+const TEXTO_VALIDO = /^(menos de 1 mês|1 mês|([2-9]|1[01]) meses|1 ano|([2-9]|[1-9]\d+) anos)$/
+const MESES_12_OU_MAIS = /^(1[2-9]|[2-9]\d) meses$/
+
+function ordemDoTexto(texto: string): number {
+  if (texto === 'menos de 1 mês') return 0
+  const meses = /^(\d+) (mês|meses)$/.exec(texto)
+  if (meses) return Number(meses[1])
+  const anos = /^(\d+) (ano|anos)$/.exec(texto)
+  if (anos) return 12 * Number(anos[1])
+  throw new Error(`texto fora do conjunto: ${texto}`)
+}
+
+test('AC4 (REL-FIX-048): propriedade na janela fixa 2023–2024, sem texto novo, sem "12 meses" e sem regressão', () => {
+  const dois = (n: number) => String(n).padStart(2, '0')
+  let nascimentos = 0
+  let pares = 0
+  for (let b = new Date(2023, 0, 1, 12, 0, 0); b.getFullYear() <= 2024; b = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1, 12, 0, 0)) {
+    const birthDate = `${b.getFullYear()}-${dois(b.getMonth() + 1)}-${dois(b.getDate())}`
+    nascimentos++
+    let anterior = -1
+    for (let k = 0; k <= 3 * 366; k++) {
+      const now = new Date(b.getFullYear(), b.getMonth(), b.getDate() + k, 12, 0, 0)
+      const texto = formatLabFreeAge(birthDate, now)
+      pares++
+      assert.ok(texto !== null && TEXTO_VALIDO.test(texto), `${birthDate} + ${k} dias: texto fora do conjunto (${texto})`)
+      assert.doesNotMatch(texto, MESES_12_OU_MAIS)
+      const ordem = ordemDoTexto(texto)
+      assert.ok(ordem >= anterior, `${birthDate} + ${k} dias: regressão (${texto})`)
+      anterior = ordem
+    }
+  }
+  assert.strictEqual(nascimentos, 731)
+  assert.strictEqual(pares, 803369)
 })
 
 // Antes, só caracterização; não é oráculo. Cópia da expressão que estava em

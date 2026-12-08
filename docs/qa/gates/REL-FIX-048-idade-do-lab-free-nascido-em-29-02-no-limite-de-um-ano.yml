@@ -1,0 +1,283 @@
+schema: 1
+storyId: REL-FIX-048
+story: 'REL-FIX-048'
+title: 'Lab Free: idade de pet nascido em 29/02 olhado em 28/02 de ano não bissexto passa de "12 meses" a "1 ano" (item B-43)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante para o merge. A story está cumprida: AC1 a AC7 e AC9 com prova refeita pelo @qa em cópias
+  git archive fora da árvore; AC8 aberto por desenho (a linha do plano é do orquestrador). O código entregue está
+  certo: uma linha em age.ts (if (months >= 12) return '1 ano'), só os 3 pares 29/02 → 28/02 do ano seguinte mudam
+  na varredura de 5.218.052 pares, nos dois fusos. Escopo limpo (em web/src só age.ts; .github, supabase, .aiox-core,
+  coverage-floor.json, E2E, formatIdadePaciente e idadeParaLaudo sem diff; no teste, só a linha 21 muda de valor).
+  Vermelho e verde refeitos. M1 a M17 refeitos com o mesmo resultado do @dev; M10, M11 e M13 equivalentes por
+  varredura própria. Gate local: lint 0, typecheck 0, npm test 1985/1985 (base 1976 + 9), "Piso de cobertura: OK.",
+  check:migrations PASS.
+  O CONCERNS vem de um ataque próprio do @qa: a reescrita A11 (if (months >= 12 || differenceInDays(now, birth) >= 365)
+  return '1 ano') passa a suíte inteira (1985/1985, piso OK, age.ts 100%), o lint e o typecheck, e escreve "1 ano"
+  na véspera do primeiro aniversário de todo pet nascido entre 01/03 de um ano e 28/02 do ano bissexto seguinte
+  (1095 pares na varredura, um dia por nascimento). TEST-RF48-01 (low), linha nova B-103 proposta: um caso fixo
+  (2023-03-01 em 2024-02-29 → "11 meses") mata A11 (medido em cópia).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T04:20:00Z'
+base: 336801b
+head: 3083e3a
+branch: 'local/b43 (worktree wt-b43, rebaseada sobre o main fea3791, sem push, sem PR; o main já está em ff2d800, PR #109, que não toca estes arquivos, afirmação do orquestrador conferida só por git diff da base comum)'
+commits_reviewed: >-
+  379efa7 (teste, vermelho), 3cd49d4 (correção, verde) e 3083e3a (story do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; python3 para a conferência de caracteres; máquina de 4 CPUs compartilhada com outros agentes (carga média 8 a 12 durante as medidas).'
+  harness: >-
+    Tudo fora da árvore, em /tmp/claude-0/s/933048846366/scratchpad/qa-b43/ (rascunho não versionado): cópias
+    git archive head/ (3083e3a), base/ (336801b), red/ (cabeça com o age.ts da base), gw/ (base com o age.ts da
+    cabeça) e a11/ (cabeça com o mutante A11), com web/node_modules por link simbólico; scripts/mutantes.mjs
+    (próprio: M1 a M17 com o texto da story e A01 a A18 do @qa; falha se a âncora não existir exatamente uma vez),
+    scripts/run-file.mjs (um mutante por vez no arquivo de teste, age.ts restaurado e conferido no fim),
+    scripts/varredura.mjs (oráculo contra a opção B). Saídas: mut-UTC.txt, mut-America_Sao_Paulo.txt,
+    equiv-*.txt, redgreen.txt, extra-a11.txt, tempo-ac4.txt, gate-*.txt, base-npm-test.txt, a11-*.txt.
+  arvore: 'Árvore do worktree nunca mutada: toda mutação foi em cópia; age.ts e o arquivo de teste das cópias restaurados e conferidos por cmp.'
+
+diff_scope: >-
+  git diff --name-only 336801b..HEAD: web/src/lib/lab-free/age.ts, web/tests/unit/lab-free-idade.test.ts e a story.
+  git diff 336801b..HEAD -- .github supabase .aiox-core web/tests/coverage-floor.json web/tests/e2e web/src/lib/forms
+  web/src/lib/lab web/src/components web/src/app vazio (logo paciente-form.ts, reviewed-result.ts, FreeDashboard.tsx e
+  as rotas sem diff). age.ts: +1 linha de código e o comentário da função (2 linhas trocadas por 3).
+  Teste: as únicas linhas removidas são o comentário da tabela ("25 linhas" → "33 linhas", citando a REL-FIX-048) e
+  o título e o literal da linha 21 ("12 meses" → "1 ano"); as linhas 1 a 20 e 22 a 25, a caracterização do antes e o
+  guardrail de fonte do FreeDashboard sem diff. Story: do texto do @po só saíram a linha de Status e as caixas de AC1
+  a AC7, AC9 e T1 a T6, marcadas sem outra mudança de texto (conferido por script); o resto é acréscimo do @dev.
+  Chamadores: formatLabFreeAge só em FreeDashboard.tsx:75 (cabeçalho :126 e linha "Idade" :267). O PDF do Lab Free
+  (pdf-export.ts:40) escreve nome, espécie, raça e tutor, não a idade; storage.ts grava birthDate, não o texto; /lab
+  e laudo gravado usam formatIdadePaciente/idadeParaLaudo com inteiros. Nenhum laudo, exportação ou PDF usa o texto.
+  Caracteres (por ponto de código, U+200B a U+200F, U+202A a U+202E, U+2060 a U+2064, U+FEFF, U+00A0, U+00AD,
+  U+2028, U+2029, U+034F, U+180E, seletores de variação, tags e categorias Cf, Cc, Zs, Zl, Zp e Mn): 0 nos três
+  arquivos, sem CR. Fora do ASCII só letras do português, seta, travessão, meia-risca, ponto médio, vezes e ordinal.
+  PII: só datas sintéticas.
+
+red_green: >-
+  Vermelho (red/: testes da cabeça, age.ts de 336801b): 36 testes, 33 passam, 3 falham (linha 21, linha 31 e AC4,
+  "2024-02-29 + 365 dias: texto fora do conjunto (12 meses)"), igual em TZ=UTC e TZ=America/Sao_Paulo; nenhum dos
+  testes antigos que não mudaram falha. Base pura (base/): 27/27 nos dois fusos. Código B com os testes da base (gw/):
+  26/27, falha só a linha 21 antiga ("12 meses"). Cabeça (head/): 36/36 nos dois fusos, age.ts 100/100/100 com
+  --experimental-test-coverage. npm test inteiro da base 336801b: 1976/1976, "Piso de cobertura: OK."; da cabeça:
+  1985/1985 (+9); src/lib/** e src/app/api/** iguais nas duas (94.92/94.35/95.02 e 93.92/91.65/95.12).
+
+mutations:
+  regra: 'Burla = a reescrita escreve texto diferente da opção B em alguma data e a suíte inteira passa, com lint e typecheck.'
+  story:
+    resultado: >-
+      M1 a M17 refeitos um por vez sobre a cabeça, em TZ=UTC e TZ=America/Sao_Paulo (mesmo resultado nos dois):
+      falhas/36 iguais às do Dev Agent Record. M1, M2, M3, M5a, M5b, M6, M12, M17: 3 (linhas 21, 31, AC4). M4: 3
+      (linhas 9, 26, 32). M7: 2 (21, 31). M8 e M15: 2 (27, 29). M9: 6 (13, 14, 25, 28, 29, 30). M14: 5 (9, 12, 27,
+      29, 32). M16: 1 (só AC4). M10, M11, M13: 0.
+    equivalencia_m10_m11_m13: >-
+      Varredura própria (scripts/varredura.mjs): nascimentos de 2018-01-01 a 2030-12-31 montados ao meio-dia local
+      (4748), now ao meio-dia local de cada dia até 3 x 366 dias depois, 5.218.052 pares em cada fuso (UTC e
+      America/Sao_Paulo): 0 textos diferentes da opção B para M10, M11 e M13. Equivalentes nos dados alcançáveis,
+      como a D3 declara.
+  proprias:
+    tabela:
+      - {id: A01, reescrita: 'months por differenceInCalendarMonths e regra months === 12', resultado: 'morta 6/36 (linhas 3, 4, 5, 9, 26, 32)'}
+      - {id: A02, reescrita: "regra por differenceInCalendarMonths(now, birth) >= 12", resultado: 'morta 3/36 (linhas 9, 26, 32)'}
+      - {id: A03, reescrita: "regra no ramo de anos com years <= 1 ? '1 ano' (years >= 1 || meses >= 12)", resultado: 'viva 0/36; equivalente (0 diferenças na varredura, dois fusos)'}
+      - {id: A04, reescrita: 'regra antes dos anos com guarda differenceInYears === 0', resultado: 'viva 0/36; equivalente (0 diferenças)'}
+      - {id: A05, reescrita: 'fuso fixo: now convertido para UTC (now + getTimezoneOffset)', resultado: 'morta só em America/Sao_Paulo (1/36, linha 5, 23:59:59); viva em UTC, onde é identidade (deslocamento 0); 0 diferenças ao meio-dia nos dois fusos. Ver INFO-RF48-02'}
+      - {id: A06, reescrita: 'new Date(birthDate) em vez de parseISO (string sem hora, lida como UTC)', resultado: 'morta: 1/36 em UTC (linha 20), 2/36 em America/Sao_Paulo (linhas 5 e 20)'}
+      - {id: A07, reescrita: 'no limite devolve `${Math.floor(months / 12)} ano`', resultado: 'viva 0/36; equivalente (months é sempre 12 no limite; 0 diferenças)'}
+      - {id: A08, reescrita: 'no limite devolve `${months / 12} anos` ("1 anos")', resultado: 'morta 3/36 (linhas 21, 31, AC4)'}
+      - {id: A09, reescrita: 'meses por getTime / 30,4375 dias', resultado: 'morta 3/36 (linhas 7, 23, 24)'}
+      - {id: A10, reescrita: 'anos por getTime / 365,25 dias', resultado: 'morta 1/36 (só a linha 27)'}
+      - {id: A11, reescrita: "regra months >= 12 || differenceInDays(now, birth) >= 365 → '1 ano'", resultado: 'VIVA 0/36 nos dois fusos; suíte inteira 1985/1985, piso OK, age.ts 100/100/100, lint exit 0, typecheck exit 0; 1095 textos diferentes da opção B na varredura (dois fusos). BURLA, TEST-RF48-01'}
+      - {id: A12, reescrita: 'months > 11', resultado: 'viva 0/36; equivalente (inteiros; 0 diferenças)'}
+      - {id: A13, reescrita: 'regra depois do ramo de meses (código morto)', resultado: 'morta 3/36 (linhas 21, 31, AC4)'}
+      - {id: A14, reescrita: 'meses de amanhã (differenceInMonths(addDays(now, 1), birth))', resultado: 'morta 5/36 (linhas 4, 5, 9, 26, 32)'}
+      - {id: A15, reescrita: 'anos por differenceInCalendarYears', resultado: 'morta 6/36 (linhas 9, 12, 26, 27, 29, 32)'}
+      - {id: A16, reescrita: 'no limite devolve `${years + 1} ano`', resultado: 'viva 0/36; equivalente (years é 0 no limite; 0 diferenças)'}
+      - {id: A17, reescrita: "regra extra para nascido em 29/02 olhado em 28/02 de qualquer ano", resultado: 'viva 0/36; equivalente (a partir do 2.º aniversário o ramo de anos responde antes; 0 diferenças)'}
+      - {id: A18, reescrita: "birth = new Date(birthDate + 'T00:00:00Z') (nascimento em UTC fixo)", resultado: 'morta: 1/36 em UTC (linha 20), 2/36 em America/Sao_Paulo (linhas 5 e 20)'}
+    teste:
+      - {id: T1, reescrita: 'janela do AC4 vazia (ano <= 2022), contagens mantidas', resultado: 'AC4 falha com o código certo (contagem 731): a janela vazia não passa'}
+      - {id: T2, reescrita: 'janela vazia sem as duas contagens', resultado: 'arquivo 36/36 e M16 volta a viver: as contagens são o que protege a janela'}
+      - {id: T3, reescrita: 'AC4 sem a checagem de regressão', resultado: 'M16 volta a viver: a ordem lida do texto é o que mata M16 (D3)'}
+    placar: >-
+      18 reescritas de código próprias: 10 mortas (A01, A02, A06, A08, A09, A10, A13, A14, A15, A18), 6 equivalentes
+      por varredura (A03, A04, A07, A12, A16, A17), 1 viva só em UTC, onde é identidade (A05), e 1 burla (A11). As 3
+      reescritas do teste (T1 a T3, só em cópia) mostram que as contagens e a checagem de regressão do AC4 são
+      necessárias.
+  extra_que_mata_a11: >-
+    Medido só em cópia (head/, arquivo de teste com um caso a mais, restaurado e conferido por cmp): test('nascido
+    em 01/03/2023, em 29/02/2024 → "11 meses"'). Código B 37/37 nos dois fusos; A11 1/37 (só o caso novo); M1, M4,
+    M10, M11 e M13 com o mesmo resultado de antes (o caso também mata M4).
+
+deviations_of_dev:
+  d1_vermelho_com_3_falhas: >-
+    Aceito. A T2 e a linha M1 da tabela dizem que só a linha 21 falharia no vermelho; falham 3 (linhas 21, 31 e AC4),
+    refeito pelo @qa. As outras duas exercitam o mesmo limite por desenho do @po (linha 31 = AC2, 2020-02-29; AC4 =
+    sem "12 meses"); nenhum teste antigo que não mudou falha. Só o texto da story ficou impreciso (DOC-RF48-01).
+  d2_ac8_desmarcado: >-
+    Aceito. O AC8 manda o orquestrador escrever a linha do plano; a decisão do @po está escrita na story. Fica aberto
+    até o orquestrador aplicar closure_proposals.b_43_implementada.
+
+ac_trace:
+  AC1: "PASS. Linha 21: formatLabFreeAge('2024-02-29', new Date(2025, 1, 28, 12, 0, 0)) === '1 ano', literal, assert.strictEqual; vermelha com o código da base."
+  AC2: 'PASS. Oito testes "linha 26" a "linha 33", na ordem e com os esperados literais do AC2, now ao meio-dia local; linha 23 intacta. Obrigatórios por mutante conferidos: 27 e 29 matam M8 e M15; 31 mata M7 com a 21; 26 e 32 matam M4 com a 9.'
+  AC3: 'PASS. Só a linha 21 muda de valor; título cita a decisão do @po (REL-FIX-048); comentário da tabela diz 33 linhas e cita a REL-FIX-048; linhas 1 a 20 e 22 a 25, caracterização e guardrail sem diff.'
+  AC4: 'PASS. Propriedade com janela fixa 2023-01-01 a 2024-12-31, 731 nascimentos e 803.369 pares (contagens no próprio teste), conjunto fechado, sem "12 meses" ou mais, ordem lida do texto; mata M16 sozinha. Tempo: 2,8 s (UTC) e 3,8 s (America/Sao_Paulo) isolado com cobertura; 5,5 s a 15,7 s dentro do npm test com a máquina carregada (INFO-RF48-01).'
+  AC5: 'PASS. Em web/src só age.ts; FreeDashboard.tsx, paciente-form.ts, reviewed-result.ts, rotas e .aiox-core sem diff; guardrail de fonte do FreeDashboard verde sem edição.'
+  AC6: 'PASS. Arquivo 36/36 em TZ=UTC e TZ=America/Sao_Paulo.'
+  AC7: 'PASS. lint 0, typecheck 0, npm test 1976 → 1985 (+9), arquivo 27 → 36, nenhum teste sumiu, "Piso de cobertura: OK.", age.ts 100/100/100.'
+  AC8: 'ABERTO por desenho: decisão do @po escrita na story; linha do plano com o orquestrador (closure_proposals.b_43_implementada).'
+  AC9: 'PASS. Só datas sintéticas; 0 caracteres invisíveis ou de controle nos três arquivos tocados.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: 1985/1985, 0 falhas, 0 pulados, 120 arquivos; src/lib/** 88/94 arquivos, linhas 94.92%, branches
+    94.35%, funções 95.02% (pisos 93/92/92); src/app/api/** 21/21, 93.92%, 91.65%, 95.12% (pisos 91/84/94);
+    age.ts 100/100/100; "Piso de cobertura: OK."; duration_ms 134.416 (máquina carregada); teste do AC4 15,7 s nessa
+    execução.
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", exit 0.'
+
+seven_checks:
+  code_review: 'OK. Uma linha depois de differenceInMonths, sem import novo; comentário da função diz o limite; nenhum chamador tocado.'
+  unit_tests: 'OK com TEST-RF48-01. +9 testes; M1 a M17 como declarados; 10 das 18 reescritas próprias mortas, 6 equivalentes, A05 só em UTC, A11 burla.'
+  acceptance_criteria: 'OK. AC1 a AC7 e AC9 PASS; AC8 aberto por desenho (ac_trace).'
+  no_regressions: 'OK. 1985/1985; os 1976 da base seguem verdes; cobertura de escopo igual à da base; varredura: só 3 pares mudam.'
+  performance: 'OK com INFO-RF48-01. A função é a mesma; o custo é o teste do AC4 (2,8 s a 15,7 s conforme a carga).'
+  security: 'OK. Texto de tela calculado no navegador; sem rota, sem service_role, sem dado gravado, sem PII, sem invisível.'
+  documentation: 'OK com DOC-RF48-01 (low): T2 e a linha M1 da story dizem que o vermelho falha só na linha 21.'
+
+issues:
+  - id: TEST-RF48-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Burla medida: a reescrita A11 de age.ts (if (months >= 12 || differenceInDays(now, birth) >= 365) return '1 ano',
+      "365 dias = 1 ano") passa a suíte inteira (1985/1985, "Piso de cobertura: OK.", age.ts 100/100/100), o lint e o
+      typecheck, e escreve "1 ano" em vez de "11 meses" na véspera do primeiro aniversário de todo nascimento entre
+      01/03 de um ano e 28/02 do ano bissexto seguinte (2023-03-01 em 2024-02-29, por exemplo): 1095 pares na
+      varredura de 2018 a 2030, um dia por nascimento, nos dois fusos. Os casos fixos não têm véspera de aniversário
+      com um 29/02 no meio (a linha 26 é véspera de quem nasceu em 29/02; as linhas 9 e 32 não cruzam 29/02), e o AC4
+      só confere conjunto e ordem, que A11 respeita. O código entregue está certo; é falta de caso, não erro.
+    suggested_action: >-
+      Linha nova B-103 (closure_proposals.b_103_nova): um caso fixo "nascido em 01/03/2023, em 29/02/2024 → '11
+      meses'" em lab-free-idade.test.ts. Medido em cópia: código B 37/37 nos dois fusos, A11 1/37. Não bloqueia (fora
+      da contagem exata da D8, que o @qa não altera).
+  - id: DOC-RF48-01
+    severity: low
+    category: docs
+    owner: '@po'
+    blocking: false
+    status: open
+    finding: >-
+      A T2 ("ver falhar só a linha 21 nova") e a linha M1 da tabela de mutantes ("só o caso novo falha") não batem com
+      o desenho que o próprio @po fixou: com o código antigo falham 3 testes (linhas 21, 31 e AC4), refeito pelo @qa.
+      O @dev declarou a divergência no Dev Agent Record.
+    suggested_action: 'Sem edição da story (o @qa não altera escopo nem tarefas); o registro fica neste gate.'
+  - id: INFO-RF48-01
+    severity: info
+    category: performance
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      O teste do AC4 leva 2,8 s (UTC) e 3,8 s (America/Sao_Paulo) isolado com cobertura, 5,5 s e 15,7 s dentro do npm
+      test em duas execuções com a máquina carregada (carga média 8 a 12 em 4 CPUs). Dentro do que a D3 aceitou; vale
+      olhar o tempo do Quality Gates no CI.
+  - id: INFO-RF48-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      Os workflows não fixam TZ (grep por TZ em .github/workflows: nada). A reescrita A05 (now convertido para UTC)
+      só morre com fuso diferente de UTC (linha 5, 23:59:59); num executor em UTC ela é identidade e não muda texto.
+      Propriedade anterior, do AC3 da LAB-FIX-007; esta story não muda o tratamento de fuso. Sem ação.
+  - id: INFO-RF48-03
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      Na tabela por arquivo do relatório spec, storage.ts aparece com 64.71/43.18/55.38 numa execução e
+      79.55/84.80/72.46 em outra (arquivo sem diff nesta story); os totais de escopo e o piso deram iguais nas três
+      execuções do @qa. Mesmo fenômeno de registros repetidos no relatório tratado na B-44; sem efeito no piso.
+
+conditions:
+  - id: COND-RF48-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável: no log do "Quality Gates", os 36 testes de
+      lab-free-idade.test.ts ok (linha 21 com "1 ano", linhas 26 a 33 e AC4 (REL-FIX-048)), a contagem da base do
+      main mais 9 e "Piso de cobertura: OK.".
+  - id: COND-RF48-02
+    owner: 'dono'
+    blocking: false
+    status: open
+    condition: >-
+      Opcional (a D6 do @po aceita a cobertura de unidade): ver no navegador o cabeçalho e a linha "Idade" da aba
+      "Paciente" do Lab Free com um pet sintético nascido em 2024-02-29 e o relógio em 28/02/2025 (relógio do sistema
+      ou page.clock do Playwright): o texto esperado é "1 ano", não "12 meses"; em 27/02/2025, "11 meses". Mesma
+      pendência de tela do EVID-LF7-03 da LAB-FIX-007.
+
+not_executed:
+  - 'CI do PR e do main (sem push; COND-RF48-01). Node 22.18.0 do CI e fuso do executor do CI: não executados.'
+  - 'Navegador (next dev ou build de produção) e Playwright: não executados; a prova é na função pura, como na LAB-FIX-007 (COND-RF48-02).'
+  - 'Rebase sobre o main ff2d800 (PR #109): não feito pelo @qa, conforme a missão; que o PR #109 não toca estes arquivos é afirmação do orquestrador, não conferida por diff contra ff2d800.'
+  - 'Suíte inteira, lint e typecheck só com A11 (a única viva com texto diferente); os outros mutantes foram medidos no arquivo de teste.'
+  - 'A05 na suíte inteira em UTC: não rodada (só o arquivo, 36/36).'
+  - 'Varredura fora de 2018 a 2030 e com now fora do meio-dia: não executada.'
+  - 'Convenção legal ou clínica de aniversário de 29/02: não pesquisada (fora de escopo da story).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF48-01).'
+  - 'Orquestrador: linha B-43 trocada por closure_proposals.b_43_implementada (fecha o AC8); linha nova B-103 (TEST-RF48-01); depois do merge, bloco closure_rel_fix_048 no fim do gate da LAB-FIX-007; Status → Done.'
+  - '@dev (lote de testes, sem pressa): TEST-RF48-01 pela B-103.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da LAB-FIX-007. A linha B-43 parte do "Texto
+    proposto para o plano" da story, com o começo trocado pelo estado e pelo gate; as duas linhas têm 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). A B-103 entra para dar dono ao TEST-RF48-01.
+  b_43_implementada: >-
+    | B-43 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-048`, GO 9/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-048-idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.yml`: CONCERNS, não bloqueante; AC1 a AC7 e AC9 cumpridos; M1 a M17 refeitos, mortos todos menos M10, M11 e M13, equivalentes por varredura de 5.218.052 pares nos dois fusos; 18 reescritas próprias do `@qa`: 10 mortas, 6 equivalentes, 1 só em UTC e 1 burla, "365 dias = 1 ano", que escreve "1 ano" na véspera do primeiro aniversário quando há um 29/02 no meio e passa a suíte, TEST-RF48-01, B-103; `npm test` 1985/1985, piso de cobertura OK). Lab Free, idade de pet nascido em 29/02: em 28/02 de ano não bissexto o texto saía "12 meses" e no dia seguinte "1 ano", porque `differenceInMonths` e `differenceInYears` do `date-fns` divergem nesse limite (linha 21 da tabela e do teste da `LAB-FIX-007`). **Decidido pelo `@po` em 2026-12-08: opção B**, regra de limite de calendário (meses >= 12 com anos 0 → "1 ano") em `web/src/lib/lab-free/age.ts`; não é regra clínica e não toca `/lab`, laudo gravado, exportação nem PDF. Um dia a cada quatro anos por pet afetado (origem: D4 da `LAB-FIX-007`) | `@sm` `@po` `@dev` `@qa` | B-20 | 0,25 d | Decisão escrita (feita); só a linha 21 do teste muda ("1 ano"), a linha 22 já é "1 ano" e os outros 24 casos da tabela ficam iguais; 8 casos novos e um teste de propriedade com janela fixa; `lint`, `typecheck` e `npm test` verdes |
+  b_103_nova: >-
+    | B-103 | Lab Free, idade (`web/src/lib/lab-free/age.ts`, testes em `web/tests/unit/lab-free-idade.test.ts`), achado TEST-RF48-01 (low) do gate da `REL-FIX-048`: falta um caso fixo de véspera do primeiro aniversário com um 29/02 no meio. A reescrita "365 dias = 1 ano" ("1 ano" com `months >= 12` ou com `differenceInDays(now, birth) >= 365`) passa a suíte inteira, o `lint` e o `typecheck` (medido pelo `@qa`) e escreve "1 ano" em vez de "11 meses" na véspera do aniversário de todo nascimento entre 01/03 de um ano e 28/02 do ano bissexto seguinte (1095 pares na varredura de 2018 a 2030, um dia por nascimento). O código de hoje está certo. Acrescentar o caso "nascido em 01/03/2023, em 29/02/2024 → '11 meses'" (medido em cópia: código atual verde, a reescrita cai). Só teste. Baixa prioridade | `@dev` `@qa` | B-43 | 0,05 d | O caso novo verde nos dois fusos; a reescrita "365 dias" cai; testes anteriores verdes (base + 1); `lint`, `typecheck` e `test` verdes |
+  closure_lab_fix_007:
+    arquivo: 'docs/qa/gates/LAB-FIX-007-idade-do-paciente-do-lab-free-singular-e-primeiro-mes.yml'
+    item: 'D4 da LAB-FIX-007 (limite de 29/02, linha 21: "12 meses" aceito, "qualquer regra de limite é nova e vira a B-43"); colar no fim do gate, depois de closure_rel_fix_013, como bloco closure_rel_fix_048'
+    bloco: |-
+      closure_rel_fix_048:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-048 (escrito pelo @qa)'
+        story: REL-FIX-048
+        item_do_plano: B-43
+        gate: 'docs/qa/gates/REL-FIX-048-idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.yml (CONCERNS, não bloqueante)'
+        fecha: >-
+          A decisão D4 sobre o limite de 29/02: o @po decidiu a opção B (D1 da REL-FIX-048). Com 0 anos e 12 meses
+          completos, o que só acontece em 28/02 de ano não bissexto para quem nasceu em 29/02, formatLabFreeAge
+          devolve "1 ano", não mais "12 meses". A linha 21 do teste passou a "1 ano"; a linha 22 e os outros 24 casos
+          da tabela ficaram iguais; 8 casos novos (linhas 26 a 33) e um teste de propriedade com janela fixa
+          2023 a 2024. Na varredura de 2018 a 2030 só os 3 pares 29/02 → 28/02 do ano seguinte mudaram.
+        resta: >-
+          EVID-LF7-03 segue aberto com o dono (a tela não foi vista em produção; a REL-FIX-048 também provou só na
+          função pura, COND-RF48-02 do gate dela). TEST-RF48-01 (low) na linha B-103: falta caso fixo de véspera do
+          primeiro aniversário com um 29/02 no meio (a reescrita "365 dias = 1 ano" passa a suíte). Os workflows não
+          fixam TZ (INFO-RF48-02, sem ação). Convenção legal ou clínica de 29/02 não pesquisada.
+        status_sugerido: 'D4 (limite de 29/02) decidida e implementada; EVID-LF7-03 aberto'

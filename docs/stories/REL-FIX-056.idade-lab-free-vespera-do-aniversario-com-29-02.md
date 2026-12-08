@@ -322,6 +322,18 @@ Dex (`@dev`), 2026-12-08, modo YOLO, worktree `local/b103` rebaseada sobre o `ma
 
 Nenhum arquivo em `web/src`, `supabase/`, `.github/`, `.aiox-core/` nem `web/tests/coverage-floor.json`. O plano (AC9) fica com o orquestrador.
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-08. **Gate: PASS.** Arquivo: `docs/qa/gates/REL-FIX-056-idade-lab-free-vespera-do-aniversario-com-29-02.yml`. Revisado `29b3353..4b7934d` em cópias `git archive` fora da árvore, uma por laço (rascunho `qa-b103/`, não versionado; cópias apagadas); o worktree não recebeu mutação.
+
+- **Escopo:** `git diff 29b3353..HEAD` só no teste e nesta story; `web/src`, `.github`, `supabase`, `.aiox-core` e `coverage-floor.json` sem diff. No teste, +14 e -2: as duas linhas removidas são o cabeçalho da tabela (D2); nenhuma asserção existente mudou. Datas pelo construtor local; 0 caractere invisível ou de controle.
+- **Mutantes da story:** os 27 (R1 a R15 e P1 a P11) refeitos um por vez em `UTC` e `America/Sao_Paulo`, iguais à tabela: R1, R2, R10, R14, P1, P2 e P6 caem nas linhas 34 e 35; P8 e P10 só na 34; R15 e P9 só na 35; R4a, R4b, R5, R6 e P7 vivos (equivalentes). Mutantes do teste (a) a (d) iguais ao registrado; trocar uma linha pela outra (Q11, Q12) revive P8 e P10, ou R15 e P9: os dois casos são necessários (D1).
+- **Mutantes próprios:** 13 sobre `age.ts`; 8 vivos com o teste de antes (365 dias só em ano bissexto, `Math.round` dos dias com `>= 366`, `addDays(birth, 365)`, véspera por `getDate() - 1` só com 29/02 no intervalo, dia do ano, horas, R1 só com `now` de março em diante, dias de calendário) e 12 mortos agora; com R1 e com o dia do ano a suíte inteira cai para 2197/2199 (`lint` e `typecheck` 0). Vive só Q13, R1 restrito a nascimentos fora de março e junho (passa 2199/2199, `lint` e `typecheck`): artificial, feito contra as datas do teste, limite aceito no desenho (INFO-RF56-01, sem linha nova).
+- **Fusos:** arquivo 38/38 em `UTC`, `America/Sao_Paulo`, `Pacific/Auckland`, `America/Santiago` (D4), `America/Havana`, `Pacific/Chatham` e `Australia/Lord_Howe`.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2199/2199 (base 2197 + 2), "Piso de cobertura: OK.", `src/lib/**` 95,05 / 94,40 / 94,87 e `src/app/api/**` 93,95 / 91,94 / 95,12 (iguais à base), `check:migrations` PASS.
+- **Desvios do `@dev`:** aceitos (base 2197 em vez de 2171, previsto no AC4; T7 parcial; plano com o orquestrador).
+- **Condição:** COND-RF56-01 (CI do PR verde na cabeça mesclada). Navegador: nada a conferir. Sem linha nova no plano; texto da B-103 e bloco de fechamento do TEST-RF48-01 para o gate da `REL-FIX-048` em `closure_proposals`.
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |

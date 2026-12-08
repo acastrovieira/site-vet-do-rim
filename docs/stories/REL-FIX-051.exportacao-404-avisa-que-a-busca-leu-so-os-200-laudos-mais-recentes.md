@@ -1,6 +1,6 @@
 # REL-FIX-051 — Exportação do laboratório: com mais de 200 laudos, o 404 "nada no período" avisa que a busca leu só os 200 mais recentes
 
-**Status:** Ready (2026-12-08; `@po` GO 9/10; rascunho do `@sm` em 2026-12-08). A seção "Decisões do `@po`" prevalece sobre o restante do texto.
+**Status:** Ready for Review (2026-12-08; implementada pelo `@dev`, aguardando gate do `@qa`; `@po` GO 9/10; rascunho do `@sm` em 2026-12-08). A seção "Decisões do `@po`" prevalece sobre o restante do texto.
 **Tipo:** correção de mensagem de API e de teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-49** de `docs/plano-conclusao-2026-12.md:109` (origem: D4 da `LAB-FIX-010`, `docs/stories/LAB-FIX-010.exportacao-404-sem-resultado-nomeia-as-duas-causas-e-teste-do-descarte-com-cota-degradada.md`, "Fora de escopo" e "Linha nova B-49"; gate `docs/qa/gates/LAB-FIX-010-exportacao-404-sem-resultado-nomeia-as-duas-causas-e-teste-do-descarte-com-cota-degradada.yml:48`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,25 d (a do plano, como se pede: a linha B-49 dizia "a estimar"; vale para a opção B recomendada; a opção A custa mais, ver "Desenho" e a linha B-106 proposta). Sem banco, sem migration, sem E2E, sem mudança de tela.
@@ -165,14 +165,14 @@ Nota do `@po` sobre M8: tirar a guarda de nulo é **equivalente** em execução 
 
 ## Tarefas (ordem TDD)
 
-- [ ] 1. Vermelho: teste de unidade da função nova (AC1, AC2), com os quatro literais e as bordas `null`, 0, 150, 200, 201, 250 e o limite como parâmetro. Confirmar que falha por função inexistente.
-- [ ] 2. Verde: implementar `exportTruncatedSearchNotice` em `web/src/lib/lab/export-selection.ts` (pura, sem `?.`/`??` novos), com JSDoc curto dizendo que complementa o 404 e que "mais recentes" é pela data de envio.
-- [ ] 3. Vermelho: testes de rota (AC3 a AC7) em `web/tests/unit/api-handlers-lab.test.ts`, depois dos testes de `LAB-FIX-010`; reaproveitar `exportPet`, `laudoRow`, `noValueLaudo`, `malformedLaudo`, `skippedLog`, `MIXED_EMPTY_1`, `SKIPPED_EMPTY_1`, `EXPORT_PII` e as asserções de `modifiers`. Confirmar que AC3 a AC6 falham pelo motivo certo (corpo sem a frase) e AC7 e o caso B passam já hoje (controles).
-- [ ] 4. Verde: ligar a função no 404 de `route.ts:205-210` (juntar com `.filter(Boolean).join(' ')`, mesma forma de `:214`), com `const periodRequested = Boolean(fromDate || toDate)` uma vez e `totalLaudos` passado direto (D6, AC12, AC14).
-- [ ] 4b. Teste de controle do 200 com 201 laudos e período só recente (AC8, ajuste do `@po`); confirmar que já passa hoje.
-- [ ] 5. Rodar os testes existentes de exportação sem edição (AC8, AC9) e conferir `git diff --stat` (AC13).
-- [ ] 6. `lint`, `typecheck`, `test` (com o piso, AC12), `check:migrations`; registrar a saída do piso.
-- [ ] 7. Atualizar esta story (checkboxes, File List, Dev Agent Record); **não** editar o plano nem o `STATUS.md` (do orquestrador).
+- [x] 1. Vermelho: teste de unidade da função nova (AC1, AC2), com os quatro literais e as bordas `null`, 0, 150, 200, 201, 250 e o limite como parâmetro. Confirmar que falha por função inexistente.
+- [x] 2. Verde: implementar `exportTruncatedSearchNotice` em `web/src/lib/lab/export-selection.ts` (pura, sem `?.`/`??` novos), com JSDoc curto dizendo que complementa o 404 e que "mais recentes" é pela data de envio.
+- [x] 3. Vermelho: testes de rota (AC3 a AC7) em `web/tests/unit/api-handlers-lab.test.ts`, depois dos testes de `LAB-FIX-010`; reaproveitar `exportPet`, `laudoRow`, `noValueLaudo`, `malformedLaudo`, `skippedLog`, `MIXED_EMPTY_1`, `SKIPPED_EMPTY_1`, `EXPORT_PII` e as asserções de `modifiers`. Confirmar que AC3 a AC6 falham pelo motivo certo (corpo sem a frase) e AC7 e o caso B passam já hoje (controles).
+- [x] 4. Verde: ligar a função no 404 de `route.ts:205-210` (juntar com `.filter(Boolean).join(' ')`, mesma forma de `:214`), com `const periodRequested = Boolean(fromDate || toDate)` uma vez e `totalLaudos` passado direto (D6, AC12, AC14).
+- [x] 4b. Teste de controle do 200 com 201 laudos e período só recente (AC8, ajuste do `@po`); confirmar que já passa hoje.
+- [x] 5. Rodar os testes existentes de exportação sem edição (AC8, AC9) e conferir `git diff --stat` (AC13).
+- [x] 6. `lint`, `typecheck`, `test` (com o piso, AC12), `check:migrations`; registrar a saída do piso.
+- [x] 7. Atualizar esta story (checkboxes, File List, Dev Agent Record); **não** editar o plano nem o `STATUS.md` (do orquestrador).
 
 ## Riscos
 
@@ -359,9 +359,90 @@ Não tocados: `web/src/lib/lab/export-download.ts`, `web/src/components/lab/Expo
 `[AUTO-DECISION]` Propor B-106 só como texto dentro da story, sem editar o plano → o plano é do orquestrador e a linha só entra se o `@po` decidir A (motivo: Art. II/escopo do pedido).
 `[AUTO-DECISION]` Não propor índice nem coluna → a consulta já é restrita por `clinic_id` e `pet_id` e a regra é sem migration (motivo: evitar item de banco sem medida de necessidade).
 
+## Dev Agent Record
+
+Dex (`@dev`), 2026-12-08. Worktree `local/b49` sobre `main` `cea530f`. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b49/` (`npm-test-base.txt`, `red.txt`, `green.txt`, `mut.py`, `mut-output.txt`, `m8-tsc.txt`, `npm-test-final.txt`, `lint.txt`, `typecheck.txt`, `migr.txt`). Mutantes em cópia fora da árvore (`dev-b49/copy`, arquivos do worktree com `web/node_modules` por ligação simbólica), um por vez, restaurando o original depois de cada um.
+
+### Commits
+
+| Commit | O quê |
+|---|---|
+| `6719573` | `test(lab)`: testes de AC1 a AC8 (vermelho) |
+| `693df86` | `fix(lab)`: `exportTruncatedSearchNotice` e o bloco do 404 da rota |
+| (este) | `docs(story)`: story implementada |
+
+### Vermelho e verde
+
+- Linha de base (`npm test` na raiz, antes de mexer): 2086 de 2086; `src/lib/**` 94,94 / 94,38 / 95,04; `src/app/api/**` 93,92 / 91,64 / 95,12; "Piso de cobertura: OK.".
+- Vermelho (`api-handlers-lab.test.ts` + `lab-export-selection.test.ts`): `lab-export-selection.test.ts` falha ao carregar (`does not provide an export named 'exportTruncatedSearchNotice'`, AC1 e AC2); AC3, AC4, AC5 e AC6 falham pelo corpo sem a frase (veio só `Nenhum resultado encontrado para este pet no período.`); AC7 e o controle de AC8 passam (controles), como a story prevê.
+- Verde: os dois arquivos, 68 de 68.
+
+### Mutantes (testes de `api-handlers-lab`, `lab-export-selection` e `lab-export-output`; 77 testes por rodada)
+
+| Mutante | Resultado (falhas/testes) | Quem matou |
+|---|---|---|
+| M0 sem implementação (404 de hoje) | morto 4/77 | AC3, AC4, AC5, AC6 |
+| M1 `<` no lugar de `<=` na guarda (avisa com 200) | morto 2/77 | AC1, AC7 |
+| M2 `readableLaudos`; M2b `laudos.length` | mortos 4/77 cada | AC3 a AC6 |
+| M3 frase só no texto genérico | morto 1/77 | AC6 |
+| M4 período invertido | morto 4/77 | AC3 a AC6 |
+| M5a singular e plural trocados; M5b resto `total - 1`; M5c resto = total; M5d resto `+ 1` | mortos 6/77 cada | AC1, AC2, AC3 a AC6 |
+| M6 `200` fixo na função | morto 1/77 | AC2 `(7, 5, …)` |
+| M7a frase antes; M7b sem espaço | mortos 4/77 cada | AC3 a AC6 |
+| M7c ponto final a menos; M7d ponto a mais | mortos 6/77 cada | AC1 a AC6 |
+| M9 `limit(1000)`; M9b sem `order` | mortos 3/77 cada | teste existente da consulta, AC3, AC4 (`modifiers`) |
+| M9c sem `count` | morto 10/77 | teste existente da consulta, testes de truncamento, AC3 a AC6 |
+| M10 `X-Export-Truncated` no 404 | morto 5/77 | AC3 a AC7 |
+| M10b `X-Export-Skipped` no 404 | morto 13/77 | testes de 404 existentes (`LAB-FIX-003`, `LAB-FIX-010`) e AC3 a AC7 |
+| M11 frase no 200 (`truncationNotice`) | morto 4/77 | `LAB-FIX-003 AC6c`, AC8, 2 testes de `lab-export-output.test.ts` (bytes) |
+| M12 período sem `Boolean` de vazio | morto 2/77 | `LAB-FIX-010 AC4`, AC5 |
+| M13 frase só com descarte | morto 3/77 | AC3, AC4, AC5 |
+| M14 nome do pet na frase | morto 4/77 | AC3 a AC6 |
+| R1 período filtrado na consulta (`.gte` em `resultado_ia->>data_coleta`) | morto 28/77 | dublê fecha (`não implementado`): consulta e testes existentes |
+| Mb1 frase sem olhar o limite | morto 12/77 | testes de 404 existentes (`LAB-FIX-003`, `LAB-FIX-010`, `:348-360`), AC1, AC7 |
+| Mb2 `<= 0` no lugar de `<= limit` | morto 11/77 | os mesmos de Mb1 |
+| Mb3 frase no 404 "Pet não encontrado." | morto 1/77 | teste existente de outra clínica |
+| Me1 texto de hoje trocado pela frase | morto 4/77 | AC3 a AC6 |
+| Me2 texto de hoje alterado na biblioteca | morto 7/77 | testes existentes de `LAB-FIX-010`/`:348-360` e AC3, AC4, AC7 |
+| M8 sem guarda de nulo (com `!`) | **vivo, equivalente** (declarado pelo `@po`) | sem `!`, `tsc` recusa: `TS18047 'totalLaudos' is possibly 'null'` (`export-selection.ts:101`, executado) |
+| Mf ramo na rota em volta da chamada | **vivo** (comportamento igual) | só AC14, leitura do diff |
+| Mf2 literal montado na rota | **vivo** (comportamento igual) | só AC14, leitura do diff |
+
+Nenhum vivo sem equivalência: M8 equivalente (declarado na story); Mf e Mf2 são reescritas de forma, cobertas por AC14 (o diff da rota não as contém).
+
+### Gate local (raiz do worktree)
+
+- `npm run lint`: 0 erros. `npm run typecheck`: sem erro. `npm run check:migrations`: "Migration integrity PASS: 45 active file(s)".
+- `npm test`: 2094 de 2094 (base 2086 + 8 novos), 0 falhas, 0 pulados. `src/lib/**` 94,95 / 94,40 / 95,05 (piso 93 / 92 / 92); `src/app/api/**` 93,92 / 91,64 / 95,12, **igual à base** (piso 91 / 84 / 94); `export-selection.ts` 100 / 100 / 100; "Piso de cobertura: OK.".
+- `git diff origin/main -- web/src`: só `export-selection.ts` (+14) e `route.ts` (+4 −1: import e bloco do 404). `.github/`, `supabase/`, `coverage-floor.json`, `export-download.ts` e `ExportDownloadLinks.tsx` com 0 bytes de diferença. Nenhum caractere invisível literal nas linhas adicionadas (conferido por script).
+
+### Conferência de AC14 (diff da rota)
+
+Bloco do 404: `const periodRequested = Boolean(fromDate || toDate)`; `const emptyMessage = exportSkippedEmptyMessage(...) ?? exportNothingFoundMessage(periodRequested)` (o `??` é o de hoje, só movido para uma constante); `[emptyMessage, exportTruncatedSearchNotice(totalLaudos, EXPORT_LAUDO_LIMIT, periodRequested)].filter(Boolean).join(' ')`. Sem literal, sem comparação com o limite ou o total, sem `if`, `? :`, `&&` nem `??` novos. `totalLaudos` passado direto (D6).
+
+### Decisões
+
+`[AUTO-DECISION]` Nome do resto na função (`unread`) e testes com nomes próprios, sem copiar a referência do `@po` → mesma regra, conferida pelos mutantes (motivo: a referência usava `?? null` na rota, que a D6 dispensa).
+`[AUTO-DECISION]` Mutantes extras M5d, M7d, M9c, M10b e R1 executados (motivo: cobrir as variantes que a story descreve em texto: "ponto a mais", "tirar o `count`", `X-Export-Skipped`, filtro na consulta).
+
+### Não conferido
+
+Banco real e produção (fora do alcance do `@dev`; ver "Não conferido" do `@sm`). O erro de concordância "1 laudos" de `export-selection.ts:31` continua fora (observação do `@po`).
+
+## File List (implementada)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/lab/export-selection.ts` | + `exportTruncatedSearchNotice` (função pura, JSDoc) |
+| `web/src/app/api/lab/export/route.ts` | import e bloco do 404 (AC14) |
+| `web/tests/unit/lab-export-selection.test.ts` | + AC1, AC2 |
+| `web/tests/unit/api-handlers-lab.test.ts` | + AC3 a AC8 (com `modifiers` da consulta, AC9, e `assertLogsClean`, AC10) |
+| `docs/stories/REL-FIX-051.exportacao-404-avisa-que-a-busca-leu-so-os-200-laudos-mais-recentes.md` | Status, tarefas, Dev Agent Record, File List, Change Log |
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft): problema, reprodução no dublê, comparação das opções A, B e C, opção B recomendada, ACs, mutantes, tarefas, riscos, B-106 proposta | River (`@sm`) |
 | 2026-12-08 | 0.2 | Validação do `@po`: GO 9/10, Status Ready. D1 opção B (opção A executada como sonda: quebra a D2 da `LAB-FIX-003`); D2 literais aprovados com "Os N laudos mais antigos"; D3 com e sem período e junto do descarte; D4 sem B-106; D5 B-78 independente; D6 `totalLaudos` direto e período calculado uma vez. Ajustes: AC2 literal inteiro, AC6 com e sem período, AC8 com teste de controle do 200, AC12, AC14 novo (regra na função), mutantes Mb1 a Mf2, tarefas 4 e 4b. 27 mutantes executados (24 mortos; M8 equivalente; Mf e Mf2 só por leitura do diff). Linha B-49 corrigida proposta | Pax (`@po`) |
+| 2026-12-08 | 0.3 | Implementação (TDD): `exportTruncatedSearchNotice` e bloco do 404 da rota; 8 testes novos; 33 rodadas de mutante, incluindo a sem implementação (30 mortos; M8 equivalente; Mf e Mf2 só por AC14); gate local verde (2094 de 2094, piso OK, `src/app/api/**` igual à base). Status Ready for Review | Dex (`@dev`) |

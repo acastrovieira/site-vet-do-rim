@@ -1,6 +1,6 @@
 # REL-FIX-037 — Controle de peso: "Limpar tudo" avisa quando o navegador recusa apagar, o aviso é anunciado a cada falha e um spec de navegador prende o comportamento (B-85)
 
-**Status:** Ready (2026-12-08; validada pelo `@po`, GO 9/10)
+**Status:** Ready for Review (2026-12-08; implementada pelo `@dev`, aguardando gate do `@qa`; validada pelo `@po`, GO 9/10)
 **Tipo:** correção de comportamento pequena na ferramenta pública `/ferramentas/controle-de-peso` mais prova em navegador (SDC); muda código de aplicação (uma função nova em `web/src/lib/peso-controller.ts`, `handleLimpar`, `handleDeletar` e um atributo no bloco do aviso) e acrescenta testes (unidade, AST e Playwright) · **Data:** 2026-12-07
 **Origem:** item **B-85** de `docs/plano-conclusao-2026-12.md:139` (levantamento, validação e gate da `REL-FIX-034`: `docs/stories/REL-FIX-034.controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.md` e `docs/qa/gates/REL-FIX-034-controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.yml`, achados TEST-RF34-02, TEST-RF34-03, TEST-RF34-04 e INFO-RF34-03; decisões D2 e D3 do `@po` daquela story).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,25 d** (D8 do `@po`; a linha do plano diz 0,2 d; a função nova com seus testes, o teste de forma do `handleLimpar`, seis testes de navegador e a rodada de mutantes em navegador somam um pouco mais do que a linha previa).
@@ -201,15 +201,15 @@ Os de navegador usam o diff reconstruído em `sm-b85/mut-*.diff` ou o do `@qa` d
 
 ## Tarefas
 
-1. [ ] `@dev`: ler `web/AGENTS.md` (nada do Next muda aqui: `'use client'` e `useState` já usados; `page.clock` é do Playwright 1.61.1, já instalado) e conferir que a base é `377fb51` ou posterior.
-2. [ ] Teste primeiro (vermelho), unidade: `web/tests/unit/peso-controller-limpar.test.ts` (novo), com o dublê de `localStorage` copiado da função `comLocalStorage` de `peso-controller-exclusao.test.ts:19` para dentro do arquivo novo, sem editar o existente: AC1 e AC2.
-3. [ ] Teste primeiro (vermelho), forma: `web/tests/unit/controle-peso-limpar-componente.test.ts` (novo): AC4 e AC6, mais a varredura de invisíveis e de `console.` do AC14. Ajustar o AC5 da `REL-FIX-034` como diz o AC5 desta story (as quatro linhas, nada mais). Mostrar o vermelho contra `377fb51` (AC16).
-4. [ ] Teste primeiro (vermelho), navegador: acrescentar a `weight-history-safety.spec.ts` os testes dos AC7 a AC10 (preparo único em função auxiliar do próprio arquivo; sem alterar os três testes que já existem). Mostrar, na base, AC8 e AC10 vermelhos e AC7 e AC9 verdes.
-5. [ ] Acrescentar `AVISO_FALHA_AO_APAGAR` e `limparHistoricoComAviso` ao fim de `peso-controller.ts`, sem tocar linha existente.
-6. [ ] Componente: trocar `limparHistorico` por `limparHistoricoComAviso` no import e em `handleLimpar`; acrescentar o estado `falhasDoHistorico`; a linha `setFalhasDoHistorico((n) => n + 1)` no ramo de falha do `handleDeletar`; `key={falhasDoHistorico}` no bloco do aviso. Nada mais.
-7. [ ] Rodar `erros-nos-componentes.test.ts` (AC3), `lint`, `typecheck`, `npm test`, o spec (`--project=chromium`) e conferir o `git diff` restrito (AC13).
-8. [ ] Mutantes (AC12): unidade e forma em cópia (`npm test`); navegador em cópia (o spec, um mutante por vez, restaurando o arquivo), incluindo P1 a P8 do `@po` (diffs descritos na tabela; o protótipo do `@po` está em "Validação do `@po`"). Registrar no Dev Agent Record o resultado de cada um.
-9. [ ] Marcar os checkboxes, preencher a File List real e o Dev Agent Record; Status para Ready for Review.
+1. [x] `@dev`: ler `web/AGENTS.md` (nada do Next muda aqui: `'use client'` e `useState` já usados; `page.clock` é do Playwright 1.61.1, já instalado) e conferir que a base é `377fb51` ou posterior.
+2. [x] Teste primeiro (vermelho), unidade: `web/tests/unit/peso-controller-limpar.test.ts` (novo), com o dublê de `localStorage` copiado da função `comLocalStorage` de `peso-controller-exclusao.test.ts:19` para dentro do arquivo novo, sem editar o existente: AC1 e AC2.
+3. [x] Teste primeiro (vermelho), forma: `web/tests/unit/controle-peso-limpar-componente.test.ts` (novo): AC4 e AC6, mais a varredura de invisíveis e de `console.` do AC14. Ajustar o AC5 da `REL-FIX-034` como diz o AC5 desta story (as quatro linhas, nada mais). Mostrar o vermelho contra `377fb51` (AC16).
+4. [x] Teste primeiro (vermelho), navegador: acrescentar a `weight-history-safety.spec.ts` os testes dos AC7 a AC10 (preparo único em função auxiliar do próprio arquivo; sem alterar os três testes que já existem). Mostrar, na base, AC8 e AC10 vermelhos e AC7 e AC9 verdes.
+5. [x] Acrescentar `AVISO_FALHA_AO_APAGAR` e `limparHistoricoComAviso` ao fim de `peso-controller.ts`, sem tocar linha existente.
+6. [x] Componente: trocar `limparHistorico` por `limparHistoricoComAviso` no import e em `handleLimpar`; acrescentar o estado `falhasDoHistorico`; a linha `setFalhasDoHistorico((n) => n + 1)` no ramo de falha do `handleDeletar`; `key={falhasDoHistorico}` no bloco do aviso. Nada mais.
+7. [x] Rodar `erros-nos-componentes.test.ts` (AC3), `lint`, `typecheck`, `npm test`, o spec (`--project=chromium`) e conferir o `git diff` restrito (AC13).
+8. [x] Mutantes (AC12): unidade e forma em cópia (`npm test`); navegador em cópia (o spec, um mutante por vez, restaurando o arquivo), incluindo P1 a P8 do `@po` (diffs descritos na tabela; o protótipo do `@po` está em "Validação do `@po`"). Registrar no Dev Agent Record o resultado de cada um.
+9. [x] Marcar os checkboxes, preencher a File List real e o Dev Agent Record; Status para Ready for Review.
 10. [ ] `@qa`: refazer os mutantes da tabela (os de navegador também), rodar o spec em Chrome e fechar o gate. Atualizar a linha B-85 do plano e fechar o bloco no gate da `REL-FIX-034` pelo orquestrador depois do merge.
 
 ## Riscos
@@ -355,6 +355,128 @@ Consequências nos ACs: AC1 ganha a segunda chamada depois da falha (P7, sem dep
 - **D10 — Aviso à vista: padrão "como está"** (sem rolagem nem foco), igual à D2 da `REL-FIX-034`; o critério vale como **visível e legível** (caixa do texto do motivo medida com relógio falso). A pergunta 1 fica registrada com o custo medido pelo `@sm`; só a resposta (b) ativa o AC11, que fica fora do escopo do `@dev` até lá.
 - **D11 — Só `chromium`: coerente.** O spec roda no job "E2E Public", projeto `chromium` (conferido acima); os três navegadores do CI rodam só o smoke. Pôr este spec em Firefox e WebKit exigiria mexer em `e2e-groups.json` e no `playwright.config.ts`, fora do escopo; fica no "Não conferido". Acréscimo: no CI do PR os testes novos passam **sem repetição** (AC15).
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO com TDD, 2026-12-08. Worktree `local/b85` rebaseada sobre `origin/main` em `54158ba` (base da story era `377fb51`; entre as duas, nenhum dos arquivos desta story mudou: `git diff 377fb51 54158ba` vazio em `ControlePesoTool.tsx`, `peso-controller.ts` e `weight-history-safety.spec.ts`). `npm test` na base rebaseada: 1871/1871, "Piso de cobertura: OK.". Rascunho (logs, script dos mutantes, cópia): `/tmp/claude-0/s/933048846366/scratchpad/dev-b85/` (não versionado).
+
+### Commits
+
+| Commit | O quê |
+|---|---|
+| `c22f2f7` | `test(...)`: testes vermelhos (AC1, AC2, AC4, AC6, AC14, as quatro linhas do AC5 da `REL-FIX-034` e AC7 a AC10 no spec) |
+| `32175d4` | `fix(...)`: `AVISO_FALHA_AO_APAGAR` e `limparHistoricoComAviso` ao fim de `peso-controller.ts`; import, estado `falhasDoHistorico`, linha nova no `handleDeletar`, `handleLimpar` e `key` no bloco do aviso |
+| (este) | `docs(story)`: tarefas, Dev Agent Record, File List, Status |
+
+### Vermelho antes (AC16), contra o código da base com os testes novos
+
+- Unidade e forma (`node --test` nos 4 arquivos do controle de peso e no guardrail): 37 testes, 11 falham: AC1 (2), AC2 (3), AC4 forma do `handleLimpar` e import, AC6 (2), o reforço do AC3 (`limparHistoricoComAviso` não existe) e o AC5 editado da `REL-FIX-034`. Passam na base, como esperado: o teste do botão "Apagar tudo" (o `onClick={handleLimpar}` já existia), o AC14 e o guardrail.
+- Navegador (`weight-history-safety.spec.ts`, 8 testes): **3 falham** (AC8: o alerta com o texto de apagar não aparece; AC10 excluir: 1 inserção em vez de 2; AC10 limpar: alerta não aparece), **5 passam** (os três que já existiam, AC7 e AC9), como o AC16 prevê.
+
+### Verde depois
+
+- Os mesmos 37 de unidade e forma verdes (51/51 com `peso-controller-exclusao.test.ts` e `peso-controller-erros.test.ts`); spec 8/8.
+- `erros-nos-componentes.test.ts` 16/16 **sem edição** (AC3). `git diff -U0` de `peso-controller.ts` só com `+` (AC13). Sem diff em `erros-nos-componentes.test.ts`, `peso-controller-erros.test.ts`, `e2e-groups.json`, `e2e-groups.test.ts`, `playwright.config.ts`, `docs/clinical/`, `.aiox-core/`, `supabase/`, `.github/`. O diff de `controle-peso-exclusao-componente.test.ts` tem exatamente 4 linhas `-` e 4 `+` (D9), idêntico ao protótipo do `@po`. Os três testes que já existiam no spec não mudaram (só um `import type { Page }` acrescentado no topo e o bloco novo no fim).
+
+### Gate local (raiz do worktree)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | sai 0 |
+| `npm run typecheck` | sai 0 |
+| `npm test` | **1884/1884**; `src/lib/**` linhas 94,92% (piso 93), branches 94,35% (92), funções 95,02% (92); `src/app/api/**` 93,92% / 91,65% / 95,12% (pisos 91/84/94); **"Piso de cobertura: OK."** |
+| `lcov` de `limparHistoricoComAviso` | função chamada 5 vezes, todas as linhas cobertas, o único branch (`catch`) coberto: 100% |
+| `npm run check:migrations` | `Migration integrity PASS: 45 active file(s)` |
+| `PORT=3485 PLAYWRIGHT_HOST=127.0.0.1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0 npx playwright test tests/e2e/weight-history-safety.spec.ts --project=chromium --workers=1` (em `web/`, canal `chrome` local, `next dev`) | 8/8, **6 execuções seguidas** sem falha nem repetição (26,6 s, 21,8 s, 19,2 s, 23,8 s, 20,4 s, 21,9 s) |
+
+O grupo E2E público inteiro e o build de produção não foram rodados (só o arquivo do spec, contra `next dev`); `check:predeploy` não é exigido (AC15).
+
+### Mutantes (AC12)
+
+Um por vez numa cópia (`git archive HEAD` de `32175d4`, `web/node_modules` por hard link), com os 6 arquivos de unidade e forma do controle de peso (`node --test`) **e** o spec inteiro em Chrome (porta própria, servidor iniciado e encerrado pelo Playwright a cada mutante); arquivos restaurados e conferidos por `md5sum` depois de cada um. Os diffs de N1 a N11 são os do `@sm` (reconstruídos do gate da `REL-FIX-034`), refeitos sobre o desenho; P1 a P8 seguem o script do `@po`. Um mutante morto por um teste dos arquivos focados derruba também o `npm test` (que os inclui).
+
+| # | Mutante | Unidade e forma | Navegador |
+|---|---|---|---|
+| L1 | sem `try/catch` na função nova | **morto** (AC1, AC3) | morto (AC8, AC10 limpar) |
+| L2 | `limpo: true` na falha | **morto** (AC1) | vivo (o componente decide por `aviso`; equivalente na tela) |
+| L3a | texto com uma letra diferente | **morto** (AC1) | morto (AC8) |
+| L3b | texto `''` | **morto** (AC1) | morto (AC8, AC10 limpar) |
+| L4a | `aviso: ''` no sucesso | **morto** (AC1, AC2) | vivo (equivalente na tela: `''` é falso) |
+| L4b | `limpo: false` no sucesso | **morto** (AC1, AC2) | vivo (equivalente na tela) |
+| L5 | `error.message` repassado | **morto** (AC1, AC3) | morto (AC8) |
+| L6 | regrava parcial no `catch` | **morto** (AC1) | morto (AC8) |
+| L7 | `new RegistroPesoError(...)` na função nova | **morto** (AC13 da `REL-FIX-027`, AC3) | vivo (equivalente na tela) |
+| L8 | `limparHistorico` engole a falha (linha existente mudada) | **morto** (AC1) e AC13 por `git diff -U0` | morto (AC8, AC10 limpar) |
+| C1 | sem `setConfirmLimpar(false)` | **morto** (AC4) | vivo (com a lista vazia a confirmação some junto; equivalente na tela) |
+| C2a | fecha antes da chamada | **morto** (AC4) | morto (AC8, AC10 limpar) |
+| C2b | fecha antes do `return` da falha | **morto** (AC4) | morto (AC8, AC10 limpar) |
+| C3 | sem `carregarRegistros()` | **morto** (AC4) | morto (AC8, AC9) |
+| C4 | `carregarRegistros()` no ramo de falha | **morto** (AC4) | morto (AC8, AC10 limpar) |
+| C5 | ramo de falha sem `return` | **morto** (AC4) | morto (AC8, AC10 limpar) |
+| C6 | condição `!resultado.limpo` | **morto** (AC4, AC6) | vivo (equivalente na tela) |
+| C7 | volta a importar e chamar `limparHistorico` | **morto** (AC4, AC6) | morto (AC8, AC10 limpar) |
+| C8 | `try/catch` dentro do `handleLimpar` | **morto** (AC4) | vivo (equivalente na tela) |
+| C9 | sem `setErroStorage` no ramo | **morto** (AC4) | morto (AC8, AC10 limpar) |
+| C10a | sem contador no `handleLimpar` | **morto** (AC4, AC6) | morto (AC10 limpar) |
+| C10b = P2 | sem contador no `handleDeletar` | **morto** (AC5 editado, AC6) | morto (AC10 excluir) |
+| C11 | sem `key` | **morto** (AC6) | morto (AC10 excluir e limpar) |
+| C12a | `key="aviso"` | **morto** (AC6) | morto (AC10 excluir e limpar) |
+| C12b | contador `(n) => n` nos dois | **morto** (AC5 editado, AC4, AC6) | morto (AC10 excluir e limpar) |
+| N1 (R03a) | efeito zera o aviso em 50 ms | vivo | **morto** (AC7, AC8, AC10 limpar e o teste existente do histórico corrompido) |
+| N2 (R03b) | `erroStorage` nas dependências do efeito de carga | vivo | **morto** (AC7, AC8, AC10 excluir e limpar) |
+| N3 (R03c) | efeito zera em 2 s | vivo | **morto** (AC7, AC8; relógio falso) |
+| N4 (R05a) | `<fieldset disabled>` no grupo do Confirmar | vivo | **morto** (AC7, AC10 excluir) |
+| N5 (R05b) | `pointer-events-none` no grupo do Confirmar | vivo | **morto** (AC7, AC10 excluir) |
+| N6 (R06) | `return` aninhado no `handleDeletar` | **morto** (AC5 da `REL-FIX-034`) | **morto** (AC7, AC10 excluir) |
+| N7 (R07) | `erroStorage` derivado de `confirmDeletar` | vivo | **morto** (AC7, AC10 excluir) |
+| N8 (R08) | setter embrulhado que descarta com a confirmação aberta | vivo | **morto** (AC7, AC10 excluir) |
+| N9 (R09) | `<style>` que esconde `[role="alert"]` | vivo | **morto** (AC7, AC10 excluir) |
+| N10 (R10) | `hidden` no filho do aviso | vivo | **morto** (AC7, pela caixa do texto) |
+| N11 (R11) | `sr-only` condicional no motivo | vivo | **morto** (AC7, pela caixa do texto) |
+| N12a | `<fieldset disabled>` no grupo do "Apagar tudo" | vivo | **morto** (AC8, AC10 limpar) |
+| N12b | `return` aninhado (`if (confirmLimpar)`) no `handleLimpar` | **morto** (AC4) | **morto** (AC8, AC10 limpar) |
+| N12c | `erroStorage` derivado de `confirmLimpar` | vivo | **morto** (AC8, AC10 limpar) |
+| N12d | setter embrulhado com `confirmLimpar` | vivo | **morto** (AC8, AC10 limpar) |
+| N12e | `<style>` com `confirmLimpar` | vivo | **morto** (AC8, AC10 limpar) |
+| N12f | `hidden={confirmLimpar}` no filho do aviso | vivo | **morto** (AC8, pela caixa do texto) |
+| N12g | `sr-only` com `confirmLimpar` | vivo | **morto** (AC8, pela caixa do texto) |
+| N12h | efeito zera em 2 s com `confirmLimpar` aberto | vivo | **morto** (AC8; relógio falso) |
+| N13 | (no spec) `Storage.prototype` sobrescrito por `addInitScript` **antes** da semeadura | n/d | **morto** (AC7, AC10 excluir: a semeadura quebra e o `toHaveCount(30)` do preparo falha; AC8 também falha). Com `removeItem` a semeadura não quebra, por isso o preparo sobrescreve depois do `toHaveCount(30)` |
+| P1 | `key` no `<div>` filho | **morto** (AC6) | **morto** (AC10 excluir e limpar) |
+| P3 | `disabled` no "Apagar tudo" | **morto** (AC4, atributos) | **morto** (AC8, AC10 limpar) |
+| P4 | `onClick` que também fecha a confirmação | **morto** (AC4, `onClick` exato) | **morto** (AC8, AC10 limpar) |
+| P5 | efeito zera o aviso com a confirmação de limpar aberta | vivo (de propósito: sem mais travas por AST, como decidido na validação) | **morto** (AC8, AC10 limpar) |
+| P6 | `catch` grava `'[]'` | **morto** (AC1) | **morto** (AC8) |
+| P7 | falha "grudenta" | **morto** (AC1, segunda chamada no mesmo teste; o AC2 cai junto pela ordem) | **morto** (AC8, tentar de novo) |
+| P8 | `pointer-events-none` no grupo do "Apagar tudo" | vivo (de propósito) | **morto** (AC8, AC10 limpar) |
+| E1 (R01) | bloco do aviso movido para o fim da página | vivo | **vivo**, como a story prevê (posição não é contrato; só o AC11, condicional, o mataria) |
+
+**Resumo:** 52 mutantes; **51 mortos** por pelo menos um teste; **1 vivo** (E1/R01), declarado na story como não coberto pelos AC1 a AC10. Os vivos em uma das camadas são mortos na outra; os "vivo" de navegador em L2, L4a, L4b, L7, C1, C6 e C8 são equivalentes na tela (mesmo comportamento visível), e por isso a trava deles é a de unidade ou forma. Nenhum teste existente foi pulado, desabilitado ou afrouxado; a única edição de teste existente são as 4 linhas autorizadas pela D9.
+
+### Decisões e desvios
+
+- [AUTO-DECISION] Onde rodar os mutantes de unidade e forma → os 6 arquivos focados do controle de peso por mutante, não o `npm test` inteiro 52 vezes (razão: tempo; todo teste que mata está dentro do `npm test`, então o `npm test` cairia igual). Nenhum mutante dependeu de um teste fora desses arquivos.
+- [AUTO-DECISION] Acréscimos de teste além do mínimo dos ACs, todos dentro deles: no AC2, um `localStorage` global sem `window` que conta chamadas (prova "sem tocar em nada"); no AC3, um teste de forma da função nova (exportada, sem `new`, sem `throw`, `catch` sem variável, reaproveita `limparHistorico`); no AC6, a verificação de que `key={falhasDoHistorico}` aparece uma só vez e que cada `setFalhasDoHistorico` fica dentro do `if (resultado.aviso)`; no AC7 e AC8, a contagem das 30 linhas (`div.divide-y > div`) além das lixeiras; no AC10, a espera de 1 inserção depois da primeira falha antes da segunda.
+- [AUTO-DECISION] `import type { Page }` numa linha nova no topo do spec, em vez de mudar a linha de import existente (diff do arquivo só com `+`).
+- Registros do spec: nomes `Paciente sintético N` (dados sintéticos, AC14). O `pageerror` guarda só o nome do erro.
+- Desvio de ambiente: a base passou de `377fb51` para `54158ba` (rebase pedido no briefing); nada dos arquivos da story mudou.
+
+### Não conferido pelo `@dev`
+
+CI (job "E2E Public" com o Chromium da imagem e `retries: 2`), build de produção, o grupo `public` inteiro, `check:predeploy`, Firefox, WebKit, Safari, leitor de tela, AC11 (condicional à pergunta 1, fora do escopo até a resposta).
+
+### File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/peso-controller.ts` | acréscimo de `AVISO_FALHA_AO_APAGAR` e `limparHistoricoComAviso` ao fim (só linhas `+`) |
+| `web/src/components/ferramentas/ControlePesoTool.tsx` | import `limparHistoricoComAviso` no lugar de `limparHistorico`; estado `falhasDoHistorico`; `setFalhasDoHistorico((n) => n + 1)` no ramo de falha do `handleDeletar`; `handleLimpar` no formato do `handleDeletar`; `key={falhasDoHistorico}` no bloco `role="alert"` |
+| `web/tests/unit/peso-controller-limpar.test.ts` (novo) | AC1 e AC2 |
+| `web/tests/unit/controle-peso-limpar-componente.test.ts` (novo) | AC4, AC6, reforço do AC3 e AC14 |
+| `web/tests/unit/controle-peso-exclusao-componente.test.ts` | as 4 linhas do AC5 (D9), no primeiro teste |
+| `web/tests/e2e/weight-history-safety.spec.ts` | `import type { Page }` e o bloco `REL-FIX-037` com AC7, AC8, AC9 e AC10 (excluir e limpar); os três testes existentes sem mudança |
+| `docs/stories/REL-FIX-037.controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.md` | tarefas 1 a 9, Dev Agent Record, File List, Status, Change Log |
+
+
 ## Texto proposto para o plano
 
 Quem altera o plano é o orquestrador. 6 colunas e 7 barras em cada linha.
@@ -373,3 +495,4 @@ Quem altera o plano é o orquestrador. 6 colunas e 7 barras em cada linha.
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Draft: levantamento do B-85 com reprodução por execução (parte pura, Chrome, mutantes R03a a R11 e Q07a a Q07c), desenho recomendado experimentado numa segunda cópia, 16 ACs, mutantes, tarefas em ordem TDD, 11 decisões para o `@po`, 3 perguntas ao dono. Base `main` em `377fb51`. | `@sm` |
 | 2026-12-08 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Decisões D1 a D11 do `@po`; AC1, AC4, AC5, AC7, AC8, AC10 e AC15 ajustados; mutantes P1 a P8; tarefas 3 e 8; linha B-85 corrigida e B-91 nova. | `@po` |
+| 2026-12-08 | 0.3 | Implementada (desenho A; D1 a D11): testes vermelhos, correção, 52 mutantes (51 mortos; E1/R01 vivo, como previsto), gate local verde, spec 6 vezes seguidas verde. Status: Ready → Ready for Review. | `@dev` |

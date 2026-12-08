@@ -333,3 +333,22 @@ closure_proposals:
           ponto que recusou a linha. Número da linha na mensagem do capturing: fora (D8 da REL-FIX-044, sem linha).
           Prova com o Dependabot de verdade e o PR individual do @playwright/test: B-13.
         status_sugerido: 'DOC-RF29-01 resolved; TEST-RF29-03 resolved'
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 110
+  merge: '9fdbaf9'
+  ci_do_pr: >-
+    run `47983350542` (`pull_request`, cabeça `1871d45`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2030 testes, `src/lib/**` 94.93%, 94.36% e 95.03% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.64% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47984340914` (`push`, `9fdbaf9`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2030 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment rate limited — retry in 24 hours* (04:09 UTC), sem publicação; produção segue em `6e867d3` (ainda sem a mudança de log do PR #109); este PR só muda teste e documentação.
+  COND-RF44-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (1871d45), sem repetição de teste; "Quality Gates" com 2030 testes (base 2024 + 6) e "Piso de cobertura: OK.".
+  achados: >-
+    TEST-RF44-01 e TEST-RF44-02 (low), INFO-RF44-01 (low) e INFO-RF44-02 (info) abertos na linha nova B-99.
+  closure: 'Bloco closure_rel_fix_044 colado no gate da REL-FIX-029.'
+  nota: >-
+    PR #110 mesclado no sha conferido (1871d45). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

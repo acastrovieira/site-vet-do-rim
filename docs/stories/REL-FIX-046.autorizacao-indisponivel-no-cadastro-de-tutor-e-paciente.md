@@ -1,6 +1,6 @@
 # REL-FIX-046 — Cadastro de tutor e de paciente: quando a autorização está indisponível, a tela diz que nada foi salvo e deixa tentar de novo
 
-**Status:** Ready (GO 9/10 do `@po`, 2026-12-08; ver "Decisões do `@po`", que prevalece sobre o resto do documento)
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-08; GO 9/10 do `@po`; ver "Decisões do `@po`", que prevalece sobre o resto do documento, e "Dev Agent Record")
 **Tipo:** correção de texto e de trava do formulário (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-55** de `docs/plano-conclusao-2026-12.md:115` (achado do `@po` na validação da `LAB-FIX-013`, "Achado fora do escopo" daquela story).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,4 d** (D5 do `@po`; a linha dizia 0,25 d). Só o texto, sem a trava, seria 0,25 d, mas deixaria a tela contraditória (ver "Problema", item 3).
@@ -169,14 +169,14 @@ Mutantes de rota (M16) só em cópia de trabalho; nenhum entra no diff (AC6).
 ## Tarefas (ordem TDD)
 
 - [x] **1. Decisões do `@po`** (D1 a D6) e, se a Opção B for escolhida, reduzir a story (só remover o ramo e ajustar `frontend-safety.test.ts:391-396`).
-- [ ] **2. Testes primeiro (vermelhos).** Criar `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts` com AC1, AC2 e AC3 (literais à mão) e os guardrails de fonte do AC4, AC5 e AC6. Rodar e registrar os vermelhos esperados (AC1, AC2, AC4, AC5) e os verdes (AC3, AC6).
-- [ ] **3. Biblioteca.** `client-mutation.ts`: `isMutationRefusedBeforeWrite`, ramo na frente, ramo antigo removido; comentário de `isMutationOutcomeAmbiguous` (`:95-99`) mantido e uma linha apontando o predicado novo.
-- [ ] **4. Formulários.** A condição de trava em `TutorForm.tsx`, `PacienteForm.tsx` e no inativar de `TutorPetActions.tsx` (AC4, AC5); nada mais nesses arquivos.
-- [ ] **5. Rodar** `frontend-safety`, `obito-error-vazio`, `lancamento-manual-mensagem-erro`, `server-error-text`, `mensagens-de-erro-compartilhadas` e `guardrails/ui-e-textos` sem edição (AC6, AC7).
-- [ ] **6. Sonda das rotas (para o registro, não entra no diff).** Repetir, em cópia fora da árvore, a prova de "503 de autorização e de cota não grava" nas duas rotas (`sm-b55/` tem o roteiro), para o Dev Agent Record.
-- [ ] **7. Mutantes** M1 a M16 (AC8) e **falha antes, passa depois** (AC9), registrados.
-- [ ] **8. Gate** (AC10): da raiz, `npm run lint`, `npm run typecheck`, `npm test`; conferir o piso de cobertura.
-- [ ] **9. Story.** Checkboxes, File List real, Change Log; o `@qa` registra o AC12 como pendência do dono.
+- [x] **2. Testes primeiro (vermelhos).** Criar `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts` com AC1, AC2 e AC3 (literais à mão) e os guardrails de fonte do AC4, AC5 e AC6. Rodar e registrar os vermelhos esperados (AC1, AC2, AC4, AC5) e os verdes (AC3, AC6).
+- [x] **3. Biblioteca.** `client-mutation.ts`: `isMutationRefusedBeforeWrite`, ramo na frente, ramo antigo removido; comentário de `isMutationOutcomeAmbiguous` (`:95-99`) mantido e uma linha apontando o predicado novo.
+- [x] **4. Formulários.** A condição de trava em `TutorForm.tsx`, `PacienteForm.tsx` e no inativar de `TutorPetActions.tsx` (AC4, AC5); nada mais nesses arquivos.
+- [x] **5. Rodar** `frontend-safety`, `obito-error-vazio`, `lancamento-manual-mensagem-erro`, `server-error-text`, `mensagens-de-erro-compartilhadas` e `guardrails/ui-e-textos` sem edição (AC6, AC7).
+- [x] **6. Sonda das rotas (para o registro, não entra no diff).** Repetir, em cópia fora da árvore, a prova de "503 de autorização e de cota não grava" nas duas rotas (`sm-b55/` tem o roteiro), para o Dev Agent Record.
+- [x] **7. Mutantes** M1 a M16 (AC8) e **falha antes, passa depois** (AC9), registrados.
+- [x] **8. Gate** (AC10): da raiz, `npm run lint`, `npm run typecheck`, `npm test`; conferir o piso de cobertura.
+- [x] **9. Story.** Checkboxes, File List real, Change Log; o `@qa` registra o AC12 como pendência do dono.
 
 ## Riscos
 
@@ -360,9 +360,103 @@ Substitui a seção do `@sm`. Seis colunas, sete barras. O orquestrador aplica; 
 
 | B-101 | Cadastro de tutor e de paciente e inativar paciente, `RATE_LIMIT_UNAVAILABLE` (503) também cai em "Confirmação pendente" e trava o formulário, embora as três rotas respondam antes de gravar (`pets/route.ts:48-53`, `tutores/route.ts:74-79` e `PATCH /api/pets/[id]`; executado na validação da `REL-FIX-046`). Estender `isMutationRefusedBeforeWrite` e dar texto próprio de cota (sugestão: "o sistema não conseguiu verificar o limite de operações agora"), sem o fecho "não será duplicado" (as rotas não têm idempotência). Origem: `REL-FIX-046` (D2) | `@sm` `@po` `@dev` `@qa` | B-55 | 0,15 d | Teste com `status: 503` real pela cadeia `requestJsonMutation` para tutor e paciente; os outros ambíguos mantêm "Confirmação pendente"; trava liberada só para os dois códigos; `lint`, `typecheck` e `test` verdes |
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex) · **Data:** 2026-12-08 · **Modo:** YOLO com TDD · **Árvore:** worktree `wt-b55`, branch `local/b55`, sobre `main` `fea3791` · Node v22.23.5. Evidências fora da árvore, não versionadas: `dev-b55/` do rascunho da sessão (saídas, cópia de trabalho `dev-b55/copy`, roteiro `dev-b55/bin/mut.py`).
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `62bedad` | `test(cadastro): …` testes da story, vermelhos na base |
+| `71ae535` | `fix(cadastro): …` predicado, ramo na frente, ramo antigo removido, três travas |
+| (este) | `docs(story): REL-FIX-046 implementada, aguardando gate do @qa` |
+
+### Implementação
+
+- `client-mutation.ts`: `isMutationRefusedBeforeWrite(result)` = `!result.ok && result.code === 'AUTHORIZATION_UNAVAILABLE'` (código exato, sem `status` nem `error`; D6). Em `getMutationErrorCopy` é o primeiro ramo, com o texto da D1, literal. O ramo antigo (`'O cadastro foi bloqueado …'`) saiu. `isMutationOutcomeAmbiguous` sem mudança de código; o comentário dela ganhou uma linha apontando o predicado novo (Tarefa 3).
+- `TutorForm.tsx` e `PacienteForm.tsx`: `if (isMutationOutcomeAmbiguous(result) && !isMutationRefusedBeforeWrite(result)) {` e o import do predicado; nada mais.
+- `TutorPetActions.tsx`: só o `handleExcluirPet` (inativar) passa a `if ((isMutationOutcomeAmbiguous(result) && !isMutationRefusedBeforeWrite(result)) || result.code === 'STATE_CONFLICT') {`, mais o import. `handleRegistrarObito` (óbito) intocado (D4).
+- Teste novo `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts`, 8 testes: AC1; AC2 (comportamento) e AC2 (literal único, dentro do predicado, forma exata); AC3 (cadeia real com 11 casos ambíguos, controles) e AC3 (`isMutationOutcomeAmbiguous` igual, inclusive verdadeiro para `AUTHORIZATION_UNAVAILABLE` 503); AC4; AC5; AC6. Literais escritos à mão. O predicado é lido pelo namespace do módulo para o arquivo carregar na base e os controles rodarem antes da implementação (com a função ausente, os testes que a usam falham por `typeof !== 'function'`).
+
+### AC9: vermelho antes, verde depois
+
+- **Base** (`fea3791`, sem o teste novo): `npm test` 1976 testes, 1976 aprovados, 0 falhas, "Piso de cobertura: OK.".
+- **Vermelho** (teste novo contra o código da base, em cópia): `npm test` 1984 testes, 1979 aprovados, **5 falhas**, exatamente AC1, AC2 (comportamento), AC2 (literal único no predicado), AC4 e AC5 (motivo: título "Confirmação pendente" no lugar do novo; predicado ausente; forma da trava ausente). AC3 (2 testes) e AC6 passaram: controles.
+- **Verde** (`71ae535`): o arquivo novo 8/8; vizinhos sem edição: `frontend-safety` 41/0, `obito-error-vazio` 16/0, `lancamento-manual-mensagem-erro` 41/0, `server-error-text` 41/0, `mensagens-de-erro-compartilhadas` 21/0, `guardrails/ui-e-textos` 25/0 (AC6, AC7; `frontend-safety.test.ts` não mudou).
+
+### Sonda das rotas (Tarefa 6; não entra no diff)
+
+Roteiro do `@po` (`po-probe-b55`) rodado na cópia com o código implementado: `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]`, com erro injetado em `profiles`, `clinic_memberships` e `clinics`: 9 de 9 respondem 503 `AUTHORIZATION_UNAVAILABLE` ("Não foi possível validar a autorização"), zero cliente service role, zero RPC de gravação. Cota indisponível: 3 de 3 respondem 503 `RATE_LIMIT_UNAVAILABLE` sem gravar. Controles 201/201/200 com `create_tutor`, `create_pet`, `update_pet`. Sem idempotência: dois `POST` iguais, 201/201 e duas gravações, em tutor e em paciente.
+
+### AC8: mutantes (cópia fora da árvore, um por vez, restaurada com `git checkout` e `git status --short` limpo após cada um)
+
+Suíte por mutante: o arquivo novo, `frontend-safety`, `obito-error-vazio`, `lancamento-manual-mensagem-erro`, `server-error-text`, `mensagens-de-erro-compartilhadas`, `guardrails/ui-e-textos`, `iter003-tutores-pets-routes` e a sonda das rotas (215 testes). Coluna "falhas" = falhas/testes.
+
+| # | Mutação | Resultado | Falhas | Quem mata |
+|---|---|---|---|---|
+| M1 | Sem o ramo novo | morto | 3/215 | AC1, AC2, `frontend-safety` |
+| M2 | Ramo novo depois do ambíguo | morto | 2/215 | AC1, AC2 |
+| M3 | Predicado por `status === 503` | morto | 5/215 | AC2, AC2 literal, AC3, `frontend-safety`, `obito-error-vazio` |
+| M4 | Predicado por `status >= 500` | morto | 5/215 | idem M3 |
+| M5 | `includes` / `startsWith` / sem caixa (3 mutantes) | mortos | 3/215 cada | AC2, AC2 literal, AC3 |
+| M6 | Predicado inclui `RATE_LIMIT_UNAVAILABLE` | morto | 4/215 | AC2, AC2 literal, AC3, `obito-error-vazio` |
+| M7 | Predicado inclui `TIMEOUT` e `NETWORK` | morto | 3/215 | AC2 literal, AC3, `frontend-safety` |
+| M8 | Predicado pelo `error` ("autoriza") | morto | 4/215 | AC2, AC2 literal, AC3, `frontend-safety` |
+| M9 | Sem "nesta tentativa" / sem "Os dados preenchidos continuam na tela" / sem "Aguarde um pouco" / com "não será duplicado" (4 mutantes) | mortos | 2/215 cada | AC1, AC2 |
+| M10 | Trava sem a exclusão: tutor / paciente / inativar (3 mutantes) | mortos | 1/215 cada | AC4 (tutor, paciente), AC5 (inativar) |
+| M11 | Trava só com `!isMutationRefusedBeforeWrite`: tutor / paciente / inativar | mortos | 2, 2, 1/215 | AC4 e `ui-e-textos`; AC5 |
+| M12 | Óbito deixa de travar nos ambíguos | morto | 1/215 | AC6 |
+| M13 | `isMutationOutcomeAmbiguous` falso para os dois códigos de indisponibilidade | morto | 6/215 | AC3 (2), `obito-error-vazio`, `lancamento-manual-mensagem-erro` (LAB-FIX-013 AC4, 2), `server-error-text` |
+| M14 | Ramo antigo mantido além do novo | morto | 1/215 | AC2 literal único |
+| M15 | Predicado por `UNAUTHENTICATED` / `FORBIDDEN` (2 mutantes) | mortos | 5/215 cada | AC1, AC2, AC2 literal, `frontend-safety`, `obito-error-vazio` |
+| M16 | RPC de gravação antes de `authorizeClinicalRoute`: `POST tutores` / `POST pets` / `PATCH pets/[id]` (3 mutantes, só na cópia) | mortos | 10, 13, 11/215 | `iter003-tutores-pets-routes` e a sonda |
+| M17 | `OU` no lugar do `&&`: tutor / paciente / inativar | mortos | 1/215 cada | AC4 (tutor, paciente), AC5 (inativar) |
+| M18 | Predicado sem `!result.ok` | morto | 2/215 | AC2 (`ok: true`), AC2 literal |
+| M19 | `ManualExamForm` exclui o código do ramo ambíguo | morto | 1/215 | `lancamento-manual-mensagem-erro` (LAB-FIX-006 AC3) |
+| M20 | Óbito ganha a exclusão | morto | 2/215 | AC6, `obito-error-vazio` (REL-FIX-035 AC4 (c)) |
+
+36 mutantes (M1 a M20 com as variantes), **36 mortos, 0 sobreviventes**; nenhum precisou de reforço nem de declaração de equivalência.
+
+### AC10: gate local (raiz do worktree, depois de `71ae535`)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: **1984 testes, 1984 aprovados, 0 falhas** (base 1976; +8 do arquivo novo). "**Piso de cobertura: OK.**"
+  - `src/lib/**`: linhas 94,93% (piso 93), branches 94,36% (92), funções 95,03% (92); base 94,92/94,35/95,02.
+  - `src/app/api/**`: 93,92% / 91,65% / 95,12% (pisos 91/84/94), igual à base.
+  - `client-mutation.ts`: 96,36% linhas, 95,83% branches, 100% funções (base 96,08/95,35/100); linhas não cobertas 55-60, as mesmas de antes.
+- `npm run check:migrations`: PASS (45 arquivos ativos).
+- `git diff origin/main -- web/src`: só `client-mutation.ts`, `TutorForm.tsx`, `PacienteForm.tsx`, `TutorPetActions.tsx`. `.github/` e `supabase/` sem diff; `web/tests/e2e/`, rotas, `ManualExamForm.tsx`, `manual-entry-input.ts`, `server-authorization.ts`, `server-api-response.ts` e `coverage-floor.json` intocados (AC6).
+- Caracteres invisíveis literais (categorias Unicode Cf, Cc fora de `\n`/`\t`, Zl, Zp e espaços diferentes do comum) nos arquivos do diff: 0, conferido por script.
+
+### AC11 e AC12
+
+- Só dados sintéticos; o texto novo não ecoa nome, e-mail, CPF nem identificador; nenhum log novo; nenhum service role novo.
+- AC12 (texto na tela, faixa ausente, botão de volta a "Salvar tutor"/"Salvar paciente"): **não** visto em navegador pelo `@dev`. Pendência do dono.
+
+### Decisões e desvios
+
+- [AUTO-DECISION] Guardrail do literal único (AC2) → além de contar 1 ocorrência, exige que ela esteja no corpo de `isMutationRefusedBeforeWrite` na forma exata (motivo: o AC2 diz "no predicado"; na base o literal já aparecia uma vez, no ramo antigo, e só a contagem passaria na base).
+- [AUTO-DECISION] Guardrails do AC5 e do AC6 também prendem `setRequiresVerification(true)` e `router.refresh()` logo após `releaseMutation = false` (motivo: é o corpo da trava que o AC5 descreve; sem custo para o óbito, que não muda).
+- AC3 vai além da lista mínima: inclui `authorization_unavailable` 503, `AUTHORIZATION_UNAVAILABLE_X` 503 e `AUTHORIZATION` 503 pela cadeia real (itens da "Opção A", ponto 3).
+- Tarefa 7 pedia M1 a M16; foram rodados M1 a M20 (os do `@po` incluídos).
+- Nenhum teste existente editado, pulado ou afrouxado.
+
+### File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/client-mutation.ts` | `isMutationRefusedBeforeWrite`; ramo novo antes do ambíguo; ramo antigo removido; uma linha no comentário de `isMutationOutcomeAmbiguous` |
+| `web/src/app/lab/tutores/novo/TutorForm.tsx` | import e condição de trava |
+| `web/src/app/lab/pacientes/novo/PacienteForm.tsx` | import e condição de trava |
+| `web/src/app/lab/tutores/[id]/TutorPetActions.tsx` | import e condição de trava do inativar; óbito intocado |
+| `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts` | novo (AC1 a AC6, 8 testes) |
+| `docs/stories/REL-FIX-046.autorizacao-indisponivel-no-cadastro-de-tutor-e-paciente.md` | Status, tarefas, Dev Agent Record, Change Log |
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-08 | `@sm` (River) | Rascunho (Draft) a partir da linha B-55 do plano e do achado do `@po` na `LAB-FIX-013`. Reprodução por execução da cadeia real, prova por leitura e execução de que as rotas autorizam antes de gravar e não têm idempotência, protótipo do desenho em cópia fora da árvore. Aguarda `@po`. |
 | 2026-12-08 | `@po` (Pax) | Validada: GO 9/10, Status Ready. Conferência por execução (texto de hoje, 3 rotas incluindo o `PATCH` do inativar sem gravação num 503 de autorização ou de cota, falta de idempotência, protótipo da Opção A com os três componentes). 20 mutantes próprios; AC2, AC4, AC5 e AC6 endurecidos (forma exata da trava, literal único, óbito preso); M17 a M20. D1 a D6 decididas (A com o texto do `@sm`; B-101 aberta). Texto do plano: B-55 corrigida e B-101 nova. |
+| 2026-12-08 | `@dev` (Dex) | Implementada (Opção A, D1 a D6). TDD: 5 vermelhos na base (AC1, AC2 x2, AC4, AC5), verdes depois; 36 mutantes (M1 a M20 com variantes) mortos; gate local: lint, typecheck, `npm test` 1984/1984, piso de cobertura OK, migrations PASS. Status Ready for Review; AC12 com o dono. |

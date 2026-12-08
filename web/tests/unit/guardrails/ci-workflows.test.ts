@@ -35,6 +35,8 @@ function jobNames(source: string) {
 test('AC12: workflow único; node.js.yml foi fundido em ci.yml e o keep-alive continua', () => {
   assert.equal(existsSync(resolve(workflowsDir, 'node.js.yml')), false)
   assert.deepEqual(workflowFiles, [
+    'backup-restore-test.yml',
+    'backup-supabase.yml',
     'ci.yml',
     'deploy-edge-function.yml',
     'schema-drift.yml',

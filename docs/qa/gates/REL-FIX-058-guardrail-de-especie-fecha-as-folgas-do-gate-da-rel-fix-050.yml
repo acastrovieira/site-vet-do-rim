@@ -337,3 +337,30 @@ post_merge:
     PR #123 mesclado no sha conferido (2a853d7). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_060:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #125 (d8e3bbf), com o texto de closure_proposals do gate da REL-FIX-060 (escrito pelo @qa)'
+  itens: 'TEST-RF58-01 a TEST-RF58-03 e DOC-RF58-01 (low), INFO-RF58-01; mutantes A2, A8, A9 e A10 deste gate'
+  how: >-
+    B-112, story REL-FIX-060, só teste (web/tests/unit/guardrails/especie-paciente.test.ts; nenhum arquivo de
+    web/src muda). Desestruturação de especie em parâmetro só vale no par arquivo#nome listado
+    (LabEvolutionTable.tsx#LabEvolutionTable), com chave entre aspas, ['especie'] e escape lidos (TEST-RF58-01);
+    CSS lido por blocos com pilha de seletores: @utility nome, text-transform diferente de none (var(), inherit,
+    !important), @apply de uppercase e de [text-transform:...], classe com escape, aninhamento, @layer e @media
+    (TEST-RF58-02); classes de caixa de todo CSS de web/src, módulos inclusive, e do que os layouts acima do /lab
+    importam (TEST-RF58-03); cabeçalho sem "por qualquer caminho" e limites escritos no comentário (DOC-RF58-01,
+    INFO-RF58-01). Gate:
+    docs/qa/gates/REL-FIX-060-guardrail-de-especie-fecha-as-burlas-do-gate-da-rel-fix-058.yml (PASS na iteração
+    2; FAIL na iteração 1 por TEST-RF60-01 e TEST-RF60-02, corrigidos em ee7451b antes do merge).
+  status: >-
+    TEST-RF58-01 a TEST-RF58-03 e DOC-RF58-01 fechados: A2, A8, A9 e A10 falham com npm test completo (medido pelo
+    @dev e de novo pelo @qa nas duas iterações, um por cópia), assim como P2 e as variantes S da story.
+    INFO-RF58-01 fechado: A5b, A11 e A12 escritos no comentário dos limites.
+  residual: >-
+    Limites aceitos e escritos no teste, vivos: cadeia de @apply (S15), @utility funcional (P3), <style> em JSX
+    (P4), o arquivo listado desenhando o parâmetro ou com função homônima (P1, Q12), A5b, A11, A12, CSS fora de
+    web/src que nenhum layout importa direto (inclusive por @import de outro CSS ou template.tsx), <link> e
+    seletor de atributo (INFO-RF60-01 a 03). Do gate da REL-FIX-060 ficam abertos, como limite pela D9 e sem
+    linha nova: escape hexadecimal no seletor (INFO-RF60-04) e autoteste de [text-transform:var(...)]
+    (INFO-RF60-05). COND-RF50-02 e COND-RF54-02 (navegador e leitor de tela com o dono) seguem pendentes.

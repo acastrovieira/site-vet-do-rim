@@ -1,6 +1,6 @@
 # REL-FIX-036 — Prova por fonte da reserva do envio de laudo: fechar os caminhos crus que o AC13 da `REL-FIX-033` deixou passar (B-87)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC), um arquivo de teste existente; nenhum código de aplicação muda · **Data:** 2026-12-07
 **Origem:** item **B-87** de `docs/plano-conclusao-2026-12.md:140`, que nasceu da pendência **TEST-RF33-04** (low, não bloqueante) da iteração 2 do gate `docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml` (`:384-404`) e do limite **L-B73-2** da story `docs/stories/REL-FIX-033.error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.md` (Done, mesclada).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz **0,05 d**, que só cabe na regex endurecida (alternativa R), que deixa **9 dos 16** caminhos crus medidos que passam hoje sem acusação. O desenho recomendado (AST, alternativa A+S) custa **0,15 d**, o mesmo da `REL-FIX-035`, que também usa AST num teste de fonte (decisão D1 abaixo). **Decisão do `@po` (D1, D6): A+S endurecido (nomes protegidos e sumidouro fechado, AC3 (b) e (c) e AC12), 0,2 d.**
@@ -173,13 +173,13 @@ Cada um sozinho, em **cópia** da árvore (`git archive`), nunca na árvore de t
 
 ## Tarefas
 
-- [ ] 1. Reler esta story e o gate (`TEST-RF33-04`), conferir a base (`main` em `256e53e`): `npm test` verde no arquivo e na suíte (1709 testes, piso OK); `git status` limpo.
-- [ ] 2. **Vermelho primeiro (TDD de teste):** escrever primeiro a tabela de mutações em memória do AC6 e os testes dos AC1 a AC3 e do AC12 contra uma `avaliarReserva` que só devolve `[]` (M15): as mutações têm de **passar sem acusação** (vermelho do teste); depois implementar a função e ver cada mutação ser acusada e o fonte real e L1 a L4 ficarem sem violação. Registrar no Dev Agent Record o que caiu em cada passo.
-- [ ] 3. Fazer o fonte real passar (AC5) e as quatro mudanças legítimas (AC4/AC6).
-- [ ] 4. Reescrever o comentário do **L-B73-2** no topo do arquivo (AC7 (i), AC10), sem invisível literal, e acrescentar o `import ts from 'typescript'`.
-- [ ] 5. Rodar **todos** os mutantes M01 a M29 e as mudanças legítimas, **um por vez**, em cópia (`git archive`), com `tsc --noEmit`, `eslint` do arquivo alterado e do teste e `npm test`; para cada um, registrar morto ou vivo e, se vivo, por quê. Conferir que as mudanças legítimas passam em `tsc` e `eslint`.
-- [ ] 6. Gate local: `npm run lint`, `npm run typecheck`, `npm test` (piso OK), `npm run check:migrations`; `git diff --stat` conforme o AC8; varredura de invisíveis (AC9).
-- [ ] 7. Atualizar a File List e o Dev Agent Record desta story (só checkboxes e registros), sem mexer em ACs, escopo ou título.
+- [x] 1. Reler esta story e o gate (`TEST-RF33-04`), conferir a base (`main` em `256e53e`): `npm test` verde no arquivo e na suíte (1709 testes, piso OK); `git status` limpo.
+- [x] 2. **Vermelho primeiro (TDD de teste):** escrever primeiro a tabela de mutações em memória do AC6 e os testes dos AC1 a AC3 e do AC12 contra uma `avaliarReserva` que só devolve `[]` (M15): as mutações têm de **passar sem acusação** (vermelho do teste); depois implementar a função e ver cada mutação ser acusada e o fonte real e L1 a L4 ficarem sem violação. Registrar no Dev Agent Record o que caiu em cada passo.
+- [x] 3. Fazer o fonte real passar (AC5) e as quatro mudanças legítimas (AC4/AC6).
+- [x] 4. Reescrever o comentário do **L-B73-2** no topo do arquivo (AC7 (i), AC10), sem invisível literal, e acrescentar o `import ts from 'typescript'`.
+- [x] 5. Rodar **todos** os mutantes M01 a M29 e as mudanças legítimas, **um por vez**, em cópia (`git archive`), com `tsc --noEmit`, `eslint` do arquivo alterado e do teste e `npm test`; para cada um, registrar morto ou vivo e, se vivo, por quê. Conferir que as mudanças legítimas passam em `tsc` e `eslint`.
+- [x] 6. Gate local: `npm run lint`, `npm run typecheck`, `npm test` (piso OK), `npm run check:migrations`; `git diff --stat` conforme o AC8; varredura de invisíveis (AC9).
+- [x] 7. Atualizar a File List e o Dev Agent Record desta story (só checkboxes e registros), sem mexer em ACs, escopo ou título.
 
 ## Riscos
 
@@ -336,9 +336,102 @@ O orquestrador aplica depois do merge; 6 colunas e 7 barras.
 
 Nada em `web/src/`, `supabase/`, `.github/`, `.aiox-core/` ou no plano.
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-08, modo YOLO, TDD de teste. Worktree `local/b87` rebaseada em `origin/main` (`54158ba`) antes de começar; base rebaseada com `npm test` verde: **1871/1871**, "Piso de cobertura: OK." (`dev-b87/logs/base-suite.log`). Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b87/` (`scripts/gera.py`, `scripts/roda.sh`, `scripts/rapido.sh`, `res1.txt` a `res4.txt`, `rapido.txt`, `regras.txt`, `logs/`).
+
+### Commits
+
+| Commit | O que |
+|---|---|
+| `54bc4e7` | `test(lab)`: `analisarReserva` / `avaliarReserva` (AC1, AC2, AC3, AC12), testes do AC5 (fonte real, contagens e travas de sanidade) e tabela de mutações em memória do AC6; comentário do L-B73-2 reescrito (AC10); `import ts from 'typescript'` |
+| `244fa6e` | `test(lab)`: reforço depois da rodada de mutantes em cópia (X1, X2, âncoras da tabela; abaixo) |
+| (este) | `docs(story)`: esta seção, tarefas, File List e Change Log |
+
+### Vermelho e verde
+
+- **Vermelho (M15, vigia vazio):** com `analisarReserva` devolvendo lista vazia, o arquivo roda 39 testes e **16 reprovam**: os dois do AC5 (fonte real e travas) e as 14 mutações que têm de ser acusadas (C08, C09, C10, D02, D05, D07, D13, B13, B17, P1, P2, P3, P4, P7); L1 a L4 e os 18 testes da `REL-FIX-033` passam (`logs/vermelho-M15.log`).
+- **Verde:** com a função implementada, 39/39 no arquivo. A primeira tentativa acusava o próprio fonte real (`!reserveRes.ok` contado como escrita, porque tratei todo operador unário prefixo como escrita); corrigido para só `++` e `--`. Nenhuma mudança em `web/src`.
+- **Vermelho do reforço:** com as duas regras novas removidas e a tabela nova mantida, X1 e X2 passam no vigia (2 reprovações, `logs/vermelho-reforco.log`); com as regras, 41/41.
+
+### Mutantes em cópia (cada um sozinho; `git archive HEAD` em `dev-b87/arvore` e `arvore2`, `node_modules` por link)
+
+Rodada 1 (vigia do `54bc4e7`), cada variante com `tsc --noEmit`, `eslint` do componente e do teste, o arquivo `server-error-text.test.ts` e a suíte inteira com o piso (`res1.txt`, `res2.txt`). Rodada 2 (vigia final, `244fa6e`): o arquivo de teste para todas as variantes (`rapido.txt`), a regra que acusa cada uma (`regras.txt`, pelo AC5 do fonte real) e de novo `tsc`, `eslint`, arquivo e suíte para L1 a L4, X1, X2, X5 e D14 (`res3.txt`, `res4.txt`). "Morto" = o arquivo reprova; a coluna "regra" é a violação que o vigia final dá no fonte alterado.
+
+| # | Variante | Regra (vigia final) | Resultado |
+|---|---|---|---|
+| M01 | C08 | AC1 (c), AC2 (b) e (d), AC3 (a) | morto |
+| M02 | C09 (com `as`), D10 | AC2 (b), AC3 (a) | mortos |
+| M03 | C10 | AC1 (b), AC3 (a) | morto |
+| M04 | D01 | AC1 (b) e (c), AC3 (a) | morto |
+| M05 | D02 | AC1 (b), AC3 (a) | morto |
+| M06 | D03, D04 | AC1 (c), AC3 (a); D04 também AC2 (b) e (d) | mortos |
+| M07 | D05, D06 | AC1 (b), AC3 (a) | mortos |
+| M08 | D07 | AC1 (b), AC3 (a) | morto |
+| M09 | D08, D09 | AC1 (b), AC3 (a) | mortos |
+| M10 | D11 (controle) | AC2 (b), AC3 (a); também `eslint` e AC13 de hoje | morto |
+| M11 | D12 | AC1 (b), AC3 (a) | morto |
+| M12 | D13 | AC3 (a) | morto |
+| M13 | B13, B14, B15, B17, `as`, espalhamento, segunda leitura de `error`, renomear `reserveBody` | AC2 (a), (b) ou (c) e AC3 (a); todos também pelo AC13 de hoje | mortos |
+| M14 | Q12 (`throw new Error(`) | nenhuma regra do vigia (esperado); morto pelo AC14 existente e pelas contagens do AC5 (três `new LaudoUserError(`) | morto |
+| M15 | vigia vazio | 16 reprovações no arquivo (AC5 e AC6) | morto |
+| M16 | campos de lista fixa com `valueOf`, sem a regra "sem chamada" | AC6 (C09 em memória) | morto |
+| M17 | sumidouro aberto | AC6 (D13 em memória) | morto |
+| M18 | travas de sanidade afrouxadas e caminho do arquivo errado | AC5 | morto |
+| M19 | P1 | AC12 (a) | morto |
+| M20 | P2 | AC12 (c) | morto |
+| M21 | P3 | AC3 (c) | morto |
+| M22 | P4 | AC3 (b) | morto |
+| M23 | P5 | AC3 (c) | morto |
+| M24 | P6, P6b | AC12 (c); P6 também AC6 e AC13 de hoje | mortos |
+| M25 | P7 | AC12 (e), AC3 (b) | morto |
+| M26 | P8 | AC3 (c) | morto |
+| M27 | P9 | AC3 (c) | morto |
+| M28 | P10 | AC12 (b) | morto |
+| M29 | vigia sem AC12 e sem AC3 (b) e (c) | AC6 (P1, P2, P3, P4, P7 em memória: 5 reprovações) | morto |
+| K1, K2 | controles do `@po` | AC1 (c) e AC3 (a); AC3 (a) | mortos |
+| X1 | **(do `@dev`)** construtor de `LaudoUserError` passa a usar uma variável de módulo preenchida pelo corpo de uma segunda requisição; os `throw` ficam intactos | AC12 (d) (reforço) | **vivo na rodada 1** (`tsc`, `eslint`, arquivo e suíte verdes); morto no `244fa6e` |
+| X2 | **(do `@dev`)** `(err as Error).message = ...` no `catch`, com o corpo de uma segunda requisição | AC3 (b) (reforço) | rodada 1: o vigia não acusava; a suíte caía só por outro guardrail (`REL-FIX-027` AC8/AC10, AC11 e AC20); morto no `244fa6e` |
+| X3 | **(do `@dev`)** texto lido de `reserveRes.headers` | AC1 (b) | morto |
+| X4 | **(do `@dev`)** `import { usableServerErrorText as ... }` e sombra no módulo | AC12 (a); também AC6 de hoje | morto |
+| X5 | **(do `@dev`)** `static [Symbol.hasInstance]` na classe | AC12 (d) (reforço); já recusado pelo `tsc` na forma medida | morto |
+| D14 | segunda requisição direto em `setErrorMsg` | nenhuma | **vivo, declarado** (L-B87-1, D5) |
+
+**Mudanças legítimas (vigia final, `res3.txt`):** L1, L2, L3 e L4, cada uma sozinha no fonte real da cópia: `tsc` 0, `eslint` 0, arquivo verde, suíte inteira verde, piso OK. Na rodada 1 as quatro **reprovavam o arquivo**: não por violação do vigia (que dava lista vazia), mas porque, aplicadas ao fonte real, mudavam os trechos que a tabela de mutações em memória usa como âncora (o AC6 exige que cada trecho exista uma vez). Corrigido no `244fa6e` com âncoras curtas fora do que as legítimas alteram (L3 por regex). **L5** (comentário que cita `reserveBody`): o vigia aceita; o AC13 de hoje reprova, como a story diz (D4, sem mudança).
+
+**Observações da medição:** M21 (P3), M25 (P7), K1 e X5 deram `tsc` 2 na minha forma de escrever (classe usada antes da declaração, estreitamento de tipo para `never`, assinatura de `hasInstance`); o `@po` mediu P3 e P7 verdes em `tsc` com outra disposição. O veredito do vigia não depende disso (ele lê o fonte, não o tipo). M15 e M17 dão `tsc` 2 por código inalcançável no próprio vigia mutado (irrelevante). Nenhum vivo sem equivalência provada fora o D14 declarado.
+
+### Decisões autônomas e desvios
+
+- [AUTO-DECISION] Contagens do AC5 para os campos que não são `error`: o AC5 lista os seis acessos de hoje; uma contagem **exata** reprovaria L1 e L2 (que acrescentam leituras) e contradiria o AC4. O teste afirma contagem exata de tudo o mais (uma declaração de `reserveRes`, uma `.json(`, uma de `reserveBody`, um `error`, quatro `new LaudoUserError(`, os quatro como operando de `throw`, um `instanceof`, as declarações protegidas) e, para os campos, um **piso** por campo (`ok` 1, `laudoId` 2, `storagePath` 2, `bucket` 1) e total de ao menos seis. (motivo: AC4 prevalece; a trava de sanidade continua.)
+- [AUTO-DECISION] A expressão canônica do sumidouro é comparada como a story diz (texto sem espaços); a vírgula final fica fora do nó do argumento, então as duas formas passam.
+- [AUTO-DECISION] Cada mutação em memória exige, além de "ao menos uma violação", que a violação seja do AC esperado (prefixo, por exemplo `AC12 (a)` para P1), para que o M29 (vigia sem endurecimento) caia por regra e não por acaso.
+- **Desvio (reforço além do texto dos ACs, permitido pelo briefing para vivos):** (i) AC12 (d) passa a exigir também o **corpo** de hoje da classe `LaudoUserError` (comparado sem espaços), por X1 e X5; (ii) AC3 (b) passa a exigir que a variável do `catch` cujo `try` lança `LaudoUserError` só seja lida em `instanceof`, `.message` e `.name`, por X2. Ambas falham fechado: mudar a classe ou o `catch` exige atualizar o teste.
+- **Desvio menor:** o AC12 (c) exige também que o inicializador de `GENERIC_UPLOAD_ERROR` seja um texto fixo (o AC6 de hoje já prende o texto exato por contagem).
+- Tabela de mutações em memória: o mínimo da story (C08, C09, C10, D02, D05, D07, D13, B13, B17, P1, P2, P3, P4, P7 e L1 a L4) mais X1 e X2 do reforço; as demais variantes ficaram na cópia, como o AC6 manda.
+- Tempo: o arquivo inteiro (41 testes) roda em cerca de 1,8 s; os 23 testes novos somam cerca de 1,2 s (o primeiro carrega o `typescript`).
+
+### Gate local (raiz do worktree, `244fa6e`)
+
+`npm run lint` 0; `npm run typecheck` 0; `npm test` **1894/1894** (1871 da base mais 23 novos do arquivo: 18 para 41), `src/lib/**` linhas 94,89% (piso 93%), branches 94,34% (92%), funções 94,88% (92%); `src/app/api/**` linhas 93,92% (91%), branches 91,65% (84%), funções 95,12% (94%); "**Piso de cobertura: OK.**"; `npm run check:migrations` PASS (45 arquivos ativos). `git diff origin/main -- web/src` vazio; `git diff origin/main --stat` só tem o teste e esta story (AC8). Varredura de invisíveis no teste e na story: nenhum literal (AC9; o AC12 da `REL-FIX-033` passa).
+
+### Não conferido pelo `@dev`
+
+- `npm run lint` e `npm run typecheck` da raiz com cada mutante (só `tsc --noEmit` do `web/` e `eslint` dos dois arquivos); navegador, E2E, CI; efeito em tela de qualquer caminho.
+- O `git merge` real com a `local/b84`.
+- Cobertura do vigia vale para as variantes rodadas, não para todo caminho possível (burla deliberada fica declarada no L-B73-2).
+
+### File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/server-error-text.test.ts` | **alterado**: `import ts from 'typescript'`; comentário do L-B73-2 reescrito (AC10); `analisarReserva` / `avaliarReserva`; testes do AC5 (2), AC6 (cobertura da tabela, 16 mutações acusadas) e AC4/AC6 (4 legítimas); nenhuma asserção existente mudada |
+| `docs/stories/REL-FIX-036.prova-por-fonte-da-reserva-do-laudo.md` | esta story (Status, tarefas, Dev Agent Record, Change Log) |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho (Draft) da story do item B-87: reprodução por execução de 17 caminhos crus contra o teste de hoje, três desenhos medidos (R, A, A+S) e recomendação (A+S, 0,15 d) | River (`@sm`) |
 | 2026-12-07 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 a D7 decididas; 9 burlas novas que passavam no A+S (P1 a P5, P6b, P7, P8, P9) fechadas por AC3 (b) e (c) e AC12 novo; mutantes M19 a M29; estimativa 0,2 d; texto da linha B-87 corrigido | Pax (`@po`) |
+| 2026-12-08 | 0.3 | Implementada (só teste): vigia por AST e mutações em memória (`54bc4e7`), reforço depois dos mutantes em cópia, X1 e X2 e âncoras da tabela (`244fa6e`); M01 a M29 mortos, D14 declarado; gate local verde (1894 testes, piso OK). Status: Ready → Ready for Review | Dex (`@dev`) |

@@ -707,6 +707,23 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     nomes com espaço Unicode ou `)`, `?` colado, CR, U+0085, U+2028 ou U+2029 no meio da linha) NÃO foi
 //     verificado (a documentação lida só trata de âncora e alias; a regra não depende da resposta). A defesa
 //     de fundo é o `permissions` sem escrita e a revisão do PR.
+// (x) o teste REL-FIX-039 (AC1) (`dupKeyProblems`, B-71) reprova a mesma chave escrita duas vezes no mesmo mapa
+//     de bloco, em todo `.github/workflows/*.yml` e `.yaml`: o YAML (PyYAML) usa a última e os guardrails de
+//     texto (G2, G3, G4) mostram a primeira. É leitura por recuo, não parser: o item `- ` abre mapa novo e
+//     fecha só os mapas de recuo MAIOR que a coluna do `-` (sequência no mesmo recuo da chave do pai é
+//     modelada), o corpo de escalar em bloco (`|`, `>`, com indicador e comentário) e o comentário de linha
+//     inteira são ignorados, e CR, U+0085, U+2028 e U+2029 no meio da linha dividem a linha (a linha acusada
+//     é a física, contada por LF). A chave explícita de uma linha (`? k`) é lida como `k`, a tag antes da
+//     chave (`!!str`, `!<…>`, `!x`) é descartada, e aspas simples ou duplas sem escape são normalizadas
+//     (`"k":` e `k:` são a mesma chave). NÃO é lido: chave repetida em fluxo (`{ a: 1, a: 2 }`; o G2 e o G3
+//     já reprovam a forma em fluxo), chave com espaço, `${{ }}`, chave complexa (mapa ou sequência como
+//     chave), chave entre aspas com escape (a aspa dupla com escape já reprova no AC22 da REL-FIX-030), linha
+//     que parece chave dentro de aspas simples ou de coleção em fluxo abertas e fechadas em outra linha
+//     (pendência B-95). O MS1 (`!!merge m: {` com a chave na linha de baixo) é pego pelo formato (duas
+//     linhas de chave no mesmo recuo), não por entender `!!merge`. Escalar de várias linhas entre aspas cuja
+//     continuação pareça `k: v` pode dar falso positivo (falha alto; conserto: reescrever). Como o GitHub
+//     Actions trata chave repetida NÃO foi conferido (a documentação lida não trata disso); a regra reprova
+//     nos dois casos, então não depende da resposta.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -1374,6 +1391,13 @@ const YAML_REF_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
   ['A64', 'B', ['      - ? *k', '        : x']],
   ['A65', 'B', ['      - {"name": "Alias", "run"', '          # nota\r          :*b}']],
   ['A66', 'B', ['      - {"run"\t:*b}']],
+  // REL-FIX-039 (AC5, TEST-RF26-06): `- *z`, `- &z` e `-` com tabulação na coluna 0. Só elas matam o mutante
+  // N04 (sem o `^|` do lookbehind de `YAML_AFTER_BLOCK`). A70 (`? *z` na coluna 0) reprova com e sem o `^|`,
+  // porque `YAML_NODE_START` já aceita o `?` no começo da linha: para o `?` o N04 é equivalente (D6 do @po).
+  ['A67', 'B', ['- *z']],
+  ['A68', 'B', ['- &z']],
+  ['A69', 'B', ['-\t*z']],
+  ['A70', 'B', ['? *z']],
 ]
 
 test('REL-FIX-026 (AC5): o ci.yml real, sem acréscimo, não tem âncora, alias nem chave de merge', () => {
@@ -1621,4 +1645,183 @@ test('REL-FIX-030 (AC4): a linha acusada como continuação e como forma inváli
   const lines = USES_SOURCES.find((source) => source[0] === 'CT3')?.[3]
   assert.ok(lines, 'CT3 fora de USES_SOURCES')
   assert.deepEqual(usesProblems('ci.yml', withUsesSource(lines)), [{ file: 'ci.yml', line: CI_LINES + 2, text: lines[1].trim() }])
+})
+
+// REL-FIX-039 (B-71; TEST-RF26-05 do gate da REL-FIX-026): chave repetida no mesmo mapa de bloco. O YAML (PyYAML)
+// usa a última e os guardrails de texto (G2 `persist-credentials`, G3 `node-version`, G4 matriz) leem a primeira:
+// `persist-credentials: false` seguido de `persist-credentials: true` passava o arquivo inteiro. Leitura por recuo,
+// não parser (limites no item (x) do comentário da REL-FIX-004). Decisões do @po: D1 (a) a (c).
+type DupKeyProblem = { file: string, line: number, key: string, first: number }
+
+// Quebras de linha do YAML além do LF (D1 (a)): dividem a linha física, que segue contada por LF.
+const DUP_KEY_BREAK = /[\r\u0085\u2028\u2029]/
+// Marcador de item (`- `, `-` com tabulação, `-` sozinho no fim) e propriedade antes da chave (tag `!!x`, `!<…>`, `!x`).
+const DUP_KEY_ITEM = /^-(?:[ \t]+|$)/
+const DUP_KEY_TAG = String.raw`!(?:<[^>\s]*>|!?[^\s,\[\]{}]*)[ \t]+`
+// Nome da chave: aspas duplas sem escape, aspas simples ou texto simples (sem espaço, sem `${{ }}`).
+const DUP_KEY_NAME = String.raw`(?:"([^"\\]*)"|'([^']*)'|([A-Za-z0-9_.-]+))`
+const DUP_KEY_IMPLICIT = new RegExp(String.raw`^(?:${DUP_KEY_TAG})*${DUP_KEY_NAME}[ \t]*:(?:[ \t]+(.*))?$`)
+const DUP_KEY_EXPLICIT = new RegExp(String.raw`^\?[ \t]+(?:${DUP_KEY_TAG})*${DUP_KEY_NAME}(?:[ \t]+#.*)?$`)
+// Cabeçalho de escalar em bloco (`|`, `>`, com indicadores), depois de tirar o comentário de fim de linha.
+const DUP_KEY_BLOCK = /^[|>][-+0-9]*$/
+
+// Pilha de mapas por recuo: a chave entra no mapa do seu recuo (fecha os de recuo maior, abre um se não houver);
+// o item `- ` fecha só os mapas de recuo MAIOR que a coluna do `-` (D1 (c)) e a chave depois dele fica na coluna
+// do texto. O corpo do escalar em bloco (linhas com recuo maior que o da chave) e o comentário são pulados.
+function dupKeyProblems(file: string, source: string): DupKeyProblem[] {
+  const problems: DupKeyProblem[] = []
+  const maps: Array<{ indent: number, keys: Map<string, number> }> = []
+  let block = -1
+  source.split('\n').forEach((physical, index) => {
+    for (const text of physical.split(DUP_KEY_BREAK)) {
+      if (text.trim() === '') continue
+      const indent = /^ */.exec(text)?.[0].length ?? 0
+      if (block >= 0) {
+        if (indent > block) continue
+        block = -1
+      }
+      let rest = text.slice(indent)
+      if (rest.startsWith('#')) continue
+      let column = indent
+      for (let item = DUP_KEY_ITEM.exec(rest); item; item = DUP_KEY_ITEM.exec(rest)) {
+        while (maps.length > 0 && maps[maps.length - 1].indent > column) maps.pop()
+        column += item[0].length
+        rest = rest.slice(item[0].length)
+      }
+      const explicit = DUP_KEY_EXPLICIT.exec(rest)
+      const match = explicit ?? DUP_KEY_IMPLICIT.exec(rest)
+      if (!match) continue
+      const key = match[1] ?? match[2] ?? match[3]
+      while (maps.length > 0 && maps[maps.length - 1].indent > column) maps.pop()
+      if (maps.length === 0 || maps[maps.length - 1].indent < column) maps.push({ indent: column, keys: new Map() })
+      const keys = maps[maps.length - 1].keys
+      const first = keys.get(key)
+      if (first === undefined) keys.set(key, index + 1)
+      else problems.push({ file, line: index + 1, key, first })
+      const value = (explicit ? '' : match[4] ?? '').replace(/(?:^|[ \t]+)#.*$/, '').trim()
+      if (DUP_KEY_BLOCK.test(value)) block = column
+    }
+  })
+  return problems
+}
+
+const DUP_KEY_FIX = 'chave repetida no mesmo mapa de YAML (REL-FIX-039, B-71). Conserto: apague a linha repetida ou junte os '
+  + 'valores; o YAML usa a última e o texto dos guardrails mostra a primeira.'
+
+const readWorkflow = (file: string) => read(`.github/workflows/${file}`)
+
+// A varredura única do AC1: todo arquivo de `workflowFiles`, cada um lido por `readWorkflow` (no autoteste, a
+// leitura troca só o arquivo da fonte).
+const workflowDupKeyProblems = (readFile: (file: string) => string) => workflowFiles.flatMap((file) => dupKeyProblems(file, readFile(file)))
+
+// A asserção única do AC2: uma linha por problema e depois o conserto; nada do workflow além disso.
+function assertNoDupKeys(problems: DupKeyProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: chave "${problem.key}" repetida (primeira na linha ${problem.first})`).join('\n')}\n${DUP_KEY_FIX}`,
+  )
+}
+
+test('REL-FIX-039 (AC1): nenhum workflow tem chave repetida no mesmo mapa', () => {
+  assertNoDupKeys(workflowDupKeyProblems(readWorkflow))
+})
+
+// Autoteste em memória (AC3, AC4): o workflow real com as linhas da fonte acrescentadas ao fim; os outros
+// arquivos seguem como estão. Caracteres invisíveis vão como escape do TypeScript, dentro de um único elemento.
+const workflowLineCount = (file: string) => {
+  const text = readWorkflow(file)
+  return text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
+}
+const withWorkflowSource = (file: string, lines: string[]) => (name: string) => {
+  const text = readWorkflow(name)
+  return name === file ? `${text}${text.endsWith('\n') ? '' : '\n'}${lines.join('\n')}\n` : text
+}
+const CHECKOUT_PIN = /uses: (actions\/checkout@[0-9a-f]{40})/.exec(ci)?.[1] ?? 'actions/checkout'
+const SETUP_NODE_PIN = /uses: (actions\/setup-node@[0-9a-f]{40})/.exec(ci)?.[1] ?? 'actions/setup-node'
+const DUP_PC = '          persist-credentials: false'
+const DUP_CO = ['      - name: Checkout extra', `        uses: ${CHECKOUT_PIN}`, '        with:', DUP_PC]
+const DUP_NODE = ['      - name: Node extra', `        uses: ${SETUP_NODE_PIN}`, '        with:', "          node-version: '22.18.0'"]
+const DUP_JOB = ['  extra:', '    runs-on: ubuntu-latest']
+
+// [id, grupo (B burla: reprova; C controle: passa), arquivo, chave acusada (só B), linhas]
+const DUP_KEY_SOURCES: Array<[string, 'B' | 'C', string, string, string[]]> = [
+  ['DUP', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          persist-credentials: true']],
+  ['MS1', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO.slice(0, 3), '          !!merge m: {', DUP_PC, '          }', '          persist-credentials: true']],
+  ['W3', 'B', 'ci.yml', 'with', [...DUP_CO, '        with:', '          fetch-depth: 1']],
+  ['W4', 'B', 'ci.yml', 'node-version', [...DUP_NODE, "          node-version: '18.0.0'"]],
+  ['W5', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO.slice(0, 3), `${DUP_PC}\r          persist-credentials: true`]],
+  ['W6', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO.slice(0, 3), `${DUP_PC}\u2028          persist-credentials: true`]],
+  ['W6b', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO.slice(0, 3), `${DUP_PC}\u0085          persist-credentials: true`]],
+  ['W6c', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO.slice(0, 3), `${DUP_PC}\u2029          persist-credentials: true`]],
+  ['W7', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          "persist-credentials": true']],
+  ['W7b', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, "          'persist-credentials': true"]],
+  ['MEIO', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          fetch-depth: 1', '          persist-credentials: true']],
+  ['BRANCO', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '', '          persist-credentials: true']],
+  ['COMENT', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          # nota', '          persist-credentials: true']],
+  ['BLOCO', 'B', 'ci.yml', 'run', ['      - name: Run extra', '        run: |', '          echo a', '        run: echo b']],
+  ['ITEM3', 'B', 'ci.yml', 'name', ['      -   name: a', '          name: b']],
+  ['RAIZ', 'B', 'ci.yml', 'on', ['on: push']],
+  ['W9', 'B', 'ci.yml', 'timeout-minutes', [...DUP_JOB, '    timeout-minutes: 5', '    timeout-minutes: 600', '    steps:', '      - run: echo ok']],
+  ['Q4', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          ? persist-credentials', '          : true']],
+  ['Q5', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          !!str persist-credentials: true']],
+  ['Q5b', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          !<tag:yaml.org,2002:str> persist-credentials: true']],
+  ['SEQ', 'B', 'ci.yml', 'timeout-minutes', [...DUP_JOB, '    timeout-minutes: 5', '    steps:', '    - name: a', '      run: echo a', '    - name: b', '      run: echo b', '    timeout-minutes: 600']],
+  ['W8', 'B', 'staging.yml', 'persist-credentials', [...DUP_CO, '          persist-credentials: true']],
+  ['SD-W3', 'B', 'schema-drift.yml', 'with', [...DUP_CO, '        with:', '          fetch-depth: 1']],
+  ['DE-W9', 'B', 'deploy-edge-function.yml', 'timeout-minutes', [...DUP_JOB, '    timeout-minutes: 5', '    timeout-minutes: 600', '    steps:', '      - run: echo ok']],
+  ['C-PASSOS', 'C', 'ci.yml', '', [...DUP_CO, ...DUP_CO]],
+  ['C-ENV', 'C', 'ci.yml', '', [...DUP_JOB, '    env:', '      A: "1"', '    steps:', '      - env:', '          A: "1"', '        run: echo ok']],
+  ['C-RUN', 'C', 'ci.yml', '', ['      - name: Run extra', '        run: |', DUP_PC, '          persist-credentials: true']],
+  ['C-COMENT', 'C', 'ci.yml', '', [...DUP_CO, '          # persist-credentials: true', '          #persist-credentials: true']],
+  ['C-RECUO', 'C', 'ci.yml', '', ['      - name: Env extra', '        env:', '          name: a', '        run: echo ok']],
+  ['C-BLOCOS', 'C', 'ci.yml', '', ['      - name: Blocos', '        run: >-', '          k: 1', '          k: 1', '        env:', '          A: |2+', '            k: 1', '            k: 1', '          B: | # comentário', '            k: 1', '            k: 1']],
+  ['C-BRANCO', 'C', 'ci.yml', '', ['      - name: Branco', '        run: |', '          k: 1', '', '          k: 1', '        if: true']],
+  ['C-VALOR', 'C', 'ci.yml', '', ['      - name: "a: b"', '        if: a == b', '        run: echo "name: a: b"']],
+  ['C-SEQ', 'C', 'ci.yml', '', [...DUP_JOB, '    steps:', '    - name: a', '      run: echo a', '    - name: b', '      run: echo b', '    timeout-minutes: 5']],
+  ['C-ITEM3', 'C', 'ci.yml', '', ['      -   name: a', '          run: echo a', '      -   name: b', '          run: echo b']],
+  ['C-JOBS', 'C', 'ci.yml', '', [...DUP_JOB, '    timeout-minutes: 5', '    steps:', '      - run: echo a', '  extra2:', '    runs-on: ubuntu-latest', '    timeout-minutes: 5', '    steps:', '      - run: echo b']],
+]
+
+for (const [id, group, file, key, lines] of DUP_KEY_SOURCES) {
+  test(`REL-FIX-039 (${group === 'C' ? 'AC4' : 'AC3'}): ${id} (${group === 'C' ? 'controle' : 'burla'}, ${file}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = workflowDupKeyProblems(withWorkflowSource(file, lines))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma chave repetida acusada`)
+    const start = workflowLineCount(file)
+    for (const problem of problems) {
+      assert.equal(problem.file, file, `${id}: problema acusado em ${problem.file}, fora do arquivo da fonte`)
+      assert.ok(
+        problem.line > start && problem.line <= start + lines.length,
+        `${id}: linha ${problem.line} acusada fora da fonte (linhas ${start + 1} a ${start + lines.length})`,
+      )
+      assert.equal(problem.key, key, `${id}: chave acusada "${problem.key}", esperada "${key}"`)
+      assert.ok(problem.first <= problem.line, `${id}: primeira na linha ${problem.first}, depois da repetida (${problem.line})`)
+    }
+  })
+}
+
+// AC2: a mensagem diz arquivo, linha da repetida, chave, linha da primeira e o conserto, uma linha por problema,
+// na ordem, e só isso. DUP (ci.yml) e W8 (staging.yml) juntos: dois arquivos, duas linhas.
+test('REL-FIX-039 (AC2): a falha diz arquivo, linha, chave, primeira e conserto, sem despejar o workflow', () => {
+  const sources = Object.fromEntries(DUP_KEY_SOURCES.map(([id, , file, , lines]) => [id, { file, lines }]))
+  const dup = sources.DUP
+  const w8 = sources.W8
+  assert.ok(dup && w8, 'DUP ou W8 fora de DUP_KEY_SOURCES')
+  const readBoth = (name: string) => (name === dup.file ? withWorkflowSource(dup.file, dup.lines) : withWorkflowSource(w8.file, w8.lines))(name)
+  const ciAt = workflowLineCount('ci.yml') + dup.lines.length
+  const stagingAt = workflowLineCount('staging.yml') + w8.lines.length
+  const expected = `.github/workflows/ci.yml:${ciAt}: chave "persist-credentials" repetida (primeira na linha ${ciAt - 1})\n`
+    + `.github/workflows/staging.yml:${stagingAt}: chave "persist-credentials" repetida (primeira na linha ${stagingAt - 1})\n${DUP_KEY_FIX}`
+  assert.throws(
+    () => assertNoDupKeys(workflowDupKeyProblems(readBoth)),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      assert.equal(error.message, expected)
+      assert.ok(DUP_KEY_FIX.includes('apague a linha repetida ou junte os valores; o YAML usa a última e o texto dos guardrails mostra a primeira'))
+      return true
+    },
+  )
 })

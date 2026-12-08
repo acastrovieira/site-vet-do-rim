@@ -571,6 +571,9 @@ function importSemApelido(id: ts.Identifier, modulo: string): boolean {
 /** A expressão de hoje, comparada sem espaços (com ou sem vírgula final, que fica fora do argumento). */
 const EXPRESSAO_DA_RESERVA = 'usableServerErrorText(reserveBody?.error)??GENERIC_UPLOAD_ERROR'
 
+/** A classe de hoje, comparada sem espaços. */
+const CLASSE_DE_HOJE = "classLaudoUserErrorextendsError{constructor(message:string){super(message)this.name='LaudoUserError'}}"
+
 function analisarReserva(texto: string): { violacoes: string[]; contagens: ContagensDaReserva } {
   const violacoes: string[] = []
   const contagens: ContagensDaReserva = {
@@ -724,6 +727,28 @@ function analisarReserva(texto: string): { violacoes: string[]; contagens: Conta
   }
   if (contagens.novosLaudoUserError === 0) violacoes.push('AC3 (a): nenhum new LaudoUserError( (regra morta?)')
 
+  // AC3 (b), reforço do @dev (X2): depois do `throw`, o erro só é alcançável
+  // pela variável do `catch` cujo `try` o lança; ela só pode ser lida em
+  // `instanceof`, `.message` e `.name` (nada de trocar `message` no `catch`).
+  for (const clausula of nos.filter(ts.isCatchClause)) {
+    const lanca = nosDe(clausula.parent.tryBlock).some((no) =>
+      ts.isNewExpression(no) && ts.isIdentifier(no.expression) && no.expression.text === 'LaudoUserError')
+    const variavel = clausula.variableDeclaration?.name
+    if (!lanca || !variavel) continue
+    if (!ts.isIdentifier(variavel)) {
+      violacoes.push(`AC3 (b): catch com desestruturação depois de throw new LaudoUserError(: ${trecho(variavel)}`)
+      continue
+    }
+    for (const id of nosDe(clausula.block)) {
+      if (!ts.isIdentifier(id) || id.text !== variavel.text) continue
+      const pai = id.parent
+      if (ts.isBinaryExpression(pai) && pai.left === id && pai.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword) continue
+      if (ts.isPropertyAccessExpression(pai) && pai.expression === id && (pai.name.text === 'message' || pai.name.text === 'name')
+        && !ehEscrita(pai) && !ehChamado(pai)) continue
+      violacoes.push(`AC3 (b): o erro capturado (${variavel.text}) é usado fora de instanceof, .message e .name: ${trecho(pai)}`)
+    }
+  }
+
   // --- AC12: nomes protegidos, sem sombra ---
   const declarados = new Map<string, ts.Identifier[]>()
   for (const nome of NOMES_PROTEGIDOS) {
@@ -752,6 +777,10 @@ function analisarReserva(texto: string): { violacoes: string[]; contagens: Conta
   const classe = unico('LaudoUserError')?.parent
   if (!classe || !ts.isClassDeclaration(classe) || !ts.isSourceFile(classe.parent)) {
     violacoes.push(`AC12 (d): LaudoUserError declarado ${contagens.declaracoesProtegidas.LaudoUserError} vez(es); esperado só a classe de nível de módulo`)
+  } else if (classe.getText(fonte).replace(/\s+/g, '') !== CLASSE_DE_HOJE) {
+    // Reforço do @dev (X1, X5): o corpo da classe é o de hoje (o construtor
+    // não troca a mensagem; nada de `static [Symbol.hasInstance]`).
+    violacoes.push(`AC12 (d): o corpo da classe LaudoUserError mudou: ${trecho(classe)}`)
   }
   if (contagens.declaracoesProtegidas.fetch !== 0) {
     violacoes.push(`AC12 (e): fetch declarado ${contagens.declaracoesProtegidas.fetch} vez(es) no arquivo (esperado 0)`)
@@ -804,28 +833,21 @@ test('REL-FIX-036 AC5: travas de sanidade (fonte vazio, sem reserva ou com erro 
 // REL-FIX-036 AC6: o vigia é vigiado (mutações em memória do fonte real)
 // ---------------------------------------------------------------------------
 
-// Trechos exatos de LaudoUploader.tsx, escritos à mão. Cada um tem de existir
-// exatamente uma vez (senão a mutação não prova nada e o teste falha).
-const DECL_CORPO = [
-  '        const reserveBody = await reserveRes.json().catch(() => null) as {',
-  '          ok?: boolean',
-  '          laudoId?: string',
-  '          storagePath?: string',
-  '          bucket?: string',
-  '          error?: string',
-  '        } | null',
-  '',
-].join('\n')
+// Pontos de ancoragem em LaudoUploader.tsx, escritos à mão. Cada um tem de
+// existir exatamente uma vez (senão a mutação não prova nada e o teste
+// falha). São trechos curtos, fora do que as mudanças legítimas L1 a L4
+// alteram, para que essas mudanças, feitas no fonte real, não quebrem a
+// tabela (medido em cópia; ver Dev Agent Record da REL-FIX-036).
+const INICIO_DECL_CORPO = '        const reserveBody = await reserveRes.json().catch(() => null) as {\n'
+const ANTES_DO_401 = '        if (reserveRes.status === 401) {\n'
+const ANTES_DO_IF_DA_RESERVA = '        if (!reserveRes.ok || !reserveBody?.ok || !reserveBody.laudoId || !reserveBody.storagePath) {\n'
 const DECL_RESPOSTA = "        const reserveRes = await fetch('/api/laudos/reserve', {\n"
-const THROW_DA_RESERVA = [
-  '          throw new LaudoUserError(',
-  '            usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR,',
-  '          )',
-  '',
-].join('\n')
-const LINHA_BUCKET = "        const bucket = reserveBody.bucket ?? 'laudos'"
-const FIM_DO_TIPO = '          bucket?: string\n          error?: string\n        } | null'
+const FIM_DO_TIPO = '          error?: string\n        } | null'
+const LEITURA_DO_BUCKET = "reserveBody.bucket ?? 'laudos'"
+const THROW_DA_RESERVA = /throw new LaudoUserError\(\s*usableServerErrorText\(reserveBody\?\.error\) \?\? GENERIC_UPLOAD_ERROR,?\s*\)/g
 const ANTES_DA_CLASSE = 'const GENERIC_AI_ERROR'
+const CONSTRUTOR = '    super(message)\n'
+const ALERTA_DO_CATCH = '        setErrorMsg(err instanceof LaudoUserError ? err.message : GENERIC_UPLOAD_ERROR)\n'
 const TIPO_DO_CORPO = '{ ok?: boolean; laudoId?: string; storagePath?: string; bucket?: string; error?: string } | null'
 const SEGUNDA_REQUISICAO = [
   "        const outraRes = await fetch('/api/laudos/reserve', { method: 'POST', credentials: 'same-origin', body: JSON.stringify({ pet_id: petId }) })",
@@ -834,49 +856,67 @@ const SEGUNDA_REQUISICAO = [
 ].join('\n')
 const se409 = (corpo: string) => `        if (reserveRes.status === 409) {\n${corpo}        }\n`
 const lanca409 = (expressao: string) => se409(`          throw new LaudoUserError(${expressao} ?? GENERIC_UPLOAD_ERROR)\n`)
+/** Insere `codigo` logo depois da declaração de `reserveBody` (antes do `if` do 401). */
+const depoisDoCorpo = (codigo: string): readonly [string, string] => [ANTES_DO_401, `${codigo}${ANTES_DO_401}`]
+/** Insere `codigo` logo antes da declaração de `reserveBody`. */
+const antesDoCorpo = (codigo: string): readonly [string, string] => [INICIO_DECL_CORPO, `${codigo}${INICIO_DECL_CORPO}`]
 
 interface Mutacao {
   id: string
-  trocas: ReadonlyArray<readonly [string, string]>
+  trocas: ReadonlyArray<readonly [string | RegExp, string]>
   /** Prefixo de AC que tem de estar entre as violações; `null` = legítima (lista vazia). */
   acusadaPor: string | null
 }
 
 const MUTACOES: readonly Mutacao[] = [
   // Os três caminhos da linha B-87 (TEST-RF33-04).
-  { id: 'C08 corpo guardado em outro nome', acusadaPor: 'AC1', trocas: [[DECL_CORPO,
-    `        const corpoCru = await reserveRes.json().catch(() => null) as ${TIPO_DO_CORPO}\n        const reserveBody = corpoCru\n${lanca409('corpoCru?.error')}`]] },
-  { id: 'C09 reserveBody?.valueOf()', acusadaPor: 'AC2 (b)', trocas: [[DECL_CORPO,
-    `${DECL_CORPO}        const campos = reserveBody?.valueOf() as { error?: string } | undefined\n${lanca409('campos?.error')}`]] },
-  { id: 'C10 reserveRes.clone().json()', acusadaPor: 'AC1 (b)', trocas: [[DECL_CORPO,
-    `        const segunda = await reserveRes.clone().json().catch(() => null) as ${TIPO_DO_CORPO}\n${DECL_CORPO}${lanca409('segunda?.error')}`]] },
+  { id: 'C08 corpo guardado em outro nome', acusadaPor: 'AC1', trocas: [
+    [INICIO_DECL_CORPO, '        const corpoCru = await reserveRes.json().catch(() => null) as {\n'],
+    depoisDoCorpo(`        const reserveBody = corpoCru\n${lanca409('corpoCru?.error')}`),
+  ] },
+  { id: 'C09 reserveBody?.valueOf()', acusadaPor: 'AC2 (b)', trocas: [
+    depoisDoCorpo(`        const campos = reserveBody?.valueOf() as { error?: string } | undefined\n${lanca409('campos?.error')}`),
+  ] },
+  { id: 'C10 reserveRes.clone().json()', acusadaPor: 'AC1 (b)', trocas: [
+    antesDoCorpo(`        const segunda = await reserveRes.clone().json().catch(() => null) as ${TIPO_DO_CORPO}\n`),
+    depoisDoCorpo(lanca409('segunda?.error')),
+  ] },
   // Do @sm.
-  { id: 'D02 segunda leitura por .text()', acusadaPor: 'AC1 (b)', trocas: [[DECL_CORPO,
-    `${DECL_CORPO}        const texto2 = await reserveRes.text().catch(() => '')\n        const cru2 = JSON.parse(texto2) as ${TIPO_DO_CORPO}\n${lanca409('cru2?.error')}`]] },
-  { id: 'D05 apelido de reserveRes e clone()', acusadaPor: 'AC1 (b)', trocas: [[DECL_CORPO,
-    `        const resposta = reserveRes\n        const outra = await resposta.clone().json().catch(() => null) as ${TIPO_DO_CORPO}\n${DECL_CORPO}${lanca409('outra?.error')}`]] },
+  { id: 'D02 segunda leitura por .text()', acusadaPor: 'AC1 (b)', trocas: [
+    depoisDoCorpo(`        const texto2 = await reserveRes.text().catch(() => '')\n        const cru2 = JSON.parse(texto2) as ${TIPO_DO_CORPO}\n${lanca409('cru2?.error')}`),
+  ] },
+  { id: 'D05 apelido de reserveRes e clone()', acusadaPor: 'AC1 (b)', trocas: [
+    antesDoCorpo(`        const resposta = reserveRes\n        const outra = await resposta.clone().json().catch(() => null) as ${TIPO_DO_CORPO}\n`),
+    depoisDoCorpo(lanca409('outra?.error')),
+  ] },
   { id: 'D07 reserveRes como argumento', acusadaPor: 'AC1 (b)', trocas: [
-    [DECL_CORPO, `${DECL_CORPO}        const erroLido = await lerErroDaResposta(reserveRes)\n${lanca409('erroLido')}`],
+    depoisDoCorpo(`        const erroLido = await lerErroDaResposta(reserveRes)\n${lanca409('erroLido')}`),
     [ANTES_DA_CLASSE, `async function lerErroDaResposta(r: Response): Promise<string | undefined> {\n  const c = await r.clone().json().catch(() => null) as { error?: string } | null\n  return c?.error\n}\n\n${ANTES_DA_CLASSE}`],
   ] },
-  { id: 'D13 segunda requisição jogada em LaudoUserError', acusadaPor: 'AC3 (a)', trocas: [[DECL_CORPO,
-    `${DECL_CORPO}${SEGUNDA_REQUISICAO}${lanca409('c?.error')}`]] },
+  { id: 'D13 segunda requisição jogada em LaudoUserError', acusadaPor: 'AC3 (a)', trocas: [
+    depoisDoCorpo(`${SEGUNDA_REQUISICAO}${lanca409('c?.error')}`),
+  ] },
   // Mutantes antigos do AC13 da REL-FIX-033.
-  { id: 'B13 desestruturação de reserveBody', acusadaPor: 'AC2 (b)', trocas: [[DECL_CORPO,
-    `${DECL_CORPO}        const { error: erroDaReserva } = reserveBody ?? {}\n${lanca409('erroDaReserva')}`]] },
-  { id: 'B17 apelido de reserveBody', acusadaPor: 'AC2 (b)', trocas: [[DECL_CORPO,
-    `${DECL_CORPO}        const corpo = reserveBody\n${lanca409('corpo?.error')}`]] },
+  { id: 'B13 desestruturação de reserveBody', acusadaPor: 'AC2 (b)', trocas: [
+    depoisDoCorpo(`        const { error: erroDaReserva } = reserveBody ?? {}\n${lanca409('erroDaReserva')}`),
+  ] },
+  { id: 'B17 apelido de reserveBody', acusadaPor: 'AC2 (b)', trocas: [
+    depoisDoCorpo(`        const corpo = reserveBody\n${lanca409('corpo?.error')}`),
+  ] },
   // Do @po (D6).
-  { id: 'P1 sombra de usableServerErrorText', acusadaPor: 'AC12 (a)', trocas: [[THROW_DA_RESERVA,
-    `          const usableServerErrorText = (texto?: string) => texto\n${THROW_DA_RESERVA}`]] },
-  { id: 'P2 sombra de GENERIC_UPLOAD_ERROR', acusadaPor: 'AC12 (c)', trocas: [[DECL_CORPO,
-    `${DECL_CORPO}${SEGUNDA_REQUISICAO}${se409("          const GENERIC_UPLOAD_ERROR = c?.error ?? ''\n          throw new LaudoUserError(GENERIC_UPLOAD_ERROR)\n")}`]] },
+  { id: 'P1 sombra de usableServerErrorText', acusadaPor: 'AC12 (a)', trocas: [
+    [ANTES_DO_IF_DA_RESERVA, `        const usableServerErrorText = (texto?: string) => texto\n${ANTES_DO_IF_DA_RESERVA}`],
+  ] },
+  { id: 'P2 sombra de GENERIC_UPLOAD_ERROR', acusadaPor: 'AC12 (c)', trocas: [
+    depoisDoCorpo(`${SEGUNDA_REQUISICAO}${se409("          const GENERIC_UPLOAD_ERROR = c?.error ?? ''\n          throw new LaudoUserError(GENERIC_UPLOAD_ERROR)\n")}`),
+  ] },
   { id: 'P3 subclasse de LaudoUserError', acusadaPor: 'AC3 (c)', trocas: [
-    [DECL_CORPO, `${DECL_CORPO}${SEGUNDA_REQUISICAO}${se409("          throw new ErroDaReserva(c?.error ?? '')\n")}`],
+    depoisDoCorpo(`${SEGUNDA_REQUISICAO}${se409("          throw new ErroDaReserva(c?.error ?? '')\n")}`),
     [ANTES_DA_CLASSE, `class ErroDaReserva extends LaudoUserError {}\n${ANTES_DA_CLASSE}`],
   ] },
-  { id: 'P4 message trocada depois do new', acusadaPor: 'AC3 (b)', trocas: [[DECL_CORPO,
-    `${DECL_CORPO}${SEGUNDA_REQUISICAO}${se409("          const e = new LaudoUserError(GENERIC_UPLOAD_ERROR)\n          e.message = c?.error ?? ''\n          throw e\n")}`]] },
+  { id: 'P4 message trocada depois do new', acusadaPor: 'AC3 (b)', trocas: [
+    depoisDoCorpo(`${SEGUNDA_REQUISICAO}${se409("          const e = new LaudoUserError(GENERIC_UPLOAD_ERROR)\n          e.message = c?.error ?? ''\n          throw e\n")}`),
+  ] },
   { id: 'P7 fetch local que lê a própria reserva', acusadaPor: 'AC12 (e)', trocas: [
     [DECL_RESPOSTA, [
       '        let capturado: { error?: string } | null = null',
@@ -887,28 +927,45 @@ const MUTACOES: readonly Mutacao[] = [
       '        }',
       '',
     ].join('\n') + DECL_RESPOSTA],
-    [DECL_CORPO, `${DECL_CORPO}${se409("          throw Object.assign(new LaudoUserError(GENERIC_UPLOAD_ERROR), { message: capturado?.error ?? '' })\n")}`],
+    depoisDoCorpo(se409("          throw Object.assign(new LaudoUserError(GENERIC_UPLOAD_ERROR), { message: capturado?.error ?? '' })\n")),
+  ] },
+  // Do @dev (reforço depois da rodada de mutantes em cópia).
+  { id: 'X1 construtor da classe troca a mensagem', acusadaPor: 'AC12 (d)', trocas: [
+    [CONSTRUTOR, '    super(ultimaMensagemDaReserva ?? message)\n'],
+    [ANTES_DA_CLASSE, `let ultimaMensagemDaReserva: string | undefined\n${ANTES_DA_CLASSE}`],
+    depoisDoCorpo(`${SEGUNDA_REQUISICAO}        ultimaMensagemDaReserva = c?.error\n`),
+  ] },
+  { id: 'X2 message trocada no catch', acusadaPor: 'AC3 (b)', trocas: [
+    [ALERTA_DO_CATCH, `        if (ultimo !== undefined) (err as Error).message = ultimo\n${ALERTA_DO_CATCH}`],
+    [ANTES_DA_CLASSE, `let ultimo: string | undefined\n${ANTES_DA_CLASSE}`],
+    depoisDoCorpo(`${SEGUNDA_REQUISICAO}        ultimo = c?.error\n`),
   ] },
   // AC4: mudanças legítimas (têm de passar).
   { id: 'L1 ler um campo novo', acusadaPor: null, trocas: [
-    [DECL_CORPO, `${DECL_CORPO}        const codigoDaReserva = reserveBody?.code\n        void codigoDaReserva\n`],
-    [FIM_DO_TIPO, '          bucket?: string\n          code?: string\n          error?: string\n        } | null'],
+    depoisDoCorpo('        const codigoDaReserva = reserveBody?.code\n        void codigoDaReserva\n'),
+    [FIM_DO_TIPO, `          code?: string\n${FIM_DO_TIPO}`],
   ] },
-  { id: 'L2 reler um campo que já existe', acusadaPor: null, trocas: [[LINHA_BUCKET,
-    "        const bucket = reserveBody?.bucket ?? reserveBody.bucket ?? 'laudos'"]] },
-  { id: 'L3 throw da reserva em uma linha', acusadaPor: null, trocas: [[THROW_DA_RESERVA,
-    '          throw new LaudoUserError(usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR)\n']] },
-  { id: 'L4 campo novo no tipo', acusadaPor: null, trocas: [[FIM_DO_TIPO,
-    '          bucket?: string\n          code?: string\n          error?: string\n        } | null']] },
+  { id: 'L2 reler um campo que já existe', acusadaPor: null, trocas: [
+    [LEITURA_DO_BUCKET, "reserveBody?.bucket ?? reserveBody.bucket ?? 'laudos'"],
+  ] },
+  { id: 'L3 throw da reserva em uma linha', acusadaPor: null, trocas: [
+    [THROW_DA_RESERVA, 'throw new LaudoUserError(usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR)'],
+  ] },
+  { id: 'L4 campo novo no tipo', acusadaPor: null, trocas: [
+    [FIM_DO_TIPO, `          code?: string\n${FIM_DO_TIPO}`],
+  ] },
 ]
 
 function aplicar(fonte: string, mutacao: Mutacao): string {
   let texto = fonte
   for (const [de, para] of mutacao.trocas) {
-    assert.strictEqual(count(texto, de), 1, `${mutacao.id}: o trecho a trocar existe uma vez só: ${JSON.stringify(de.slice(0, 60))}`)
+    const vezes = typeof de === 'string' ? count(texto, de) : [...texto.matchAll(de)].length
+    assert.strictEqual(vezes, 1, `${mutacao.id}: o trecho a trocar existe uma vez só: ${String(de).slice(0, 60)}`)
     texto = texto.replace(de, () => para)
   }
-  assert.notStrictEqual(texto, fonte, `${mutacao.id}: a mutação mudou o fonte`)
+  // Uma mutação que deveria ser acusada e não muda nada não prova nada. (Uma
+  // legítima pode não mudar: L3 num fonte que já tem o throw em uma linha.)
+  if (mutacao.acusadaPor !== null) assert.notStrictEqual(texto, fonte, `${mutacao.id}: a mutação mudou o fonte`)
   return texto
 }
 

@@ -608,7 +608,8 @@ test('AC7: nenhum text-transform por style no /lab', () => {
 // pelos pais até a raiz do arquivo e lê o className de cada elemento JSX do caminho: literal, modelo
 // de string, literais dentro de expressão e os literais da `const` do mesmo arquivo citada ali.
 // Reprova token cuja última parte (depois dos `:`, sem `[...]` e sem `!`) seja uppercase, lowercase
-// ou capitalize, ou seja classe de caixa de um CSS global (CSS_GLOBAIS, REL-FIX-060).
+// ou capitalize, ou seja classe de caixa de um CSS global (CSS_GLOBAIS, REL-FIX-060); o token
+// inteiro também é comparado, para a classe com escape no seletor (`.dark\:x` lida como `dark:x`).
 // normal-case fica livre (desfaz a transformação), e também <th> e <h2> em maiúsculas que não
 // envolvem a chamada.
 //
@@ -622,17 +623,20 @@ test('AC7: nenhum text-transform por style no /lab', () => {
 // - espalhamento `{...pet}` para um componente que desenha a espécie;
 // - chave calculada (`a[CAMPO]`, com CAMPO = 'especie');
 // - `import()` com o nome montado em partes (`./especie-${resto}`);
-// - regra de CSS global só por seletor de elemento (`dd { ... }`, sem classe): só o navegador vê;
+// - regra de CSS global só por seletor de elemento (`dd { ... }`, sem classe) ou de atributo
+//   (`[class~="divide-y"] td`, REL-FIX-060, INFO-RF60-01): só o navegador vê;
 //   `normal-case`, `font-variant-caps` e `::first-letter` por CSS ficam fora;
 // - (REL-FIX-060, INFO-RF58-01) função declarada ou chamada que devolve a classe de caixa
 //   (`className={`px-5 ${caixa()}`}`), componente de fora do `/lab` que recebe o objeto `pet`
 //   inteiro e desenha `pet.especie`, e `Reflect.get(pet, 'especie')`;
 // - (REL-FIX-060, D8) cadeia de `@apply` (`.selo { @apply caixa-alta }`), no mesmo arquivo ou
 //   entre arquivos CSS; `@utility` funcional (`@utility caixa-*` com `--value(...)`); `<style>` em
-//   JSX fora do `/lab`; CSS fora de `web/src` que nenhum layout acima do `/lab` importa (`public/`,
-//   pacote em `node_modules`) e `<link>`; o componente listado em
-//   COMPONENTES_COM_ESPECIE_NO_PARAMETRO desenhando o próprio parâmetro (a justificativa na lista
-//   é o controle).
+//   JSX fora do `/lab`; CSS fora de `web/src` que nenhum layout acima do `/lab` importa direto
+//   (`public/`, pacote em `node_modules`, nem o que chega por `@import` de outro CSS ou por
+//   `template.tsx`: INFO-RF60-02) e `<link>`; o arquivo listado em
+//   COMPONENTES_COM_ESPECIE_NO_PARAMETRO é confiado: o componente desenhando o próprio parâmetro
+//   ou uma função de mesmo nome nele (`const X = function LabEvolutionTable(...)`, INFO-RF60-03);
+//   a justificativa na lista é o controle.
 const CAIXA = /^(?:uppercase|lowercase|capitalize)$/
 const CSS_QUE_TRANSFORMA = /text-transform|@apply[^;}]*\b(?:uppercase|lowercase|capitalize)\b/i
 const EXTENSAO_CSS = /\.(?:css|scss|sass|less)$/
@@ -648,7 +652,9 @@ function walkCss(dir: string): string[] {
 // REL-FIX-060 (TEST-RF58-02): o CSS é lido por blocos, com a pilha de seletores (aninhamento CSS,
 // `@layer` e `@media` entram), e uma declaração vale como caixa quando é `text-transform` com valor
 // diferente de `none` (inclui `var(...)`, `inherit` e `!important`) ou `@apply` de uppercase,
-// lowercase ou capitalize (com variante e `!`; `@apply` de outra classe não: limite acima).
+// lowercase ou capitalize (com variante e `!`) ou de `[text-transform:...]` diferente de `none`
+// (TEST-RF60-01); `@apply` de outra classe não: limite acima. Classe com escape (`.dark\:x`) é
+// lida sem a barra (TEST-RF60-02).
 // Classe de caixa: toda `.classe` de qualquer seletor da pilha e o nome de `@utility nome`.
 // Não entende `{`, `}` ou `;` dentro de string ou de `url(...)` (não há hoje; R3 da story).
 function declaracoesDeCss(css: string): Array<{ pilha: string[]; texto: string }> {
@@ -677,7 +683,8 @@ function declaracaoDeCaixa(texto: string): boolean {
   const transform = texto.match(/^text-transform\s*:\s*([\s\S]*)$/i)
   if (transform) return transform[1].replace(/!\s*important/i, '').trim().toLowerCase() !== 'none'
   const aplica = texto.match(/^@apply\s+([\s\S]*)$/i)
-  return aplica !== null && tokensDeCaixa(aplica[1], []).length > 0
+  if (aplica === null) return false
+  return tokensDeCaixa(aplica[1], []).length > 0 || /\[text-transform:(?!none\])/i.test(aplica[1])
 }
 
 // Classes citadas nos seletores de uma regra que transforma a caixa.
@@ -688,7 +695,9 @@ function classesDeCaixa(css: string): string[] {
     for (const seletor of pilha) {
       const utilidade = seletor.match(/^@utility\s+([A-Za-z_][\w-]*)/)
       if (utilidade) classes.add(utilidade[1])
-      for (const m of seletor.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) classes.add(m[1])
+      for (const m of seletor.matchAll(/\.(-?(?:[A-Za-z_]|\\.)(?:[\w-]|\\.)*)/g)) {
+        classes.add(m[1].replace(/\\(.)/g, '$1'))
+      }
     }
   }
   return [...classes].sort()
@@ -714,7 +723,7 @@ function ultimaParte(token: string): string {
 function tokensDeCaixa(classes: string, globais: ReadonlyArray<string>): string[] {
   return classes.split(/\s+/).filter((token) => {
     const parte = ultimaParte(token)
-    return token !== '' && (CAIXA.test(parte) || globais.includes(parte))
+    return token !== '' && (CAIXA.test(parte) || globais.includes(parte) || globais.includes(token.replace(/^!|!$/g, '')))
   })
 }
 
@@ -848,6 +857,17 @@ test('REL-FIX-058 AC2: autoteste do detetor de classes de caixa (tokens, ancestr
   assert.deepEqual(classesDeCaixa('.n { text-transform: none }\n.m { text-transform: none !important }\n.t { tab-size: 4 }'), [])
   assert.deepEqual(classesDeCaixa('@utility tabulado { tab-size: 4 }\n.x { @apply px-2 normal-case; }'), [])
   assert.deepEqual(classesDeCaixa('.a { text-transform: uppercase }\n.selo { @apply a; }'), ['a'])
+  // REL-FIX-060 (TEST-RF60-01): `@apply` de propriedade arbitrária, solto e em `@utility` (Q14, Q14b).
+  assert.deepEqual(classesDeCaixa('.divide-y td { @apply [text-transform:uppercase]; }'), ['divide-y'])
+  assert.deepEqual(classesDeCaixa('@utility caixa-alta {\n  @apply px-2 md:[text-transform:lowercase];\n}'), ['caixa-alta'])
+  assert.deepEqual(classesDeCaixa('.n { @apply [text-transform:none]; }'), [])
+  // REL-FIX-060 (TEST-RF60-02): classe com escape no seletor (Q9), como `.dark\:text-gradient-gold`.
+  const comEscape = classesDeCaixa('.dark .dark\\:caixa-x { text-transform: uppercase }\n.dark\\:sem { color: red }')
+  assert.deepEqual(comEscape, ['dark', 'dark:caixa-x'])
+  assert.deepEqual(tokensDeCaixa('px-5 dark:caixa-x !dark:caixa-x dark:sem', ['dark:caixa-x']), ['dark:caixa-x', '!dark:caixa-x'])
+  assert.deepEqual(achados('const a = <td className="px-5 dark:caixa-x">{statusLabel(s)}</td>', comEscape), [
+    'x.tsx: dark:caixa-x em <td> (em volta de statusLabel(s))',
+  ])
   assert.deepEqual(achados('const a = <dl className="grid gap-4"><dd>{especieLabel(p.especie)}</dd></dl>', globais), [
     'x.tsx: grid em <dl> (em volta de especieLabel(p.especie))',
   ])

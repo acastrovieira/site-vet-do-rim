@@ -1,6 +1,6 @@
 # REL-FIX-052 — Planilha pública: o foco inicial do diálogo não pode roubar o campo que a pessoa já escolheu
 
-**Status:** Ready (2026-12-08; `@po *validate`: GO 9/10; ver "Decisões do `@po`", que prevalecem sobre o resto do texto)
+**Status:** Ready for Review (2026-12-08; implementada pelo `@dev`, aguardando o gate do `@qa`; `@po *validate`: GO 9/10; ver "Decisões do `@po`", que prevalecem sobre o resto do texto)
 **Tipo:** correção pequena de produto (uma condição em um hook) + testes (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-27** de `docs/plano-conclusao-2026-12.md:87` (achado `@po`, adendo 2 da `REL-FIX-005` / B-22; sonda e segunda ocorrência no CI na `REL-FIX-009` / B-32).
 **Executor:** `@dev` (hook e testes) e `@qa` (mutações, gate) · **Estimativa:** **0,4 d** (`@po`: 0,3 d do `@sm` + casos de unidade e o terceiro E2E do exame; dentro da faixa 0,25–0,5 d da linha; palpite, não medido).
@@ -152,13 +152,13 @@ Todos os 13 morrem na unidade do `@po`; a correção (`FIX`, idêntica à do `@s
 
 ## Tarefas (TDD)
 
-- [ ] T1 (vermelho). Escrever `use-accessible-dialog-foco-inicial.test.ts` (casos a a h e b2 do AC7) e rodar contra o hook de hoje: só (b) e (b2) falham. Registrar a saída.
-- [ ] T2 (vermelho E2E). Escrever os três testes do AC8 em `tools-functional.spec.ts` (paciente, exame com letras, exame com dígitos) com o observador em página; rodar contra o código de hoje: falham. Registrar (Chromium; `executablePath` só por variável de ambiente, nunca em arquivo commitado).
-- [ ] T3 (verde). Aplicar a condição em `useAccessibleDialog.ts:49-53`; T1 e T2 passam.
-- [ ] T4. Rodar `tools-functional`, `accessibility-keyboard`, `planilha-pdf-download`, `accessibility-axe` e o smoke (`cross-browser-smoke`, Chromium) e registrar.
-- [ ] T5. Mutantes M1 a M13, um por vez, em cópia fora da árvore; restaurar e conferir com `cmp`.
-- [ ] T6. Gate local na raiz: `lint`, `typecheck`, `test`, `check:migrations`.
-- [ ] T7. Atualizar File List e o Dev Agent Record.
+- [x] T1 (vermelho). Escrever `use-accessible-dialog-foco-inicial.test.ts` (casos a a h e b2 do AC7) e rodar contra o hook de hoje: só (b) e (b2) falham. Registrar a saída.
+- [x] T2 (vermelho E2E). Escrever os três testes do AC8 em `tools-functional.spec.ts` (paciente, exame com letras, exame com dígitos) com o observador em página; rodar contra o código de hoje: falham. Registrar (Chromium; `executablePath` só por variável de ambiente, nunca em arquivo commitado).
+- [x] T3 (verde). Aplicar a condição em `useAccessibleDialog.ts:49-53`; T1 e T2 passam.
+- [x] T4. Rodar `tools-functional`, `accessibility-keyboard`, `planilha-pdf-download`, `accessibility-axe` e o smoke (`cross-browser-smoke`, Chromium) e registrar.
+- [x] T5. Mutantes M1 a M13, um por vez, em cópia fora da árvore; restaurar e conferir com `cmp`.
+- [x] T6. Gate local na raiz: `lint`, `typecheck`, `test`, `check:migrations`.
+- [x] T7. Atualizar File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -196,6 +196,74 @@ Sem migration e sem manifesto; sem service role e sem `NEXT_PUBLIC_*`; sem cron;
 - `web/tests/e2e/tools-functional.spec.ts` (dois testes novos)
 - `docs/stories/REL-FIX-052.foco-inicial-do-dialogo-nao-rouba-o-campo-que-a-pessoa-ja-escolheu.md` (esta story)
 - `docs/plano-conclusao-2026-12.md` (linha B-27, pelo `@po`/`@devops`; não editado pelo `@sm`)
+
+## File List (real, `@dev`)
+
+- `web/src/hooks/useAccessibleDialog.ts` (modificado: a condição de 2 linhas e 1 linha de comentário no corpo do timer)
+- `web/tests/unit/use-accessible-dialog-foco-inicial.test.ts` (novo: 9 casos, (a) a (h) e (b2))
+- `web/tests/e2e/tools-functional.spec.ts` (modificado: 2 auxiliares e um `describe` novo com 5 testes: AC8 (1), (2), (3), "sem toque" e "raiz"; nenhuma linha existente alterada)
+- `docs/stories/REL-FIX-052.foco-inicial-do-dialogo-nao-rouba-o-campo-que-a-pessoa-ja-escolheu.md` (esta story: status, tarefas, File List, Dev Agent Record, Change Log)
+- `docs/plano-conclusao-2026-12.md`: **não** editado pelo `@dev` (fica com o `@po`/`@devops`).
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex) · **Modo:** YOLO, TDD · **Base:** `main` em `0e81668` (branch `local/b27`) · Node 22, Chromium 1243 do Playwright só por variável de ambiente numa cópia fora da árvore (`playwright.config.ts` da cópia; nada commitado), `next dev` na porta 3481, `--retries=0`. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b27/`.
+
+### Base (antes de mexer)
+
+`npm test`: 125 arquivos, **2141/2141**, "Piso de cobertura: OK." (`base-npm-test.log`).
+
+### Vermelho (commit `fec012a`, `test(dialog)`)
+
+- **Unidade** (`T1-vermelho-unidade.log`), hook de hoje: 7 de 9 passam; falham **só (b) e (b2)** (o foco vai para `alvoInicial`), como o AC7 prevê.
+- **E2E** (`T2-vermelho-e2e.log`, `--repeat-each=5`): AC8 (1), (2) e (3) **falham 5 de 5** (tutor, `Parâmetro 1` e valor vazios: o texto foi para o primeiro campo); "sem toque" e "raiz" **passam 5 de 5**.
+
+### Verde (commit `1c77b32`, `fix(dialog)`)
+
+- Condição no corpo do timer: `const active = document.activeElement` e `if (active && active !== dialogRef.current && dialogRef.current?.contains(active)) return` (D1, D2). Nada mais muda no hook (Escape, Tab, `closeDisabled`, overflow, restauração, dependências).
+- Unidade 9/9 (`T3-verde-unidade.log`); E2E REL-FIX-052 **25/25** (5 testes, `--repeat-each=5`, `mut/e2e-FIX.log`).
+- **Testes existentes com a correção** (`T4-existentes.log`): `tools-functional` 38/38 (33 de antes + 5 novos), `accessibility-keyboard` 9/9, `accessibility-axe` 62/62, `planilha-pdf-download` 1/1 (110/110). **Smoke das duas abas** (`cross-browser-smoke.spec.ts`, `chromium-tablet-smoke`, `--repeat-each=3`): **9/9** (`T4-smoke.log`). A espera do foco inicial da B-22/B-32 não foi tocada.
+
+### Mutantes (T5)
+
+Um por vez na cópia (`mut/M*.ts`, gerados por `mut/gen.py` a partir da correção), unidade (9 casos) e os 5 E2E com `--repeat-each=5`; ao fim, a cópia voltou à correção e foi conferida com `cmp` contra o worktree (`mut/resumo.txt`). A primeira rodada mostrou M11 caindo também em (b) e (b2) por `TypeError` (o `document` falso não tinha `contains`); acrescentei `contains` ao `document` falso (commit `f28badf`, `test(dialog)`, à parte) e refiz a unidade dos 13 mutantes, da correção e do hook de hoje (`mut/resumo-unidade-v2.txt`): a coluna da unidade abaixo é a da segunda rodada (hoje: só (b) e (b2) seguem falhando; correção 9/9); os E2E não dependem do teste de unidade e são os da primeira.
+
+| # | Unidade (falhas/testes) | E2E que falharam (5 de 5 cada) | Morto |
+|---|---|---|---|
+| M1 | 2/9: (b), (b2) | AC8 (1), (2), (3) | sim |
+| M2 | 8/9: (a), (b), (b2), (c), (d), (f), (g), (h) | todos os 5 | sim |
+| M3 | 2/9: (b), (h) | AC8 (1), (2), (3) | sim |
+| M4 | 4/9: (a), (c), (d), (h) | sem toque, raiz, AC8 (2), (3) | sim |
+| M5 | 1/9: (c) | raiz | sim |
+| M6 | 2/9: (b), (b2) | AC8 (1), (2), (3) | sim |
+| M7 | 5/9: (a), (c), (d), (f), (h) | sem toque, raiz, AC8 (2), (3) | sim |
+| M8 | 2/9: (b), (h) | AC8 (1), (2), (3) | sim |
+| M9 | 1/9: (d) | nenhum | sim (unidade) |
+| M10 | 1/9: (e) | nenhum | sim (unidade) |
+| M11 | 4/9: (a), (d), (f), (h) | sem toque, AC8 (2), (3) | sim |
+| M12 | 4/9: (a), (b), (e), (h) | raiz | sim |
+| M13 | 6/9: (a), (c), (d), (f), (g), (h) | sem toque, raiz, AC8 (2), (3) | sim |
+
+13 de 13 mortos. Diferenças da tabela do `@po`: M12 cai também em (e) (sem timer, o foco síncrono vem antes da restauração ao abridor). M8 foi escrito como "decide na montagem e não agenda o timer" (o `@po` saía do efeito inteiro); cai nos mesmos casos.
+
+### Gate local (T6, na raiz do worktree, com a correção)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: 126 arquivos, **2150/2150** (base 2141 + 9 novos); `src/lib/**` 94,96 % linhas / 94,41 % branches / 95,06 % funções; `src/app/api/**` 93,92 % / 91,64 % / 95,12 %; "**Piso de cobertura: OK.**" (`tests/coverage-floor.json` não mudou).
+- `npm run check:migrations`: PASS (45 arquivos ativos), inalterado.
+- `git diff origin/main -- web/src`: só `useAccessibleDialog.ts`. `.github` e `supabase`: diff vazio. Nenhum caractere invisível literal nos arquivos tocados (conferido por script). Sem `only`, `skip`, `fixme`, `timeout` novo, `console.` novo ou PII (dados sintéticos: "Tutor Teste", "Ureia", "1503").
+
+### Decisões
+
+- `[AUTO-DECISION]` Esperar o timer antes de digitar nos E2E → `requestAnimationFrame` duas vezes e `setTimeout(0)` na página, em vez de espera fixa (motivo: com a correção o teste passa em qualquer ordem; sem ela, um timer atrasado cai no meio da digitação de 40 ms por tecla e o teste falha do mesmo jeito).
+- `[AUTO-DECISION]` Os E2E criam o paciente de partida com `createFreePatient` (já importado de `a11y-scenarios.ts`), com a espera do foco inicial da B-32 intacta.
+- Comentário de uma linha no hook explicando a condição (a lógica são as 2 linhas do desenho).
+
+### Desvios
+
+- A File List prevista dizia "dois testes novos" em `tools-functional.spec.ts`; o AC8 pede três e o briefing pede também "sem toque" e "raiz": entraram **cinco**.
+- Não refiz a sonda `obs` manual do `@sm` (o AC1 diz "pode"); os E2E do AC8 usam o mesmo mecanismo e caíram 5 de 5 antes da correção.
+- Sem Firefox, WebKit nem build de produção (não há local); a conferência do dono em navegador continua pendente.
 
 ## Divergências entre a linha B-27 e o código (conferidas em `cea530f`)
 
@@ -275,3 +343,4 @@ Linha nova: **nenhuma** (B-107 não usada).
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada (Draft) com reprodução por execução (480 tentativas pelo CDP, 160 sintéticas, 60 depois da correção, 40 delas sintéticas), desenho, ACs, mutantes, tarefas, riscos e decisões D1 a D6. | `@sm` (River) |
 | 2026-12-08 | 0.2 | `@po *validate`: GO 9/10, Status Ready. Conferência por execução (sintético 20/20, CDP 0/30, achado da data do exame gravada errada com dígitos, E2E e unidade próprios, 13 mutantes mortos, 43/43 + smoke 9/9 com a correção); linhas do hook corrigidas; AC7 e AC8 ajustados; mutantes M11 a M13; tarefas e estimativa (0,4 d); seção "Decisões do `@po`" (D1 a D6) e texto do plano refeito. | `@po` (Pax) |
+| 2026-12-08 | 0.3 | `@dev *develop`: vermelho (unidade só (b) e (b2); E2E AC8 5 de 5), correção no hook, M1 a M13 mortos, suítes existentes 110/110 e smoke 9/9, gate local verde (2150/2150); commits `fec012a`, `1c77b32`, `f28badf`; Status Ready for Review. | `@dev` (Dex) |

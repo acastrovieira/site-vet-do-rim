@@ -1,6 +1,6 @@
 # REL-FIX-050 — `/lab`: rótulo único de espécie ("Suíno", "Réptil") em vez do valor do banco com `capitalize`
 
-**Status:** Ready (GO 9/10 do `@po`, 2026-12-08; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o resto do texto)
+**Status:** Ready for Review (implementada pelo `@dev`, 2026-12-08; aguardando gate do `@qa`. GO 9/10 do `@po`; "Decisões do `@po`" prevalecem sobre o resto do texto)
 **Tipo:** correção de defeito de exibição (texto visível) + guardrail (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-47** de `docs/plano-conclusao-2026-12.md:107` (origem do achado: parecer de UX e D4 da `LAB-FIX-009`; pendências low TEST-LF14-01 e TEST-LF14-02 da `LAB-FIX-014`, gate `docs/qa/gates/LAB-FIX-014-selo-de-status-do-paciente-com-rotulo-compartilhado.yml`, linhas `:145` e `:146`).
 **Executor:** `@dev` (módulo, telas e testes) e `@qa` (mutações e gate) · **Estimativa:** **0,5 d** (a da linha B-47 no plano; o briefing do `@sm` dizia 0,25 d, que é a da B-46; ver "Divergências"). Palpite, não medido: um módulo puro de 9 linhas, 6 trocas de texto em 4 telas, 2 atributos de acessibilidade, a lista do formulário passando a vir do módulo, 5 testes existentes reescritos e testes novos.
@@ -206,15 +206,15 @@ Cada um, um por vez, em cópia fora da árvore; todos devem deixar o `npm test` 
 
 ## Tarefas (TDD)
 
-- [ ] **T1 (vermelho do módulo).** Criar `web/tests/unit/especie-paciente.test.ts`: 9 valores com `curto` e `completo` à mão, ordem, desconhecido, vazio, `null`, `undefined`, membros herdados. Rodar: vermelho (módulo ausente). Registrar a contagem.
-- [ ] **T2 (módulo).** Criar `web/src/lib/lab/especie-paciente.ts` com cabeçalho no padrão do `status-paciente.ts` (lugar do enum, lista de arquivos a atualizar junto). Verde do T1.
-- [ ] **T3 (vermelho do guardrail).** Criar `web/tests/unit/guardrails/especie-paciente.test.ts` (padrão do `guardrails/status-paciente.test.ts`, sem importar `src/`; **abre com o cabeçalho de "não executa código"** das quatro primeiras linhas dos guardrails, senão `guardrails/guardrails-sem-import.test.ts` AC6 reprova, medido pelo `@po`): AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10. Rodar: vermelho nas telas ainda não migradas.
-- [ ] **T4 (telas e formulário).** `PacienteForm.tsx`, `pacientes/page.tsx`, `tutores/[id]/page.tsx`, `pacientes/[petId]/page.tsx`, `pacientes/[petId]/laudos/page.tsx`, `ManualExamForm.tsx`: só o que os ACs 4 a 9 pedem; atualizar o comentário de `lib/forms/paciente-form.ts:63-67`. Nenhuma outra linha.
-- [ ] **T4b (rebase).** Rebasear sobre o `main` (`47b1831` ou posterior). Conferido pelo `@po`: o `main` mexe em `PacienteForm.tsx` (import de `isMutationRefusedBeforeWrite` e a condição da trava, REL-FIX-046) e em `TutorPetActions.tsx`, longe das linhas desta story; o teste novo `cadastro-autorizacao-indisponivel.test.ts` não lê espécie nem `capitalize`.
-- [ ] **T5 (reescrever os 5 testes).** `guardrails/status-paciente.test.ts` (AC5 da `LAB-FIX-014`; reforço do `AC4 c`, TEST-LF14-01 e 02) e `paciente-form-idade-exibicao.test.ts` (4 testes), AC11. Verde.
-- [ ] **T6 (mutantes).** M1 a M29, um por vez, em cópia (`git archive`), `cmp` igual e `git status --porcelain` limpo depois de cada um; anotar `falhas/testes`; equivalentes com prova.
-- [ ] **T7 (gate).** Raiz: `npm run lint`, `npm run typecheck`, `npm test` (piso OK), `npm run check:migrations`; `rg -nP` de invisíveis (AC12); `git diff -U0 9fdbaf9 --stat` só nos arquivos da File List.
-- [ ] **T8 (registro).** Preencher Dev Agent Record e File List; `@qa` faz o gate. **Sem commit nem push pelo `@sm`.**
+- [x] **T1 (vermelho do módulo).** Criar `web/tests/unit/especie-paciente.test.ts`: 9 valores com `curto` e `completo` à mão, ordem, desconhecido, vazio, `null`, `undefined`, membros herdados. Rodar: vermelho (módulo ausente). Registrar a contagem.
+- [x] **T2 (módulo).** Criar `web/src/lib/lab/especie-paciente.ts` com cabeçalho no padrão do `status-paciente.ts` (lugar do enum, lista de arquivos a atualizar junto). Verde do T1.
+- [x] **T3 (vermelho do guardrail).** Criar `web/tests/unit/guardrails/especie-paciente.test.ts` (padrão do `guardrails/status-paciente.test.ts`, sem importar `src/`; **abre com o cabeçalho de "não executa código"** das quatro primeiras linhas dos guardrails, senão `guardrails/guardrails-sem-import.test.ts` AC6 reprova, medido pelo `@po`): AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10. Rodar: vermelho nas telas ainda não migradas.
+- [x] **T4 (telas e formulário).** `PacienteForm.tsx`, `pacientes/page.tsx`, `tutores/[id]/page.tsx`, `pacientes/[petId]/page.tsx`, `pacientes/[petId]/laudos/page.tsx`, `ManualExamForm.tsx`: só o que os ACs 4 a 9 pedem; atualizar o comentário de `lib/forms/paciente-form.ts:63-67`. Nenhuma outra linha.
+- [x] **T4b (rebase).** Rebasear sobre o `main` (`47b1831` ou posterior). Conferido pelo `@po`: o `main` mexe em `PacienteForm.tsx` (import de `isMutationRefusedBeforeWrite` e a condição da trava, REL-FIX-046) e em `TutorPetActions.tsx`, longe das linhas desta story; o teste novo `cadastro-autorizacao-indisponivel.test.ts` não lê espécie nem `capitalize`.
+- [x] **T5 (reescrever os 5 testes).** `guardrails/status-paciente.test.ts` (AC5 da `LAB-FIX-014`; reforço do `AC4 c`, TEST-LF14-01 e 02) e `paciente-form-idade-exibicao.test.ts` (4 testes), AC11. Verde.
+- [x] **T6 (mutantes).** M1 a M29, um por vez, em cópia (`git archive`), `cmp` igual e `git status --porcelain` limpo depois de cada um; anotar `falhas/testes`; equivalentes com prova.
+- [x] **T7 (gate).** Raiz: `npm run lint`, `npm run typecheck`, `npm test` (piso OK), `npm run check:migrations`; `rg -nP` de invisíveis (AC12); `git diff -U0 9fdbaf9 --stat` só nos arquivos da File List.
+- [x] **T8 (registro).** Preencher Dev Agent Record e File List; `@qa` faz o gate. **Sem commit nem push pelo `@sm`.**
 
 ## Riscos
 
@@ -397,9 +397,112 @@ Linha nova:
 | B-105 | Exportação do `/lab` (CSV e XLSX) escreve a espécie crua do banco (`canino`, `suino`, `reptil`), sem acento nem inicial maiúscula (`web/src/app/api/lab/export/route.ts:187`, `web/src/lib/lab/export-csv.ts:45`, `web/src/lib/lab/export-xlsx.ts:60`). Primeiro, perguntar ao dono se alguma planilha dele depende do valor cru; se não, usar o `especieLabel` da `REL-FIX-050` só no arquivo exportado. **Não** mudar o texto gravado no resultado do laudo (`results-local`, `exames-manuais`) nem `reference-values.ts` (origem: `REL-FIX-050`, D6 do `@po`) | `@po` `@sm` `@dev` `@qa` | B-47 | 0,25 d | Decisão do dono escrita; teste do arquivo CSV e XLSX com os nove valores e esperado à mão; `lint`, `typecheck` e `test` verdes |
 ```
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), modelo Claude Opus 5.5 (`claude-opus-5-5`), modo YOLO com TDD. **Base:** `local/b47` rebaseada pelo orquestrador sobre o `main` `47b1831` (T4b). Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b47/` (`base-test.out`, `red.out`, `green-test.out`, `mutantes.out`, `gate-*.out`, `scripts/mut.py`, `scripts/muts.py`, `scripts/escape.py`). Dados sintéticos; nada de produção.
+
+### Commits
+
+| Hash | Commit |
+|---|---|
+| `0c77b59` | `test(lab)`: vermelho dos AC1 a AC10 e reescrita dos 5 testes do `capitalize` |
+| `72a49fb` | `fix(lab)`: módulo `especie-paciente.ts`, telas, formulário, `ManualExamForm`, `aria-hidden`, comentário de `paciente-form.ts` |
+| `f64ecff` | `test(lab)`: acento por escape `\u` nas linhas novas dos dois testes existentes (higiene do AC12, sem mudança de asserção) |
+
+### Vermelho e verde
+
+- **Base** `47b1831` (`npm test`, medido antes de mexer): **2038/2038**, "Piso de cobertura: OK.", `src/lib/**` 89/95, 94,93 / 94,37 / 95,03.
+- **Vermelho** (`red.out`, só os 4 arquivos de teste, sem o módulo): 97 testes, **28 falham**: o arquivo do módulo inteiro (módulo ausente), 22 do guardrail novo (varredura, que exige o módulo; AC1, AC3 do mapa, AC4, AC5, AC6 do aviso, AC7, AC8, AC9) e os **5 reescritos** (AC5 de `status-paciente` e os 4 de `paciente-form-idade-exibicao`). Já verdes antes do código, por travarem o que não muda: SQL (AC3), as duas chamadas `petSpecies` (AC6), `text-transform`, decodificação (AC8) e AC10.
+- **Verde** (`npm test` na raiz do worktree): **2085/2085** (+47: 17 do módulo, 29 do guardrail novo, 1 novo de decodificação no `AC4 c` de status; nenhum apagado, nenhum `skip`/`only`/`todo`).
+
+### Mutantes (T6)
+
+Um por vez, em cópia `git archive HEAD` (`72a49fb`) fora da árvore, com `git init` na cópia: depois de cada um, conteúdo restaurado conferido byte a byte e `git status --porcelain` vazio. Suíte inteira (`node --test tests/unit/**/*.test.ts`, 2085 testes) por mutante. **45 rodados, 45 mortos, nenhum vivo, nenhum equivalente.** Os da story que tinham variantes viraram mais de um (M3, M5, M6, M8, M10, M13, M14, M18, M19, M20); S1 a S3 são do reforço do `AC4 c` de status.
+
+| # | Mutação | Falhas/testes | Quem matou |
+|---|---|---|---|
+| M1 | `suino.curto` = `'Suino'` | 2/2085 | módulo (mapa; `especieLabel('suino')`) |
+| M2 | `reptil.curto` = `'Reptil'` | 2/2085 | módulo |
+| M3a | `suino.completo` sem o parêntese | 3/2085 | módulo (mapa, lista) e AC8 (rótulo some do módulo) |
+| M3b | `reptil.completo` sem acento | 2/2085 | módulo (mapa, lista) |
+| M4 | `canino` ↔ `felino` | 4/2085 | módulo |
+| M5a | mapa sem `ave` | 5/2085 | módulo e AC3 (mapa, duas rotas) |
+| M5b | décima espécie no mapa | 5/2085 | módulo e AC3 |
+| M6a | `ESPECIES_PACIENTE` em ordem inversa | 1/2085 | módulo (lista) |
+| M6b | ordem do mapa trocada | 5/2085 | módulo e AC3 |
+| M7 | `valor in` no lugar de `Object.hasOwn` | 2/2085 | AC2 (membros herdados) e AC1 (fonte) |
+| M8a | vazio devolve `''` | 1/2085 | AC2 |
+| M8b | `null` lança | 2/2085 | AC2 |
+| M9 | desconhecido sem maiúscula | 3/2085 | AC2 |
+| M10a | `api/pets/route.ts` com valor a mais | 1/2085 | AC3 |
+| M10b | `api/pets/[id]/route.ts` com valor a mais | 1/2085 | AC3 |
+| M10c | SQL sem `'outro'` | 1/2085 | AC3 (função SQL) |
+| M11 | formulário com lista própria (`Suino (Porco)`) | 1/2085 | AC4 |
+| M12 | `<option value={e.label}>` | 1/2085 | AC4 |
+| M13a | `capitalize` de volta na coluna | 3/2085 | AC5, AC7 e AC5 de status reescrito |
+| M13b | `capitalize` no `<td>` pai do selo | 2/2085 | AC7 e AC5 de status reescrito |
+| M14a | `{pet.especie}` cru no cartão do tutor | 6/2085 | AC5 (trecho, contagem, importadores, usos) e 2 reescritos |
+| M14b | cru no cabeçalho do paciente | 5/2085 | AC5 e 2 reescritos |
+| M14c | cru em laudos | 4/2085 | AC5 |
+| M15 | cru só em "Dados clínicos" | 4/2085 | AC5 e reescrito (contagem 2) |
+| M16 | `ManualExamForm` sem `especieLabel` | 3/2085 | AC6 e AC5 (contagem, importadores) |
+| M17 | `petSpecies={especieLabel(...)}` em laudos | 5/2085 | AC5, AC6 e 3 guardrails de hoje (`ui-e-textos`, `leitura-local-erros`) |
+| M18a | cópia do mapa em arquivo novo, rótulos em escape | 1/2085 | AC8 |
+| M18b | cópia em `TutorPetActions.tsx`, rótulo em escape | 1/2085 | AC8 |
+| M19a | `role="img" aria-label={pet.especie}` de volta | 3/2085 | AC9 e AC5 (usos) |
+| M19b | `role="img"` com `aria-hidden` | 1/2085 | AC9 |
+| M19c | sem `aria-hidden` no cabeçalho | 1/2085 | AC9 |
+| M20a | `especieLabel` em `export-csv.ts` | 6/2085 | AC10, AC5 (importadores) e 3 testes da exportação |
+| M20b | `results-local` grava o rótulo | 7/2085 | AC10, AC5 (importadores) e 4 testes da rota |
+| M21 | `capitalize` solto no `<p>` do cartão | 4/2085 | AC7 (arquivo inteiro), AC5 e 2 reescritos |
+| M22 | `Su&iacute;no` em JSX (componente novo) | 1/2085 | AC8 (entidade) |
+| M23 | `Suíno` (decomposto, escape) | 1/2085 | AC8 (NFC) |
+| M24 | `petSpecies={especieLabel(...)}` só na ficha | 3/2085 | AC5 (contagem), AC6 e reescrito (contagem); nenhum guardrail antigo |
+| M25 | `style={{ textTransform: 'capitalize' }}` | 4/2085 | AC7 (duas regras), AC5 e AC5 de status |
+| M26 | `'use client'` no módulo | 1/2085 | AC1 (fonte) |
+| M27 | `especieLabel(pet.raca)` no cabeçalho | 4/2085 | AC5 e 2 reescritos |
+| M28 | "Dados clínicos" com `ESPECIE_PACIENTE_ROTULOS[...].completo` | 6/2085 | AC5 (trecho, atalho, usos, contagem) e 2 reescritos |
+| M29 | maiúscula em cada palavra | 2/2085 | AC2 |
+| S1 | `'Óbito'` fora do módulo de status | 1/2085 | `AC4 c` reforçado |
+| S2 | `'Óbito'` fora do módulo | 1/2085 | `AC4 c` reforçado (NFC) |
+| S3 | `"&Oacute;bito"` em atributo JSX | 1/2085 | `AC4 c` reforçado (entidade) |
+
+### Gate local (T7, raiz do worktree, `f64ecff`)
+
+- `npm run lint`: 0 erro, 0 aviso. `npm run typecheck`: saída 0. `npm run check:migrations`: PASS, 45 arquivos, sem mudança.
+- `npm test`: **2085/2085**, 124 arquivos; `src/lib/**` 90/96, **94,95 / 94,38 / 95,05** (piso 93/92/92); `src/app/api/**` 21/21, **93,92 / 91,64 / 95,12** (piso 91/84/94); **"Piso de cobertura: OK."**; `especie-paciente.ts` **100 / 100 / 100**. `web/tests/coverage-floor.json` sem diff.
+- `git diff 47b1831 HEAD`: em `web/src`, só os 8 arquivos da File List; `.github`, `supabase` e `coverage-floor.json` vazios.
+- AC12: `rg -nP` de controles C0/C1, espaços e marcas de largura zero, BOM, seletores de variação e tags em todos os arquivos tocados: nenhuma ocorrência. Nos testes, texto não ASCII fora de comentário só por escape `\u` (conferido por script); os comentários seguem em português acentuado, como nos testes existentes. Nenhum `console.*` novo, nenhum dado pessoal.
+
+### Decisões e desvios
+
+1. **[AUTO-DECISION]** `especieLabel` testa ausente/vazio antes do mapa (mesmo resultado da ordem do protótipo; os 9 valores não são vazios) e usa `toLocaleUpperCase('pt-BR')` na primeira letra; `ESPECIES_PACIENTE` é derivada do mapa (`Object.keys`), para a ordem ter uma fonte só.
+2. **Guardrail ajustado no commit `fix`:** a regra "só o formulário e as cinco telas importam o módulo" procurava o texto `especie-paciente` e o nome `especieLabel` em qualquer lugar; o comentário atualizado de `paciente-form.ts` (que a T4 manda reescrever) cita `especieLabel` e reprovava. Passou a conferir o especificador do `import` e a chamada `especieLabel(`; M16, M20a e M20b seguem mortos por ela.
+3. **Reforços além da letra dos ACs** (nenhum afrouxa): a lista de importadores do módulo é fechada (AC5/AC10); `pet.especie` no `/lab` só nas quatro formas permitidas (AC5); `text-transform` por `style` também reprova (AC7); a decodificação do AC8 e do `AC4 c` cobre `\xHH`, e o `AC4 c` ganhou um teste da própria decodificação (o único teste novo em arquivo existente).
+4. **Commit a mais** (`f64ecff`): só troca acento literal por escape `\u` nas linhas novas dos dois arquivos de teste existentes.
+5. **`main` andou durante o trabalho:** `origin/main` está em `cea530f` (B-43 e B-57, PRs #112 e #113). Nenhum arquivo da File List mudou lá; os arquivos de `web/src` que mudaram (`revisao/page.tsx`, `PdfOriginalIndisponivelAviso.tsx`, `lab-free/age.ts`, `laudo-pdf-link.ts`) não têm `capitalize`, espécie, `petSpecies` nem rótulo de status (conferido por `git show`). Rebase fica com o orquestrador / `@devops`; não rebaseei.
+6. **Não feito aqui:** `next build`, conferência em navegador e com leitor de tela (ver "Não conferido"), CodeRabbit (CLI em WSL, indisponível neste ambiente) e CI do PR.
+
+### File List (real)
+
+- `web/src/lib/lab/especie-paciente.ts` (novo)
+- `web/src/app/lab/pacientes/novo/PacienteForm.tsx`
+- `web/src/app/lab/pacientes/page.tsx`
+- `web/src/app/lab/tutores/[id]/page.tsx`
+- `web/src/app/lab/pacientes/[petId]/page.tsx`
+- `web/src/app/lab/pacientes/[petId]/laudos/page.tsx`
+- `web/src/components/lab/ManualExamForm.tsx`
+- `web/src/lib/forms/paciente-form.ts` (só o comentário)
+- `web/tests/unit/especie-paciente.test.ts` (novo)
+- `web/tests/unit/guardrails/especie-paciente.test.ts` (novo)
+- `web/tests/unit/guardrails/status-paciente.test.ts`
+- `web/tests/unit/paciente-form-idade-exibicao.test.ts`
+- `docs/stories/REL-FIX-050.rotulo-unico-de-especie-no-lab.md`
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-47: reprodução por execução (9 valores × 7 pontos; "Suino" e "Reptil" nos 4 pontos com `capitalize`, minúscula crua em 3), mapa dos pontos que mostram espécie e quais entram, protótipo em cópia (5 testes existentes quebram, lib 94,93 / 94,37 / 95,03, `tsc` e `eslint` 0), desenho com módulo `especie-paciente.ts`, 12 ACs, 21 mutantes, 8 decisões para o `@po` | River (`@sm`) |
 | 2026-12-08 | 0.2 | Validação do `@po`: GO 9/10, Ready. Reprodução e os 5 testes quebrados refeitos por execução; protótipo completo com os testes propostos (2043 testes, piso OK); 28 mutantes próprios (27 mortos, 1 coberto pelo AC1). Corrigidos AC2, AC3 (âncora na função SQL), AC5, AC6 (só a chamada de laudos era travada), AC8 (exceção do Lab Free, entidades HTML, status por literal) e AC11; M22 a M29; T3 com o cabeçalho de guardrail; T4b de rebase. D1 a D8 decididas; B-47 corrigida e B-105 proposta | Pax (`@po`) |
+| 2026-12-08 | 0.3 | Implementada pelo `@dev`: vermelho 28/97, verde 2085/2085 (base 2038), 45 mutantes mortos, gate local verde (lint, typecheck, test com piso OK, check:migrations); Status Ready for Review | Dex (`@dev`) |

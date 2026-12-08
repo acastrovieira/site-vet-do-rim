@@ -1,6 +1,6 @@
 # REL-FIX-044 — Guardrail do `dependabot.yml`: a falha diz a linha, o motivo e o conserto (número e motivo por linha recusada, conserto na falha de (i), peças da mensagem com contexto) (só teste)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-81** de `docs/plano-conclusao-2026-12.md:138`; **DOC-RF29-01, parte 1** (`docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml:338-347`) e **TEST-RF29-03** (mesmo gate, `:348-367`; mutantes Y30d e Y30f, `:489-492`); lição **INFO-RF40-01** do gate da `REL-FIX-040` (a ligação do G1 à mensagem que nenhum teste vê com o arquivo real verde).
 **Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,4 d** (decidida pelo `@po`, D6; a linha dizia 0,25 d). Palpite, não medido.
@@ -212,19 +212,19 @@ O `@qa` ainda aplica, no `.yml` da cópia, R1 a R5 e R7 a R13 e confere, **pelo 
 
 ## Tarefas (TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, `dependabot.test.ts` inteiro (819 linhas), o gate da `REL-FIX-029` (DOC-RF29-01, TEST-RF29-03, `:489-492`) e a story e o gate da `REL-FIX-040` (INFO-RF40-01).
-- [ ] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; medir a base: `dependabot.test.ts` **16/16**, `npm test` (anotar o total), `assert.` (37) e `^test(` (16).
-- [ ] **Vermelho:** escrever os testes novos contra o código de hoje: tabela de números (AC1) e de 15 motivos (AC3), mensagem numerada (AC4), `g1` com R1 a R5 e R7 a R12 (AC5 a AC7), peças com contexto (AC8). Ver todos vermelhos pelo motivo certo (falta de `details`, de motivo, de conserto), e os 16 de hoje verdes.
-- [ ] **Verde, passo 1:** `fileShapeDetails` com motivo por ponto; `fileShapeProblems` derivado; `analyze().details`; suíte 16/16 (AC2).
-- [ ] **Verde, passo 2:** `unrecognizedShapeMessage(lines, details?)`; conferir a igualdade com o texto de hoje sem `details` (AC4).
-- [ ] **Verde, passo 3:** extrair `g1(text)` no lugar; frase de (i); (D3) lista em (i); testes do AC5 a AC7 verdes, inclusive a ligação (leitura do próprio arquivo) e o P21 via `g1`.
-- [ ] Junção da regra do nome: **não** remover; dar número e motivo à linha que ela acrescenta (J1); sonda do MB7 rodada em cópia e registrada.
-- [ ] **Verde, passo 4:** as peças do AC8 (e as irmãs, D5), acrescentadas **depois** de rodar os mutantes de cada uma sem a peça (ver o vivo, depois a peça, ver o morto).
-- [ ] Comentário do cabeçalho: duas frases (AC10).
-- [ ] Aplicar MB1 a MB20, Y30d, Y30f, Y30f*, os irmãos (D5) e as regressões da tabela, em cópia, um por vez; R1 a R5 e R7 a R13 no `.yml` da cópia; registrar `pass/tests` e o teste que falhou.
-- [ ] Conferir AC9, AC10 e AC13 (`git diff -U0`, contagens, `rg -nP`).
-- [ ] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, `dependabot.test.ts` inteiro (819 linhas), o gate da `REL-FIX-029` (DOC-RF29-01, TEST-RF29-03, `:489-492`) e a story e o gate da `REL-FIX-040` (INFO-RF40-01).
+- [x] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; medir a base: `dependabot.test.ts` **16/16**, `npm test` (anotar o total), `assert.` (37) e `^test(` (16).
+- [x] **Vermelho:** escrever os testes novos contra o código de hoje: tabela de números (AC1) e de 15 motivos (AC3), mensagem numerada (AC4), `g1` com R1 a R5 e R7 a R12 (AC5 a AC7), peças com contexto (AC8). Ver todos vermelhos pelo motivo certo (falta de `details`, de motivo, de conserto), e os 16 de hoje verdes.
+- [x] **Verde, passo 1:** `fileShapeDetails` com motivo por ponto; `fileShapeProblems` derivado; `analyze().details`; suíte 16/16 (AC2).
+- [x] **Verde, passo 2:** `unrecognizedShapeMessage(lines, details?)`; conferir a igualdade com o texto de hoje sem `details` (AC4).
+- [x] **Verde, passo 3:** extrair `g1(text)` no lugar; frase de (i); (D3) lista em (i); testes do AC5 a AC7 verdes, inclusive a ligação (leitura do próprio arquivo) e o P21 via `g1`.
+- [x] Junção da regra do nome: **não** remover; dar número e motivo à linha que ela acrescenta (J1); sonda do MB7 rodada em cópia e registrada.
+- [x] **Verde, passo 4:** as peças do AC8 (e as irmãs, D5), acrescentadas **depois** de rodar os mutantes de cada uma sem a peça (ver o vivo, depois a peça, ver o morto).
+- [x] Comentário do cabeçalho: duas frases (AC10).
+- [x] Aplicar MB1 a MB20, Y30d, Y30f, Y30f*, os irmãos (D5) e as regressões da tabela, em cópia, um por vez; R1 a R5 e R7 a R13 no `.yml` da cópia; registrar `pass/tests` e o teste que falhou.
+- [x] Conferir AC9, AC10 e AC13 (`git diff -U0`, contagens, `rg -nP`).
+- [x] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -388,9 +388,116 @@ Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, 
 
 (a) A linha diz "hoje a linha mostrada é única no arquivo": vale para o arquivo real, mas a lista **funde linhas iguais** (R3), então o número é necessário mesmo com 60 linhas. (b) A linha cobre (i) para "item fora de `updates` e `updates` com recuo de 4" (R5, R4); medi **oito formas** que reprovam (i) sem dizer o conserto (R4, R5, R7 a R12). (c) A linha diz que a mudança "mexe no argumento de mensagem do G1 ou no tipo do que `fileShapeProblems` devolve": o desenho evita as duas coisas (`details` em paralelo; `fileShapeProblems` e `unrecognized` iguais), mas **extrai o G1** numa função, porque sem isso a mensagem de (i) e a ligação do G1 não têm como ser testadas (o G1 só lê o arquivo real, verde). (d) O que a `REL-FIX-040` já mudou: 13 para 16 testes (a base do AC9 e do AC12 é 16 e `assert.` 37), a mensagem do `capturing` virou `capturingMessage`/`caseNote`, e ela deixou o número da linha para a B-81 **só nas linhas recusadas**; a lista de linhas do arquivo mudou de lugar (a linha B-81 não cita linha de arquivo, então nada a corrigir, mas as citações dos gates da 029 estão desatualizadas). (e) O bloco `closure_rel_fix_040`, proposto no gate da 040 (`closure_proposals`), **ainda não está no gate da 029** no `main` (`grep` sem achado): é pendência do orquestrador, não desta story. (f) A linha B-81 estima 0,25 d; D6 propõe 0,4 d.
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), modelo Claude Opus 5.5, 2026-12-08, modo YOLO com TDD. Worktree `local/b81`, rebaseado sobre `origin/main` `136d8b7` no início e de novo sobre `6e867d3` (PR #107, B-77, que entrou durante o trabalho; nenhum arquivo em comum). Evidências (não versionadas): rascunho `dev-b81/` da sessão (`red.out`, `green.out`, `j2-red.out`, `base-y30.out`, `red-y30.out`, `mb-final.out`, `y30-final.out`, `reg-final.out`, `mb18-reforco.out`, `battery.out`, `r13-msg.txt`, `base-dump.json`, `work-dump.json`, `gate-*.out`, `base2-npm-test.out`; scripts em `h/`). Mutantes e bateria em cópias `git archive` fora da árvore, `web/node_modules` por link; o teste e o `.yml` da cópia restaurados e conferidos por `cmp` depois de cada lote.
+
+### Base medida
+
+`dependabot.test.ts` 16/16; `^test(` 16; `assert.` 37; 819 linhas. `npm test` da raiz: 1969/1969 sobre `136d8b7` e **1972/1972** sobre `6e867d3` (a base do gate final). Y30d, Y30f, Y30f*, Y30g1, Y30g2, Y30h1, Y30h2 e Y30h3 vivos 16/16; Y30d2 15/16 e Y30f2 14/16 (confere com o `@sm` e o `@po`).
+
+### Vermelho, depois verde
+
+1. **Vermelho** (commit `6a3fe5c`): seis testes novos e as sete peças do AC8. Saída: 16 de hoje verdes, 6 novos vermelhos pelo motivo certo: `fileShapeDetails is not defined` (AC1), `details` indefinido (AC3), a mensagem com `details` igual à de hoje (AC4, R2), `g1 is not defined` (AC5, AC6/AC7) e o corpo antigo do G1 (ligação). As duas igualdades sem `details` do AC4 já passavam (o texto de hoje copiado confere). As peças do AC8 passam por natureza (estão na mensagem); o vermelho delas é o dos mutantes: com as peças, Y30d, Y30f, Y30f* e os cinco irmãos morrem no teste `REL-FIX-029 AC7` (antes, vivos 16/16).
+2. **Verde** (commit `e1a7377`): o desenho D1 a D3. 22/22; `tsc` e `eslint` verdes.
+3. **Reforço J2** (commit `3b9dcae`): achei, ao escrever os mutantes, que uma linha de nome com tabulação no fim (`      - x` seguida de U+0009) é recusada pelo passo 1 como `- x\u0009` e acrescentada pela junção como `- x`; a minha primeira busca do número pulava as linhas já recusadas e dava **0**. Teste J2 primeiro (vermelho: `[0, '- x', ...]`), depois o conserto: a junção pula só as linhas que ela mesma já usou, e não acrescenta entrada quando a linha escolhida já está nos detalhes com o mesmo texto. No mesmo commit, duas conferências em todas as fontes (129 da `REL-FIX-029`, mais J1 a J3): cada número aponta a linha do texto cru que a entrada mostra, e os textos de `details` (sem repetir) são os de `unrecognized`.
+4. **Reforço J3** (commit `2b6260a`): o mutante MB18d (junção sem o conjunto das linhas usadas) vivia 22/22; J3 (`- x` duas vezes, só a junção recusa) o mata 21/22.
+
+### Decisões
+
+- [AUTO-DECISION] Textos dos motivos (D7) → os da tabela D da story, com os parênteses propostos, mais o 16º `nome de grupo fora da forma (regra do nome, REL-FIX-017)`; pinados como texto literal no teste do AC3 (16 distintos). (motivo: o `@po` aceitou a tabela D; o parêntese diz a regra ao dono)
+- [AUTO-DECISION] Primeiro motivo vence, com a guarda `if (!rejected.has(index))` → mantida, embora a sonda prove que não há recusa dupla (MB7 equivalente). (motivo: o código diz a regra da story, "cada linha é recusada uma vez, pelo primeiro ponto", sem depender da prova)
+- [AUTO-DECISION] Mensagem de (i) → o prefixo de hoje, seguido de `. Conserto: ...` (item da lista `updates:`, `updates:` na coluna 0, `"  - package-ecosystem: npm"` com 2 espaços e `npm` em minúsculas, `"    directory: /web"` com 4 espaços, sem barra e sem comentário no fim, um só item, recuado a 4 ou sob outra chave não conta) e, com linha recusada, ` Linhas fora da forma (a primeira é a causa provável; as seguintes podem ser consequência): linha N: "texto" (motivo), ...` (Risco 2 dito na própria mensagem). O teste confere o começo `achados N. Conserto: ` (MB13) e nove peças com contexto.
+- [AUTO-DECISION] AC4, "igualdade com o texto de `f1d4375`" → o texto de hoje copiado no teste, palavra por palavra, como função da lista (`today(list)`); com `details`, a mensagem inteira é `today(lista numerada)`. (motivo: o teste só importa `node:*`; sem hash nem `git`, a cópia literal é a única igualdade que não compara a função com ela mesma; mudar a mensagem exige editar o teste, por escrito, como no grupo Q)
+- [AUTO-DECISION] Número da linha da junção → a próxima linha de 6 espaços com o mesmo texto aparado que a junção ainda não usou. Limite (comentário no código): com o mesmo texto num grupo de outro item antes do `/web`, o número pode ser o de lá; a linha e o motivo seguem certos.
+- [AUTO-DECISION] Segundo rebase, sobre `6e867d3` → feito antes do gate final. (motivo: o `origin/main` andou durante o trabalho; o rebase foi limpo e o gate vale sobre o `main` atual)
+
+### Mutantes (cabeça final, um por vez, suíte do arquivo, `pass/tests` e o teste que falhou)
+
+| Id | Mudança | Resultado | Quem matou |
+|---|---|---|---|
+| MB1 | número sem o `+1` | MORTO 17/22 | AC1, AC3, AC4, AC5, AC6/AC7 |
+| MB2 | número conta só linhas úteis | MORTO 18/22 | AC1, AC4, AC5, AC6/AC7 |
+| MB3 | `details` tira linha repetida | MORTO 19/22 | AC1, AC4, AC5 |
+| MB4 | `fileShapeDetails` ordenado por texto | MORTO 19/22 | REL-FIX-029 AC4 (B), AC6 (Q), AC1 |
+| MB4b | `sort()` sem comparador (índice como texto) | MORTO 20/22 | REL-FIX-029 AC4 (B), AC1 (9, 10, 11) |
+| MB4c | `analyze` ordena `details` por texto | MORTO 18/22 | AC1, AC4, AC5, AC6/AC7 |
+| MB4d | `analyze` sem ordenar `details` | MORTO 21/22 | AC1 (J1) |
+| MB5 | motivo fixo | MORTO 19/22 | AC1 (J2), AC3, AC6/AC7 |
+| MB6 | motivos 12 e 13 trocados | MORTO 20/22 | AC3, AC6/AC7 (R12) |
+| MB6b | motivos 9 e 10 trocados | MORTO 18/22 | AC3, AC4, AC5, AC6/AC7 |
+| MB6c | motivo 4 vira o 5 | MORTO 21/22 | AC3 |
+| MB6d | motivo 14 vira o 15 | MORTO 20/22 | AC3, AC6/AC7 (R9) |
+| MB6e | motivo 16 vira o 2 | MORTO 20/22 | AC1 (J2), AC3 |
+| MB7 | sem a guarda: o último motivo vence | **equivalente** 22/22 | prova: a sonda (recusa dupla lança erro) fica 22/22 |
+| MB7-sonda | `throw` na recusa dupla | 22/22 (nenhuma recusa dupla em nenhuma fonte) | — |
+| MB8, MB8b | mensagem sem número; sem motivo | MORTOS 19/22 e 19/22 | AC4, AC5, AC6/AC7 |
+| MB9 | número emparelhado com a entrada seguinte | MORTO 19/22 | AC4 (R2), AC5, AC6/AC7 |
+| MB10 | sem `details`, `", "` vira `"; "` | MORTO 21/22 | AC4 (igualdade) |
+| MB10b | sem `details`, lista numerada vazia | MORTO 19/22 | G2, REL-FIX-029 AC7, AC4 |
+| MB11 | `fileShapeProblems` traz o número | MORTO 14/22 | G2, os grupos B, P, B2, Q, reforço e iteração 2 da REL-FIX-029, AC1 |
+| MB12 | G1 sem `details` | MORTO 21/22 | AC5 |
+| MB13 | `achados` vira `encontrados` | MORTO 20/22 | AC6/AC7, ligação |
+| MB13b | sem a asserção (i) (`assert.equal(1, 1)`) | MORTO 21/22 | AC6/AC7 |
+| MB14 a MB14g | conserto de (i) sem `updates:`, sem `2 espaços`, sem `4 espaços`, sem `comentário`, sem `um só`, sem `minúsculas`, sem `recuado a 4` | MORTOS 21/22 (os sete) | AC6/AC7 |
+| MB15 | sem a lista em (i) | MORTO 21/22 | AC6/AC7 (R4, R7, R8, R9, R12) |
+| MB16 | lista em (i) mesmo vazia | MORTO 21/22 | AC6/AC7 (R5, R10, R11) |
+| MB17 | recusadas antes de (i) | MORTO 21/22 | AC6/AC7 (R4) |
+| MB18, MB18b | junção sem entrada em `details`; junção removida | MORTOS 20/22 e 20/22 | AC1 (J1, J2, J3), AC3 |
+| MB18c | junção pula pelo texto (a primeira versão) | MORTO 21/22 | AC1 (J2) |
+| MB18d | junção sem o conjunto das linhas usadas | MORTO 21/22 (vivo 22/22 antes do J3) | AC1 (J3) |
+| MB19, MB19b | G1 volta ao corpo antigo; G1 chama `g1` com outro texto | MORTOS 21/22 e 21/22 | ligação |
+| MB20 | `g1` com texto fixo no lugar de `capturingMessage` | MORTO 21/22 | AC5 (P21) |
+| Y30d, Y30f, Y30f* | do gate da `REL-FIX-029` | MORTOS 20/22 (os três) | REL-FIX-029 AC7, AC4 |
+| Y30g1, Y30g2, Y30h1, Y30h2, Y30h3 | irmãos (D5) | MORTOS 20/22 (os cinco) | REL-FIX-029 AC7, AC4 |
+| Y30d2, Y30f2 | regressão | MORTOS 20/22 e 19/22 | REL-FIX-029 AC7, AC4 (Y30f2 também G2) |
+| Y30a, Y30b, Y30c | reconstruídos: sem `comentário no fim`, sem `chave repetida`, sem `CR` | MORTOS 19/22 (os três) | G2, REL-FIX-029 AC7, AC4 |
+| MR-m | sem `abra uma story` | MORTO 20/22 | REL-FIX-029 AC18, AC4 |
+| N9 (REL-FIX-017) | regra do nome sem tirar comentários | MORTO 20/22 | G2, REL-FIX-029 AC16 |
+| N10, N10', N10a | sem `Conserto`; sem a linha; sem `forma de grupo não reconhecida` | MORTOS 19/22, 19/22, 18/22 | G2, REL-FIX-029 AC7, AC4 |
+| M12a, M12c | `caseNote` sem o texto do padrão; sem `Conserto` | MORTOS 19/22 e 21/22 | REL-FIX-040 AC4 (M12a também P21 e AC5 desta) |
+| M12b | `caseNote` sem as duas ocorrências de `sem caixa` | MORTO 19/22 | REL-FIX-040 AC4, P21, AC5 desta |
+| M12b (uma só) | sem a primeira das duas ocorrências de `sem caixa` | **VIVO 22/22**; já vivo na base (16/16 em `6e867d3`) | declarado abaixo |
+| M13 | prefixo do capturing: `captura` vira `pega` | MORTO 21/22 | REL-FIX-040 AC4 |
+| M18 | sem a parte da exclusão | MORTO 21/22 | REL-FIX-040 AC4 |
+| M19a, M19b | acréscimo sem caso de caixa (`>= 0`; sem `!globMatches`) | MORTOS 21/22 e 21/22 | REL-FIX-040 AC4 |
+
+Total: 41 MB (MB1 a MB20 e variantes), 10 Y30 e 15 de regressão. Vivos: MB7 (equivalente provado) e M12b com uma só ocorrência (lacuna anterior, abaixo).
+
+### Bateria no `.yml` da cópia (G1 pelo `node --test --test-name-pattern`)
+
+R1: `linha 20: "open-pull-requests-limit: 5 # max" (valor fora da forma simples (...))`, 2.092 caracteres. R2: linhas 18 e 20, nessa ordem. R3: linhas 11, 42 e 55. R4: `achados 0. Conserto: ...` e a lista a partir de `linha 13: "- package-ecosystem: npm" (recuo inesperado (...))`. R5, R10, R11: `achados 0`, conserto, sem lista (533 caracteres). R7: `achados 2`, `linha 63: "directory: /web" (segundo directory: /web)`. R8: `linha 14: "directory: /web # principal"`. R9: `linha 14: "directory: /web/"`. R12: `linha 14: "directories:"`. **R13 (CRLF): 60 entradas, 8.440 caracteres**, sem teto (D4). O `.yml` real: verde, sem diff.
+
+### Fontes da `REL-FIX-029` (iterações 1 e 2) e da `REL-FIX-040`
+
+Em cópia da base (`6e867d3`) e da cabeça, 129 fontes (grupos B, P, B2, Q, K, iteração 2 com T1 a T7, as de forma e K15, e P1 a P20): `analyze().unrecognized`, `fileShapeProblems`, `webItems` e `capturing` **idênticos** (`cmp` da saída JSON). As fontes do teste de reforço seguem pinadas pela lista exata.
+
+### Gate local (raiz do worktree, sobre `6e867d3`)
+
+`npm run lint` verde; `npm run typecheck` verde; `npm test` **1978/1978** (base 1972, +6), `src/lib/**` 94,92% linhas, 94,35% branches, 95,02% funções; `src/app/api/**` 93,92%, 91,65%, 95,12%; **"Piso de cobertura: OK."**; `npm run check:migrations` PASS (45 arquivos). `git diff origin/main -- web/src .github supabase` vazio. `check:predeploy` não rodado (recomendado, não exigido).
+
+### AC9, AC10, AC13
+
+- `git diff -U0 origin/main` do teste: `-` só em `:152`, `:154`, `:159`, `:179-180`, `:185`, `:187-188`, `:203-204`, `:214`, `:226-232`, `:242`, `:254`, `:265`, `:269-270` e `:319-322`; o resto só `+` (o `})` de `:335` fecha agora o teste G1, depois do `}` novo de `g1`). Nenhuma fonte nem amostra existente editada. `^test(` 16 para **22**; `assert.` 37 para **80**; `skip`/`todo`/`only` 0; nenhum `console.*`.
+- Só os quatro `node:*`; `guardrails-sem-import.test.ts` verde sem edição (no `npm test`); `:1-4` iguais; duas frases novas no cabeçalho (número conta `\n`; recusa uma vez, pelo primeiro ponto).
+- `rg -nP` dos caracteres invisíveis (faixas do passo 1, mais U+00AD) no teste e nesta story: nenhum achado. Amostras sintéticas, sem PII.
+
+### Desvios e limites declarados
+
+- **Segundo rebase** (sobre `6e867d3`): os hashes acima são os de depois dele.
+- **Y30a a Y30c, N9, N10, N10a, M12, M18 e M19 reconstruídos**: os textos exatos não estão nos gates; usei a descrição de cada um (gate da `REL-FIX-029`, stories da `REL-FIX-017` e da `REL-FIX-040`).
+- **M12b com uma só ocorrência vive**: `caseNote` diz `sem caixa` duas vezes e o teste da `REL-FIX-040` confere a peça só por presença (mesma lacuna do TEST-RF29-03). Já vivia na base; `caseNote` está fora de escopo ("exceto não quebrá-los"). Fica para o `@qa` decidir se vira achado.
+- **Junção com o mesmo texto em outro item**: o número pode ser o da outra linha (comentário no código); nada medido mostra o caso no arquivo real.
+
+### File List
+
+- `web/tests/unit/guardrails/dependabot.test.ts` (modificado): `REASON`, `Detail`, `fileShapeDetails`, `fileShapeProblems` derivado, `analyze().details` com a junção numerada, `detailList`, `unrecognizedShapeMessage(lines, details?)`, `WEB_ITEM_FIX`, `webItemLines`, `g1(text)` e o teste G1 que só a chama, as sete peças do AC8, duas frases do cabeçalho, `realVariants`, `J1`, `g1Failure` e seis testes novos (AC1/AC2 com J2 e J3, AC3, AC4, AC5, AC6/AC7, ligação).
+- `docs/stories/REL-FIX-044.guardrail-dependabot-mensagem-numero-e-motivo.md` (esta story: Status, caixas, Dev Agent Record, Change Log).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-81: reprodução por execução (R1 a R13; Y30d e Y30f vivos 16/16, mais cinco peças irmãs vivas), 15 pontos de recusa medidos, protótipo descartável 16/16, desenho com `details` em paralelo, 13 ACs, 17 mutantes novos, 8 decisões para o `@po` | River (`@sm`) |
 | 2026-12-08 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Reprodução (R1 a R13), Y30 e irmãos, pontos de recusa refeitos; protótipo completo do `@po` 20/20 com `tsc` e `eslint` verdes; 16 mutantes próprios (PO-M5 e PO-M5b vivos sem ligação, PO-M6 equivalente provado); junção da regra do nome viva (J1); AC1, AC3, AC5, AC9 e AC12 ajustados; MB7 equivalente, MB18 a MB20 novos; risco 9; D1 a D8 decididas; linha B-81 corrigida, sem B-99 | Pax (`@po`) |
+| 2026-12-08 | 0.3.0 | Implementada (Ready → Ready for Review): `fileShapeDetails` com 16 motivos, `analyze().details`, mensagem numerada, `g1` com ligação, conserto e lista em (i), sete peças do AC8; reforços J2 (número 0 na junção, corrigido) e J3 (MB18d); 41 MB, 10 Y30 e 15 de regressão, vivos só MB7 (equivalente) e M12b de uma ocorrência (anterior, fora de escopo); bateria R1 a R13; gate local 1978/1978, piso OK | Dex (`@dev`) |

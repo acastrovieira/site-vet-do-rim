@@ -343,3 +343,22 @@ post_merge:
     PR #77 mesclado no sha conferido (36a71e2). O campo status das condições acima fica como o @qa escreveu; este
     bloco é o registro do cumprimento.
 
+closure_rel_fix_043:
+  data: '2026-12-08'
+  pr: '#108'
+  merge: 'fea3791'
+  story: REL-FIX-043
+  item_do_plano: B-56
+  gate: 'docs/qa/gates/REL-FIX-043-formatos-objeto-na-fixture-items-nao-lista.yml (PASS)'
+  fecha: >-
+    TEST-LF12-01: a FORMATOS_NAO_LISTA (web/tests/unit/support/laudo-items-nao-lista.ts) ganhou 'items
+    parecido com lista' ({ length: 1, 0: creatinina com unidade µmol/L }) e 'items com chave find'
+    ({ find: 'x' }); os testes da tabela (AC1/AC2, AC4, AC6, AC8) e da exportação (AC5) passam a cobrir os dois.
+    Q2, Q4 e Q5 deste gate morrem (Q2 em 4 testes, Q4 e Q5 em 2), assim como R1, R3, R4 (reescritas do @po da
+    REL-FIX-043) e o E1 da exportação. Código de produção sem mudança.
+  resta: >-
+    Q10 (findLast) segue viva, divergência anterior aceita (INFO-LF12-01). TEST-RF43-01 (low) na linha B-98:
+    reescritas com items?.map?.(…) ou 'map' in items na exportação e items?.filter?.(…)[0] na tabela passam a
+    suíte e lançam para { map: 'x' } e { filter: 'x' }, sem vazamento. LaudoUploader.tsx:71 segue só lido.
+    Página inteira e produção não verificadas.
+  status_sugerido: 'TEST-LF12-01 closed'

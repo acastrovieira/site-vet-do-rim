@@ -79,6 +79,15 @@ test('AC2: valor fora do mapa sai como veio, s\u00f3 com a primeira letra do tex
   assert.equal(especieLabel('x'), 'X')
 })
 
+// REL-FIX-058 (B-106), AC7 a: com 'tr-TR' ou 'az', "iguana" sairia com I pontuado (U+0130).
+test('AC2: a mai\u00fascula do valor fora do mapa \u00e9 a do portugu\u00eas: "iguana" sai "Iguana", com I sem ponto', () => {
+  assert.equal(especieLabel('iguana'), 'Iguana')
+  assert.equal(especieLabel('iguana').codePointAt(0), 0x49)
+  assert.equal(especieLabel('ibis'), 'Ibis')
+  assert.equal(especieLabel('i'), 'I')
+  assert.equal(especieLabel('\u0131guana').codePointAt(0), 0x49)
+})
+
 test('AC2: sem trim do valor (espa\u00e7o em volta fica; o mapa n\u00e3o casa com " suino")', () => {
   assert.equal(especieLabel(' suino'), ' suino')
   assert.equal(especieLabel('suino '), 'Suino ')

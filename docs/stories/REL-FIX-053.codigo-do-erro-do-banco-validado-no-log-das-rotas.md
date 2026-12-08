@@ -1,6 +1,6 @@
 # REL-FIX-053 — Rotas: o código do erro do banco só vai para o log se tiver forma de código (20 pontos em 11 rotas), e as duas pendências low do gate da `REL-FIX-045`
 
-**Status:** Ready (2026-12-08; GO 9/10 do `@po`)
+**Status:** Ready for Review (2026-12-08; implementada pelo `@dev`, aguardando o gate do `@qa`; GO 9/10 do `@po`)
 **Tipo:** correção pequena de rotas (log) + testes (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-100** de `docs/plano-conclusao-2026-12.md:153` (origem: D3 do `@po` na `REL-FIX-045`, mesma classe do SEC-RF18-01 da `REL-FIX-018`); mais **TEST-RF45-01** e **DOC-RF45-01** (low) do gate `docs/qa/gates/REL-FIX-045-codigo-do-storage-validado-no-log-do-results-local.yml` (`issues`; o gate da `REL-FIX-018` os repassa para a B-100, `:370`).
 **Executor:** `@dev` (rotas e testes) e `@qa` (mutações e gate) · **Estimativa:** **0,5 d** (a da linha B-100; palpite, não medido; ver "Estimativa e divisão": a troca é mecânica, o custo está nos testes por ponto).
@@ -211,16 +211,16 @@ Equivalentes: M-A8 (acima; medido pelo `@po` em P04: 229/229). M-F1 fica vivo no
 
 ## Tarefas (TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, as 11 rotas nos pontos da tabela, `safe-log-code.ts` e seu teste, `support/route-test-harness.ts` e o gate da `REL-FIX-045` (TEST-RF45-01, DOC-RF45-01) e o da `REL-FIX-018` (SEC-RF18-01).
-- [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); medir a base: `npm test` (2141/2141 em `0e81668`), `lint`, `typecheck`, cobertura dos dois escopos.
-- [ ] **Caracterizar (antes de tudo):** para cada ponto, medir com a rota de hoje o status e o corpo de um erro do banco (usar o `code` `XX000` do `sentinelError`) e escrevê-los como literais no teste (AC5).
-- [ ] **Vermelho (rotas):** criar `support/db-error-code-log.ts` e os 20 testes de ponto nos quatro arquivos; com as rotas de hoje, ver vermelhos exatamente os 20 (AC2; AC4 em 18) e verdes os casos legítimos (AC3). Anotar o nome dos vermelhos.
-- [ ] **Vermelho (função):** acrescentar `new String('500')` e `new String('a/b')` a `RECUSADOS`; ver verde com a função de hoje; ver o Q05 vermelho em cópia (AC7).
-- [ ] **Verde:** trocar os 20 pontos (e 10 `import`); ver tudo verde. Trocar as duas amostras do AC8 por escape; rodar o `rg`.
-- [ ] Aplicar M-P01 a M-P20, M-A1 a M-A7, M-F1 e M-PO1 a M-PO7 em cópia, um por vez, restaurando e conferindo com `cmp`; registrar `pass/tests` e o teste vermelho; justificar M-A8.
-- [ ] Conferir AC1, AC6, AC12 e AC13 (`git diff -U0`, contagens, `rg` dos invisíveis).
-- [ ] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."); conferir os dois escopos contra as medidas da base e `coverage-floor.json` sem diff.
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, as 11 rotas nos pontos da tabela, `safe-log-code.ts` e seu teste, `support/route-test-harness.ts` e o gate da `REL-FIX-045` (TEST-RF45-01, DOC-RF45-01) e o da `REL-FIX-018` (SEC-RF18-01).
+- [x] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); medir a base: `npm test` (2141/2141 em `0e81668`), `lint`, `typecheck`, cobertura dos dois escopos.
+- [x] **Caracterizar (antes de tudo):** para cada ponto, medir com a rota de hoje o status e o corpo de um erro do banco (usar o `code` `XX000` do `sentinelError`) e escrevê-los como literais no teste (AC5).
+- [x] **Vermelho (rotas):** criar `support/db-error-code-log.ts` e os 20 testes de ponto nos quatro arquivos; com as rotas de hoje, ver vermelhos exatamente os 20 (AC2; AC4 em 18) e verdes os casos legítimos (AC3). Anotar o nome dos vermelhos.
+- [x] **Vermelho (função):** acrescentar `new String('500')` e `new String('a/b')` a `RECUSADOS`; ver verde com a função de hoje; ver o Q05 vermelho em cópia (AC7).
+- [x] **Verde:** trocar os 20 pontos (e 10 `import`); ver tudo verde. Trocar as duas amostras do AC8 por escape; rodar o `rg`.
+- [x] Aplicar M-P01 a M-P20, M-A1 a M-A7, M-F1 e M-PO1 a M-PO7 em cópia, um por vez, restaurando e conferindo com `cmp`; registrar `pass/tests` e o teste vermelho; justificar M-A8.
+- [x] Conferir AC1, AC6, AC12 e AC13 (`git diff -U0`, contagens, `rg` dos invisíveis).
+- [x] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."); conferir os dois escopos contra as medidas da base e `coverage-floor.json` sem diff.
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -405,9 +405,92 @@ Linha **B-100** inteira (6 colunas) em `docs/plano-conclusao-2026-12.md:153`, **
 
 Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, é condicional e as stories deste projeto não a usam): (1) objetivo, origem e dependências: sim; (2) arquivos, interfaces e exceções: sim (20 pontos com linha atual, 10 `import`, o auxiliar novo de teste e por quê, a regra de `tenantWriteLogFields` fora); (3) ACs testáveis e rastreáveis (AC2 ao SEC-RF18-01, AC7 ao TEST-RF45-01, AC8 ao DOC-RF45-01), com a divergência do ausente e vazio explicada; (4) tarefas em ordem TDD (caracterizar, vermelho, verde, mutantes, gate): sim; (5) riscos, fora de escopo e não conferido: sim. Não existe `accumulated-context.md` neste repositório; a coerência com as vizinhas vem da `REL-FIX-045` (formato, função e as decisões D3 e D5), da `REL-FIX-018` e do gate. Reprodução e medição de desenho em cópias `git archive HEAD` fora da árvore (`sm-b100/copy`, `copy-fix`, `copy-base`, `copy-assert`); a árvore do worktree não foi editada além desta story. `[AUTO-DECISION]` `safeLogCode` nos 20 pontos (reason: a linha manda e a regra de 5 caracteres perderia `PGRST116`); `[AUTO-DECISION]` não editar o plano, só propor o texto (reason: o orquestrador aplica); `[AUTO-DECISION]` ancorar os ACs na etiqueta do log e não na linha (reason: `results-local` e `export` mudaram duas vezes nesta semana); `[AUTO-DECISION]` manter 0,5 d sem dividir (reason: a troca é mecânica e o auxiliar de teste é um só; divisão descrita na D3).
 
+## Dev Agent Record (Dex, `@dev`, 2026-12-08)
+
+**Agente:** Dex (`@dev`), modo YOLO, TDD. Worktree na branch `local/b100`, rebaseada sobre o `main` `0e81668`; Node 22.23.5. Saídas em `/tmp/claude-0/s/933048846366/scratchpad/dev-b100/` (`base-test.out`, `red-*.tap`, `red-summary.txt`, `green-*.tap`, `apply-fix.py`, `runmut.py`, `mutants.out`, `mutants-result.json`, `check-chars.py`, `gate-*.out`, `predeploy.out`). Toda mutação em cópia `git archive HEAD` mais o diff da troca (`dev-b100/mut`), fora da árvore, `web/node_modules` por link; `src` e `tests` restaurados de referências intocadas e conferidos com `diff -r` vazio antes e depois de cada mutante.
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `454c88e` | `test(api)`: vermelho, os 20 testes de ponto, o auxiliar `support/db-error-code-log.ts` e as duas amostras `new String(...)` (AC7) |
+| `db7b3a3` | `fix(api)`: `safeLogCode` nos 20 pontos (10 `import`) e as duas amostras do AC8 por escape `\u` |
+| (este) | `docs(story)`: este registro |
+
+### Base, caracterização, vermelho e verde (por execução)
+
+- **Base `0e81668`:** `npm test` **2141/2141**, "Piso de cobertura: OK." (`src/lib/**` 91/97, 94,96 / 94,41 / 95,06; `src/app/api/**` 21/21, 93,92 / 91,64 / 95,12). Confere com o levantamento.
+- **Caracterização (AC5):** os literais de status e corpo dos 20 pontos foram lidos nas rotas de hoje e conferidos por execução na cópia com as rotas de hoje e a asserção do log trocada só por "uma linha, com a etiqueta": **208/208** nos cinco arquivos, ou seja, os 11 casos dos 20 pontos já respondem hoje o status e o corpo escritos no teste (e uma só linha de log com a etiqueta).
+- **Vermelho (rotas de hoje, testes novos):** nos cinco arquivos, **188/208**; vermelhos **exatamente os 20 testes `REL-FIX-053 P01` a `P20`**, todos na asserção `argumentos crus do console.error` (status e corpo verdes). Primeiro caso vermelho por família: A (P01, P03, P05, P07, P11, P14, P15, P18) em `ausente`; B (P04, P06, P08, P09, P10, P12, P13, P16, P19, P20) em `vazio`; C (P02, P17) em `300 caracteres`. AC4 vermelho em 18 pontos (A e B), AC2 nos 20; os casos legítimos (`23505`, `PGRST116`, os dois primeiros do laço) passaram antes do vermelho em todos. Os dois novos de `safe-log-code.test.ts` ficam verdes com a função de hoje (39/39).
+- **Verde (com a troca):** os quatro arquivos de rota 73/73, 59/59, 13/13, 24/24; `safe-log-code.test.ts` 39/39.
+
+### Mutantes (um por vez, em cópia; `pass/tests` dos cinco arquivos, 208 testes)
+
+| Id | Mutante | Resultado | Quem matou |
+|---|---|---|---|
+| M-P01 a M-P20 | reverter só o ponto Pnn à expressão de hoje | **20 mortos**, 207/208 cada | só o teste `REL-FIX-053 Pnn` do próprio ponto |
+| M-A1 | regex `/^[0-9A-Z]{5}$/` | morto 176/208 | os 20 de ponto (`PGRST116`) e 12 existentes (REL-FIX-045 AC1, REL-FIX-018) |
+| M-A2 | sempre `'UNKNOWN'` | morto 171/208 | os 20 de ponto (`23505`) e 17 existentes |
+| M-A3 / M-PO7 | P05 `safeLogCode(laudoError.message)` | morto 207/208 | só P05 (`23505`) |
+| M-A3 | P11 `safeLogCode(error.details)` | morto 206/208 | P11 e um existente do `status` |
+| M-A3 | P19 `safeLogCode(error.hint)` | morto 207/208 | só P19 |
+| M-A4 | P11 `{ code: safeLogCode(...), raw: error.code }` | morto 207/208 | só P11 (`deepEqual` cru) |
+| M-A5 | P10 com segundo `console.error` | morto 207/208 | só P10 (uma só chamada) |
+| M-A6 | P14 etiqueta / P18 status 503 / P18 corpo | mortos 207 / 206 / 206 de 208 | P14; P18 e o existente "falha do banco nos laudos → 500" |
+| M-A7 | só família A / só B / só C | mortos 196 / 198 / 190 de 208 | os 12 / 10 / 18 pontos das outras famílias, exatamente |
+| M-A8 | P04 `safeLogCode(...) ?? 'UNKNOWN'` | **vivo, equivalente** (208/208) | a função tem retorno `string` e nunca devolve `null` nem `undefined`; o `??` nunca dispara |
+| M-F1 | Q05 (`typeof ... \|\| value instanceof String`) | morto 207/208 | só `safe-log-code` `objeto String("500")` (AC7); vivo nos testes de rota, como previsto |
+| M-F2 | amostra `'café'` de volta ao literal | morto | o `rg` do AC8 acha a linha 59 (não é teste de unidade) |
+| M-PO1 | `String(<erro>.code)` nos 20 | morto 186/208 | os 20 de ponto e 2 existentes (REL-FIX-011 AC5b) |
+| M-PO2 | `safeLogCode(<erro>)` nos 20 | morto 170/208 | os 20 de ponto e 18 existentes |
+| M-PO3 | esquece P07 / P17 / P20 | mortos 207/208 cada | só o teste do ponto |
+| M-PO4 | `typeof value === 'string' && value !== ''` | morto 165/208 | os 20 de ponto e 23 existentes |
+| M-PO5 | regex `{1,}` | morto 184/208 | os 20 de ponto (300 caracteres) e 4 existentes |
+| M-PO6 | P11 `{ code: Object(safeLogCode(...)) }` | morto 207/208 | só P11 (asserção crua) |
+
+Vivos não equivalentes: **nenhum**; nenhum reforço foi preciso. Equivalente: só M-A8, o já declarado pelo `@po`.
+
+### Gate local (raiz do worktree, depois do `fix`)
+
+- `npm run lint` saída 0; `npm run typecheck` saída 0; `npm run check:migrations` saída 0 ("Migration integrity PASS: 45 active file(s)").
+- `npm test`: **2163/2163** (base 2141, **+22**: 20 de ponto e 2 amostras; 0 `skipped`, 0 `todo`), "**Piso de cobertura: OK.**"; `src/lib/**` 91/97, 94,96 / 94,41 / 95,06 (igual à base); `src/app/api/**` 21/21, **93,95 / 91,94 / 95,12** (base 93,92 / 91,64 / 95,12; piso 91 / 84 / 94). `tests/coverage-floor.json` sem diff.
+- `npm run check:predeploy` (recomendado) saída 0, "Predeploy check completed.": cadeia de suprimentos, migrations, edge functions, auditoria, `lint`, `typecheck`, `npm test` 2163/2163 com "Piso de cobertura: OK.", `build` e E2E Playwright 193 passed, 4 skipped.
+- AC1: `git diff -U0 origin/main -- web/src` = 11 arquivos de rota, **30 `+` e 20 `-`** (20 pontos e 10 `import`; `results-local` sem `import` novo); `web/src/lib/` sem diff.
+- AC6: `git diff -U0 origin/main -- web/tests` só com `+`, exceto as duas linhas das amostras do AC8; `support/` só ganha `db-error-code-log.ts`; harness e `fake-supabase.ts` sem diff; nenhum `skip`, `todo` nem `only`.
+- AC12: o diff dos dois crons é só o `import` e a linha `code:`; nenhum `createServiceClient` no diff; os testes existentes de `api-handlers-cron.test.ts` sem edição e verdes.
+- AC13 e `.github`/`supabase`: `git diff origin/main -- .github supabase .aiox-core` vazio. `check-chars.py`: nenhum caractere invisível ou de controle literal nas 738 linhas acrescentadas (web e docs) e no arquivo novo; todo literal de string do arquivo novo `support/db-error-code-log.ts` é ASCII; o `rg` do AC8 não acha nada em `safe-log-code.test.ts`. Amostras sintéticas; nenhum `console.*` novo em produção.
+
+### Decisões e desvios
+
+- `[AUTO-DECISION]` A asserção crua mora no auxiliar `assertDbErrorCodePoint` (em `support/db-error-code-log.ts`), chamado por cada teste de ponto: troca o `console.error` só durante a chamada da rota e compara com `deepEqual` a lista inteira de chamadas (`[[etiqueta, { code }]]`), mais status, corpo literal e `logs` vazio (nenhuma outra linha de `warn`, `info` ou `log`) (reason: um só lugar para a forma do AC2; os mutantes de ponto seguem matando só o teste do ponto, medido).
+- `[AUTO-DECISION]` Rótulos dos casos e amostras do arquivo novo só em ASCII (`'path de arquivo'`, `'texto livre'`, `'number 500'`); os corpos literais e os títulos dos testes ficam nos quatro arquivos de rota existentes, em português com acento, como os testes vizinhos (reason: o briefing pede o arquivo novo sem não ASCII literal; o AC13 só exige escape para as amostras, e os corpos são o texto da rota, não amostra).
+- `[AUTO-DECISION]` O `import` novo entra depois do último `import` de cada rota (reason: mudança mínima, sem reordenar linhas que não são da story).
+- `[AUTO-DECISION]` Além do pedido, M-A3 também em `details` (P11) e `hint` (P19), e M-A6 em etiqueta, status e corpo separados (reason: a tabela os cita juntos; medir cada um custa pouco).
+- Achado fora de escopo, não tocado: `api-handlers-lab.test.ts:660` (no `main`) tem um BOM (U+FEFF) literal dentro de uma regex (`/^<BOM>/`); não é desta story nem foi editado.
+- Sem desvio de número: a base desta árvore é 2141, como o levantamento.
+
+### File List (implementada)
+
+- `web/src/app/api/laudos/[id]/results-local/route.ts` (P01 a P04; sem `import` novo)
+- `web/src/app/api/laudos/[id]/review/route.ts` (P05, P06; `import`)
+- `web/src/app/api/laudos/[id]/review/reject/route.ts` (P07, P08; `import`)
+- `web/src/app/api/laudos/[id]/abandon/route.ts` (P09; `import`)
+- `web/src/app/api/laudos/reserve/route.ts` (P10; `import`)
+- `web/src/app/api/laudos/[id]/status/route.ts` (P11; `import`)
+- `web/src/app/api/pets/[id]/obito/route.ts` (P12, P13; `import`)
+- `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts` (P14 a P16; `import`)
+- `web/src/app/api/lab/export/route.ts` (P17, P18; `import`)
+- `web/src/app/api/cron/purge-claim-events/route.ts` (P19; `import`)
+- `web/src/app/api/cron/recover-laudo-claims/route.ts` (P20; `import`)
+- `web/tests/unit/support/db-error-code-log.ts` (novo: casos, `withDbErrorCode`, `captureConsoleError`, `assertDbErrorCodePoint`)
+- `web/tests/unit/api-handlers-laudos.test.ts` (P01 a P11), `api-handlers-lab.test.ts` (P14 a P18), `api-handlers-pets-obito.test.ts` (P12, P13), `api-handlers-cron.test.ts` (P19, P20): só acréscimo
+- `web/tests/unit/safe-log-code.test.ts` (AC7: duas amostras; AC8: duas amostras por escape)
+- `docs/stories/REL-FIX-053.codigo-do-erro-do-banco-validado-no-log-das-rotas.md` (esta story)
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-100: 20 pontos conferidos no código de hoje (11 arquivos, 3 famílias de expressão; 2 linhas do `export` deslocadas), reprodução por execução (126 de 140 combinações cruas; troca em cópia: 180 casos com o mesmo status, suíte 2141/2141, lint e typecheck 0), forma de teste medida em cópia (20/20 vermelhos antes, 20/20 verdes depois, 20/20 mutantes de ponto mortos um a um), TEST-RF45-01 e DOC-RF45-01 medidos, 13 ACs, 8 decisões para o `@po` | River (`@sm`) |
 | 2026-12-08 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Reprodução refeita (20 pontos x 14 valores, 336 casos: status, corpo, cabeçalhos, etiqueta e linhas de log iguais; `23505` e `PGRST116` iguais; crons 401 e 503 intocados); `grep` refeito (só os 20); desenho atacado com 14 mutantes em 4 formas de teste (`includes` e serializado fracos); TEST-RF45-01 e DOC-RF45-01 medidos; D1 a D8 decididas (sem B-109); AC2, AC4, AC5, AC6, AC8, mutantes M-PO1 a M-PO7, tarefa e risco 2 ajustados; texto do plano revisto | Pax (`@po`) |
+| 2026-12-08 | 0.3 | Implementada (TDD) — Status: Ready → Ready for Review. `454c88e` vermelho (os 20 testes de ponto, 188/208 nos cinco arquivos), `db7b3a3` troca nos 20 pontos e AC8; mutantes todos mortos salvo o equivalente M-A8; gate local: lint e typecheck 0, `npm test` 2163/2163 (+22), "Piso de cobertura: OK.", `check:migrations` PASS, `check:predeploy` saída 0; Dev Agent Record e File List | Dex (`@dev`) |

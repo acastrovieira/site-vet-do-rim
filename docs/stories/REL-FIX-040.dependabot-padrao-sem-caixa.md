@@ -1,6 +1,6 @@
 # REL-FIX-040 — Guardrail do `dependabot.yml`: o padrão do grupo passa a ser comparado sem diferença de maiúscula e minúscula, como o Dependabot faz (só teste)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-74** de `docs/plano-conclusao-2026-12.md:132`; achado **A13** do gate da `REL-FIX-017` (`docs/qa/gates/REL-FIX-017-groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.yml:162`), **RISK-B53-07** da `REL-FIX-029` (`docs/stories/REL-FIX-029.guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.md:367`) e **QA-P10** do gate da `REL-FIX-029` (`docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml:169`, nota `b_74_nota` em `:549`).
 **Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,15 d** (decidida pelo `@po`, D4; a linha dizia 0,1 d). Palpite, não medido.
@@ -163,16 +163,16 @@ O `@qa` ainda aplica, no `.yml` da cópia, C2 a C7, E1 e E2 (AC5) e confere o G1
 
 ## Tarefas (TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, `dependabot.test.ts:1-60`, `:240-337` e o gate da `REL-FIX-029` (QA-P10, `:169`, `:549`).
-- [ ] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; medir a base: `dependabot.test.ts` 13/13 e suíte inteira (anotar o total).
-- [ ] **Vermelho:** escrever o teste novo (tabela P1 a P20 e o P21 sobre o arquivo real) com `analyze` ainda sem A; ver P1 a P5, P14, P19, P20 e P21 vermelhos, os outros verdes.
-- [ ] **Verde:** implementar A e trocar só `:251`; ver tudo verde; conferir que o `@playwright/test` do arquivo real segue verde.
-- [ ] **Mensagem (vermelho e verde):** teste da mensagem (peças do AC4) e a função pura; ligar ao G1 por acréscimo.
-- [ ] Atualizar os comentários `:26`, `:35` (e `:8-11` se couber): fonte `d516f7f`, "captura sem caixa, exclusão com caixa", B-74 → esta story.
-- [ ] Aplicar M1 a M19 em cópia, um por vez, e a bateria C2 a C7, C8, E1 a E3 no `.yml` da cópia; registrar.
-- [ ] Conferir AC6, AC7, AC10 (`git diff -U0`, contagens, `rg` dos invisíveis).
-- [ ] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, `dependabot.test.ts:1-60`, `:240-337` e o gate da `REL-FIX-029` (QA-P10, `:169`, `:549`).
+- [x] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; medir a base: `dependabot.test.ts` 13/13 e suíte inteira (anotar o total).
+- [x] **Vermelho:** escrever o teste novo (tabela P1 a P20 e o P21 sobre o arquivo real) com `analyze` ainda sem A; ver P1 a P5, P14, P19, P20 e P21 vermelhos, os outros verdes.
+- [x] **Verde:** implementar A e trocar só `:251`; ver tudo verde; conferir que o `@playwright/test` do arquivo real segue verde.
+- [x] **Mensagem (vermelho e verde):** teste da mensagem (peças do AC4) e a função pura; ligar ao G1 por acréscimo.
+- [x] Atualizar os comentários `:26`, `:35` (e `:8-11` se couber): fonte `d516f7f`, "captura sem caixa, exclusão com caixa", B-74 → esta story.
+- [x] Aplicar M1 a M19 em cópia, um por vez, e a bateria C2 a C7, C8, E1 a E3 no `.yml` da cópia; registrar.
+- [x] Conferir AC6, AC7, AC10 (`git diff -U0`, contagens, `rg` dos invisíveis).
+- [x] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -322,9 +322,88 @@ Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, 
 
 **Divergências entre a linha B-74 e o código:** (a) a linha prevê "se não houver fonte"; **há fonte**, e ela prova o contrário da hipótese de salvaguarda ("o Dependabot compara com caixa" é falso: compara sem); (b) a linha diz "a exclusão continua exigindo o nome exato", mas o teste já usa `globMatches` na exclusão (curinga vale: E3 verde) e o Dependabot também ignora caixa na exclusão; "exato" aqui é **caixa exata**; (c) a linha pede "reprova no G1 com a linha e o conserto", mas a mensagem de hoje traz só o nome do grupo e o `FIX`, sem o padrão nem a linha (D2); (d) "Hoje o arquivo não tem padrão com maiúscula": confirmado, e mais: não tem **nenhum** `patterns`.
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), Claude Opus 5.5, modo YOLO, 2026-12-08. Worktree `local/b74` rebaseado sobre `origin/main` `417ed2b` antes de começar. Commits: `599a0d3` (teste e regra), `44903ca` (reforço do limite de 600 caracteres). Evidências no rascunho da sessão (`dev-b74/`, não versionado): `red.out`, `green-A-only.out`, `green.out`, `mutants.out`, `mutants2.out`, `mutants-which2.out`, `yml-battery2.out`, `gate-*.out` e os scripts em `scripts/`.
+
+### Implementação (só `web/tests/unit/guardrails/dependabot.test.ts`)
+
+- `globMatchesAnyCase(pattern, name)` = `globMatches(pattern.toLowerCase(), name.toLowerCase())`, usada só no filtro de `patterns` de `analyze` (antiga `:251`). `globMatches`, o filtro de `exclude-patterns` e `unquoted` não mudam (D1, desenho A).
+- `caseNote(group)` (pura): para um grupo que captura, lista os itens de `patterns` que só casam o pacote sem caixa (com a frase do `WildcardMatcher`, `dependabot-core` `d516f7f`, e o conserto) e os de `exclude-patterns` que só o excluiriam sem caixa (com "caixa exata, de propósito", "não afrouxe o teste" e o conserto em minúsculas). Sem nenhum dos dois, cadeia vazia.
+- `capturingMessage(capturing, groups)` (pura): o texto de hoje da asserção `capturing` do G1, sem mudança, mais o `caseNote` de cada grupo que captura. O G1 passa a chamá-la.
+- Três testes novos (13 para 16): `REL-FIX-040 AC1 a AC3 (G2)` (tabela P1 a P20, P1 a P5 em bloco e em fluxo, 25 linhas, `capturing` e `unrecognized` vazio), `REL-FIX-040 AC4` (prefixo igual ao de hoje, peças, acréscimo de até 600 caracteres, acréscimo vazio em C0, C1, grupo `"*"` e exclusão de outro pacote) e `REL-FIX-040 AC5 (P21)` (o `dependabot.yml` real com `patterns: - "@Playwright/*"` no lugar da exclusão, troca conferida, `capturing = ['development-minor-patch']`, `unrecognized` vazio, mensagem com o padrão). P16 a P18 só por escape `\u`.
+- Comentários: `:9-11` (captura sem caixa, exclusão com caixa exata), bloco novo sobre caixa antes de "O que NÃO lê" (fonte, `toLowerCase`, alarme falso de propósito), `:26` sem "caixa (B-74)", `:35` (`?` literal como no `WildcardMatcher`).
+
+### Vermelho e verde (`node --test tests/unit/guardrails/dependabot.test.ts`)
+
+| Passo | Resultado |
+|---|---|
+| Base (`417ed2b`) | 13/13; `npm test` 1900/1900, "Piso de cobertura: OK." |
+| Vermelho (testes novos, `analyze` sem A, `caseNote` vazio) | 13/16. Na tabela, vermelhos exatamente P1 a P5 (bloco e fluxo), P14, P19 e P20 (`capturing` `[]`, esperado `['dev']`); P6 a P13, P15 a P18 verdes; nenhuma linha recusada pela forma. AC4 e P21 vermelhos (`capturing` vazio) |
+| Só A em `:251` | 14/16: tabela verde; AC4 vermelho por falta das peças ("o acréscimo do padrão ... tem de trazer cada peça"), P21 vermelho pela mensagem sem o padrão |
+| `caseNote` | 16/16 (primeira versão deu 618 caracteres com as duas partes; texto encurtado) |
+| Reforço `44903ca` | com o nome `development-minor-patch` as duas partes davam 625; a amostra passou a usar o nome real (o texto antigo reprova: "até 600 caracteres (625)") e o texto ficou em 299 (padrão), 274 (exclusão), 573 (os dois) |
+
+### Mutantes (AC8), sobre `44903ca`, em cópia `git archive HEAD` fora da árvore, um por vez, restaurado e conferido por `cmp`
+
+| Id | Resultado (pass/tests) | O que matou |
+|---|---|---|
+| M1 | morto 13/16 | AC1 a AC3 (P1 a P5, P14, P19, P20), AC4, P21 |
+| M2 | vivo 16/16, **equivalente** (D5) | `PACKAGE` já é minúsculo |
+| M3 | morto 14/16 | AC1 a AC3 (P7, P8), AC4 |
+| M4 (`toLocaleLowerCase('tr')`) | morto 14/16 | AC1 a AC3 (P2 bloco e fluxo, P18), AC4 |
+| M5 (`i` na regex, também na exclusão) | morto 14/16 | AC1 a AC3 (P7, P8), AC4 |
+| M6 (`includes`) | morto 12/16 | G2 de hoje, AC1 a AC3 (P1, P4, P5, P7, P8, P14, P15, P19, P20), AC4, P21. **P11 não mata o M6** (`"@types/*"` não está contido no nome); os outros matam |
+| M7 (só com `@`) | morto 14/16 | AC1 a AC3 (P4, P20), AC4 |
+| M8 (filtro `production` some) | morto 11/16 | G1, G2 de hoje, grupo K da REL-FIX-029, AC1 a AC3 (P13), P21 |
+| M9 (só o primeiro item) | morto 15/16 | AC1 a AC3 (P14, P20) |
+| M10 (`?` curinga) | morto 15/16 | AC1 a AC3 (P12) |
+| M11 (`@` casa tudo) | morto 14/16 | AC1 a AC3 (P10, P11, P12, P16, P17, P18), AC4 |
+| M12 (sem o texto do padrão / sem "sem caixa" / sem "Conserto") | mortos 14/16, 14/16, 15/16 | AC4 (os dois primeiros também P21) |
+| M13 (prefixo muda: "captura" vira "pega") | morto 15/16 | AC4 (prefixo igual ao de hoje) |
+| M14 (A não vale com o texto do arquivo real: `text.includes('schedule:') ? globMatches : globMatchesAnyCase`) | morto 15/16 | P21 |
+| M15 (`unquoted` ignora caixa) | vivo 16/16, **equivalente** | `unquoted` só é lido pela última asserção do G1, depois de `unrecognized` vazio; item de exclusão sem aspas no bloco do /web (lista ou fluxo) é recusado pelo passo 2 da forma. Medido no `.yml` da cópia: B13 (`- @playwright/test`) e B13b (`- @Playwright/Test`) reprovam em "forma de grupo não reconhecida" com e sem o M15 |
+| M16 (`toUpperCase`) | morto 15/16 | AC1 a AC3 (P16, P17) |
+| M17 (`iu` só em `patterns`) | morto 15/16 | AC1 a AC3 (P17) |
+| M18 (sem a parte da exclusão) | morto 15/16 | AC4 (peça "caixa exata") |
+| M19 (acréscimo sem caso de caixa: `patterns.length >= 0` / sem o `!globMatches`) | mortos 15/16 e 15/16 | AC4 (acréscimo vazio em C0 e C1) |
+
+Resumo: 22 variantes de 19 mutantes; 20 mortas; 2 vivas, ambas equivalentes (M2 por D5; M15 provado acima). Nenhum reforço extra preciso por mutante.
+
+### AC5: o `.yml` da cópia trocado (bloco `exclude-patterns` do `development-minor-patch`), G1
+
+S0 (arquivo real) verde; C0 e C1 vermelhos com `[development-minor-patch]`; C2 a C7 vermelhos com "sem caixa" e o texto do padrão; C8 e E3 verdes; E1 e E2 vermelhos com "caixa exata" e o texto do item; B13 e B13b vermelhos pela forma. 15 de 15 como esperado; `.yml` e teste restaurados e conferidos por `cmp`.
+
+### Gate local (raiz do worktree, `44903ca`)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | saída 0 |
+| `npm run typecheck` | saída 0 |
+| `npm test` | 1903/1903 (base 1900, +3), 0 falha, 0 pulado; `src/lib/**` 94.89% linhas, 94.34% branches, 94.88% funções; `src/app/api/**` 93.92%, 91.65%, 95.12%; "Piso de cobertura: OK." |
+| `npm run check:migrations` | PASS (45 arquivos) |
+| `git diff origin/main -- web/src .github` | vazio |
+
+AC6: `git diff -U0` do teste tem `-` só em `:11`, `:26`, `:35`, `:251` e nas duas linhas de texto da asserção `capturing` do G1 (`:293-294`); `^test(` 13 para 16; `assert.` 18 para 37; nenhum `skip`/`todo`/`only`, nenhum `console.*`; amostras existentes intactas. AC7: só os quatro `node:*`; `guardrails-sem-import.test.ts` verde sem edição; cabeçalho `:1-4` intacto. AC10: o `rg -nP` da `REL-FIX-031` AC10 sem achado no teste e nesta story; fora do ASCII no teste, só letras acentuadas e a reticência que já existia (`:35`, `:37`).
+
+### Decisões e desvios
+
+- [AUTO-DECISION] Tabela P1 a P20 no G2 ou num teste novo? → teste novo `REL-FIX-040 AC1 a AC3 (G2)`, com um `sample` da mesma forma (motivo: o corpo do G2 de hoje fica sem nenhuma linha mexida, a falha aponta a story, e a contagem de testes sobe).
+- [AUTO-DECISION] Mensagem do G1 → o texto de hoje passou, igual, para a função pura `capturingMessage`, e o G1 a chama (motivo: o AC4 pede a mensagem numa função pura conferida no G2; com o texto em linha na asserção, nenhum teste veria o prefixo e o M13 sobreviveria). No `git diff`, os `-` dessa troca são as linhas `:293-294`, dentro de `:290-295` que o AC6 libera.
+- [AUTO-DECISION] Texto do padrão na mensagem → o item cru com as aspas, como `- "@Playwright/*"` (motivo: é o texto da linha no arquivo; número de linha fica na B-81, D2).
+- P1 a P5 entram em bloco e em fluxo (dez linhas), mais que a tabela da story pede.
+- O limite de 600 caracteres por grupo vale para os casos medidos (um padrão, um item de exclusão, os dois com o nome real); um grupo com vários padrões de caixa diferente passa disso, porque cada um é mostrado.
+- Story: o "Quem mata" do M6 cita P11, que não o mata; ele morre por P1, P4, P5 e outros (tabela acima).
+
+### File List
+
+- `web/tests/unit/guardrails/dependabot.test.ts` (modificado)
+- `docs/stories/REL-FIX-040.dependabot-padrao-sem-caixa.md` (esta story: Status, caixas, Dev Agent Record, Change Log)
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-74: reprodução por execução (C2 a C7 passam, E1 e E2 dão alarme falso), fonte do `dependabot-core` `d516f7f` (compara sem caixa, `patterns` e `exclude-patterns`), desenho A recomendado, 10 ACs, 15 mutantes, 6 decisões para o `@po` | River (`@sm`) |
 | 2026-12-08 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Reprodução, fonte (`d516f7f`, sha256 conferido) e diferencial refeitos; burlas (B1 a B14) e casos legítimos (L1 a L7) medidos no G1 contra o protótipo de A e no Ruby; AC3, AC4, AC5 e AC6 ajustados; M14 e M15 reescritos, M16 a M19 novos; D1 a D6 decididas; linha B-74 corrigida, sem B-96 | Pax (`@po`) |
+| 2026-12-08 | 0.3.0 | Implementada (Ready → Ready for Review): `globMatchesAnyCase` só na captura, `caseNote` e `capturingMessage` puras, P1 a P21 em três testes novos (13 → 16); M1 a M19 (22 variantes) com 20 mortos e 2 equivalentes (M2, M15); bateria do `.yml` 15/15; gate local 1903/1903, piso OK | Dex (`@dev`) |

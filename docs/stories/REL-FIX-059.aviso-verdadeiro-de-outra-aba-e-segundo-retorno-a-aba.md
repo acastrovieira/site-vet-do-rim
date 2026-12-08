@@ -529,6 +529,18 @@ Linha nova: **nenhuma** (B-113 não usada; a B-112 é a do guardrail de espécie
 
 Pendências do `@sm`: nenhuma bloqueante. Decisões D1 a D7 são do `@po`.
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-08. **Gate: PASS** (sem bloqueio; achados low fora dos ACs). Arquivo: `docs/qa/gates/REL-FIX-059-aviso-verdadeiro-de-outra-aba-e-segundo-retorno-a-aba.yml`. Revisado `9e0def8..b34ddc3` (branch `local/b111`, sobre o `main` `47905b7`) em cópias `git archive` fora da árvore (rascunho `qa-b111/`, não versionado; uma cópia por laço, conferidas com `cmp` e apagadas no fim); o worktree não recebeu mutação. Máquina compartilhada com outro agente: carga de 14 a 30 durante as rodadas.
+
+- **Escopo:** `git diff 9e0def8..HEAD` só com o spec (+167, 0 removidas, um hunk no fim, `import` intacto) e esta story; `web/src`, `web/tests/unit`, `.github`, `supabase`, `.aiox-core`, `playwright.config.ts` e `coverage-floor.json` sem diff. As 167 linhas são o código da seção "Desenho" (diff por script). Nenhum `only`, `skip`, `fixme`, `waitForTimeout`, caractere invisível nem emoji.
+- **Reescritas e mutantes da story** (bloco commitado, `--repeat-each=3`, 2 workers, `--retries=0`): N1 só AC1, N2 só AC2, N3 só AC3 `focus` (dentro do laço, depois da pré-condição), N4 só AC4 `focus` (depois da pré-condição), N5 só AC4 `visibilitychange`, N8 só AC3 `focus`, N8v só AC3 `visibilitychange`, P2 só AC1, P3 AC1 e AC2: todos 3 de 3, com a mensagem do roteiro. P1 e P6 equivalentes confirmados (18/18).
+- **Mutantes próprios (7):** mortos Q2 (aviso suprimido até 1 s depois de voltar à aba: os dois do AC4), Q4 (revisão numérica extraída do token: os dois do AC4) e Q7 (token próprio conferido no token aplicado: AC1 e AC2); Q3 (releitura remota não atualiza o token aplicado) vivo e sem efeito visível além da hora do aviso (INFO-RF59-01). **Três burlas** passam `lint`, `typecheck`, `npm test` 2210/2210 com piso OK, `tools-functional.spec.ts` inteiro 61/61 e o smoke das duas abas 3/3: Q1 aviso só quando a outra aba acrescenta paciente (TEST-RF59-01), Q6 token limpo depois de excluir paciente na lista (TEST-RF59-02), Q5 aviso apagado ao trocar de tela, contra a D5 da `REL-FIX-047` (TEST-RF59-03). Sondas só na cópia: código de hoje 9/9, cada burla cai só na sonda dela, 3 de 3. Proposta: linha nova **B-113** (só teste, baixa, 0,1 d).
+- **Estabilidade (Chromium 1243, `next dev`):** bloco `REL-FIX-059` 60/60 com 1 worker (14,1 min) e 60/60 com 2 workers (8,0 min), `--repeat-each=10`; blocos `015`, `047`, `052`, `057` e `059` juntos 76/76 (`--repeat-each=2`); `tools-functional.spec.ts` inteiro 61/61 com 1 worker (duas rodadas); smoke das duas abas 3/3.
+- **Custo (1 worker, como o "E2E Public"):** com carga 14 a 17, arquivo sem o bloco 204 s e com o bloco 244 s (+40 s, +20%); o bloco soma 44 s (AC1 17,3 s). Com carga 20 a 23, a diferença de parede ficou no ruído (366 s e 367 s; bloco 66 s). Proporcional: 10% dos casos e cerca de 18% do tempo, quase todo o excedente no AC1 (D2).
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2210/2210 (base + 0), `src/lib/**` 95,05 / 94,40 / 94,87, `src/app/api/**` 93,95 / 91,94 / 95,12, "Piso de cobertura: OK.", `check:migrations` PASS (45 arquivos).
+- **Condição:** COND-RF59-01 (CI do PR verde na cabeça mesclada, "E2E Public" com os 6 casos novos na primeira tentativa). T9 fica sem marca (o `@qa` só edita esta seção; DOC-RF59-01). Propostas no gate: linha B-111 implementada, linha nova B-113 e o bloco `closure_rel_fix_059` para o fim do gate da `REL-FIX-057` (fecha TEST-RF57-01 a 03 e o M18).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

@@ -436,3 +436,22 @@ test('REL-FIX-042 AC4b: o detector aprova as amostras certas (sombra fora do <a>
   }
   assert.deepEqual(falhas, [])
 })
+
+test('REL-FIX-042 AC9: o problema diz o tipo do nó ligado, sem o valor, o link nem o texto', () => {
+  const esperado: ReadonlyArray<readonly [id: string, trecho: string]> = [
+    ['Q16 desestruturação de objeto no corpo', 'o href se liga a BindingElement'],
+    ['S04 function no corpo', 'o href se liga a FunctionDeclaration'],
+    ['S05 parâmetro posicional', 'o href se liga a Parameter'],
+    ['import no lugar da constante', 'o href se liga a ImportSpecifier'],
+    ['P06 namespace ao lado da constante', 'ModuleDeclaration'],
+    ['P07a function encodeURIComponent no topo', 'encodeURIComponent se liga a FunctionDeclaration'],
+  ]
+  const porId = new Map(AMOSTRAS_ERRADAS.map(([id, , fonte]) => [id, fonte]))
+  for (const [id, trecho] of esperado) {
+    const fonte = porId.get(id)
+    assert.ok(fonte, `amostra ${id} não encontrada`)
+    const problemas = lerSuporte('amostra.tsx', fonte).problemas
+    assert.ok(problemas.some((p) => p.includes(trecho)), `${id}: [${problemas.join('; ')}]`)
+    for (const p of problemas) assert.equal(/wa\.me|Ola|text=/.test(p), false, `${id}: problema cita valor`)
+  }
+})

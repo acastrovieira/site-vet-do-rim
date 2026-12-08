@@ -499,6 +499,22 @@ Um por vez, em cópia `git archive HEAD` (`72a49fb`) fora da árvore, com `git i
 - `web/tests/unit/paciente-form-idade-exibicao.test.ts`
 - `docs/stories/REL-FIX-050.rotulo-unico-de-especie-no-lab.md`
 
+## QA Results
+
+**Gate do `@qa` (Quinn, 2026-12-08): PASS.** Arquivo: `docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml`. Cabeça revisada `03f5936` contra a base validada `5196097` (branch rebaseada sobre o `main` `cea530f`). Evidências em `/tmp/claude-0/s/933048846366/scratchpad/qa-b47/` (não versionado). Mutações só em cópias `git archive` fora da árvore.
+
+- **Escopo e segurança.** Em `web/src`, só os 8 arquivos da File List; `.github`, `supabase`, `coverage-floor.json`, `src/app/api`, exportação, `results-local`, `exames-manuais`, Lab Free e E2E sem diff. Nada gravado muda: o `<select>` envia os mesmos 9 valores; `species: pet.especie` e `especie: pet.especie` seguem nas rotas e na exportação. Sem consulta nova, sem PII, sem `console.` novo, nenhum caractere invisível no código e nos testes.
+- **Os 5 testes reescritos.** Comparados asserção a asserção: o AC5 de status e a regra geral ficaram mais fortes (classe exata, nenhum `capitalize` no arquivo inteiro, contagens exatas, nenhum `{pet.especie}` cru); as linhas do cartão e do cabeçalho mantêm o mesmo trecho exato, só com o elemento da espécie trocado, e ganham import e contagem. As versões de antes falham exatamente nesses 5 sobre o código novo (61/66). Nenhum outro teste removido ou afrouxado; o commit de escape não muda asserção (conferido decodificando).
+- **Vermelho e verde refeitos.** Testes da cabeça sobre o código de `5196097`: 28 vermelhos em 97, pelo motivo certo. Base 2086/2086; cabeça 2133/2133 (+47).
+- **Mutantes.** Da story, 40 variantes de M1 a M29: todas mortas. Do `@qa`, 25: 10 mortas (inclusive o Q5 e o Q15 da `LAB-FIX-014`, o que fecha TEST-LF14-01 para `capitalize` e TEST-LF14-02), 1 equivalente provada (Q10) e 14 vivas com `npm test` 2133/2133, `lint` 0 e `typecheck` 0. Nenhuma está no código entregue e todas exigem reescrita intencional: `uppercase`/`lowercase` num ancestral ou CSS module (TEST-RF50-01), valor cru por `pet?.especie`, outra variável ou trecho guardado em comentário JSX (TEST-RF50-02), import por `.js` fora da lista fechada (TEST-RF50-03), localidade da maiúscula (TEST-RF50-04); Q3, Q7 e Q8 fora do alcance (INFO-RF50-01).
+- **Gate local.** `lint` 0, `typecheck` 0, `npm test` 2133/2133, "Piso de cobertura: OK.", `src/lib/**` 94,96/94,39/95,05, `src/app/api/**` 93,92/91,64/95,12, `especie-paciente.ts` 100/100/100, `check:migrations` PASS.
+- **Desvios do `@dev`.** Testes mais fortes que a letra dos ACs e commit de escape: aceitos. Guardrail que confere o especificador do `import`: aceito, mas ficou mais estreito que o anterior (TEST-RF50-03). A correção por script das conversões do Write não alcançou a story: duas marcas combinantes literais nas linhas M23 e S2 do Dev Agent Record (DOC-RF50-01, low). Hashes e contagens do Dev Agent Record são de antes do rebase (INFO-RF50-02).
+- **Achados.** TEST-RF50-01 a TEST-RF50-04 e DOC-RF50-01 são low e não bloqueiam; texto da linha opcional B-106 no gate.
+- **Condições.** COND-RF50-01: CI do PR verde na cabeça mesclada. COND-RF50-02: o dono confere em navegador (lista em tela larga, fichas do paciente e do tutor, tela de laudos, aviso do lançamento manual, tema claro e escuro) e com leitor de tela (emoji não lido, espécie lida uma vez com acento); não bloqueia o merge. Pergunta da D1 ("Canino"/"Felino" ou "Cão"/"Gato") segue com o dono.
+- **Não executado.** CI e E2E, navegador e leitor de tela, `next build`, `check:predeploy`, produção, suíte inteira para os mutantes já mortos no subconjunto do tema, CodeRabbit (indisponível neste ambiente).
+
+Status segue **Ready for Review**; Done só depois do merge, com COND-RF50-01 cumprida.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

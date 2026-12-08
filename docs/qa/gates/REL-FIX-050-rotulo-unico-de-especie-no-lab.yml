@@ -1,0 +1,418 @@
+schema: 1
+storyId: REL-FIX-050
+story: 'REL-FIX-050'
+title: '/lab: rótulo único de espécie ("Suíno", "Réptil") em vez do valor do banco com capitalize (item B-47)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC12 cumpridos, com prova refeita pelo @qa em cópias git archive fora da árvore. Escopo: em web/src só os
+  oito arquivos da File List (módulo novo, cinco telas, o formulário e o comentário de paciente-form.ts); .github,
+  supabase, web/tests/coverage-floor.json, web/src/app/api, exportação, results-local, exames-manuais, Lab Free e E2E
+  sem diff. Os 5 testes reescritos não ficaram mais fracos (comparados asserção a asserção; os de antes falham
+  exatamente nesses 5 sobre o código novo, 61/66 passam), nenhum outro teste removido ou afrouxado, nenhum skip, only
+  ou todo. Vermelho refeito: os 4 arquivos de teste da cabeça sobre o código da base validada dão 28 vermelhos em 97,
+  pelo motivo certo. Os 40 mutantes da story (M1 a M29 com variantes) morrem todos. Dos 25 mutantes próprios do @qa,
+  10 morrem (entre eles o Q5 e o Q15 da LAB-FIX-014: TEST-LF14-01, para capitalize, e TEST-LF14-02 fechados), 1 é
+  equivalente (provado) e 14 vivem com npm test 2133/2133, lint 0 e typecheck 0; nenhum está no código entregue e
+  todos exigem reescrita intencional; viram TEST-RF50-01 a TEST-RF50-04 (low) e INFO. Gate local: lint 0,
+  typecheck 0, npm test 2133/2133 com "Piso de cobertura: OK.", especie-paciente.ts 100/100/100, check:migrations
+  PASS. Muda texto visível: conferência em navegador e com leitor de tela com o dono (COND-RF50-02, não bloqueia o
+  merge). Fica aberta a pergunta da D1 ("Canino"/"Felino" ou "Cão"/"Gato").
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T06:30:00Z'
+base: 5196097
+head: 03f5936
+branch: 'local/b47 (worktree wt-b47, rebaseada pelo orquestrador sobre o main cea530f, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  2815f16 (vermelho: especie-paciente.test.ts, guardrails/especie-paciente.test.ts e reescrita dos 5 testes do
+  capitalize), 1a0ec69 (módulo, telas, formulário, ManualExamForm, aria-hidden, comentário de paciente-form.ts e o
+  ajuste do guardrail de importadores), bee7cc3 (acento por escape nas linhas novas dos dois testes existentes) e
+  03f5936 (story: caixas, Dev Agent Record, File List, Status Ready for Review). 5196097 é a validação do @po
+  (GO 9/10), lida como régua: ACs, Decisões do @po (D1 a D8, prevalecem) e a tabela de mutantes.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF50-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux (máquina compartilhada, carga alta durante a sessão: tempos por mutante de 15 s a 2 min)'
+  copias: >-
+    qa-b47/copy (git archive 03f5936, com git init próprio, para os mutantes), qa-b47/base (git archive 5196097 com os
+    4 arquivos de teste da cabeça, para o vermelho) e qa-b47/oldtests (git archive 03f5936 com as versões de 5196097
+    dos dois testes reescritos), todas fora da árvore, web/node_modules por link. Cada mutante sozinho, por troca de
+    trecho único (contagem 1 conferida), arquivo restaurado e conferido depois de cada um, git status --porcelain da
+    cópia vazio; no fim, diff -rq de web/src, web/tests e supabase da cópia contra o worktree vazio. O worktree não
+    recebeu nenhuma mutação.
+  evidencias: >-
+    Rascunho da sessão qa-b47/ (não versionado): scripts/qmuts.py, scripts/qrun.py, scripts/q10eq.ts, subset2.txt,
+    mutantes-sub.out (todos os mutantes contra os 46 arquivos de teste que tocam espécie, capitalize, ManualExamForm,
+    exportação, results-local, exames-manuais e o formulário), mutantes-full.out (vivos contra a suíte inteira e tsc),
+    mutantes-eslint.out (eslint dos arquivos mutados), red.out, base-test.out, oldtests.out, gate-lint.out,
+    gate-tc.out, gate-test.out, gate-mig.out.
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only 5196097..HEAD e cea530f..HEAD: os mesmos 13 arquivos, exatamente a File List (8 em web/src,
+    4 em web/tests/unit e a story). Nada mais.
+  intocados: >-
+    git diff 5196097..HEAD -- .github supabase web/tests/coverage-floor.json web/src/app/api web/src/lib/lab/export-*
+    web/src/lib/lab/reference-values.ts web/src/lib/lab/local-extraction web/src/components/ferramentas web/tests/e2e
+    .aiox-core: vazio. results-local/route.ts:167 e exames-manuais/route.ts:103 seguem com species: pet.especie;
+    api/lab/export/route.ts:187 com especie: pet.especie.
+  telas: >-
+    Só as trocas do Desenho: {especieLabel(pet.especie)} na coluna da lista (sem capitalize), no cartão do tutor e no
+    cabeçalho do paciente (sem o <span> do capitalize), em "Dados clínicos" (sem capitalize) e no subtítulo de laudos;
+    ManualExamForm com especieLabel(petSpecies) dentro do componente e as duas chamadas petSpecies={pet.especie}
+    intactas; aria-hidden="true" nos dois emojis, sem role="img" nem aria-label no cartão; o formulário monta as
+    <option> de ESPECIES_PACIENTE (value = valor do enum). Os mapas de emoji não mudaram. Imports com @/ (Artigo VI).
+  modulo: >-
+    web/src/lib/lab/especie-paciente.ts: sem import, sem diretiva; mapa com os nove valores na ordem do enum, curto e
+    completo iguais à tabela da story; ESPECIES_PACIENTE derivada do mapa; especieLabel com Object.hasOwn, travessão
+    para ausente, vazio ou só espaços, e primeira letra em maiúscula (pt-BR) para valor fora do mapa, sem trim.
+  testes_reescritos: >-
+    Asserção antiga x nova, uma a uma. (1) AC5 de status: antes, selo sem \bcapitalize\b e a coluna Espécie COM
+    capitalize; agora selo sem capitalize em qualquer caixa, coluna com a classe exata e {especieLabel(pet.especie)},
+    uma só, nenhum capitalize no arquivo inteiro e nenhum {pet.especie} cru (mais forte; fecha o Q5 da LAB-FIX-014).
+    (2) Linha do cartão: o mesmo trechoJsx, só troca o elemento da espécie, mais import exato e contagem 1 de
+    especieLabel( (igual ou mais forte). (3) Linha do cabeçalho: o mesmo trechoJsx com a mesma cauda byte a byte, mais
+    import exato (igual ou mais forte). (4) e (5) regra geral: antes "todo capitalize está num elemento só com
+    {pet.especie}, 1 e 2"; agora "nenhum capitalize, {especieLabel(pet.especie)} e especieLabel( exatamente 1 e 2, e
+    nenhum {pet.especie} cru" (mais forte). AC4 c de status: o mesmo literal entre aspas, agora com decodificação de
+    escapes, entidades e NFC (superconjunto do normalize de antes) e um teste novo da própria decodificação.
+  commit_de_escape: >-
+    bee7cc3 troca 8 linhas por 8 linhas nos dois testes existentes; decodificando os \uXXXX as linhas novas são iguais
+    às antigas (conferido por script): nenhuma mudança de asserção.
+  higiene: >-
+    rg -nP de controles C0/C1, espaços especiais, marcas de largura zero, BOM, seletores de variação e tags nos 13
+    arquivos: nenhuma ocorrência. Nos testes, nenhum não ASCII fora de comentário. Nenhum console. novo; dados
+    sintéticos; nenhuma PII. Exceção na story: ver DOC-RF50-01 (duas marcas combinantes literais).
+
+red_green:
+  vermelho: >-
+    qa-b47/base (código de 5196097 com os 4 arquivos de teste da cabeça): 97 testes, 28 falham: o arquivo do módulo
+    inteiro (módulo ausente), 22 do guardrail novo e os 5 reescritos. Verdes já na base, por travarem o que não muda:
+    a lista SQL, as duas chamadas petSpecies, text-transform, a decodificação e o AC10. Igual ao declarado pelo @dev.
+  testes_antigos_no_codigo_novo: >-
+    qa-b47/oldtests (código de 03f5936 com status-paciente.test.ts e paciente-form-idade-exibicao.test.ts de 5196097):
+    66 testes, 61 passam e falham exatamente os 5 que a story manda reescrever.
+  verde: 'Worktree, npm test: 2133/2133. Base 5196097 (suíte inteira, node --test): 2086/2086; +47 = 17 do módulo, 29 do guardrail novo, 1 da decodificação do AC4 c.'
+
+desvios_do_dev:
+  guardrail_de_importadores: >-
+    Aceito com ressalva. Trocar "o texto especie-paciente em qualquer lugar" por "especificador de import ou import()"
+    era necessário (o comentário novo de paciente-form.ts, pedido pela T4, cita especieLabel). Mas o regex novo não
+    aceita especificador com .js nem import() com crase: o mutante Q9 (reexport por './especie-paciente.js' num arquivo
+    novo de src/lib/lab) passa em tudo, e o regex antigo o pegaria (TEST-RF50-03).
+  testes_mais_fortes: >-
+    Aceito. Lista fechada de importadores, pet.especie no /lab só nas quatro formas permitidas, text-transform por
+    style, \xHH na decodificação, teste da decodificação no AC4 c: nenhum afrouxa a letra dos ACs.
+  commit_de_escape: 'Aceito (ver diff_scope.commit_de_escape).'
+  escapes_do_write: >-
+    Aceito nos testes (nenhum não ASCII fora de comentário; escapes \u00d3 etc. que precisam ficar literais nas
+    variantes do AC4 c e do AC8 conferidos um a um). Não alcançou a story: DOC-RF50-01.
+  hashes_e_contagens: >-
+    O Dev Agent Record cita 0c77b59, 72a49fb e f64ecff e as contagens sobre 47b1831 (2038 e 2085); depois do rebase
+    sobre cea530f os commits são 2815f16, 1a0ec69 e bee7cc3 (mesmo conteúdo) e as contagens 2086 e 2133. Registrado
+    em INFO-RF50-02; não muda nada.
+
+mutations:
+  como: >-
+    Fase 1: cada mutante contra os 46 arquivos de teste que tocam o tema (subset2.txt, 883 testes). Fase 2: os vivos
+    contra a suíte inteira (node --test tests/unit/**/*.test.ts, 2133 testes), tsc --noEmit do projeto e eslint dos
+    arquivos mutados. Um morto na fase 1 está morto na suíte inteira (superconjunto).
+  story:
+    total: 40
+    mortos: 40
+    lista: >-
+      M1 (2 falhas), M2 (2), M3a suino.completo sem parêntese (3), M3b reptil.completo sem acento (2), M4 canino x
+      felino (4), M5a sem roedor (5), M5b décima espécie caprino (5), M6a ESPECIES_PACIENTE ordenada por label (1), M6b
+      ave antes de suino no mapa (5), M7 in (2), M8a vazio devolve '' (1), M8b null lança (2), M9 sem maiúscula (3),
+      M10a api/pets com ovino (1), M10b [id] sem outro (1), M10c SQL sem outro (1), M11 lista própria com 'Reptil'
+      (1), M12 value={e.label} (1), M13a capitalize na coluna (3), M13b capitalize no <tr> (2), M14a/b/c cru no
+      cartão, cabeçalho e laudos (6, 5, 4), M15 cru em "Dados clínicos" (4), M16 aviso cru (3), M17 rótulo na chamada
+      de laudos (5, inclusive leitura-local-erros), M18 cópia com escapes em lib nova (1), M19a role/aria-label de
+      volta (3), M19b sem aria-hidden no cabeçalho (1), M20a especieLabel em export-csv (6, inclusive a exportação),
+      M20b especieLabel em exames-manuais (7, inclusive a rota), M21 capitalize no <p> do cartão (4), M22
+      Su&iacute;no em JSX (1), M23 forma decomposta por escape (1), M24 rótulo na chamada da ficha (3), M25 style
+      textTransform (4), M26 'use client' (1), M27 especieLabel(pet.raca) em laudos (2), M28 .completo em "Dados
+      clínicos" (6), M29 maiúscula em cada palavra (2).
+  qa:
+    total: 25
+    mortos: >-
+      Q5 rótulo do formulário na leitura por ESPECIES_PACIENTE.find (6), Q6 suino x reptil no curto (3), Q11
+      role="img" aria-label={especieLabel(...)} no emoji do cabeçalho (4), Q13 petSpecies com rótulo por spread
+      {...{ petSpecies: ... }} (5), Q14 'Su\u0069no' (escape de i sem acento) no módulo (2), Q16 dd cru com o trecho
+      certo em comentário logo antes (1), Q19 label = curto no formulário (1), Q20 alias especieLabel as rotulo num
+      componente novo do /lab (1), LF14-Q5 capitalize no <td> pai do selo de status (2; Q5 da LAB-FIX-014), LF14-Q15
+      cópia ROTULOS_PET com escapes em TutorPetActions (1; Q15 da LAB-FIX-014).
+    equivalentes:
+      - { id: Q10, mutacao: 'Object.hasOwn trocado por indexação com ?.curto e typeof string (Object.hasOwn só em comentário, para passar no AC1)', razao: 'nenhum membro de Object.prototype tem curto string; 28 entradas (todos os nomes próprios de Object.prototype, os nove valores, vazio, espaço, null, undefined, __proto__) dão a mesma saída (q10eq.ts). Sem o comentário, o AC1 mata.' }
+    vivos:
+      - { id: Q1, mutacao: 'lowercase (Tailwind) no <div> de "Dados clínicos"', efeito: '"espécie" e "suíno" em minúsculas', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-01 }
+      - { id: Q2, mutacao: 'uppercase no <tr> da lista', efeito: '"SUÍNO" e o selo "EM TRATAMENTO"', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-01 }
+      - { id: LF14-Q5u, mutacao: 'uppercase no <td> pai do selo de status', efeito: '"EM TRATAMENTO"', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-01 }
+      - { id: Q4, mutacao: 'CSS module novo em src/app/lab/pacientes (text-transform lowercase) aplicado ao <tbody> da lista', efeito: 'lista inteira em minúsculas', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-01 }
+      - { id: Q21, mutacao: 'lowercase no <p> do aviso do ManualExamForm', efeito: '"(suíno)" e a frase em minúsculas', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-01 }
+      - { id: Q12, mutacao: 'title={pet?.especie} no <div> de "Dados clínicos"', efeito: 'dica "suino" sem acento', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-02 }
+      - { id: Q15, mutacao: '({pet?.especie}) no título da tela de laudos', efeito: '"Laudos — Nome (suino)"', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-02 }
+      - { id: Q16b, mutacao: 'bloco dt+dd certo guardado em comentário JSX; bloco real com {pet?.especie}', efeito: '"suino" em "Dados clínicos"', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-02 }
+      - { id: Q17, mutacao: '<p>{petsVivos.map((a) => a.especie).join(", ")}</p> na ficha do tutor', efeito: '"suino, reptil"', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-02 }
+      - { id: Q9, mutacao: "arquivo novo em src/lib/lab com export { especieLabel as rotuloEspecie } from './especie-paciente.js'", efeito: 'nenhum sozinho; abre caminho para usar o rótulo fora das telas sem a lista de importadores ver', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-03 }
+      - { id: Q18, mutacao: "toLocaleUpperCase('tr-TR') no lugar de 'pt-BR'", efeito: 'valor antigo "iguana" sai com I pontuado (U+0130)', suite: '0/2133', lint: 0, typecheck: 0, achado: TEST-RF50-04 }
+      - { id: Q3, mutacao: 'regra global em src/app/globals.css: dl.grid dd { text-transform: lowercase }', efeito: '"suíno" em "Dados clínicos"', suite: '0/2133', typecheck: 0, achado: INFO-RF50-01 }
+      - { id: Q7, mutacao: 'emoji de suino trocado pelo lagarto no mapa local da ficha do tutor', efeito: 'emoji errado (decorativo, aria-hidden)', suite: '0/2133', lint: 0, typecheck: 0, achado: INFO-RF50-01 }
+      - { id: Q8, mutacao: "export-csv com mapa local por concatenação ('Su' + '\\u00ed' + 'no')", efeito: 'CSV com "Suíno" no lugar de "suino"', suite: '0/2133', lint: 0, typecheck: 0, achado: INFO-RF50-01 }
+
+burlas:
+  resumo: >-
+    Texto errado na tela com npm test 2133/2133, lint 0 e typecheck 0: Q1, Q2, LF14-Q5u, Q4, Q21 (outra transformação
+    de texto num ancestral ou CSS module), Q12, Q15, Q16b, Q17 (valor cru que escapa do regex), Q18 (só para valor
+    fora do enum começado por i) e Q3 (CSS global). Nenhuma está no código entregue (lido e medido) e todas exigem
+    reescrita intencional. As reescritas diretas (capitalize em qualquer forma, {pet.especie} cru, rótulo na chamada
+    petSpecies, cópia do mapa, escape, entidade, NFD, alias de import, .completo na leitura, aria-label) morrem.
+  limite: 'Prova por fonte é limite declarado da story; texto renderizado de verdade só em navegador (COND-RF50-02).'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): saída 0, nenhum problema.'
+  typecheck: 'npm run typecheck: saída 0.'
+  test: >-
+    npm test: 2133 testes, 2133 pass, 0 fail, 0 skipped, 0 todo, 0 cancelled; "Piso de cobertura: OK."; src/lib/**
+    91/97 arquivos, 94,96 / 94,39 / 95,05 (piso 93/92/92); src/app/api/** 21/21, 93,92 / 91,64 / 95,12 (piso
+    91/84/94); especie-paciente.ts 100,00 / 100,00 / 100,00. coverage-floor.json sem diff.
+  check_migrations: 'npm run check:migrations: saída 0, "Migration integrity PASS: 45 active file(s)".'
+  arvore: 'git status --porcelain limpo depois do gate local e dos mutantes.'
+
+ac_trace:
+  AC1: 'Cumprido. Módulo sem import nem diretiva; 9 valores com curto e completo à mão (escape); lista com 9 itens, ordem, value e label. M1 a M6, M26, Q6, Q14 e Q19 morrem.'
+  AC2: 'Cumprido. null, undefined, vazio e espaços dão travessão; constructor, __proto__, toString, hasOwnProperty, valueOf como texto; cão, outra espécie, égua, Suino, SUINO; sem trim; não lança. M7, M8, M9 e M29 morrem; Q10 equivalente; localidade não fixada (TEST-RF50-04).'
+  AC3: 'Cumprido. Chaves do mapa = ESPECIES das duas rotas = NOT IN de private.pet_payload_especie (âncora no CREATE FUNCTION, uma definição só, 20261202120300); mensagem ATUALIZAR_JUNTOS; enum e SQL sem diff. M5, M6b e M10a/b/c morrem.'
+  AC4: 'Cumprido. Import exato, sem const especies, sem valor do enum escrito no formulário, <option key value={e.value}>{e.label}; value enviado igual. M11, M12 e Q19 morrem.'
+  AC5: 'Cumprido. Trecho exato nos cinco pontos, contagem de especieLabel( (1, 1, 2, 1 e 1 no ManualExamForm), lista fechada de importadores, pet.especie só nas formas permitidas, nenhum atalho .completo/.curto. M14, M15, M27, M28, Q5 e Q20 morrem; brechas em TEST-RF50-02 e TEST-RF50-03.'
+  AC6: 'Cumprido. Aviso com especieLabel(petSpecies); as duas chamadas byte a byte e só elas (a da ficha passa a ter trava); leitura-local-erros e ui-e-textos verdes sem edição. M16, M17, M24 e Q13 morrem.'
+  AC7: 'Cumprido. Nenhum capitalize (qualquer caixa) nem text-transform em src/app/lab e src/components/lab; AC5 de status reescrito ao contrário. M13, M21, M25 e LF14-Q5 morrem (TEST-LF14-01 fechado para capitalize); outras transformações em TEST-RF50-01.'
+  AC8: 'Cumprido. Varredura de web/src com decodificação de \u, \u{}, \x, entidades e NFC; exceção nomeada só "Réptil" no Lab Free, conferida; AC4 c de status reforçado e ainda por literal entre aspas. M18, M22, M23 e LF14-Q15 morrem (TEST-LF14-02 fechado).'
+  AC9: 'Cumprido. aria-hidden nos dois emojis, sem role nem aria-label no cartão, nenhum aria-label com a espécie em web/src. M19a, M19b e Q11 morrem.'
+  AC10: 'Cumprido. Nenhum diff nos caminhos de fora; species: pet.especie nas duas rotas e especie: pet.especie na exportação travados; rotas, exportação, referência, leitura local e ferramentas sem o módulo. M20a e M20b morrem.'
+  AC11: 'Cumprido. Os 5 reescritos, nenhum apagado; 2133 contra 2086 da base rebaseada; nenhum skip, only ou todo.'
+  AC12: 'Cumprido no código e nos testes (lint 0, typecheck 0, test 2133/2133, piso OK, check:migrations PASS, nenhum invisível, nenhum console. novo, sem PII). Na story, DOC-RF50-01.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC12 rastreados acima; D1 a D8 seguidas (Canino/Felino mantidos, curto em todas as leituras, D3 A, D4 com as chamadas intocadas, D5 aria-hidden, exportação fora, reforço do selo nesta story).'
+  '2_padroes_de_codigo': 'PASS. Módulo puro no padrão de status-paciente.ts, cabeçalho com a lista de arquivos a atualizar junto, tipo fechado EspeciePaciente; imports com @/ nas telas (Artigo VI); nenhum rótulo inventado (Artigo IV).'
+  '3_testes': 'PASS com ressalva low. Vermelho pelo motivo certo, 40/40 mutantes da story mortos, 10/24 próprios não equivalentes mortos; os 14 vivos estão em TEST-RF50-01 a TEST-RF50-04 e INFO-RF50-01, nenhum no código entregue.'
+  '4_seguranca': 'PASS. Sem consulta nova, sem mudança de select, clinic_id, RLS, service role, rota ou migration; nada gravado muda (valor do enum no POST, species no resultado do laudo); sem PII; sem console.'
+  '5_desempenho': 'PASS. Uma busca num objeto de 9 chaves por linha desenhada; ESPECIES_PACIENTE montada uma vez no carregamento do módulo.'
+  '6_documentacao': 'PASS com ressalva low. Story, File List, Dev Agent Record e Change Log completos e conferidos; hashes e contagens anteriores ao rebase (INFO-RF50-02) e duas marcas combinantes literais (DOC-RF50-01).'
+  '7_regressao': 'PASS. Nenhum teste existente afrouxado; leitura-local-erros, ui-e-textos e status-paciente (módulo) verdes sem edição; suíte inteira verde, piso OK; os 9 valores gravados e o <select> com os mesmos value e os mesmos rótulos de antes.'
+
+texto_em_portugues_simples:
+  rotulos: >-
+    "Suíno" e "Réptil" com acento; os outros sete iguais ao que a tela já mostrava ("Canino", "Felino", "Equino",
+    "Bovino", "Ave", "Roedor", "Outro"); na tela de laudos e no aviso do lançamento manual a espécie passa a sair com
+    inicial maiúscula ("Digite valores diretamente na planilha evolutiva (Suíno), sem upload de arquivo e sem consumo
+    de cota de IA."). O formulário de cadastro mostra exatamente as mesmas nove opções de antes. Aprovado.
+  pergunta_ao_dono: >-
+    D1, aberta: "Nas telas do /lab, a espécie deve aparecer como 'Canino' e 'Felino' (como hoje) ou como 'Cão' e
+    'Gato' (recomendação da UX)?" Trocar depois é editar dois rótulos curtos e dois esperados de teste.
+
+conferencia_no_navegador:
+  quem: 'Dono, com o @qa se quiser; não bloqueia o merge (COND-RF50-02).'
+  o_que: >-
+    Com um paciente suíno e um réptil de teste (e um canino, para comparar): /lab/pacientes (coluna Espécie, em tela
+    larga, porque some abaixo de sm, e o selo de status ao lado sem mudança), ficha do paciente (linha de resumo do
+    cabeçalho e "Dados clínicos"), ficha do tutor (linha do cartão do pet), /lab/pacientes/<id>/laudos (subtítulo) e
+    o aviso do lançamento manual (nas duas telas); "Suíno" e "Réptil" com acento e inicial maiúscula; tema claro e
+    escuro. No cadastro, a lista de espécies igual à de antes e o paciente salvo normalmente.
+  leitor_de_tela: >-
+    Com NVDA ou VoiceOver: no cartão do tutor e no cabeçalho do paciente o emoji não é lido e a espécie é lida uma vez
+    só, com acento; o <select> do cadastro lê as opções completas ("Suíno (Porco)").
+  producao: >-
+    Pedido ao dono, somente leitura e sem PII, pelo runbook ativo: select especie, count(*) from public.pets group by 1
+    order by 2 desc; para saber se há valor fora dos nove (sairia como veio, com a primeira letra maiúscula).
+
+issues:
+  - id: TEST-RF50-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O AC7 proíbe capitalize e text-transform em .ts/.tsx do /lab, mas não outras transformações de texto. uppercase
+      ou lowercase do Tailwind num ancestral da espécie ou do selo (Q1 no <div> de "Dados clínicos", Q2 no <tr> da
+      lista, LF14-Q5u no <td> do selo, Q21 no <p> do aviso) e um CSS module com text-transform (Q4) passam em npm test
+      2133/2133, lint 0 e typecheck 0, com a tela mostrando "suíno", "SUÍNO" ou "EM TRATAMENTO". É a extensão que a
+      TEST-LF14-01 recomendava (capitalize/uppercase/lowercase entre o <tr> e o selo) e o INFO-LF9-01 sugeria se a B-47
+      mexesse nas linhas; só o capitalize foi coberto. O código entregue não tem nenhuma dessas classes nesses pontos.
+    recommendation: >-
+      No guardrail, proibir uppercase, lowercase e normal-case nos elementos que contêm a espécie e o selo e nos seus
+      ancestrais até o <tr>/<article>/<dl> (o uppercase dos <th> e títulos é legítimo e fica fora), e proibir
+      text-transform em .css de src/app/lab e src/components/lab.
+  - id: TEST-RF50-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A regra "pet.especie só nas formas permitidas" procura \b(pet|p)\s*\.\s*especie e {pet.especie}; escapam
+      pet?.especie (Q12 em title, Q15 no título de laudos), outra variável (Q17, a.especie num map da ficha do tutor) e
+      o trecho certo guardado num comentário JSX com o bloco real cru ao lado (Q16b). Os quatro mostram "suino" sem
+      acento e passam em npm test, lint e typecheck. O código entregue não tem nenhum deles.
+    recommendation: >-
+      Remover comentários ({/* */}, //, /* */) antes de casar trechos e contagens; procurar \.\??\s*especie\b em
+      qualquer expressão JSX do /lab (fora do select, do tipo e das formas permitidas), não só em pet e p.
+  - id: TEST-RF50-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A lista fechada de importadores (desvio do @dev no commit fix) casa from '.../especie-paciente' com .ts opcional
+      e import('...') com aspas; um especificador './especie-paciente.js' (válido com moduleResolution bundler) ou
+      import() com crase escapa. Q9 (reexport por .js num arquivo novo de src/lib/lab) passa em tudo; o regex de antes,
+      que procurava o texto especie-paciente, o pegaria. Sozinho não muda texto, mas abre caminho para o rótulo chegar
+      à exportação ou ao resultado do laudo com outro nome (o AC10 procura só os nomes originais).
+    recommendation: "Aceitar qualquer extensão ((?:\\.[cm]?[jt]sx?)?) e crase no import(), ou voltar a procurar /especie-paciente(?:\\.[a-z]+)?['\"`] em qualquer lugar fora de comentário."
+  - id: TEST-RF50-04
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Nenhum caso de valor desconhecido começa com i, então trocar 'pt-BR' por 'tr-TR' em toLocaleUpperCase (Q18) passa
+      em tudo; um valor antigo "iguana" sairia com I pontuado (U+0130). Só afeta valor fora do enum (D3 A).
+    recommendation: "Acrescentar especieLabel('iguana') === 'Iguana' ao AC2 do teste do módulo."
+  - id: DOC-RF50-01
+    severity: low
+    category: documentation
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A story tem duas marcas combinantes literais (U+0301, forma decomposta) no Dev Agent Record, linhas da tabela de
+      mutantes M23 ("Sui" + U+0301 + "no") e S2 ("O" + U+0301 + "bito"): a correção por script das conversões do Write
+      não alcançou a story. Não é caractere de controle nem de largura zero da lista do AC12, mas é invisível
+      sozinho e quebra busca por texto em NFC.
+    recommendation: 'Trocar pelas formas escritas como escape entre crases (`Sui\u0301no`, `O\u0301bito`), como a linha M23 da tabela de mutantes da story já faz.'
+  - id: INFO-RF50-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Vivos fora do alcance desta story, sem ação aqui: Q3 (regra global em globals.css; só navegador vê), Q7 (emoji
+      trocado no mapa local da ficha do tutor; os mapas de emoji ficam fora, e o emoji agora é decorativo) e Q8
+      (exportação com mapa local por concatenação; os testes da exportação só usam felino; o critério da B-105 já
+      pede teste com os nove valores). Q10 é equivalente (provado por q10eq.ts).
+  - id: INFO-RF50-02
+    severity: info
+    category: documentation
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Dev Agent Record com hashes e contagens de antes do rebase (0c77b59, 72a49fb, f64ecff; 2038 e 2085 sobre 47b1831).
+      Na branch rebaseada sobre cea530f: 2815f16, 1a0ec69, bee7cc3; base 2086, cabeça 2133 (+47, a mesma diferença).
+      Registrado aqui para não ser reinvestigado; não exige edição.
+
+conditions:
+  - id: COND-RF50-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Piso de cobertura: OK." no "Quality Gates", os testes de
+      especie-paciente.test.ts e guardrails/especie-paciente.test.ts ok no log, e "E2E Public"/"E2E Smoke" verdes (as
+      telas mudam de texto; nenhum E2E conhecido depende de "canino" minúsculo, não conferido aqui).
+  - id: COND-RF50-02
+    status: pending
+    owner: 'dono (com o @qa)'
+    blocking_merge: false
+    description: >-
+      Conferência em navegador e com leitor de tela (ver conferencia_no_navegador), depois do merge e do deploy aceito
+      (B-62). Não bloqueia o merge: o texto é o de um mapa testado valor a valor e os pontos são travados por trecho
+      exato.
+
+not_executed:
+  - 'CI do PR, "E2E Public" e "E2E Smoke": sem push nem PR (COND-RF50-01).'
+  - 'Navegador e leitor de tela: telas não renderizadas (componentes de servidor com Supabase); prova só por fonte e pelo teste do módulo (COND-RF50-02).'
+  - 'next build: não rodado (não exigido no AC12).'
+  - 'check:predeploy: não rodado.'
+  - 'Produção (valores de pets.especie fora do enum): sem credencial (invariante 6); consulta de leitura vai ao dono.'
+  - 'Suíte inteira para cada mutante morto: os mortos foram medidos contra os 46 arquivos do tema (superconjunto basta para morte); só os vivos rodaram contra a suíte inteira, tsc e eslint.'
+  - 'Suíte da cabeça rebaseada sobre um main mais novo que cea530f: não rodada (o rebase é do orquestrador).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate; não executados.'
+
+producao:
+  visivel_ao_usuario: >-
+    Sim: "Suíno" e "Réptil" com acento na lista, nas fichas e na tela de laudos; inicial maiúscula na tela de laudos e
+    no aviso do lançamento manual; o emoji deixa de ser lido por leitor de tela. Nada gravado muda.
+  conferencia: >-
+    Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK.", Vercel "Deployment has completed").
+    Sem runbook novo, sem migration, sem passo manual. Efeito só no próximo deploy aceito.
+
+next_steps:
+  - '@devops: rebasear sobre o main, abrir o PR só da B-47 e conferir COND-RF50-01.'
+  - 'Orquestrador: linha B-47 com closure_proposals.b_47_implementada; linha nova B-105 com closure_proposals.b_105; decidir sobre a linha opcional closure_proposals.b_106; depois do merge, colar closure_proposals.closure_lab_fix_014 no fim do gate da LAB-FIX-014 (e, se quiser, closure_lab_fix_009); Status da story Done.'
+  - 'Dono: COND-RF50-02 (navegador e leitor de tela), a pergunta da D1 e a consulta de leitura de pets.especie, quando puder.'
+  - '@dev (sem bloquear): TEST-RF50-01 a TEST-RF50-04 e DOC-RF50-01 (na B-106, se aberta).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem os gates de origem. Cada linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). A B-47 parte do "Texto proposto para o plano" do @po na story, com o começo trocado pelo estado e pelo
+    gate. A B-105 é a do @po, conferida (export/route.ts:187, export-csv.ts:45 e export-xlsx.ts:60 batem; B-105 livre
+    no plano). A B-106 é opcional, só com os achados low deste gate. Gate de origem: a linha B-47 vem do parecer de UX
+    e da D4 da LAB-FIX-009 e das pendências TEST-LF14-01 e TEST-LF14-02 do gate da LAB-FIX-014; o fechamento formal é
+    no gate da LAB-FIX-014 (D8 do @po); o da LAB-FIX-009 é opcional (o residual dele cita a B-47 aberta).
+  b_47_implementada: >-
+    | B-47 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-050`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC12 cumpridos; vermelho refeito (28 de 97 com os testes novos sobre o código de antes, pelo motivo certo) e os 5 testes do `capitalize` reescritos sem perder força (as versões de antes falham exatamente nesses 5 sobre o código novo); os 40 mutantes da story (M1 a M29 com variantes) morrem; dos 25 mutantes próprios do `@qa`, 10 morrem (inclusive o Q5 e o Q15 da `LAB-FIX-014`: TEST-LF14-01, para `capitalize`, e TEST-LF14-02 fechados), 1 é equivalente e 14 vivem com `npm test`, `lint` e `typecheck` verdes, nenhum no código entregue: outra transformação de texto num ancestral (`uppercase`, `lowercase`, CSS module; TEST-RF50-01), valor cru por `pet?.especie`, outra variável ou trecho guardado em comentário (TEST-RF50-02), importação por `.js` (TEST-RF50-03) e localidade da maiúscula (TEST-RF50-04), low, propostos para a B-106; `npm test` 2133/2133, "Piso de cobertura: OK.", `especie-paciente.ts` 100%; texto a conferir em navegador e com leitor de tela com o dono, sem bloquear). Rótulo único de espécie no `/lab`: o enum é sem acento (`web/src/app/api/pets/route.ts:26`, `web/src/app/api/pets/[id]/route.ts:30` e a função SQL `private.pet_payload_especie`) e quatro pontos dependiam do `capitalize` (`pacientes/page.tsx:186`; `tutores/[id]/page.tsx:200`, linha de resumo; `pacientes/[petId]/page.tsx:227` e `:389`, linha de resumo e "Dados clínicos"), o que desenhava "Suino" e "Reptil", enquanto o formulário mostra "Suíno (Porco)" e "Réptil" (`web/src/app/lab/pacientes/novo/PacienteForm.tsx:22-32`); dois pontos desenhavam a espécie crua em minúscula (`pacientes/[petId]/laudos/page.tsx:137` e o aviso de `web/src/components/lab/ManualExamForm.tsx:229`, que recebe a espécie da ficha e da tela de laudos). Mapa único valor → rótulo em `web/src/lib/lab/especie-paciente.ts`: rótulo curto ("Suíno", "Réptil") nas telas de leitura e o completo só no formulário, que passa a ler o mesmo mapa; mantém "Canino" e "Felino" (pergunta ao dono: "Cão"/"Gato", recomendação da UX). No mesmo item: emoji decorativo com `aria-hidden` no cabeçalho do paciente (`pacientes/[petId]/page.tsx:215-218`) e no cartão do tutor (`tutores/[id]/page.tsx:189`, sai `aria-label={pet.especie}`) (origem: parecer de UX e D4 da `LAB-FIX-009`). Junto, o guardrail do selo de status da `LAB-FIX-014` foi reforçado: sem `capitalize` no `<td>` e na linha do selo (TEST-LF14-01) e escapes unicode, entidades e NFC no AC4 c (TEST-LF14-02). Não mudam: o valor gravado, o enum, a exportação (B-105) e o resultado do laudo | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-21 | 0,5 d | Teste do mapa com os nove valores do enum e esperado escrito à mão; guardrail de fonte sem `capitalize` no `/lab`, com o mapa igual ao enum das rotas e do SQL; os 5 testes de hoje reescritos sem perder força; `lint`, `typecheck` e `test` verdes |
+  b_105: >-
+    | B-105 | Exportação do `/lab` (CSV e XLSX) escreve a espécie crua do banco (`canino`, `suino`, `reptil`), sem acento nem inicial maiúscula (`web/src/app/api/lab/export/route.ts:187`, `web/src/lib/lab/export-csv.ts:45`, `web/src/lib/lab/export-xlsx.ts:60`). Primeiro, perguntar ao dono se alguma planilha dele depende do valor cru; se não, usar o `especieLabel` da `REL-FIX-050` só no arquivo exportado. **Não** mudar o texto gravado no resultado do laudo (`results-local`, `exames-manuais`) nem `reference-values.ts` (origem: `REL-FIX-050`, D6 do `@po`) | `@po` `@sm` `@dev` `@qa` | B-47 | 0,25 d | Decisão do dono escrita; teste do arquivo CSV e XLSX com os nove valores e esperado à mão; `lint`, `typecheck` e `test` verdes |
+  b_106: >-
+    | B-106 | Guardrail de espécie do `/lab` (`web/tests/unit/guardrails/especie-paciente.test.ts` e `web/tests/unit/especie-paciente.test.ts`), pendências low do gate da `REL-FIX-050` (origem: B-47): (1) TEST-RF50-01: só `capitalize` e `text-transform` em `.ts`/`.tsx` reprovam; `uppercase` ou `lowercase` num ancestral da espécie ou do selo de status (`<tr>`, `<td>`, `<div>` de "Dados clínicos", `<p>` do aviso do lançamento manual) ou um CSS module com `text-transform` passam em `npm test`, `lint` e `typecheck`; (2) TEST-RF50-02: o valor cru escapa por `pet?.especie`, por outra variável (`a.especie`) e por um trecho certo guardado em comentário JSX; (3) TEST-RF50-03: a lista fechada de importadores não vê especificador com `.js` nem `import()` com crase; (4) TEST-RF50-04: a localidade da maiúscula do valor desconhecido não é fixada (`tr-TR` daria "Iguana" com I pontuado). Junto, DOC-RF50-01: duas marcas combinantes literais na story `REL-FIX-050`. O código de hoje não tem nenhum dos defeitos; é só proteção contra mudança futura. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-47 | 0,25 d | Testes que falham com os mutantes Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21 e LF14-Q5u do gate da `REL-FIX-050` e passam com o código de hoje; `lint`, `typecheck` e `test` verdes |
+  closure_lab_fix_014:
+    arquivo: 'docs/qa/gates/LAB-FIX-014-selo-de-status-do-paciente-com-rotulo-compartilhado.yml (bloco novo no fim do arquivo, depois do post_merge)'
+    texto: |
+      closure_rel_fix_050:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-050 (escrito pelo @qa)'
+        itens: 'TEST-LF14-01 e TEST-LF14-02 (low), anotadas na linha B-47 do plano; D8 do @po na REL-FIX-050'
+        how: >-
+          B-47, story REL-FIX-050. TEST-LF14-01: o guardrail novo (web/tests/unit/guardrails/especie-paciente.test.ts,
+          AC7) reprova capitalize, em qualquer caixa e também por text-transform em style, em qualquer arquivo de
+          src/app/lab e src/components/lab, o que cobre o <td>, o <tr> e a <table> do selo; o AC5 de
+          guardrails/status-paciente.test.ts foi reescrito (selo e lista inteira sem capitalize). O Q5 deste gate
+          (capitalize no <td> pai do selo) morre (LF14-Q5 no gate da REL-FIX-050). TEST-LF14-02: o AC4 c decodifica
+          escapes (\uXXXX, \u{...}, \xHH), entidades HTML e normaliza para NFC antes de procurar o literal entre aspas;
+          o Q15 deste gate (ROTULOS_PET com escapes em TutorPetActions) morre (LF14-Q15). Gate:
+          docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml (PASS).
+        status: >-
+          TEST-LF14-01 fechada para capitalize; TEST-LF14-02 fechada. TEST-LF14-03 segue registrada só neste gate.
+        residual: >-
+          uppercase ou lowercase no <td> do selo ainda passa (LF14-Q5u), parte da recomendação original da
+          TEST-LF14-01; fica na TEST-RF50-01 do gate da REL-FIX-050 (B-106, se aberta). Cor do selo e texto "Alta"
+          seguem como perguntas ao dono (B-46).
+  closure_lab_fix_009:
+    opcional: true
+    arquivo: 'docs/qa/gates/LAB-FIX-009-linha-de-resumo-do-pet-capitalize-so-na-especie.yml (bloco novo no fim do arquivo, depois do closure_lab_fix_014)'
+    texto: |
+      closure_rel_fix_050:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-050 (escrito pelo @qa)'
+        item: 'rótulo único de espécie (post_merge.nota e residual do closure_lab_fix_014: "B-47, segue aberta"); parecer de UX e D4'
+        how: >-
+          B-47, story REL-FIX-050: mapa único em web/src/lib/lab/especie-paciente.ts; a linha de resumo do cartão e do
+          cabeçalho passa a ser {especieLabel(pet.especie)} seguida da mesma cauda (formatResumoPetDetalhes e as
+          expressões de raça, idade e peso byte a byte), sem o <span className="capitalize">; os guardrails desta story
+          em paciente-form-idade-exibicao.test.ts foram reescritos sem perder força. Emoji decorativo (aria-hidden) no
+          cartão e no cabeçalho. Gate: docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml (PASS).
+        residual: >-
+          INFO-LF9-01 (uppercase/first-letter em ancestral) continua sem guardrail: TEST-RF50-01 (B-106, se aberta).
+          "Canino"/"Felino" ou "Cão"/"Gato": pergunta ao dono (D1 da REL-FIX-050).

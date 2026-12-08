@@ -326,3 +326,16 @@ closure_lab_fix_014:
     Rótulo único de espécie (B-47, segue aberta); cor do selo diferente entre lista e fichas e o texto "Alta"
     (perguntas ao dono); TEST-LF14-01 a TEST-LF14-03 (low). Tela não conferida em navegador (A-09).
 
+closure_rel_fix_050:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #115 (0e81668), com o texto de closure_proposals do gate da REL-FIX-050 (escrito pelo @qa)'
+  item: 'rótulo único de espécie (post_merge.nota e residual do closure_lab_fix_014: "B-47, segue aberta"); parecer de UX e D4'
+  how: >-
+    B-47, story REL-FIX-050: mapa único em web/src/lib/lab/especie-paciente.ts; a linha de resumo do cartão e do
+    cabeçalho passa a ser {especieLabel(pet.especie)} seguida da mesma cauda (formatResumoPetDetalhes e as
+    expressões de raça, idade e peso byte a byte), sem o <span className="capitalize">; os guardrails desta story
+    em paciente-form-idade-exibicao.test.ts foram reescritos sem perder força. Emoji decorativo (aria-hidden) no
+    cartão e no cabeçalho. Gate: docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml (PASS).
+  residual: >-
+    INFO-LF9-01 (uppercase/first-letter em ancestral) continua sem guardrail: TEST-RF50-01 (B-106, se aberta).
+    "Canino"/"Felino" ou "Cão"/"Gato": pergunta ao dono (D1 da REL-FIX-050).

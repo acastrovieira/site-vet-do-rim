@@ -299,18 +299,19 @@ function analyze(text: string) {
   // Uma lista só: a forma do arquivo (REL-FIX-029) e, sem repetir linha, a regra do nome (REL-FIX-017).
   const unrecognized = fileShapeProblems(text)
   // Detalhes (REL-FIX-044): os da forma do arquivo e, com número e motivo, cada linha que só a regra do nome recusa
-  // (J1). O número é o da próxima linha de 6 espaços ainda não recusada com o mesmo texto (o leitor do nome perde o índice).
+  // (J1, J2). O leitor do nome perde o índice: o número é o da próxima linha de 6 espaços com o mesmo texto aparado
+  // que a junção ainda não usou (com o mesmo texto em outro item, pode ser a de lá).
   const details = fileShapeDetails(text)
   const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
-  const fromShape = [...unrecognized]
+  const shapeAt = new Map(details.map(({ number, line }) => [number - 1, line]))
   const rawLines = text.split('\n')
-  const taken = new Set(details.map(({ number }) => number - 1))
+  const used = new Set<number>()
   for (const line of nameLines.map(shown)) {
     if (!unrecognized.some((seen) => sameLine(seen, line))) unrecognized.push(line)
-    if (fromShape.some((seen) => sameLine(seen, line))) continue
-    const index = rawLines.findIndex((raw, at) => !taken.has(at) && /^ {6}\S/.test(raw) && shown(raw.trim()) === line)
-    taken.add(index)
-    details.push({ number: index + 1, line, reason: REASON.nameRule })
+    const index = rawLines.findIndex((raw, at) => !used.has(at) && /^ {6}\S/.test(raw) && shown(raw.trim()) === line)
+    used.add(index)
+    const fromShape = shapeAt.get(index)
+    if (fromShape === undefined || !sameLine(fromShape, line)) details.push({ number: index + 1, line, reason: REASON.nameRule })
   }
   details.sort((a, b) => a.number - b.number)
   const capturing = groups
@@ -983,6 +984,35 @@ test('REL-FIX-044 AC1, AC2: fileShapeDetails dá o número de cada linha recusad
     [[4, 'directory: /web\\u00a0'], [6, '- x'], [7, 'dev:'], [8, 'patterns: ["*"]']],
     'J1 em analyze().details',
   )
+  // J2 (reforço do @dev): a linha de nome com tabulação no fim é recusada pelo passo 1 e, sem ela, pela regra do nome;
+  // as duas entradas apontam a mesma linha 6, cada uma com o seu motivo.
+  const J2 = 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n      - x\u0009\n      dev:\n        patterns: ["*"]\n'
+  assert.deepEqual(analyze(J2).unrecognized, ['- x\\u0009', '- x'], 'J2 em analyze().unrecognized')
+  assert.deepEqual(
+    analyze(J2).details.map(({ number, line, reason }) => [number, line, reason]),
+    [
+      [6, '- x\\u0009', 'caractere proibido (CR, tabulação, controle ou espaço fora do ASCII)'],
+      [6, '- x', 'nome de grupo fora da forma (regra do nome, REL-FIX-017)'],
+    ],
+    'J2 em analyze().details',
+  )
+  // Em toda fonte existente, cada entrada aponta a linha do texto cru que ela mostra (a junção, a linha aparada).
+  const { burlas, precaucao, jaReprovadas, custo } = shapeSources()
+  const everySource = [...burlas, ...precaucao, ...jaReprovadas, ...custo, ...shapeSourcesIteration2().shapes, ['J1', J1], ['J2', J2]] as [string, string][]
+  const misplaced = everySource.flatMap(([id, text]) => {
+    const raw = text.split('\n')
+    return analyze(text)
+      .details.filter(({ number, line }) => !(number >= 1 && number <= raw.length && [shown(raw[number - 1]), shown(raw[number - 1].trim())].includes(line)))
+      .map(({ number, line }) => `${id}: linha ${number} "${line}"`)
+  })
+  assert.deepEqual(misplaced, [], 'cada número aponta a linha mostrada')
+  const unlisted = everySource
+    .filter(([, text]) => {
+      const { unrecognized, details } = analyze(text)
+      return JSON.stringify([...new Set(details.map(({ line }) => line))].sort()) !== JSON.stringify([...unrecognized].sort())
+    })
+    .map(([id]) => id)
+  assert.deepEqual(unlisted, [], 'em cada fonte, os textos de details (sem repetir) são os de unrecognized')
   // O arquivo real não tem linha recusada.
   assert.deepEqual(fileShapeDetails(variants.real), [], 'arquivo real em fileShapeDetails')
   assert.deepEqual(analyze(variants.real).details, [], 'arquivo real em analyze().details')

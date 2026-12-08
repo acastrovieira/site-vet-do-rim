@@ -1,0 +1,316 @@
+schema: 1
+storyId: REL-FIX-045
+story: 'REL-FIX-045'
+title: 'results-local: o código do erro do storage só vai para o log se tiver forma de código; teste do erro com message vazia (item B-58)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC11 cumpridos, com prova refeita pelo @qa em cópias git archive fora da árvore. Escopo: em web/src só
+  a rota (um import e a linha do console.error do storage) e o arquivo novo web/src/lib/safe-log-code.ts; .github,
+  supabase, web/tests/coverage-floor.json e web/tests/unit/support sem diff; os testes só têm linhas "+"; status,
+  corpo, cabeçalhos e fluxo do 503 iguais; nenhum service role novo; nenhuma PII nova em log (o único log tocado
+  passa a gravar só um código de forma válida ou UNKNOWN). Vermelho refeito (testes da cabeça sobre o código de
+  c64e0c4: 9 vermelhos em 63, o arquivo da função e os 8 valores estranhos do AC3; com a função e a rota antiga, 8
+  em 99, exatamente os 8 do AC3; AC4 e AC5 verdes) e verde (99/99). Os 42 mutantes da story (M1 a M15 com
+  variantes, M-R1 a M-R8, Q20 = M-R2) morrem um por um, menos os dois equivalentes declarados ([\w.-] e flag s),
+  conferidos por força bruta (6.686.720 amostras, 0 divergências). Dos 26 mutantes próprios do @qa, 21 morrem, 3 são
+  equivalentes, 1 é equivalente no que importa (Q12) e 1 vive (Q05, objeto String aceito), sem efeito em produção:
+  TEST-RF45-01, low. Ataque direto à função (399.658 amostras: Symbol, Proxy, getter e toPrimitive que lançam,
+  BigInt, todos os code units do BMP, surrogate, 32/33 com par UTF-16, 1000 repetições alternadas, fuzz): 0 falhas,
+  nunca lança. Gate local: lint 0, typecheck 0, npm test 2017/2017 (base 1969 + 48) com "Piso de cobertura: OK.",
+  safe-log-code.ts 100/100/100, check:migrations PASS. Achados low, não bloqueantes: TEST-RF45-01 e DOC-RF45-01
+  (o comentário do teste e o Dev Agent Record dizem que o não ASCII das amostras entra por escape \u, mas 'café' e
+  os dígitos de largura total estão literais; são visíveis, o AC11 só exige escape para controle). Fecha SEC-RF18-01
+  e TEST-RF18-01.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T03:30:00Z'
+base: c64e0c4
+head: 78ae311
+branch: 'local/b58 (worktree wt-b58, rebaseada sobre o main 136d8b7, sem push, sem PR; origin/main já em 6e867d3, PR #107, que não toca estes arquivos; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  933f638 (vermelho: safe-log-code.test.ts e os casos AC3, AC4 e AC5 em api-handlers-laudos.test.ts), 3a51561
+  (safeLogCode e a linha do log da rota), 5b9555d (reforço do AC2 com 'a/b' e 'a:b') e 78ae311 (story: caixas, File
+  List, Dev Agent Record, Change Log, Status Ready for Review). c64e0c4 é a validação do @po (GO 9/10), lida como
+  régua.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF45-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  copias: >-
+    git archive HEAD (78ae311) em qa-b58/copy (com git init próprio para conferir git status --porcelain), git archive
+    c64e0c4 com os dois arquivos de teste da cabeça em qa-b58/red (vermelho) e git archive c64e0c4 em qa-b58/base
+    (suíte da base), fora da árvore, web/node_modules por link. Cada mutante sozinho, por troca de trecho único
+    (contagem 1 conferida), arquivo restaurado depois de cada um, cmp contra o original igual e git status --porcelain
+    limpo em todos os 68. Testes temporários de rota só na cópia, removidos com git checkout (status limpo). O
+    worktree não recebeu nenhuma mutação.
+  evidencias: 'Rascunho da sessão qa-b58/ (não versionado): mut.py, mutants.out, mutants2.out, mutants3.out, mut-summary.out, scripts/attack.ts, attack.out, scripts/equiv.mjs, equiv.out, route-extra.out, red-1-sem-modulo.out, red-2-funcao-rota-antiga.out, green-files.out, q05-*.out, q12-*.out, base-test.out, gate-lint.out, gate-tc.out, gate-test.out, gate-mig.out.'
+
+diff_scope:
+  arquivos: >-
+    git diff c64e0c4..HEAD --name-only: a story, web/src/app/api/laudos/[id]/results-local/route.ts,
+    web/src/lib/safe-log-code.ts (novo), web/tests/unit/api-handlers-laudos.test.ts e
+    web/tests/unit/safe-log-code.test.ts (novo). Nada mais.
+  intocados: 'git diff c64e0c4..HEAD -- .github supabase web/tests/coverage-floor.json web/tests/unit/support .aiox-core: vazio.'
+  rota: >-
+    git diff -U0 da rota: uma linha "+" de import (import { safeLogCode } from '@/lib/safe-log-code', absoluto) e a
+    linha do console.error do storage trocada (statusCode || 'UNKNOWN' por safeLogCode(statusCode)). O if
+    (storageError) {, o status 503, o corpo LOOKUP_FAILED, os cabeçalhos, a ordem das consultas e os outros cinco
+    console.error (:78, :117, :137, :184 e o unexpected :201) iguais (AC6).
+  testes: >-
+    git diff -U0 c64e0c4..HEAD -- web/tests: 0 linhas "-"; nenhum skip, only ou todo; StorageErrorDouble e FakeError
+    sem mudança, não string por cast local as never (D5). Contagem: base 1969, cabeça 2017 (+48: 37 da função, 11 da
+    rota) (AC7).
+  log_por_caminho: >-
+    O que cada log da rota grava, na cabeça: laudo, pet, tutor e save gravam o .code do erro do banco (sem mudança,
+    B-100); storage grava { code } com safeLogCode (string 1 a 32 de [A-Za-z0-9_.-] ou 'UNKNOWN'); a exceção grava
+    safeErrorSummary (só name). Nenhum console.* novo em produção; nenhum dado do cliente, path, id ou message vai
+    ao log pelo caminho tocado. O path do list continua montado de authorization.clinicId e do id validado, depois
+    da autorização; createServiceClient na mesma posição.
+  invisiveis: >-
+    rg -nP com C0, DEL, C1, NBSP, SHY, U+200B a U+200F, U+2028 a U+202F, U+205F a U+206F, BOM, seletores de
+    variação e U+3000 nos cinco arquivos tocados: 0 ocorrências (AC11). Controles das amostras só por escape \u.
+    Não ASCII literal visível: 'café' e os dígitos de largura total (U+FF15 U+FF10 U+FF10) em safe-log-code.test.ts:59-60 (DOC-RF45-01).
+
+red_green:
+  vermelho_sem_modulo: 'Testes da cabeça sobre o código de c64e0c4: 9 vermelhos em 63 (safe-log-code.test.ts inteiro, ERR_MODULE_NOT_FOUND, e os 8 do AC3: 300 caracteres, path sintético, texto com espaço, quebra de linha, objeto, lista, número 500, toString que lança).'
+  vermelho_funcao_rota_antiga: 'Com safe-log-code.ts presente e a rota de c64e0c4: 8 vermelhos em 99, exatamente os 8 do AC3. Verdes: AC4 NoSuchBucket (controle), os dois casos AC5 de message vazia e todos os antigos (AC8).'
+  verde: '99/99 nos dois arquivos na cabeça.'
+
+desvios_do_dev:
+  - item: "Amostras 'a/b' e 'a:b' a mais no AC2 (commit 5b9555d)"
+    parecer: 'Aceito. Sem elas, M5 com / e com : sobreviviam (o path sintético tem 37 caracteres e caía pelo tamanho). Refeito: M5b e M5c morrem só por essas amostras (1/99 cada). Acréscimo permitido pelo AC9; nenhum AC mudou.'
+  - item: 'Flag s declarada equivalente (M7b)'
+    parecer: 'Aceito. A regex não tem . fora de classe; força bruta sobre todos os pontos de código (sozinho, cercado, após 31, 32 e 33 vezes) e surrogates soltos: 0 divergências em 6.686.720 amostras. Mesmo resultado para [\w.-] (M5f).'
+  - item: 'Base 1969 em vez de 1962'
+    parecer: 'Aceito; medido pelo @qa em c64e0c4: 1969/1969, "Piso de cobertura: OK.".'
+  - item: 'AC3 e AC4 em laço irmão (STRANGE_STATUS_CODES); um test() por amostra na função'
+    parecer: 'Aceito. O laço repete as asserções do laço da REL-FIX-018 (status, corpo deepEqual, cache-control literal, sem Retry-After, zero RPC, uma chamada list) e captura os argumentos crus, como pede o AC3.'
+  - item: "Dev Agent Record, AC11: 'controles e não ASCII das amostras só por escape \\u'"
+    parecer: "Não confere para o não ASCII: 'café' e os dígitos de largura total (U+FF15 U+FF10 U+FF10) estão literais no arquivo (bytes UTF-8 conferidos com od). DOC-RF45-01."
+
+mutations:
+  resumo: '42 da story e 26 do @qa, um por vez, nos dois arquivos de teste (99 testes). Story: 40 mortos, 2 equivalentes declarados. @qa: 21 mortos, 3 equivalentes, 1 equivalente no que importa, 1 vivo (Q05).'
+  story:
+    - 'M1 sem typeof: morto 13/99'
+    - 'M2 sem ^ e $ / só sem ^ / só sem $: mortos 22 / 17 / 21'
+    - 'M3 {1,33} / {1,31}: mortos 1 / 1 (33 caracteres / 32 caracteres)'
+    - "M4 {0,32} / *: mortos 2 / 6 ('' e o antigo statusCode vazio)"
+    - "M5 +\\s / +/ / +: / +@ / \\w sozinho: mortos 6 / 1 / 1 / 1 / 2; [\\w.-] vivo, equivalente"
+    - "M6 sem _ / sem . / sem -: mortos 2 / 2 / 2"
+    - "M7 flag m: morto 3; flag s: vivo, equivalente"
+    - 'M8 trim: morto 3; M9 truncar: morto 4'
+    - "M10 fallback '' / 'unknown' / undefined: mortos 41 / 41 / 41"
+    - 'M11 só maiúsculas: morto 6; M12 toLowerCase: morto 4; M13 A-z: morto 4'
+    - 'M14 String antes do typeof: morto 12; M15 inteiro aceito: morto 2'
+    - 'M-R1 volta ao || UNKNOWN: morto 8 (os 8 do AC3)'
+    - 'M-R2 (Q20) storageError && storageError.message: morto 2 (os dois do AC5, 409 em vez de 503)'
+    - "M-R3 message !== '' / Boolean / typeof string && message / message?.length: mortos 2 / 2 / 2 / 2"
+    - 'M-R4 message || statusCode: morto 1 (só AC5 caso 2, StorageUnknownError sem código)'
+    - 'M-R5 safeLogCode(message) / safeLogCode(name): mortos 16 / 16'
+    - 'M-R6 segundo console.error cru: morto 17'
+    - 'M-R7 estranho vira 500 / 409: mortos 8 / 8'
+    - 'M-R8 sem console.error: morto 17'
+  qa:
+    - 'Q01 flag u e \p{L} no alfabeto: morto 1 (café)'
+    - 'Q02 [A-Z0-9_.-] com flag i: vivo, equivalente (sem u, a dobra de caixa não leva não ASCII para ASCII; força bruta 0 divergências)'
+    - 'Q03 flag g (lastIndex na regex compartilhada): morto 4 (inclusive o REL-FIX-018 AC6 da rota)'
+    - 'Q04 trim só no teste, devolve o valor cru: morto 3'
+    - "Q05 aceita objeto String (typeof string || instanceof String): VIVO (TEST-RF45-01)"
+    - 'Q06 tamanho por length e classe \S: morto 10'
+    - 'Q07 try/catch que devolve String(value): morto 39'
+    - 'Q08 aceita prefixo válido (exec sem $ e devolve [0]): morto 21'
+    - 'Q09 rota loga storageError inteiro: morto 17'
+    - 'Q10 rota loga também a message: morto 17'
+    - 'Q11 rota põe o código no corpo do 503: morto 16'
+    - 'Q12 rota usa statusCode ?? status: vivo, equivalente no que importa (o valor segue por safeLogCode; status do storage-js é número e vira UNKNOWN; só difere se status fosse string válida). Suíte 2017/2017, lint 0, typecheck 0.'
+    - 'Q13 classe negada (qualquer não espaço nem controle até 32): morto 9'
+    - 'Q14 espaço interno aceito: morto 3'
+    - 'Q15 \d com flag u: vivo, equivalente (\d é [0-9] com ou sem u; força bruta 0 divergências)'
+    - 'Q16 rota cai para safeLogCode(message) quando UNKNOWN: morto 11'
+    - 'Q17 objeto convertido por template literal: morto 1'
+    - 'Q18 lista de um elemento aceita: morto 1'
+    - "Q19 rota String(statusCode) antes: morto 5 (ausente vira 'undefined')"
+    - 'Q20x rota por template literal (lança no toString): morto 2 (número e toString que lança)'
+    - 'Q21 rota statusCode?.toString(): morto 2'
+    - 'Q22 normalize NFKC antes do teste: morto 1 (largura total)'
+    - 'Q23 encodeURIComponent no lugar de UNKNOWN: morto 25'
+    - 'Q24 rota com 3º argumento cru: morto 17'
+    - 'Q25 número e booleano por String: morto 3'
+    - 'Q26 tamanho por pontos de código: vivo, equivalente (alfabeto só ASCII: pontos de código = unidades)'
+
+ataque_direto:
+  funcao: >-
+    scripts/attack.ts contra a safeLogCode da cabeça, com oráculo próprio (string de 1 a 32 caracteres do alfabeto
+    escrito à mão, senão 'UNKNOWN'): 399.658 amostras, 0 falhas, nenhuma exceção. Inclui new String('500') e
+    new String('a/b') (UNKNOWN), Symbol, Symbol.toPrimitive que lança, valueOf e toString que lançam, getter de
+    toString que lança, Proxy com traps que lançam, Proxy revogado, Proxy sobre função, função, BigInt, NaN, 0,
+    false, Date, RegExp, Error, Object.create(null), Map, Buffer, Uint8Array, 31 ASCII + emoji (33 unidades) e 30 +
+    emoji (32 unidades, recusado pelo alfabeto), surrogate solto, U+2028, U+2029, CR, CRLF, TAB, NUL, NBSP, ZWSP, BOM,
+    ZWJ, Kelvin, s longo, I pontuado, i sem ponto, dígito árabe, largura total, combinante, RTL override, seletor de
+    variação, '..', '-', 1000 repetições alternadas de '500', 'a/b' e 'x' (sem estado de lastIndex), todos os code
+    units do BMP sozinhos, cercados e após 31, e 200.000 strings aleatórias.
+  rota: >-
+    Testes temporários na cópia (removidos): new String, Symbol, toPrimitive que lança, Proxy que lança, BigInt, 31 +
+    emoji e U+2028 como statusCode: 503 e argumentos crus iguais a [mensagem, { code: 'UNKNOWN' }]. statusCode como
+    getter que lança: a rota cai no catch, 500 INTERNAL, log unexpected com safeErrorSummary; igual à base (a
+    expressão antiga também lê statusCode) e impossível pelo storage-js, que atribui statusCode como propriedade de
+    dados no construtor (dist/index.mjs:81 e :109). INFO-RF45-01.
+
+burlas:
+  definicao: 'Valor fora do padrão (ou PII) chega ao log, ou a rota lança, com npm test, lint e typecheck verdes.'
+  passaram:
+    - id: Q05
+      forma: "safeLogCode aceita objeto String: (typeof value === 'string' || value instanceof String) && SAFE_LOG_CODE_RE.test(String(value)) ? value : 'UNKNOWN'"
+      resultado: 'npm test 2017/2017, "Piso de cobertura: OK.", lint 0, typecheck 0. new String(''500'') iria ao log como objeto String; o conteúdo continua no alfabeto (sem PII, sem path, sem tamanho). Fora da regra declarada ("qualquer não string"), mas sem caminho em produção: JSON.parse nunca cria objeto String e o storage-js só repassa o valor do JSON. TEST-RF45-01.'
+  nao_passaram: 'Todas as outras (Q09, Q10, Q11, Q16, Q19, Q20x, Q21, Q23, Q24 na rota; Q01, Q03, Q04, Q06 a Q08, Q13, Q14, Q17, Q18, Q22, Q25 na função) ficam vermelhas.'
+  codigo_da_cabeca: 'Nenhuma burla no código entregue: o ataque direto e os testes temporários de rota não acharam valor fora do padrão no log nem exceção da função.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): saída 0.'
+  typecheck: 'npm run typecheck: saída 0.'
+  test: >-
+    npm test: 2017 testes, 2017 pass, 0 fail, 0 skipped, 0 todo; "Piso de cobertura: OK."; src/lib/** 89/95 arquivos,
+    94,93 / 94,36 / 95,03 (piso 93/92/92); src/app/api/** 21/21, 93,92 / 91,64 / 95,12 (piso 91/84/94);
+    safe-log-code.ts 100,00 / 100,00 / 100,00. Base c64e0c4: 1969/1969, src/lib/** 94,92 / 94,35 / 95,02,
+    src/app/api/** 93,92 / 91,65 / 95,12.
+  check_migrations: 'npm run check:migrations: saída 0, "Migration integrity PASS: 45 active file(s)".'
+  arvore: 'git status --porcelain limpo depois do gate local.'
+
+ac_trace:
+  AC1: 'Cumprido. safe-log-code.test.ts: 7 aceitos (500, 404, NoSuchBucket, Not_Found, a.b-c, x, 32 caracteres escritos à mão) e o teste de tamanho das amostras 32/33. Mata M3b, M6, M11, M12, M5e.'
+  AC2: "Cumprido. 29 recusados com rótulo próprio, doesNotThrow e 'UNKNOWN', todas as amostras da lista do AC2 mais 'a/b' e 'a:b'. Lacuna: sem new String(...) (TEST-RF45-01)."
+  AC3: 'Cumprido. STRANGE_STATUS_CODES, 8 valores estranhos: 503, corpo deepEqual, cache-control literal, sem Retry-After, zero RPC (service e usuário), uma chamada list, argumentos crus iguais a [mensagem, { code: UNKNOWN }], uma linha de log e nenhum trecho do valor cru em captured nem em logs.'
+  AC4: 'Cumprido. Os casos antigos (500, UNKNOWN x3) seguem verdes sem edição; NoSuchBucket loga NoSuchBucket (controle, verde também na base).'
+  AC5: "Cumprido. Dois casos novos em LOCAL_STORAGE_ERRORS (StorageApiError 500 com message '' loga '500'; StorageUnknownError com message '' loga 'UNKNOWN'); verdes na base, vermelhos sob M-R2/Q20, M-R3 e (só o caso 2) M-R4."
+  AC6: 'Cumprido. Rota: 1 import + 1 linha trocada; if (storageError) { e os demais console.error intactos.'
+  AC7: 'Cumprido. Só "+" nos testes; tipos do harness intactos; 1969 -> 2017.'
+  AC8: 'Cumprido. Refeito: 9/63 sem o módulo; 8/99 com a função e a rota antiga, exatamente os 8 do AC3; verde 99/99.'
+  AC9: 'Cumprido. 42 mutantes da story, um por vez: 40 mortos, 2 equivalentes declarados e conferidos por força bruta; cmp e status limpos.'
+  AC10: 'Cumprido. lint 0, typecheck 0, npm test 2017/2017 com "Piso de cobertura: OK.", coverage-floor.json sem diff, safe-log-code.ts 100%. check:predeploy não rodado (recomendado, não obrigatório).'
+  AC11: "Cumprido. 0 invisíveis e 0 controles literais; controles por \\u; amostras sintéticas; nenhum console.* novo em produção. O 'café' e os dígitos de largura total (U+FF15 U+FF10 U+FF10) literais são visíveis e não violam o AC, mas contradizem o comentário do teste (DOC-RF45-01)."
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC11 rastreados acima; SEC-RF18-01 (AC1 a AC4) e TEST-RF18-01 (AC5) fechados.'
+  '2_padroes_de_codigo': 'PASS. Função pura de uma linha com comentário do porquê; import absoluto (Artigo VI); mesmo padrão de tenant-write-rpc.ts:67 e SAFE_CODE_RE da telemetria; lint e typecheck 0.'
+  '3_testes': 'PASS com ressalva low. 48 testes novos, vermelho pelo motivo certo, 40/40 mutantes não equivalentes da story mortos, 21/23 próprios não equivalentes mortos; Q05 vivo (TEST-RF45-01).'
+  '4_seguranca': 'PASS. O único log tocado deixa de aceitar texto livre, path, objeto, lista, número e tamanho; nenhum service role novo, autorização e tenancy antes de tudo; nenhuma PII nova; função nunca lança (399.658 amostras).'
+  '5_desempenho': 'PASS. Uma regex ancorada de tamanho limitado, avaliada só no caminho de erro do storage; sem backtracking explosivo (classe única com {1,32}).'
+  '6_documentacao': 'PASS com ressalva low. Story, File List, Dev Agent Record e Change Log completos; frase sobre não ASCII por escape não confere (DOC-RF45-01).'
+  '7_regressao': 'PASS. Testes da REL-FIX-018 e o invariante 7 sem edição e verdes; status, corpo e cabeçalhos do 503, 409 e 500 iguais; suíte inteira verde, piso OK.'
+
+issues:
+  - id: TEST-RF45-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O mutante Q05, que aceita objeto String ((typeof value === 'string' || value instanceof String) &&
+      SAFE_LOG_CODE_RE.test(String(value)) ? value : 'UNKNOWN'), passa npm test 2017/2017 ("Piso de cobertura: OK."),
+      lint 0 e typecheck 0. O AC2 diz "qualquer não string", mas não tem amostra de objeto String. O código entregue
+      está certo (new String('500') vira UNKNOWN, medido). Sem efeito em produção: JSON.parse não cria objeto String e o
+      conteúdo aceito pelo mutante continua no alfabeto.
+    recommendation: "Acrescentar ao RECUSADOS de safe-log-code.test.ts as amostras new String('500') e new String('a/b'), junto da B-100 (que reabre o uso de safeLogCode)."
+  - id: DOC-RF45-01
+    severity: low
+    category: docs
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      safe-log-code.test.ts:10 ("caracteres de controle e não ASCII só por escape \u") e o Dev Agent Record (AC11:
+      "controles e não ASCII das amostras só por escape \u ('café', os dígitos de largura total (U+FF15 U+FF10 U+FF10))") não conferem: as amostras das linhas
+      59 e 60 estão literais (bytes UTF-8 c3 a9 e ef bc 95 / ef bc 90, conferidos com od). São visíveis, e o AC11 só
+      exige escape para controles; o rg de invisíveis dá 0. O erro é só da frase.
+    recommendation: "Trocar as amostras por 'caf\\u00e9' e '\\uff15\\uff10\\uff10' (o teste segue igual) ou corrigir a frase do comentário; junto da B-100."
+  - id: INFO-RF45-01
+    severity: info
+    category: security
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      statusCode como getter que lança leva a rota ao catch (500 INTERNAL, log só com name), como na base. Não há
+      caminho real: o storage-js atribui statusCode como propriedade de dados no construtor. Registrado só para não
+      ser reinvestigado.
+  - id: INFO-RF45-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Q12 (safeLogCode(storageError.statusCode ?? status)) vive com suíte, lint e typecheck verdes, mas é equivalente
+      no que importa: todo valor passa por safeLogCode e o status do storage-js é número (UNKNOWN). Não é burla.
+
+conditions:
+  - id: COND-RF45-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual, 6e867d3 ou posterior): todos os jobs
+      success (ou skipped previsto), sem repetição de teste, "Piso de cobertura: OK." no "Quality Gates" e os testes
+      [REL-FIX-045] de api-handlers-laudos.test.ts e safe-log-code.test.ts ok no log.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF45-01).'
+  - 'Storage real e o valor real de statusCode em produção: sem credencial (invariante 6); só leitura do storage-js 2.105.4 e o harness.'
+  - 'Serialização do 2º argumento do console.error no transporte de log da Vercel: não observada; só util.inspect do Node 22.23.5.'
+  - 'check:predeploy: não rodado (recomendado no AC10, não obrigatório).'
+  - 'E2E e navegador: nada de tela muda; sem playwright.'
+  - 'Suíte da cabeça rebaseada sobre 6e867d3: não rodada (o rebase é do orquestrador; o PR #107 não toca estes arquivos, conferido por git diff).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate; não executados.'
+
+producao:
+  visivel_ao_usuario: 'Nada. Mesmo status (503), texto, corpo e cabeçalhos; a tela não é tocada.'
+  conferencia: >-
+    Só o gate normal depois do merge: CI do PR e do main, "Piso de cobertura: OK.", Vercel "Deployment has completed".
+    Sem runbook novo, sem migration, sem passo manual. A prova com storage real segue opcional, com o dono (A-09).
+
+next_steps:
+  - '@devops: rebasear sobre o main, abrir o PR só da B-58 e conferir COND-RF45-01.'
+  - 'Orquestrador: linha B-58 com closure_proposals.b_58_implementada; linha nova B-100 com closure_proposals.b_100; depois do merge, colar closure_proposals.closure_rel_fix_018 no fim do gate da REL-FIX-018; Status da story -> Done depois do merge.'
+  - '@dev (sem bloquear): TEST-RF45-01 e DOC-RF45-01 junto da B-100.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-018. Cada linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). A B-58 parte do "Texto proposto para o plano" da story, com o começo trocado pelo estado e pelo gate. A
+    B-100 é a do @po (D3), conferida pelo @qa: os vinte pontos existem em f1d4375 e estão todos dentro de
+    console.error; na cabeça, os quatro de results-local andam uma linha (:78, :117, :137, :184) por causa do import,
+    o que foi acrescentado entre parênteses; os outros dez arquivos não mudaram desde f1d4375. Ao fim da B-100 foram
+    acrescentados TEST-RF45-01 e DOC-RF45-01 (low), que tocam o mesmo uso de safeLogCode.
+  b_58_implementada: >-
+    | B-58 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-045`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC11 cumpridos; vermelho refeito (9 em 63 sem o módulo; com a função e a rota antiga, exatamente os 8 valores estranhos do AC3); os 42 mutantes da story morrem, menos os 2 equivalentes declarados (`[\w.-]` e flag `s`, conferidos por força bruta); 21 de 26 mutantes próprios do `@qa` mortos, 4 equivalentes, 1 vivo sem efeito em produção (objeto `String` aceito, TEST-RF45-01, low); a função nunca lança em 399.658 amostras; sobram TEST-RF45-01 e DOC-RF45-01, low, propostos para a B-100; `npm test` 2017/2017, "Piso de cobertura: OK."), `results-local` (`web/src/app/api/laudos/[id]/results-local/route.ts`), pendências low do gate da `REL-FIX-018`: (1) SEC-RF18-01: o log do 503 levava o `statusCode` do storage sem conferir a forma do valor (a biblioteca o lê do JSON de erro do serviço, sem tipo nem tamanho garantidos; texto longo, path, objeto, lista e número chegavam ao log, medido); agora só string curta (letras, dígitos, `_`, `.`, `-`, até 32 caracteres) vai ao log e `UNKNOWN` no resto, inclusive em qualquer valor não string, pela função `safeLogCode` em `web/src/lib/safe-log-code.ts`, que a B-57 e a B-100 reaproveitam; (2) TEST-RF18-01: casos novos de erro do storage com `message` vazia (a reescrita `storageError && storageError.message` agora fica vermelha). Rota com um `import` e uma linha trocada; status, corpo e cabeçalhos iguais; `lint`, `typecheck` e `test` verdes (2017, base 1969 + 48). Nada visível para o usuário muda | `@sm` `@po` `@dev` `@qa` | B-39 | 0,25 d | Teste que falha antes e passa depois: `statusCode` fora do padrão (texto longo, path, objeto, lista, número) vira `UNKNOWN` no log; teste novo de erro com `message` vazia responde 503 (já passa hoje e falha sob a reescrita `storageError && storageError.message`); `lint`, `typecheck` e `test` verdes |
+  b_100: >-
+    | B-100 | Rotas (`web/src/app/api/**`), código do erro do banco no log sem conferir a forma (origem: D3 do `@po` na `REL-FIX-045`, mesma classe do SEC-RF18-01): o `@supabase/postgrest-js` 2.105.4 entrega como `error` o JSON da resposta de erro sem conferir (`dist/index.mjs:373`), então um proxy ou gateway que responda JSON com `code` em texto livre ou objeto leva isso ao log. Vinte pontos em onze arquivos (linhas em `f1d4375`): `laudos/[id]/results-local` `:77`, `:116`, `:136`, `:183` (`:78`, `:117`, `:137`, `:184` depois da `REL-FIX-045`); `laudos/[id]/review` `:84`, `:126`; `laudos/[id]/review/reject` `:64`, `:94`; `laudos/[id]/abandon` `:62`; `laudos/reserve` `:65`; `laudos/[id]/status` `:40`; `pets/[id]/obito` `:86`, `:129`; `lab/pacientes/[petId]/exames-manuais` `:77`, `:94`, `:122`; `lab/export` `:108`, `:130`; `cron/purge-claim-events` `:56`; `cron/recover-laudo-claims` `:75`. Usar a `safeLogCode` da `REL-FIX-045` em cada ponto. Junto, pendências low do gate da `REL-FIX-045`: TEST-RF45-01 (amostras `new String('500')` e `new String('a/b')` no `safe-log-code.test.ts`; o mutante que aceita objeto `String` passa em tudo) e DOC-RF45-01 (`'café'` e os dígitos de largura total literais no teste, contra a frase "não ASCII só por escape"). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-58 | 0,5 d | Teste que falha antes e passa depois em cada rota: `code` fora do padrão (texto longo, path, objeto) vira `UNKNOWN` no log; código do Postgres ou do PostgREST (`23505`, `PGRST116`) continua no log; o mutante que aceita objeto `String` na `safeLogCode` fica vermelho; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_018:
+    arquivo: 'docs/qa/gates/REL-FIX-018-falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.yml (bloco novo no fim do arquivo, depois do post_merge)'
+    texto: |
+      closure_rel_fix_045:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-045 (escrito pelo @qa)'
+        itens: 'SEC-RF18-01 (low, statusCode do storage no log sem conferir a forma) e TEST-RF18-01 (low, Q20 vivo: erro com message vazia)'
+        how: >-
+          B-58, story REL-FIX-045. Nova função pura safeLogCode em web/src/lib/safe-log-code.ts: só string de 1 a 32
+          caracteres de [A-Za-z0-9_.-] vai ao log, qualquer outra coisa (inclusive não string) vira 'UNKNOWN', sem
+          lançar. Na results-local, o log do 503 do storage passa a gravar { code: safeLogCode(storageError.statusCode) };
+          if (storageError) {, status, corpo e cabeçalhos iguais. Testes: safe-log-code.test.ts (AC1 e AC2) e, em
+          api-handlers-laudos.test.ts, os 8 valores estranhos com argumentos crus do console.error (AC3), o controle
+          NoSuchBucket (AC4) e dois casos de message vazia em LOCAL_STORAGE_ERRORS (AC5). Gate:
+          docs/qa/gates/REL-FIX-045-codigo-do-storage-validado-no-log-do-results-local.yml (PASS).
+        status: >-
+          SEC-RF18-01 fechado: texto longo, path, frase, quebra de linha, objeto, lista, número e toString que lança
+          viram UNKNOWN no log, com 503. TEST-RF18-01 fechado: Q20 (storageError && storageError.message) e as
+          variantes M-R3 e M-R4 ficam vermelhas.
+        residual: >-
+          Na B-100 (low): os outros vinte pontos de log de código do banco nas rotas (mesma classe, outra fonte),
+          TEST-RF45-01 (objeto String sem amostra no teste da função) e DOC-RF45-01 (frase sobre não ASCII por escape).
+          Seguem fora: a B-57 (createSignedUrl da revisão), que só reaproveita safeLogCode, e a prova com storage real
+          (A-09, do dono).

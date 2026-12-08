@@ -430,3 +430,23 @@ Vivos não equivalentes: **nenhum**. Os M5 com `/` e `:` sobreviviam com as amos
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-58: reprodução por execução (log aceita texto longo, path, objeto, lista e número; a reescrita Q20 deixa 1962/1962, lint e typecheck verdes e devolve 409), desenho A recomendado, 11 ACs, 12 mutantes da função e 8 da rota, 7 decisões para o `@po` | River (`@sm`) |
 | 2026-12-08 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. Reprodução, Q20 (1962/1962, `lint` e `typecheck` 0), `RegExp.test` e o `grep` refeitos por execução; desenho A aplicado em cópia (1975/1975, 100% do arquivo novo); 16 mutantes próprios, `[\w.-]` equivalente e `A-z` vivo até as amostras novas do AC2; D1 a D7 fechadas, D3 abre a B-100 (o `postgrest-js` também entrega o JSON de erro sem conferir); AC2, AC7, AC8, mutantes (M13 a M15), tarefa e File List ajustados; texto do plano para B-58 e B-100 | Pax (`@po`) |
 | 2026-12-08 | 0.3 | Implementação do `@dev`: `safeLogCode` em `web/src/lib/safe-log-code.ts`, `import` e uma linha na rota; testes AC1 a AC5 (vermelho 9/63 sem o módulo, 42/97 com a função devolvendo `''`; verde 99/99); 42 mutantes um por vez, nenhum vivo não equivalente (M5 com `/` e `:` reforçados com `'a/b'` e `'a:b'`; flag `s` declarada equivalente); gate local `lint`, `typecheck`, `check:migrations` 0, `npm test` 2017/2017 e "Piso de cobertura: OK.", `safe-log-code.ts` 100%. Status Ready → Ready for Review | Dex (`@dev`) |
+
+## QA Results
+
+**Gate:** `docs/qa/gates/REL-FIX-045-codigo-do-storage-validado-no-log-do-results-local.yml` · **Veredito: PASS** · `@qa` (Quinn), 2026-12-08, iteração 1, cabeça `78ae311` contra a base `c64e0c4`.
+
+**Cumprido (AC1 a AC11, refeito em cópias `git archive` fora da árvore):**
+
+- **Escopo e segurança:** em `web/src` só a rota (um `import` e a linha do `console.error` do storage) e `safe-log-code.ts`; `.github`, `supabase`, `coverage-floor.json` e `tests/unit/support` sem diff; testes só com `+`, sem `skip`/`only`/`todo`; status, corpo, cabeçalhos e fluxo do 503 iguais; nenhum service role novo; o único log tocado grava só código de forma válida ou `UNKNOWN`; 0 invisíveis e 0 controles literais.
+- **Vermelho e verde:** testes da cabeça sobre o código de `c64e0c4`: 9 em 63 (o arquivo da função e os 8 do AC3); com a função e a rota antiga, 8 em 99, exatamente os 8 do AC3; AC4 e AC5 verdes; cabeça 99/99.
+- **Mutantes:** os 42 da story (M1 a M15, M-R1 a M-R8, Q20) morrem um por um, menos os 2 equivalentes declarados (`[\w.-]` e flag `s`), conferidos por força bruta (6.686.720 amostras, 0 divergências). Dos 26 próprios do `@qa`, 21 morrem, 4 são equivalentes (Q12 só no que importa) e 1 vive (Q05).
+- **Ataque direto:** 399.658 amostras contra a função (objeto `String`, `Symbol`, `Proxy`, getter e `toPrimitive` que lançam, `BigInt`, todo o BMP, pares UTF-16 no limite de 32, repetições sem estado de `lastIndex`, fuzz): 0 falhas, nunca lança. Na rota, os mesmos valores dão 503 e `{ code: 'UNKNOWN' }` cru.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2017/2017 (base 1969 + 48), "Piso de cobertura: OK.", `safe-log-code.ts` 100/100/100, `check:migrations` PASS.
+- **Desvios do `@dev`:** `'a/b'` e `'a:b'` a mais e a flag `s` equivalente, aceitos.
+
+**Achados (low, não bloqueantes; propostos para a B-100):**
+
+- **TEST-RF45-01:** o mutante que aceita objeto `String` (Q05) passa `npm test`, `lint` e `typecheck`; falta a amostra `new String('500')` no AC2. O código entregue está certo e não há caminho em produção.
+- **DOC-RF45-01:** o comentário do teste e o Dev Agent Record dizem que o não ASCII entra por escape `\u`, mas `'café'` e os dígitos de largura total estão literais (visíveis; o AC11 só pede escape para controle).
+
+**Produção:** nada visível para o usuário muda; só o gate normal depois do merge. **Condição:** COND-RF45-01, CI do PR verde na cabeça mesclada. **Status:** segue Ready for Review; o Done fica para depois do merge.

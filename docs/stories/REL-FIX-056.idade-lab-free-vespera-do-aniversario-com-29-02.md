@@ -1,10 +1,10 @@
 # REL-FIX-056 — Idade do Lab Free: caso fixo da véspera do primeiro aniversário com um 29/02 no intervalo (fecha a burla "365 dias = 1 ano")
 
-**Status:** Draft
+**Status:** Ready (GO 9/10 do `@po` em 2026-12-08; ver "Validação do `@po`")
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-08
 **Base do levantamento:** `main` em `1d95821` (Node 22.23.5): `npm test` **2171/2171**, "Piso de cobertura: OK.", `lint` 0, `typecheck` 0.
 **Origem:** item **B-103** de `docs/plano-conclusao-2026-12.md:155` (origem: B-43; achado low TEST-RF48-01 do gate `docs/qa/gates/REL-FIX-048-idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.yml`, reescrita A11).
-**Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,05 d**, a da linha B-103, mantida (um arquivo de teste, 1 a 2 casos de 3 linhas e um comentário; o tempo vai nas rodadas de mutante; palpite, não medido).
+**Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,05 d**, a da linha B-103, mantida (um arquivo de teste, 2 casos de 3 linhas e um comentário; o tempo vai nas rodadas de mutante; palpite, não medido; mantida pelo `@po`, D3).
 **Dependência:** `REL-FIX-048` (B-43), Done e no `main` (PR #112). Árvore do levantamento: `1d95821`.
 **Numeração:** `REL-FIX-056` indicada pelo orquestrador.
 
@@ -67,7 +67,7 @@ Tabela completa de reescritas, "falhas / testes do arquivo" em `UTC` e `America/
 
 Fecha a única reescrita viva achada no gate da `REL-FIX-048`, com um teste de 3 linhas. Sem ele, quem "simplificar" a regra de idade para dias passa em todo o gate (cobertura de `age.ts` 100% inclusive) e o texto de tela volta a errar um dia por ano de nascimento afetado (1 em cada 4 anos de nascimento, na véspera). Risco de produto hoje: nenhum; é proteção contra regressão.
 
-## Desenho (proposta do `@sm`; a decisão é do `@po`, D1 a D3)
+## Desenho (proposta do `@sm`; decidida pelo `@po`, ver "Decisões do `@po`")
 
 Casos fixos na tabela "Casos de exibição", **depois da linha 33 e antes do comentário "AC4 da REL-FIX-048"**, no mesmo estilo (`assert.strictEqual`, esperado literal escrito à mão, `now` montado com `new Date(ano, mês, dia, 12, 0, 0)` local e nascimento `YYYY-MM-DD` lido pelo `parseISO` como meia-noite local; os dois lados locais, como o AC3 da `LAB-FIX-007`: não dependem do relógio da máquina nem do fuso):
 
@@ -90,11 +90,11 @@ Por que a 35: na 34 o 29/02 é o próprio `now`; na 35 ele fica **no meio** do i
 Todos testáveis por unidade. Só o arquivo `web/tests/unit/lab-free-idade.test.ts` muda (mais a story e a linha do plano).
 
 1. **AC1 — caso obrigatório (linha 34).** Um teste novo: `formatLabFreeAge('2023-03-01', new Date(2024, 1, 29, 12, 0, 0))` é exatamente `'11 meses'` (`assert.strictEqual`, literal), com título que cita nascimento, `now`, "véspera do 1º aniversário" e "365 dias".
-2. **AC2 — caso no meio do intervalo (linha 35; sujeito à D1).** Um teste novo: `formatLabFreeAge('2023-06-15', new Date(2024, 5, 14, 12, 0, 0))` é exatamente `'11 meses'`.
-3. **AC3 — reescritas caem.** Em cópia, R1 e R2 deixam a linha 34 vermelha (e R1, R2, R10 e R14, a linha 35); R15 deixa a linha 35 vermelha; nos dois fusos (`TZ=UTC` e `TZ=America/Sao_Paulo`).
-4. **AC4 — verde com o código de hoje.** Sem mutante: o arquivo passa **38/38** (36 de hoje + 2) nos dois fusos; `npm test` total **2173/2173** (a base do `main` mais 2; mais 1 se a D1 cortar o AC2), "Piso de cobertura: OK."; `lint` e `typecheck` verdes.
+2. **AC2 — caso no meio do intervalo (linha 35; obrigatório pela D1 do `@po`).** Um teste novo: `formatLabFreeAge('2023-06-15', new Date(2024, 5, 14, 12, 0, 0))` é exatamente `'11 meses'` (`assert.strictEqual`, literal), com título que cita nascimento, `now` e "29/02 no meio".
+3. **AC3 — reescritas caem.** Em cópia, R1, R2, R10, R14, P1, P2 e P6 deixam as linhas 34 e 35 vermelhas; P8 e P10 deixam só a linha 34 vermelha; R15 e P9 deixam só a linha 35 vermelha; nos dois fusos (`TZ=UTC` e `TZ=America/Sao_Paulo`). Os equivalentes (R4a, R4b, R5, R6, P7) ficam vivos e não contam como falha.
+4. **AC4 — verde com o código de hoje.** Sem mutante: o arquivo passa **38/38** (36 de hoje + 2) nos dois fusos; `npm test` total **2173/2173** (a base do `main` mais 2; se o `main` do dia tiver outra contagem, base + 2), "Piso de cobertura: OK."; `lint` e `typecheck` verdes.
 5. **AC5 — sem editar o que existe.** Os asserts das linhas 1 a 33, a propriedade AC4 da `REL-FIX-048`, a caracterização do antes e o guardrail de fonte do `FreeDashboard` ficam como estão; as únicas linhas editadas fora dos casos novos são o comentário do cabeçalho da tabela ("33 linhas" → "35 linhas" e citação da `REL-FIX-056`).
-6. **AC6 — sem dependência de relógio e de fuso.** Os casos novos usam datas explícitas e o construtor local com componentes; nenhum `new Date()` sem argumentos, nenhum `Date.now`, nenhum `Date.UTC`. Verde também em fusos com horário de verão em fevereiro e março (conferido pelo `@dev` em ao menos `Pacific/Auckland` e `America/Santiago`; o `@sm` mediu `Europe/Lisbon`, `Asia/Kolkata`, `Pacific/Kiritimati` e `America/Los_Angeles`, 8 fusos com `UTC` e `America/Sao_Paulo`, todos verdes).
+6. **AC6 — sem dependência de relógio e de fuso.** Os casos novos usam datas explícitas e o construtor local com componentes; nenhum `new Date()` sem argumentos, nenhum `Date.now`, nenhum `Date.UTC`. Verde também em fusos com horário de verão em fevereiro e março (conferido pelo `@dev` em ao menos `Pacific/Auckland` e `America/Santiago`; o `@sm` mediu `Europe/Lisbon`, `Asia/Kolkata`, `Pacific/Kiritimati` e `America/Los_Angeles`, 8 fusos com `UTC` e `America/Sao_Paulo`, todos verdes; o `@po` conferiu os dois casos nos 419 fusos do `Intl` do Node 22.23.5, ver "Validação do `@po`").
 7. **AC7 — escopo.** `git diff --stat` mostra só o arquivo de teste, a story (File List e caixas) e, se o `@po` mandar, o plano. **Nenhum arquivo de `web/src`**, de `supabase/`, de `.aiox-core/`, de `.github/` nem `web/tests/coverage-floor.json`.
 8. **AC8 — dados.** Só datas sintéticas; nenhum caractere invisível ou de controle nos arquivos tocados (conferir por ponto de código).
 9. **AC9 — linha do plano.** A linha B-103 do plano é atualizada pelo orquestrador, não pelo `@dev` (texto proposto abaixo).
@@ -119,10 +119,28 @@ Cada um aplicado **em cópia** (`git archive HEAD` fora da árvore), um por vez,
 | R13 | apaga a regra (base da `REL-FIX-048`) | morto (3/36) | 3/37 | 3/38 | morrer (regressão) |
 | R4a | R1 com `> 365` | equivalente (0 diferenças na varredura; nunca há 366 dias com 0 anos) | 0 | 0 | **não** matar |
 | R4b | R1 com `>= 366` | equivalente (0 diferenças) | 0 | 0 | **não** matar |
-| R5 | `if (!isBefore(now, addYears(birth, 1))) return '1 ano'` no lugar de `months >= 12` | equivalente (0 diferenças a 12:00 e 23:59:59 nos dois fusos; ver "Não conferido", item 3) | 0 | 0 | **não** matar |
+| R5 | `if (!isBefore(now, addYears(birth, 1))) return '1 ano'` no lugar de `months >= 12` | quase equivalente: 0 diferenças a 12:00 e 23:59:59 nos dois fusos; 1 par a 00:00 em `America/Sao_Paulo` por meia-noite inexistente (ver "Não conferido", item 3, e "Decisões do `@po`", D5) | 0 | 0 | **não** matar |
 | R6 | `months >= 12 \|\| !isBefore(now, addYears(birth, 1))` | equivalente (0 diferenças nas seis combinações) | 0 | 0 | **não** matar |
 
-**Mutantes do teste novo (o `@dev` refaz em cópia; não medidos pelo `@sm`):** (a) esperado `'1 ano'` na linha 34 deve falhar com o código de hoje (prova de que o teste olha o valor certo); (b) trocar `29` por `28` no `now` da linha 34 (`new Date(2024, 1, 28, ...)`) mantém verde com o código de hoje e verde com R1 (é o caso de 364 dias): serve de prova de que o caso depende do dia exato; (c) trocar `12, 0, 0` por `0, 0, 0` e por `23, 59, 59` mantém verde (o caso não depende da hora); (d) trocar `new Date(2024, 1, 29, ...)` por `new Date('2024-02-29')` (UTC) é o que o AC6 proíbe.
+**Reescritas acrescentadas pelo `@po`** (medidas em cópia, `TZ=UTC` e `TZ=America/Sao_Paulo`, mesmo resultado nos dois salvo onde dito; arquivo de 38 testes; `age.ts` restaurado e conferido com `cmp` após cada uma):
+
+| # | Reescrita (em `age.ts`) | 34 e 35 (falhas / 38) | Deve |
+|---|---|---|---|
+| P1 | `months >= 12 \|\| differenceInCalendarDays(now, birth) >= 365` | 2/38 (linhas 34 e 35) | morrer (AC1, AC2) |
+| P2 | só `differenceInCalendarDays(now, birth) >= 365` | 2/38 (34 e 35) | morrer |
+| P3 | "meses com arredondamento": `Math.round(differenceInDays(now, birth) / 30.4375) >= 12` (o `differenceInMonths` do `date-fns` não tem opção de arredondamento) | 5/38 (9, 26, 32, 34, 35) | morrer (já morre hoje) |
+| P4 | `differenceInCalendarMonths(now, birth) >= 12` | 4/38 (9, 26, 32, 35) | morrer (já morre hoje) |
+| P5 | R1 com nascimento em UTC fixo (`new Date(birthDate + 'T00:00:00Z')`) | 3/38 UTC (20, 34, 35); 4/38 SP (5, 20, 34, 35) | morrer |
+| P6 | R1 com `now` truncado ao dia (`differenceInDays(startOfDay(now), birth) >= 365`) | 2/38 (34 e 35) | morrer |
+| P7 | regra de hoje com `now` truncado ao dia (`differenceInMonths(startOfDay(now), birth) >= 12`) | 0/38 | **não** matar (0 diferenças contra o código de hoje: nascimentos 2018 a 2030, `now` de 300 a 370 dias, a 12:00, 00:00 e 23:59:59, em `UTC`, `America/Sao_Paulo`, `America/Santiago` e `Pacific/Auckland`, 1.011.324 pares por fuso) |
+| P8 | R1 só com `now` em fevereiro | 1/38 (só 34) | morrer (AC1) |
+| P9 | R1 só com nascimento de junho em diante | 1/38 (só 35) | morrer (AC2) |
+| P10 | R1 só com nascimento em março | 1/38 (só 34) | morrer (AC1) |
+| P11 | R1 por horas, com folga de meio dia (`(now - birth) / 3600000 >= 365 * 24 - 12`) | 5/38 (9, 26, 32, 34, 35) | morrer (já morre hoje) |
+
+Leitura: P8 e P10 só caem na 34; R15 e P9 só caem na 35. Os dois casos são complementares, e nenhum dos dois sozinho fecha o conjunto.
+
+**Mutantes do teste novo** (medidos pelo `@po` só nas linhas 34 e 35, `--test-name-pattern`, nos dois fusos; o `@dev` refaz em cópia): (a) esperado `'1 ano'` na linha 34 deve falhar com o código de hoje (prova de que o teste olha o valor certo); (b) trocar `29` por `28` no `now` da linha 34 (`new Date(2024, 1, 28, ...)`) mantém verde com o código de hoje e verde com R1 (é o caso de 364 dias): serve de prova de que o caso depende do dia exato; (c) trocar `12, 0, 0` por `0, 0, 0` e por `23, 59, 59` mantém verde (o caso não depende da hora); (d) trocar `new Date(2024, 1, 29, ...)` por `new Date('2024-02-29')` (UTC) é o que o AC6 proíbe. Resultado do `@po`: (a) falha com o código de hoje (1/2); (b) verde com o código de hoje e, com R1, só a 35 falha (a 34 deixa de pegar R1); (c) 00:00 e 23:59:59 verdes com o código de hoje e R1 derruba as duas; (d) verde com o código de hoje, mas com R1 a linha 34 só falha em `UTC` e **passa em `America/Sao_Paulo`** (o `now` vira 28/02 às 21:00 local, 364 dias): prova de que o AC6 é necessário.
 
 **Não são mutantes a matar (já cobertos pela `REL-FIX-048`):** 28/02 × 01/03 para nascido em 29/02 (linhas 21, 22, 26 a 31) e `>=` × `>` em `months` (R12 acima).
 
@@ -132,9 +150,9 @@ O código de hoje está certo; o "vermelho" é contra reescritas.
 
 - [ ] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` com 2171/2171 (ou o número do `main` do dia) e "Piso de cobertura: OK." como linha de base. Registrar `main` e contagem.
 - [ ] **T1 Vermelho (prova de que o buraco existe).** Em cópia fora da árvore, aplicar R1 e R2 **sem** o teste novo e registrar `npm test`, `lint` e `typecheck` verdes (a reprodução desta story serve de referência; o `@dev` repete).
-- [ ] **T2 Teste (AC1, AC2, AC5, AC6).** Acrescentar as linhas 34 e 35 (ou só a 34, se a D1 cortar) e o comentário, depois da linha 33 e antes do comentário da `REL-FIX-048` sobre o AC4; atualizar o comentário do cabeçalho da tabela.
-- [ ] **T3 Verde.** Arquivo 38/38 (ou 37/37) em `TZ=UTC` e `TZ=America/Sao_Paulo`; `npm test` sem mutante: base mais 2 (ou 1), piso OK; `lint` e `typecheck` verdes.
-- [ ] **T4 Vermelho contra reescritas (AC3).** R1, R2, R10, R14 e R15 (e R11, R8, R7), um por vez em cópia, nos dois fusos; registrar falhas / testes; restaurar e conferir com `cmp`. R4a, R4b, R5 e R6 **devem** ficar vivos (equivalentes): não é falha do teste.
+- [ ] **T2 Teste (AC1, AC2, AC5, AC6).** Acrescentar as linhas 34 e 35 e o comentário, depois da linha 33 e antes do comentário da `REL-FIX-048` sobre o AC4; atualizar o comentário do cabeçalho da tabela.
+- [ ] **T3 Verde.** Arquivo 38/38 em `TZ=UTC` e `TZ=America/Sao_Paulo`; `npm test` sem mutante: base mais 2, piso OK; `lint` e `typecheck` verdes.
+- [ ] **T4 Vermelho contra reescritas (AC3).** R1, R2, R10, R14, R15, P1, P6, P8, P9 e P10 (e R11, R8, R7), um por vez em cópia, nos dois fusos; registrar falhas / testes; restaurar e conferir com `cmp`. R4a, R4b, R5, R6 e P7 **devem** ficar vivos (equivalentes): não é falha do teste. Não rodar mutantes e outras execuções que leiam `age.ts` em paralelo na mesma cópia.
 - [ ] **T5 Fusos (AC6).** Rodar o arquivo em `Pacific/Auckland` e `America/Santiago` (pelo menos) e registrar.
 - [ ] **T6 Escopo (AC7 e AC8).** `git diff --stat`: só o arquivo de teste e a story; conferir caracteres invisíveis por ponto de código.
 - [ ] **T7** `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
@@ -159,7 +177,7 @@ O código de hoje está certo; o "vermelho" é contra reescritas.
 
 1. **Node 22.18.0 e fuso do CI:** não executados; tudo local, Node 22.23.5, máquina em UTC.
 2. **Fusos fora dos oito medidos** (`UTC`, `America/Sao_Paulo`, `Pacific/Auckland`, `Europe/Lisbon`, `America/Santiago`, `Asia/Kolkata`, `Pacific/Kiritimati`, `America/Los_Angeles`): não executados; só o arquivo de teste, não a suíte inteira, e com os protótipos `p` (só a linha 34) e `p2` (34, 35 e um caso extra de 364 dias), não com o `p3` exato (34 e 35), que só rodou em `UTC` e `America/Sao_Paulo` (arquivo e suíte inteira).
-3. **R5 (`addYears` sozinho) às 00:00 em `America/Sao_Paulo`:** 1 par difere do código de hoje (nascimento 04/11/2018, `now` 04/11/2019 às 00:00; `months >= 12` e `addYears` discordam). O dia coincide com o início do horário de verão em São Paulo em 2018; a causa não foi verificada e a data não é a de nenhum caso proposto. Nas outras cinco combinações, 0 diferenças.
+3. **R5 (`addYears` sozinho) às 00:00 em `America/Sao_Paulo`:** 1 par difere do código de hoje (nascimento 04/11/2018, `now` 04/11/2019 às 00:00; `months >= 12` e `addYears` discordam). O dia coincide com o início do horário de verão em São Paulo em 2018; a causa não foi verificada e a data não é a de nenhum caso proposto. Nas outras cinco combinações, 0 diferenças. **Resolvido pelo `@po` (D5):** a meia-noite de 04/11/2018 não existe em São Paulo (início do horário de verão); `parseISO('2018-11-04')` devolve 04/11/2018 às 01:00 (-02:00). Com `now` = 04/11/2019 00:00 (-03:00): `differenceInYears` 0, `differenceInMonths` 12, o código de hoje escreve "1 ano" pela regra da `REL-FIX-048`, e `addYears(birth, 1)` (04/11/2019 01:00) ainda é depois de `now`, então R5 escreveria "11 meses". É limite de R5, não erro do código de hoje, e não afeta os casos novos.
 4. **Varredura:** só nascimentos de 2018 a 2030 e `now` até 370 dias; não varri `now` fora do meio-dia, da meia-noite e de 23:59:59, nem anos fora do intervalo.
 5. **R15 em `base`:** não executado separado; deduzido do arquivo `p` (0/37, superconjunto de `base`).
 6. **Mutantes do teste novo (a) a (d):** não executados (são do `@dev`).
@@ -195,11 +213,20 @@ Nenhum arquivo em `web/src`, `supabase/`, `.github/`, `.aiox-core/` nem `web/tes
 - **D3 — estimativa.** Manter 0,05 d (palpite; um arquivo, 2 casos); se o `@po` quiser medir `Pacific/Auckland` e `America/Santiago` no gate, o tempo continua no mesmo valor.
 - **D4 — fusos extras no gate.** AC6 pede ao `@dev` rodar `Pacific/Auckland` e `America/Santiago`. Alternativa: só `UTC` e `America/Sao_Paulo`, como nas stories anteriores do mesmo arquivo. Recomendado: manter os dois extras (custo de segundos).
 
+## Decisões do `@po` (prevalecem sobre as propostas acima)
+
+- **D1 — dois casos (linhas 34 e 35), base + 2.** Aceita a proposta do `@sm`. Motivo medido: R15 e P9 só caem na 35; P8 e P10 só caem na 34 ("Reescritas acrescentadas pelo `@po`"). O pedido de origem (TEST-RF48-01 e B-103) fala em 29/02 "no meio", que só a 35 exercita; a 34 é o caso literal da linha do plano. AC2 deixa de ser condicional. A linha B-103 passa de "base + 1" para "base + 2" (texto abaixo). Custo dentro da estimativa.
+- **D2 — atualizar o comentário do cabeçalho da tabela** ("33 linhas" → "35 linhas", citando a `REL-FIX-056`), como a `REL-FIX-048` fez. Única edição permitida fora dos casos novos (AC5).
+- **D3 — estimativa mantida em 0,05 d** (palpite, não medido).
+- **D4 — fusos extras mantidos.** O `@dev` roda o arquivo em `UTC`, `America/Sao_Paulo`, `Pacific/Auckland` e `America/Santiago` e registra. O `@po` mediu o protótipo `p3` (38/38) nesses quatro fusos e conferiu os dois casos novos nos 419 fusos do `Intl` do Node 22.23.5: em todos, a meia-noite do nascimento existe, o intervalo tem 365 dias, o código de hoje escreve "11 meses" e R1 escreveria "1 ano". Não bloqueia o gate rodar a suíte inteira só em um fuso.
+- **D5 — par divergente do `@sm` (04/11/2018, `now` 04/11/2019 00:00, `America/Sao_Paulo`).** Causa verificada: meia-noite inexistente no início do horário de verão de 2018 (ver "Não conferido", item 3). Não afeta os casos propostos: `America/Sao_Paulo` não tem horário de verão em 2023 e 2024, e os dois nascimentos (01/03/2023 e 15/06/2023) têm meia-noite em todos os 419 fusos medidos. R5 passa a ser declarado "quase equivalente" e continua "não matar". Nenhuma story nova: o código de hoje está certo nesse par (não há B-111).
+- **D6 — sem linha nova no plano.** Só a linha B-103 muda, pelo orquestrador (AC9).
+
 ## Texto proposto para o plano
 
 Só a linha B-103 muda; **nenhuma linha nova**. Seis colunas, sete barras:
 
-| B-103 | Lab Free, idade (`web/src/lib/lab-free/age.ts`, testes em `web/tests/unit/lab-free-idade.test.ts`), achado TEST-RF48-01 (low) do gate da `REL-FIX-048`, story `REL-FIX-056` (Draft): falta um caso fixo de véspera do primeiro aniversário com um 29/02 no intervalo. A reescrita "365 dias = 1 ano" ("1 ano" com `months >= 12` ou `differenceInDays(now, birth) >= 365`, ou só com `differenceInDays(now, birth) >= 365`) passa a suíte inteira, o `lint` e o `typecheck` (2171/2171 em `1d95821`, medido de novo pelo `@sm`, nas duas formas) e escreve "1 ano" em vez de "11 meses" na véspera do aniversário de todo nascimento entre 01/03 de um ano e 28/02 do ano bissexto seguinte (1095 nascimentos na varredura de 2018 a 2030, um dia por nascimento, em UTC e em America/Sao_Paulo, com `now` às 00:00, 12:00 e 23:59:59). O código de hoje está certo (0 diferenças contra `addYears(birth, 1) <= now` na mesma varredura). Só teste; **nenhum arquivo de `web/src` muda**: o caso "nascido em 01/03/2023, em 29/02/2024 → '11 meses'" (código atual verde; as duas reescritas caem) e, proposta do `@sm` (D1 da story), "nascido em 15/06/2023, em 14/06/2024 → '11 meses'" (29/02 no meio do intervalo; derruba também uma reescrita que só vale de março a dezembro de ano bissexto). Baixa prioridade | `@dev` `@qa` | B-43 | 0,05 d | Os casos novos verdes em UTC e em America/Sao_Paulo; as reescritas "365 dias" caem; testes anteriores verdes (base + 2, ou base + 1 se o `@po` cortar o segundo caso na D1); `lint`, `typecheck` e `test` verdes |
+| B-103 | Lab Free, idade (`web/src/lib/lab-free/age.ts`, testes em `web/tests/unit/lab-free-idade.test.ts`), achado TEST-RF48-01 (low) do gate da `REL-FIX-048`, story `REL-FIX-056` (**Ready**, GO 9/10 do `@po` em 2026-12-08): falta um caso fixo de véspera do primeiro aniversário com um 29/02 no intervalo. A reescrita "365 dias = 1 ano" ("1 ano" com `months >= 12` ou `differenceInDays(now, birth) >= 365`, ou só com `differenceInDays(now, birth) >= 365`) passa a suíte inteira, o `lint` e o `typecheck` (2171/2171 em `1d95821`, nas duas formas, medido pelo `@sm` e de novo pelo `@po`) e escreve "1 ano" em vez de "11 meses" na véspera do aniversário de todo nascimento entre 01/03 de um ano e 28/02 do ano bissexto seguinte (1095 nascimentos na varredura de 2018 a 2030, um dia por nascimento, em UTC e em America/Sao_Paulo). O código de hoje está certo. Só teste; **nenhum arquivo de `web/src` muda**: dois casos, decididos pelo `@po` (D1): "nascido em 01/03/2023, em 29/02/2024 → '11 meses'" e "nascido em 15/06/2023, em 14/06/2024 → '11 meses'" (29/02 no meio do intervalo); cada um derruba reescritas que o outro deixa vivas (medido em cópia). Baixa prioridade | `@dev` `@qa` | B-43 | 0,05 d | Os dois casos novos verdes em UTC, America/Sao_Paulo, Pacific/Auckland e America/Santiago; as reescritas "365 dias" caem; testes anteriores verdes (base + 2); `lint`, `typecheck` e `test` verdes |
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -222,8 +249,53 @@ Só a linha B-103 muda; **nenhuma linha nova**. Seis colunas, sete barras:
 `[AUTO-DECISION]` Manter 0,05 d → um arquivo de teste e um protótipo medido (motivo: coerência com a linha B-103; palpite).
 `[AUTO-DECISION]` Não editar plano, gate, código nem teste → o plano é do orquestrador e a story não implementa (motivo: escopo da missão).
 
+## Validação do `@po` (`validate-next-story`, 2026-12-08)
+
+Pax (`@po`), em cópias `git archive HEAD` de `b0b810d` fora da árvore (`web/node_modules` por ligação simbólica), Node 22.23.5, máquina em UTC. A árvore de trabalho não foi tocada além desta story. Evidências: `/tmp/claude-0/s/933048846366/scratchpad/po-b103/` (`mutantes.out`, `r1-*.out`, `r2-*.out`, `p-*.out`, `zonas.out`); as cópias foram apagadas ao fim da validação (limite de disco) e só as saídas ficam; os números estão aqui.
+
+**Conferido por execução:**
+
+| O quê | Resultado |
+|---|---|
+| R1 e R2 sem o teste novo (base `b0b810d` = `1d95821` em `web/`) | `npm test` **2171/2171**, "Piso de cobertura: OK.", `lint` exit 0, `typecheck` exit 0, nas duas: as reescritas passam hoje |
+| Protótipo `p3` (linhas 34 e 35, diff do `@sm`) sem mutante | arquivo 38/38 em `UTC`, `America/Sao_Paulo`, `Pacific/Auckland` e `America/Santiago`; `npm test` **2173/2173**, piso OK, `lint` 0, `typecheck` 0 |
+| R1, R2, R10, R14 com `p3` | 2/38 (linhas 34 e 35) nos dois fusos: morrem nas duas linhas |
+| R15 com `p3` | 1/38 (só a linha 35) nos dois fusos: só a 35 mata |
+| R3, R7, R8, R9, R11, R12, R13 | iguais à tabela do `@sm` (R7: 1/38 UTC, 3/38 SP; R8: 3/38 UTC, 4/38 SP; R11: 2/38) |
+| R4a, R4b, R5, R6 | 0/38 (vivos, equivalentes como declarado) |
+| Reescritas próprias P1 a P11 | ver "Reescritas acrescentadas pelo `@po`" |
+| Mutantes do teste (a) a (d) | ver "Mutantes do teste novo"; (d) prova o AC6 |
+| Dois casos nos 419 fusos do `Intl` | 419/419: meia-noite do nascimento existe, 365 dias, código de hoje "11 meses", R1 "1 ano" |
+| Par divergente do `@sm` | causa verificada (meia-noite inexistente, D5); não afeta os casos |
+
+Incidente de método registrado: uma primeira varredura de fusos rodou em paralelo com o laço de mutantes na mesma cópia e leu `age.ts` mutado; foi descartada e refeita depois de conferir a restauração com `cmp`. Daí o aviso no T4.
+
+**Checklist de 10 pontos:**
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Template completo (status, problema, ACs, tarefas, riscos, File List, Change Log) | OK |
+| 2 | Arquivos e caminhos conferidos (`age.ts:12-26`, `FreeDashboard.tsx:75`, `:126`, `:220`, `:267`; linhas do teste) | OK |
+| 3 | UI: só texto de tela; nenhuma mudança de interface | N/A (só teste) |
+| 4 | ACs testáveis e ligados à origem (TEST-RF48-01, B-103) | OK após D1 (AC2 deixa de ser condicional) |
+| 5 | Instruções de teste e mutantes, medidos × deduzidos, equivalentes marcados | OK; acrescentados P1 a P11 e o resultado de (a) a (d) |
+| 6 | Segurança e LGPD: função pura, datas sintéticas, sem PII, sem `web/src` | OK |
+| 7 | Tarefas em ordem TDD (vermelho contra reescritas) | OK; T2 a T4 ajustados |
+| 8 | CodeRabbit | N/A (não configurado para esta story; não executado) |
+| 9 | Sem invenção: afirmações conferidas ou em "Não conferido" | OK; item 3 de "Não conferido" resolvido; a linha do plano dizia "medido pelo `@qa`" e "base + 1", corrigida no texto proposto |
+| 10 | Pronta para o `@dev` | OK |
+
+**Nota: 9/10. GO.** Desconto: o rascunho deixava a D1 aberta (AC2, AC4, T2, T3 condicionais), chamava R5 de equivalente sem a ressalva do par de 00:00 e o texto do plano ainda dizia "(Draft)" e "proposta do `@sm`"; tudo corrigido nesta validação. Não bloqueia.
+
+**Não conferido pelo `@po`:** Node 22.18.0 e fuso do CI; suíte inteira fora de `UTC` (o arquivo sim, em quatro fusos); `lint` e `typecheck` de R10 a R15 e P1 a P11 (só o arquivo de teste); outros worktrees e PRs que toquem o mesmo arquivo; CodeRabbit, diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora da missão).
+
+`[AUTO-DECISION]` D1 com dois casos → P8/P10 e R15/P9 mostram que cada caso mata o que o outro deixa vivo (motivo: medido).
+`[AUTO-DECISION]` Status Draft → Ready → nota 9 >= 7 (motivo: regra do `validate-next-story`).
+`[AUTO-DECISION]` Sem B-111 → o par divergente não é erro do código de hoje (motivo: D5, medido).
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft): reescritas R1 e R2 verdes com `npm test`, `lint` e `typecheck` em `1d95821` (2171/2171); varredura de 1095 nascimentos afetados em dois fusos e três horários; protótipo `p3` (linhas 34 e 35) verde em 8 fusos e 2173/2173; tabela de reescritas (R1 a R15), equivalentes marcados; ACs, tarefas TDD, riscos, decisões D1 a D4, texto da linha B-103 | River (`@sm`) |
+| 2026-12-08 | 0.2 | Validada GO (9/10) — Status: Draft → Ready. Decisões do `@po` D1 a D6 (dois casos, base + 2; cabeçalho atualizado; 0,05 d; quatro fusos; par divergente explicado; sem linha nova); AC2 a AC4 e AC6 ajustados; reescritas P1 a P11 e mutantes do teste (a) a (d) medidos; R5 "quase equivalente"; T2 a T4 ajustados; texto da linha B-103 corrigido | Pax (`@po`) |

@@ -1780,6 +1780,14 @@ const DUP_KEY_SOURCES: Array<[string, 'B' | 'C', string, string, string[]]> = [
   ['C-SEQ', 'C', 'ci.yml', '', [...DUP_JOB, '    steps:', '    - name: a', '      run: echo a', '    - name: b', '      run: echo b', '    timeout-minutes: 5']],
   ['C-ITEM3', 'C', 'ci.yml', '', ['      -   name: a', '          run: echo a', '      -   name: b', '          run: echo b']],
   ['C-JOBS', 'C', 'ci.yml', '', [...DUP_JOB, '    timeout-minutes: 5', '    steps:', '      - run: echo a', '  extra2:', '    runs-on: ubuntu-latest', '    timeout-minutes: 5', '    steps:', '      - run: echo b']],
+  // Reforço do @dev (mutantes próprios vivos na primeira rodada): linha em branco no corpo do bloco seguida de
+  // linhas repetidas (P1: a linha em branco não fecha o bloco), `-` sozinho no fim da linha (P3: item sem espaço
+  // depois), `-` com tabulação (P3b; chave `id`, que o último passo do ci.yml não tem, para a repetida não cair
+  // no mapa desse passo) e espaço antes dos dois-pontos (P5).
+  ['C-BRANCO2', 'C', 'ci.yml', '', ['      - name: Branco', '        run: |', '          echo a', '', '          k: 1', '          k: 1', '        if: true']],
+  ['C-TRACO', 'C', 'ci.yml', '', ['      -', '        name: a', '      -', '        name: b']],
+  ['ITEM-TAB', 'B', 'ci.yml', 'id', ['      -\tid: a', '        id: b']],
+  ['ESPACO', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          persist-credentials : true']],
 ]
 
 for (const [id, group, file, key, lines] of DUP_KEY_SOURCES) {
@@ -1824,4 +1832,17 @@ test('REL-FIX-039 (AC2): a falha diz arquivo, linha, chave, primeira e conserto,
       return true
     },
   )
+})
+
+// Reforço do @dev (P3b vivo na primeira rodada, por motivo errado): nas burlas, a primeira ocorrência também cai
+// dentro da fonte, para a repetida não ser achada contra uma chave do workflow real. Exceção única: RAIZ, que
+// repete de propósito o `on:` do topo do ci.yml.
+test('REL-FIX-039 (AC3): em toda burla, menos RAIZ, a primeira ocorrência também está na fonte', () => {
+  for (const [id, group, file, , lines] of DUP_KEY_SOURCES) {
+    if (group !== 'B' || id === 'RAIZ') continue
+    const start = workflowLineCount(file)
+    for (const problem of workflowDupKeyProblems(withWorkflowSource(file, lines))) {
+      assert.ok(problem.first > start && problem.first <= problem.line, `${id}: primeira na linha ${problem.first}, fora da fonte (linhas ${start + 1} a ${start + lines.length})`)
+    }
+  }
 })

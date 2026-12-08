@@ -1,9 +1,9 @@
 # REL-FIX-040 — Guardrail do `dependabot.yml`: o padrão do grupo passa a ser comparado sem diferença de maiúscula e minúscula, como o Dependabot faz (só teste)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-74** de `docs/plano-conclusao-2026-12.md:132`; achado **A13** do gate da `REL-FIX-017` (`docs/qa/gates/REL-FIX-017-groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.yml:162`), **RISK-B53-07** da `REL-FIX-029` (`docs/stories/REL-FIX-029.guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.md:367`) e **QA-P10** do gate da `REL-FIX-029` (`docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml:169`, nota `b_74_nota` em `:549`).
-**Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,1 d** é o que a linha diz; o `@sm` sugere **0,15 d** (D4 abaixo), porque a fonte achada fecha a dúvida e sobram só amostras e uma frase de mensagem. Palpite, não medido.
+**Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,15 d** (decidida pelo `@po`, D4; a linha dizia 0,1 d). Palpite, não medido.
 **Dependência:** `REL-FIX-010`, `REL-FIX-017` e `REL-FIX-029`, as três Done e no `main`. Árvore do levantamento: `main` em `3eb34fb`.
 **Numeração:** `REL-FIX-040` indicada pelo orquestrador.
 **Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`).** Muda um arquivo de teste (`web/tests/unit/guardrails/dependabot.test.ts`). O `.github/dependabot.yml` **não** muda: está certo.
@@ -124,10 +124,10 @@ Forma mínima: uma função nova `globMatchesAnyCase = (pattern, name) => globMa
 
 1. **AC1 (padrão com caixa diferente é captura):** `analyze` passa a tratar como captura um grupo que não é `production` cujo item de `patterns` casa `@playwright/test` **ignorando caixa**. Amostras no G2 (tabela nova, por acréscimo, mesma forma `sample(...)` do `:300`): P1 `["@Playwright/*"]`, P2 `"@PLAYWRIGHT/TEST"`, P3 `"@Playwright/Test"`, P4 `"*Playwright*"`, P5 `"@playwright/TEST*"` (bloco e fluxo) devolvem `capturing = ['dev']`. Hoje devolvem `[]` (medido: C2 a C7).
 2. **AC2 (a exclusão continua com caixa exata):** com a mesma regra, P6 (`patterns: ["@Playwright/*"]` mais exclusão `"@playwright/test"`) devolve `[]`; P7 (exclusão `"@Playwright/Test"`, grupo que captura tudo) devolve `['dev-all']`; P8 (exclusão `"@PLAYWRIGHT/*"`) devolve `['dev-all']`; P9 (exclusão `"@playwright/*"`) devolve `[]`. O comentário do teste diz que isso é de propósito (alarme falso, sentido seguro; limite 2 do desenho).
-3. **AC3 (sem captura em excesso):** P10 `"@Playwright/Tests"`, P11 `"@Types/*"` e P12 `"@playwright/tes?"` (o `?` é literal) devolvem `[]`; P13 (padrão com maiúscula em grupo `dependency-type: production`) devolve `[]`; P14 (`patterns: ["x", "@Playwright/*"]`, o casamento no segundo item) devolve `['dev']`; P15, o controle minúsculo `["@playwright/*"]`, segue devolvendo `['dev']`.
-4. **AC4 (falha com a causa e o conserto):** a asserção `capturing` do G1 (`:290-295`) continua usando a mensagem de hoje **como prefixo** e passa a acrescentar, quando algum padrão do grupo só casa ignorando caixa, o **texto do padrão** (a linha, por exemplo `- "@Playwright/*"`) e a frase de que o Dependabot compara sem caixa (`WildcardMatcher`, `dependabot-core` `d516f7f`) com o conserto: escrever o padrão para que não case o pacote, ou excluir `- "@playwright/test"` (minúsculas, entre aspas). A mensagem sai de uma função pura (como `unrecognizedShapeMessage`, `:262`) conferida no G2 por peças (`'sem caixa'`, o texto do padrão, `'Conserto'`, `'@playwright/test'`) e com no máximo 600 caracteres. **Número de linha na mensagem não entra** (é da B-81; D2).
-5. **AC5 (reprodução fecha, por execução):** em cópia `git archive HEAD` fora da árvore, com o `dependabot.yml` trocado por C2, C3, C4, C5, C6 e C7 (um por vez), `node --test tests/unit/guardrails/dependabot.test.ts` termina **vermelho no G1** com a mensagem do AC4; com C8 e E3, **verde**; com E1 e E2, **vermelho** (alarme falso aceito, AC2). O arquivo real de `3eb34fb` continua **verde** (13/13 hoje; passam a ser os 13 de hoje mais os novos), sem edição do `.yml` (`git diff origin/main -- .github` vazio).
-6. **AC6 (nada afrouxado):** `git diff -U0` do arquivo de teste mostra `-` apenas na linha `:251` (a chamada nova), nos comentários `:26` e `:35` (que deixam de dizer "caixa na B-74" e passam a citar a fonte e esta story) e, se preciso, em `:8-11` (a regra de captura citada); **todo o resto só `+`**. Nenhum `skip`/`todo`/`only`; `grep -c '^test('` sobe de 13 para **pelo menos 14**; `grep -c 'assert\.'` só cresce; nenhuma amostra existente (G2, tabelas da `REL-FIX-029`) editada.
+3. **AC3 (sem captura em excesso):** P10 `"@Playwright/Tests"`, P11 `"@Types/*"` e P12 `"@playwright/tes?"` (o `?` é literal) devolvem `[]`; P13 (padrão com maiúscula em grupo `dependency-type: production`) devolve `[]`; P14 (`patterns: ["x", "@Playwright/*"]`, o casamento no segundo item) devolve `['dev']`; P15, o controle minúsculo `["@playwright/*"]`, segue devolvendo `['dev']`. **Acréscimo do `@po` (burlas e Unicode, medidas contra o `WildcardMatcher` em Ruby):** P16 `"@playwr\u0131ght/test"` (i sem ponto), P17 `"@playwright/te\u017Ft"` (s longo) e P18 `"@playwr\u0130ght/*"` (I com ponto) devolvem `[]` (o Ruby dá falso nos três; P16 e P17 matam a comparação por `toUpperCase`, P17 a opção `iu` da regex, M16 e M17); P19 `'@PlayWright/*'` (aspas simples) e P20 (lista em bloco `"x"`, `"*/Test"`) devolvem `['dev']`. No fonte do teste, os três caracteres fora do ASCII entram **só por escape** `\u` (AC10).
+4. **AC4 (falha com a causa e o conserto):** a asserção `capturing` do G1 (`:290-295`) continua usando a mensagem de hoje **como prefixo** e passa a acrescentar, quando algum padrão do grupo só casa ignorando caixa, o **texto do padrão** (a linha, por exemplo `- "@Playwright/*"`) e a frase de que o Dependabot compara sem caixa (`WildcardMatcher`, `dependabot-core` `d516f7f`) com o conserto: escrever o padrão para que não case o pacote, ou excluir `- "@playwright/test"` (minúsculas, entre aspas). A mensagem sai de uma função pura (como `unrecognizedShapeMessage`, `:262`) conferida no G2 por peças (`'sem caixa'`, o texto do padrão, `'Conserto'`, `'@playwright/test'`) e com no máximo 600 caracteres **por grupo, contando só o acréscimo**. **Acréscimo do `@po` (divergência 2):** quando o grupo captura porque um item de `exclude-patterns` só casa ignorando caixa (E1, E2), a mesma função acrescenta o texto do item e a frase de que o teste compara a exclusão com **caixa exata** de propósito (peça `'caixa exata'`), com o conserto: escrever `- "@playwright/test"` em minúsculas. Sem padrão nem exclusão que só casam ignorando caixa (C0, C1), o acréscimo é a cadeia vazia e a mensagem fica igual à de hoje (conferido no G2). **Número de linha na mensagem não entra** (é da B-81; D2).
+5. **AC5 (reprodução fecha, por execução):** em cópia `git archive HEAD` fora da árvore, com o `dependabot.yml` trocado por C2, C3, C4, C5, C6 e C7 (um por vez), `node --test tests/unit/guardrails/dependabot.test.ts` termina **vermelho no G1** com a mensagem do AC4; com C8 e E3, **verde**; com E1 e E2, **vermelho** (alarme falso aceito, AC2). O arquivo real de `3eb34fb` continua **verde** (13/13 hoje; passam a ser os 13 de hoje mais os novos), sem edição do `.yml` (`git diff origin/main -- .github` vazio). **Acréscimo do `@po` (P21, mata o M14):** um teste lê o `dependabot.yml` real, troca o bloco `exclude-patterns` do `development-minor-patch` por C2 (`patterns:` com `- "@Playwright/*"`), **confere que a troca aconteceu** (o texto muda) e espera `capturing` igual a `['development-minor-patch']`, `unrecognized` vazio e a mensagem do AC4 com `"@Playwright/*"`; o G1 e esse teste usam o mesmo `analyze` (sem cópia da regra).
+6. **AC6 (nada afrouxado):** `git diff -U0` do arquivo de teste mostra `-` apenas na linha `:251` (a chamada nova), na asserção `capturing` do G1 (`:290-295`, só para acrescentar o texto do AC4 depois de `${FIX}`; correção do `@po`: sem isso o AC4 não cabe no AC6), nos comentários `:26` e `:35` (que deixam de dizer "caixa na B-74" e passam a citar a fonte e esta story) e, se preciso, em `:8-11` (a regra de captura citada); **todo o resto só `+`**. Nenhum `skip`/`todo`/`only`; `grep -c '^test('` sobe de 13 para **pelo menos 14**; `grep -c 'assert\.'` só cresce; nenhuma amostra existente (G2, tabelas da `REL-FIX-029`) editada.
 7. **AC7 (casa):** `dependabot.test.ts` continua importando só os quatro módulos de `:36-39`; `guardrails-sem-import.test.ts` verde sem edição; o cabeçalho de guardrail (`:1-4`) intacto.
 8. **AC8 (mutantes):** cada mutante da tabela abaixo, aplicado **um por vez** a uma cópia `git archive HEAD` fora da árvore, deixa vermelho ao menos um teste de `dependabot.test.ts`, exceto os marcados equivalentes; o `@dev` registra o `pass/tests` e o teste que falhou.
 9. **AC9 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK."; total de testes sobe em **pelo menos 1** em relação à base (a de `3eb34fb`; medir antes). `npm run check:predeploy` recomendado. `git status --porcelain` limpo ao fim, e `git diff --stat` mostra só o arquivo de teste, esta story e, no fim, o gate do `@qa` e o plano (do orquestrador).
@@ -152,8 +152,12 @@ Sobre o fonte do teste depois da implementação (`A` = `globMatchesAnyCase` e s
 | M11 | A casa `@types/*` por prefixo `@` | vermelho | P11 |
 | M12 | a mensagem perde o texto do padrão, ou `'sem caixa'`, ou `'Conserto'` | vermelho | AC4 (teste da mensagem) |
 | M13 | o prefixo da mensagem antiga muda | vermelho | os testes atuais do G1/G2 que conferem `DEPENDABOT`, `captura ${PACKAGE}` |
-| M14 | A deixa de ser usada pelo G1 (só pelo G2) | vermelho | AC5 (a execução com o `.yml` trocado) e, se houver, um teste que roda `analyze` sobre o texto de C2 |
-| M15 | `unquoted` passa a ignorar caixa (`unquote(item).toLowerCase() === PACKAGE`) | **a medir**: pode ser equivalente (item sem aspas é recusado pela forma do arquivo, `:138-139`); registrar | — |
+| M14 | A deixa de valer no caminho do arquivo real (por exemplo, `analyze` duplicado para o G2) | vermelho | P21 (AC5, teste sobre o texto real com C2) |
+| M15 | `unquoted` passa a ignorar caixa (`unquote(item).toLowerCase() === PACKAGE`) | **a medir**; se ficar verde, registrar como equivalente com o motivo (item de padrão sem aspas já é recusado pelo passo 2 da forma, antes do `unquoted`; o `@po` mediu B13, `- @Playwright/*` sem aspas: reprova em `unrecognized`) | — |
+| M16 (`@po`) | A compara por `toUpperCase` nos dois lados | vermelho | P16, P17 |
+| M17 (`@po`) | A usa a opção `iu` da regex só em `patterns` | vermelho | P17 (`\u017F` dobra para `s` com `u`) |
+| M18 (`@po`) | a função da mensagem perde a parte da exclusão com caixa exata (E1, E2) | vermelho | AC4 (peça `'caixa exata'`) |
+| M19 (`@po`) | o acréscimo da mensagem aparece também sem caso de caixa (C0, C1) | vermelho | AC4 (acréscimo vazio) |
 
 O `@qa` ainda aplica, no `.yml` da cópia, C2 a C7, E1 e E2 (AC5) e confere o G1 pelo número do grupo e pelo padrão na mensagem.
 
@@ -161,11 +165,11 @@ O `@qa` ainda aplica, no `.yml` da cópia, C2 a C7, E1 e E2 (AC5) e confere o G1
 
 - [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, `dependabot.test.ts:1-60`, `:240-337` e o gate da `REL-FIX-029` (QA-P10, `:169`, `:549`).
 - [ ] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; medir a base: `dependabot.test.ts` 13/13 e suíte inteira (anotar o total).
-- [ ] **Vermelho:** escrever o teste novo (tabela P1 a P15) com `analyze` ainda sem A; ver P1 a P5 e P14 vermelhos, P6 a P13 e P15 verdes.
+- [ ] **Vermelho:** escrever o teste novo (tabela P1 a P20 e o P21 sobre o arquivo real) com `analyze` ainda sem A; ver P1 a P5, P14, P19, P20 e P21 vermelhos, os outros verdes.
 - [ ] **Verde:** implementar A e trocar só `:251`; ver tudo verde; conferir que o `@playwright/test` do arquivo real segue verde.
 - [ ] **Mensagem (vermelho e verde):** teste da mensagem (peças do AC4) e a função pura; ligar ao G1 por acréscimo.
 - [ ] Atualizar os comentários `:26`, `:35` (e `:8-11` se couber): fonte `d516f7f`, "captura sem caixa, exclusão com caixa", B-74 → esta story.
-- [ ] Aplicar M1 a M15 em cópia, um por vez, e a bateria C2 a C7, C8, E1 a E3 no `.yml` da cópia; registrar.
+- [ ] Aplicar M1 a M19 em cópia, um por vez, e a bateria C2 a C7, C8, E1 a E3 no `.yml` da cópia; registrar.
 - [ ] Conferir AC6, AC7, AC10 (`git diff -U0`, contagens, `rg` dos invisíveis).
 - [ ] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
 - [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
@@ -178,6 +182,7 @@ O `@qa` ainda aplica, no `.yml` da cópia, C2 a C7, E1 e E2 (AC5) e confere o G1
 4. **Conflito com a B-81** (mensagem do G1): as duas stories mexem em mensagens do mesmo arquivo. Esta só acrescenta ao fim da mensagem de `capturing`; a B-81 mexe na lista de linhas recusadas e na asserção (i). Sem sobreposição de linhas hoje; quem entrar depois reconcilia o `git diff`.
 5. **Contagem de testes** muda sozinha se outra story entrar antes: o AC9 usa "pelo menos" e diferença.
 6. **Escrita à mão de maiúsculas na story/teste:** acentos e `\u` viram literais em algumas ferramentas; o AC10 pede conferência por comando.
+7. **(`@po`) Unicode de versão diferente.** O `toLowerCase` do Node 22.23.5 e o `downcase` do Ruby 3.3.6 divergem em 55 pontos de código (versões do Unicode); nenhum deles vira ASCII. Só U+0130 e U+212A têm minúscula com ASCII, e dão o mesmo nos dois (medido em todo o Unicode, seção "Validação do `@po`"). Sem efeito para `@playwright/test`.
 
 ## Fora de escopo
 
@@ -186,7 +191,8 @@ O `@qa` ainda aplica, no `.yml` da cópia, C2 a C7, E1 e E2 (AC5) e confere o G1
 - `dependency-type` com maiúscula e `patterns: []` (alarmes falsos de sentido seguro, notados na reprodução); `update-types` e `applies-to` na regra de captura (REL-FIX-029).
 - Número da linha e motivo por linha na mensagem de recusa e a mensagem de (i): **B-81**.
 - O resíduo da B-13 (PR individual real) e qualquer prova com o Dependabot de verdade.
-- **Linha nova no plano:** nenhuma é necessária. Se o `@po` quiser guardar os dois alarmes falsos acima, a próxima é **B-96** (D6).
+- `patterns` ou `exclude-patterns` como escalar na mesma linha (`patterns: "@Types/*"`): o teste lê lista vazia e trata o grupo como "vale para tudo" (alarme falso, sentido seguro; medido pelo `@po`, L7); o Dependabot lê como lista de um item (`string_array_rule`, `dependency_group.rb:166-175`). Fora, como os dois da reprodução (D6).
+- **Linha nova no plano:** nenhuma (D6 do `@po`: sem B-96).
 
 ## Não conferido
 
@@ -204,13 +210,13 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 ## File List (prevista)
 
-- `web/tests/unit/guardrails/dependabot.test.ts` (função `globMatchesAnyCase`, linha `:251`, tabela de amostras, teste da mensagem, comentários `:26`, `:35`, `:8-11`)
+- `web/tests/unit/guardrails/dependabot.test.ts` (função `globMatchesAnyCase`, linha `:251`, asserção `capturing` do G1 por acréscimo, tabela de amostras P1 a P20, teste P21 sobre o arquivo real, teste da mensagem, comentários `:26`, `:35`, `:8-11`)
 - `docs/stories/REL-FIX-040.dependabot-padrao-sem-caixa.md` (esta story: caixas, File List, Dev Agent Record, Change Log, Status)
 - no fim, pelo orquestrador e pelo `@qa`: `docs/qa/gates/REL-FIX-040-...yml` e `docs/plano-conclusao-2026-12.md` (B-74 Concluída)
 
 Nenhum arquivo de `web/src`, `supabase/`, `.github/` nem `.aiox-core/` muda.
 
-## Decisões abertas para o `@po`
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`", que prevalece)
 
 | # | Decisão | Proposta do `@sm` | Motivo |
 |---|---|---|---|
@@ -221,9 +227,94 @@ Nenhum arquivo de `web/src`, `supabase/`, `.github/` nem `.aiox-core/` muda.
 | D5 | Fixar `PACKAGE === PACKAGE.toLowerCase()` por teste (mata o M2, hoje equivalente) | **Não** | `PACKAGE` é constante do arquivo; um `assert` a mais só trava edição futura legítima. |
 | D6 | Abrir **B-96** para os dois alarmes falsos de sentido seguro (`dependency-type` com maiúscula, `patterns: []`) | **Não** | Nenhum buraco; só ruído em edição improvável. Reabrir se alguém os tropeçar. |
 
+## Validação do `@po`
+
+**Veredito: GO, 8/10** (2026-12-08, Pax). Story só de teste, bem levantada: a reprodução, a fonte e o diferencial do `@sm` conferem por execução. O `@po` achou um conflito entre o AC4 e o AC6 (a mensagem nova exige mexer na asserção do G1, que o AC6 proibia), deu ao M14 um teste que o mate (P21), acrescentou amostras de Unicode que matam comparações erradas (M16, M17) e fez a mensagem explicar o alarme falso da exclusão (divergência 2).
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | Diz o que muda (padrão comparado sem caixa) e que é só teste |
+| 2 | Descrição completa | PASS | Problema em linguagem simples e no código; linhas conferidas nesta árvore (`globMatches` `:53-54`, filtros `:251-252`, `unquoted` `:254-256`, mensagem `:262`, G1 `:280`, G2 `:299`; 13 testes) |
+| 3 | ACs testáveis | PARCIAL (corrigido pelo `@po`) | O AC4 manda acrescentar texto à asserção `capturing` do G1, e o AC6 só permitia `-` em `:251` e nos comentários: as duas não cabiam juntas. O M14 não tinha teste que o matasse dentro da suíte. Corrigidos: AC3 (P16 a P20), AC4 (limite por grupo, parte da exclusão, acréscimo vazio), AC5 (P21), AC6 (linhas do G1) |
+| 4 | Escopo (dentro e fora) | PASS | Um arquivo de teste; `.yml`, `web/src`, B-81 e B-13 fora. O `@po` acrescentou ao "Fora de escopo" o escalar na mesma linha (L7) |
+| 5 | Dependências | PASS | `REL-FIX-010`, `REL-FIX-017` e `REL-FIX-029` Done; citações do gate da `REL-FIX-017` (`:162`), da story `REL-FIX-029` (`:367`) e do gate da `REL-FIX-029` (`:169`, `:549`) conferidas |
+| 6 | Estimativa | PASS (ajustada) | 0,15 d (D4) |
+| 7 | Valor | PASS | Fecha a última brecha conhecida de captura do `@playwright/test` no guardrail |
+| 8 | Riscos | PASS | Riscos 1 a 6 certos; o `@po` acrescentou o 7 (Unicode de versão diferente entre Node e Ruby) |
+| 9 | Critério de pronto | PASS | `lint`, `typecheck`, `test` com "Piso de cobertura: OK.", testes do arquivo 13 → pelo menos 14, mutantes com `falhou/total` |
+| 10 | Alinhamento com o plano | PARCIAL (corrigido) | Divergências (a) a (d) do `@sm` confirmadas; a linha B-74 fala em "nome exato" e "se não houver fonte", e a fonte existe: texto novo em "Texto proposto para o plano" |
+
+Executor `@dev`, gate `@qa`. Sem UI, sem segurança nova, sem banco, sem PII. CodeRabbit: não se aplica.
+
+### Conferido por execução
+
+Cópias `git archive HEAD` de `3324d5c` fora da árvore, `web/node_modules` por link, Node 22.23.5, Ruby 3.3.6; scripts e saídas no rascunho `po-b74/` da sessão (não versionado): `battery.mjs`, `cases-all.json`, `battery.out`, `wm.rb`, `wm2.rb`, `lowerdiff.mjs`, `diff2.mjs`, `diff2.rb`. O `.yml` da cópia foi restaurado e conferido por `diff` depois de cada bateria; a árvore ficou limpa.
+
+1. **Reprodução:** base 13/13; com `patterns:` `- "@Playwright/*"` no lugar da exclusão do `development-minor-patch`, `node --test tests/unit/guardrails/dependabot.test.ts` dá **13/13**, saída 0. Confere com o `@sm`. S0, C0 a C8 e E1 a E3 no G1: mesmo resultado da tabela do `@sm`. `lint` e `typecheck` com o `.yml` trocado **não** refeitos (não leem o `.yml`).
+2. **Fonte, conferida:** `git ls-remote` dá `main` do `dependabot-core` ainda em `d516f7f80ab321e19fdcdb5c4f630b5bcad0f461`; `common/lib/wildcard_matcher.rb` e `common/lib/dependabot/dependency_group.rb` baixados de `raw.githubusercontent.com` nesse commit têm os sha256 da story (`5ced8a52…`, `13ed559b…`); `wildcard_matcher.rb:13-17` e `contains?` `:65`, `matches_pattern?` `:109`, `matches_excluded_pattern?` `:117`, `matches_dependency_type?` `:125`, `string_array_rule` `:166-175` conferidos.
+3. **Diferencial próprio** (`globMatches` com padrão e nome em minúsculas × cópia literal do `WildcardMatcher.match?` em Ruby): 88.741 padrões (todas as cadeias de até 4 caracteres de `@ p P t T * ? . / \ ^ $ ( |`, `İ`, `K` e `a`, que é a sentinela do código Ruby) contra 14 nomes = 1.242.374 pares, **0 divergências**. Minúsculas em todo o Unicode: `toLowerCase` do Node e `downcase` do Ruby divergem em 55 pontos (versão do Unicode), nenhum com resultado ASCII; os únicos não ASCII cuja minúscula contém ASCII são U+0130 (vira `i` mais U+0307) e U+212A (vira `k`), iguais nos dois.
+4. **Burlas e casos legítimos no G1**, com o protótipo de A (`globMatchesAnyCase` só em `:251`, descartável, na cópia) e contra o Ruby (oráculo):
+
+| Id | Corpo do grupo (no lugar da exclusão) | Ruby | Hoje | Com A |
+|---|---|---|---|---|
+| B1 | `"@pLaYwRiGhT/tEsT"` (caixa mista) | captura | verde (buraco) | vermelho |
+| B2 | `'@PlayWright/*'` (aspas simples) | captura | verde (buraco) | vermelho |
+| B3 | `patterns: ['x', "*TEST"]` (fluxo, segundo item) | captura | verde (buraco) | vermelho |
+| B4 | `"@playwrİght/*"` (I com ponto) | não | verde | verde (certo) |
+| B5 | `"@PLAYWR*"` | captura | verde (buraco) | vermelho |
+| B6 | `"@playẞright/*"` (U+1E9E, ß maiúsculo) | não | verde | verde (certo) |
+| B7 | bloco `"x"`, `"*/Test"` | captura | verde (buraco) | vermelho |
+| B8 | `"@Playwright/Tes?"` (`?` literal) | não | verde | verde (certo) |
+| B9 | `patterns: [ "@Playwright/*" , 'y' ]` (fluxo com espaços) | captura | verde (buraco) | vermelho |
+| B10 | `"Kplaywright"` (Kelvin) | não | verde | verde (certo) |
+| B11 | `patterns: "@Playwright/*"` (escalar) | captura | vermelho | vermelho |
+| B12 | `patterns: '@PLAYWRIGHT/test'` (escalar) | captura | vermelho | vermelho |
+| B13 | `- @Playwright/*` sem aspas | captura | vermelho (forma) | vermelho (forma) |
+| B14 | `- "@Playwright/*" # x` | captura | vermelho (forma) | vermelho (forma) |
+| L1 a L6 | `"@Types/*"`, `"ESLint*"`, `"Playwright*"`, `"@Playwright/Tests"`, `"@next/*"` mais `"React*"`, `"@Playwright/*"` mais exclusão `"@playwright/*"` | não | verde | verde (sem falso positivo) |
+| L7 | `patterns: "@Types/*"` (escalar) | não | vermelho | vermelho (alarme falso já existente, fora de escopo) |
+
+Também medidos em Node e Ruby: `"@playwrıght/test"` e `"@playwright/teſt"` dão falso no Ruby e em A, mas verdadeiro com `toUpperCase` nos dois lados, e o segundo também com a opção `iu` da regex (P16, P17; M16, M17). Com `toLocaleLowerCase('tr')`, `I` vira `ı` (M4 morre por P2).
+
+### Divergência 2 do `@sm` (exclusão com caixa exata)
+
+**Fica assim** (desenho A). A exclusão com maiúscula (E1, E2) reprova no teste e o Dependabot a aceitaria: é alarme falso, nunca buraco. Motivos: (1) é o que a linha B-74 pede; (2) relaxar a exclusão faria o teste confiar num detalhe de código de terceiros lido em um dia, e se o Dependabot passar a comparar a exclusão com caixa o buraco seria silencioso; (3) o conserto é trivial e já está no `FIX`. O custo real é confusão de quem edita ("eu excluí e reprova"); por isso o AC4 passa a explicar esse caso na mensagem (peça `'caixa exata'`), para ninguém afrouxar o teste por engano. "Exato" na linha quer dizer **caixa exata**: o curinga continua valendo na exclusão (E3, L6 verdes).
+
+### Não conferido pelo `@po`
+
+- A implementação: só o protótipo descartável de A (sem a mensagem); texto da mensagem e forma das tabelas são do `@dev`.
+- Os mutantes M1 a M19 sobre o teste implementado; `npm test` da raiz, `lint` e `typecheck` (nada mudou em código).
+- Que o serviço do Dependabot em produção roda `d516f7f` (como o `@sm`); nenhuma execução real.
+- CI, outras plataformas além de Linux, Node 22.23.5 e Ruby 3.3.6.
+
+## Decisões do `@po`
+
+Prevalecem sobre as propostas do `@sm` e sobre o texto antigo da story onde houver conflito.
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **A**: captura sem caixa (`toLowerCase` nos dois lados, só em `:251`), exclusão com caixa exata (curinga vale) | Fecha os buracos medidos (C2 a C7, B1 a B3, B5, B7, B9) sem falso positivo nos legítimos (L1 a L6) e acerta os quatro casos Unicode contra o Ruby; B deixaria a exclusão depender de código de terceiros; C reprova grupo que não captura e muda a gramática da `REL-FIX-029`; D não fecha nada |
+| D2 | **Texto do padrão sim, número da linha não** | O número é da B-81 (tipo de retorno de `fileShapeProblems`); o texto do padrão acha a linha num arquivo de 60 linhas. "Com a linha" da B-74 vale como o texto da linha; a linha corrigida diz isso |
+| D3 | **A fonte basta** | Conferida pelo `@po` (mesmo commit, mesmos sha256, `main` ainda em `d516f7f`) e reproduzida em Ruby com 0 divergências em 1,24 milhão de pares; a execução real fica na B-13 |
+| D4 | **0,15 d** | 20 amostras na tabela, o P21 sobre o arquivo real, a mensagem com duas partes e 19 mutantes; continua pequeno |
+| D5 | **Não** fixar `PACKAGE === PACKAGE.toLowerCase()`; M2 fica **equivalente** | `PACKAGE` é constante e o nome no npm é minúsculo; A já passa o nome para minúsculas, então o assert só travaria edição sem pegar defeito |
+| D6 | **Sem B-96** | Os três alarmes falsos de sentido seguro (`dependency-type` com maiúscula, `patterns: []`, escalar na mesma linha, L7) não abrem buraco e só aparecem em edição improvável; ficam no "Fora de escopo". Reabrir se alguém tropeçar |
+
+**Arquivo que o `@dev` toca:** `web/tests/unit/guardrails/dependabot.test.ts` (13 → pelo menos 14 testes; `-` só nas linhas do AC6), mais esta story (caixas, File List, Dev Agent Record).
+
 ## Texto proposto para o plano
 
-(Nenhuma linha nova. Ao fechar, a B-74 passa a: **Concluída em {data}** (story `REL-FIX-040`; fonte `dependabot-core` `d516f7f`: o Dependabot compara `patterns` e `exclude-patterns` sem caixa; o teste passou a considerar captura o padrão que casa sem caixa, a exclusão segue com caixa exata).)
+**Decisão do `@po`:** a linha B-74 precisa de correção (há fonte; "nome exato" é "caixa exata"; a mensagem leva o texto do padrão e explica a exclusão; estimativa 0,15 d). **Nenhuma linha nova** (D6: sem B-96).
+
+**Linha B-74 corrigida** (substitui a de `docs/plano-conclusao-2026-12.md:132`; 6 colunas e 7 barras, nenhuma barra dentro de célula):
+
+```
+| B-74 | Guardrail do `dependabot.yml`, caixa do padrão (A13 do gate da `REL-FIX-017`, RISK-B53-07 da `REL-FIX-029`, QA-P10 do gate da `REL-FIX-029`), story `REL-FIX-040`, GO 8/10 do `@po`: `patterns: ["@Playwright/*"]` num grupo de desenvolvimento passa no `dependabot.test.ts` (13/13, medido), porque o teste compara o padrão com o nome do pacote com caixa (`globMatches`); o Dependabot compara sem caixa (`dependabot-core` `d516f7f`, `common/lib/wildcard_matcher.rb`: padrão e nome passam por `downcase`, `*` é o único curinga, `?` é literal), em `patterns` e em `exclude-patterns`. Hoje o arquivo não tem `patterns`. Conserto: o teste passa a considerar captura o item de `patterns` que casa o pacote depois de passar padrão e nome para minúsculas (`toLowerCase`); a exclusão continua comparada com caixa exata (o curinga vale), alarme falso aceito de propósito; a mensagem do G1 passa a mostrar o texto do padrão ou da exclusão e o conserto; amostras no G2 e um caso sobre o arquivo real. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-53 | 0,15 d | o padrão com maiúscula que casa `@playwright/test` sem caixa reprova no G1 com o texto do padrão e o conserto; as amostras P1 a P21 da story dão o `capturing` esperado; a exclusão com caixa diferente segue reprovando, com a explicação na mensagem; o `dependabot.yml` atual continua verde; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+```
+
+**Quando implementada:** o `@qa` preenche o veredito e o `N/N` do `npm test` no início da célula de descrição, como nas demais linhas; as outras colunas ficam como acima.
 
 ## Registro do `@sm`
 
@@ -236,3 +327,4 @@ Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-74: reprodução por execução (C2 a C7 passam, E1 e E2 dão alarme falso), fonte do `dependabot-core` `d516f7f` (compara sem caixa, `patterns` e `exclude-patterns`), desenho A recomendado, 10 ACs, 15 mutantes, 6 decisões para o `@po` | River (`@sm`) |
+| 2026-12-08 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Reprodução, fonte (`d516f7f`, sha256 conferido) e diferencial refeitos; burlas (B1 a B14) e casos legítimos (L1 a L7) medidos no G1 contra o protótipo de A e no Ruby; AC3, AC4, AC5 e AC6 ajustados; M14 e M15 reescritos, M16 a M19 novos; D1 a D6 decididas; linha B-74 corrigida, sem B-96 | Pax (`@po`) |

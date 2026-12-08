@@ -428,6 +428,19 @@ Rodada 1 (vigia do `54bc4e7`), cada variante com `tsc --noEmit`, `eslint` do com
 | `web/tests/unit/server-error-text.test.ts` | **alterado**: `import ts from 'typescript'`; comentário do L-B73-2 reescrito (AC10); `analisarReserva` / `avaliarReserva`; testes do AC5 (2), AC6 (cobertura da tabela, 16 mutações acusadas) e AC4/AC6 (4 legítimas); nenhuma asserção existente mudada |
 | `docs/stories/REL-FIX-036.prova-por-fonte-da-reserva-do-laudo.md` | esta story (Status, tarefas, Dev Agent Record, Change Log) |
 
+## QA Results
+
+**Quinn (`@qa`), 2026-12-08, cabeça `1f3cad0`, base `5970233`. Veredito: PASS** (gate `docs/qa/gates/REL-FIX-036-prova-por-fonte-da-reserva-do-laudo.yml`), com dois achados low de teste, um low de documentação e três informativos, nenhum bloqueante. Status não alterado (o orquestrador põe Done depois do merge). Evidências em `/tmp/claude-0/s/933048846366/scratchpad/qa-b87/`.
+
+- **Escopo:** diff só no teste e nesta story; `web/src` com 0 bytes de diff; o teste antigo é prefixo idêntico do novo (fora o comentário do L-B73-2 e o import), 18 testes da `REL-FIX-033` intactos; nenhum skip, only ou todo; 0 invisíveis literais no teste, na story e no gate.
+- **Ataque ao vigia:** os 16 caminhos crus, o controle D11, P1 a P10 (mais P3b, P6b, P7b), X1 a X5, K1, K2 e os mutantes antigos do AC13 refeitos a partir dos arquivos do `@sm`, do `@po` e do `@dev`: todos acusados pelo AC previsto; D14 passa (L-B87-1). 19 burlas minhas, com `tsc` e `eslint` limpos: o vigia não acusa nenhuma, mas o arquivo de teste derruba 14 pela contagem exata de quatro `new LaudoUserError(` do AC5 (6 delas também pelo guardrail da `REL-FIX-027`); **5 passam em tudo** (arquivo 41/41, suíte 1894/1894, piso OK), todas burla deliberada: `Symbol.hasInstance` em `Error` (Q08), setter em `Error.prototype.name` com o corpo de uma segunda requisição ou da própria reserva capturado por troca de `Response.prototype.json` (Q10b, Q15b), módulo novo de `src/lib` que reescreve a mensagem do `throw` do 401 (Q16b) e estado novo no JSX (Q13). TEST-RF36-01 e DOC-RF36-01.
+- **Falsos positivos:** L1 a L4 passam; L5 reprova só o AC13 antigo (D4). Das minhas 12 refatorações, o vigia reprova 5 (tipo nomeado, desestruturar campos, mensagem em const, `headers`, classe com `ErrorOptions`), falha fechada; outras 5 passam no vigia mas quebram âncoras da tabela do AC6 com mensagem que diz o trecho, não o que fazer (INFO-RF36-01). O piso por campo do AC5 só deixa passar leitura a mais de campo não `error` (G1), e a contagem exata contradiria o AC4: aceito (INFO-RF36-02).
+- **Vermelho/verde:** teste de `5970233` verde com C08, C09, C10 e D13; o da cabeça vermelho com os quatro; vigia vazio com 17 falhas; X1, X2 e X5 sem violação no vigia de `54bc4e7` e acusados na cabeça.
+- **Mutantes do vigia:** M15 (duas formas), M16, M17, M18 e M29 mortos; 14 meus: 5 mortos, 8 vivos redundantes ou equivalentes, 1 vivo não equivalente (V05, regra de parâmetro do AC12 fora da tabela em memória: TEST-RF36-02).
+- **Gate local:** `npm run lint` 0, `npm run typecheck` 0, `npm test` 1894/1894 (`src/lib/**` 94,89/94,34/94,88; `src/app/api/**` 93,92/91,65/95,12; "Piso de cobertura: OK."), `npm run check:migrations` PASS (45).
+- **Condições:** COND-RF36-01 (CI do PR verde) e COND-RF36-02 (rebase sobre o `main` atual, `3eb34fb`, com `merge-tree` limpo hoje, e gate local refeito).
+- **Não executado:** navegador, CI, E2E; `tsc` e `eslint` das variantes dos outros agentes (refiz só a acusação); suíte inteira em parte das burlas já reprovadas pelo arquivo; CodeRabbit (sem WSL).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

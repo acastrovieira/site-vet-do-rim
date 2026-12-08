@@ -1,6 +1,6 @@
 # REL-FIX-055 — Teste da revisão do laudo lido pela IA: fixar a posição do aviso do PDF e fechar os canais de log que a captura não vê
 
-**Status:** Ready (validada pelo `@po`, GO 9/10, 2026-12-08; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o desenho e as decisões abertas do `@sm`)
+**Status:** Ready for Review (implementada pelo `@dev` em `056aaee`, 2026-12-08; validada pelo `@po`, GO 9/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o desenho e as decisões abertas do `@sm`, e "Dev Agent Record")
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-08
 **Base da validação:** `main` em `adfaf79` (Node 22.23.5): `npm test` **2169/2169**, "Piso de cobertura: OK.". Os arquivos desta story (`page.tsx`, `laudo-pdf-link.ts`, `PdfOriginalIndisponivelAviso.tsx`, o teste e `support/pagina/`) são idênticos entre `0e81668` e `adfaf79` (`git diff --quiet`); só as contagens totais da suíte mudam (2141 do `@sm` viram 2169).
 **Origem:** item **B-104** de `docs/plano-conclusao-2026-12.md:156` (origem: B-57; achados low TEST-RF49-01 e TEST-RF49-02 do gate `docs/qa/gates/REL-FIX-049-aviso-e-log-quando-o-link-do-pdf-na-revisao-do-laudo-nao-e-gerado.yml`, mutantes Q01, Q14 e Q15, linhas 140, 153 e 154).
@@ -164,15 +164,15 @@ Cada um aplicado **em cópia** (`git archive HEAD` fora da árvore), um por vez,
 
 Aqui o vermelho é contra mutantes (o código de hoje está certo).
 
-- [ ] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` com 2169/2169 (`adfaf79`) e "Piso de cobertura: OK." como linha de base. Registrar `main` e contagem.
-- [ ] **T1 Vermelho (prova de que o buraco existe).** Em cópia fora da árvore, aplicar M1, M3, M4 e M7 sem o teste novo e registrar `npm test` verde (a reprodução desta story, `m1` a `m3`, serve de referência; o `@dev` repete, não confia).
-- [ ] **T2 Ordem e lugar do botão (AC1).** Em `assertAvisoSemBotao`, as três marcas, unicidade e índices crescentes; depois `assert.equal(saida, GOLDEN_ERRO)`, com `GOLDEN_ERRO` derivado de `GOLDEN_SUCESSO` (limites do botão conferidos uma vez cada).
-- [ ] **T3 Capturador (AC2).** Em `capturandoConsole`, trocar e restaurar `process.stdout.write` e `process.stderr.write` (restaurar também na rejeição); registrar em `logs` com os níveis `process.stdout` e `process.stderr`.
-- [ ] **T4 Testes do capturador (AC3).** (a) os cinco canais, níveis exatos e identidade restaurada; (b) `fn` que escreve em `stderr` e rejeita: mesmo erro e identidade restaurada. Comentário dos limites (AC9).
-- [ ] **T5 Verde.** `npm test` sem mutante: 2171/2171 (ou 2170, AC4), piso OK; `lint` e `typecheck` verdes.
-- [ ] **T6 Vermelho contra mutantes (AC5).** Todos os da tabela (M1 a M27, M2b), um por vez em cópia; M24 a M26 devem ficar vivos (limites do AC9); registrar quantos testes falham em cada; restaurar com `cmp`.
-- [ ] **T7 Escopo (AC6 e AC8).** `git diff --stat`: só o arquivo de teste, a story (File List e caixas) e, se o `@po` mandar, o plano. Nenhum arquivo de `web/src`.
-- [ ] **T8** `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
+- [x] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` com 2169/2169 (`adfaf79`) e "Piso de cobertura: OK." como linha de base. Registrar `main` e contagem.
+- [x] **T1 Vermelho (prova de que o buraco existe).** Em cópia fora da árvore, aplicar M1, M3, M4 e M7 sem o teste novo e registrar `npm test` verde (a reprodução desta story, `m1` a `m3`, serve de referência; o `@dev` repete, não confia).
+- [x] **T2 Ordem e lugar do botão (AC1).** Em `assertAvisoSemBotao`, as três marcas, unicidade e índices crescentes; depois `assert.equal(saida, GOLDEN_ERRO)`, com `GOLDEN_ERRO` derivado de `GOLDEN_SUCESSO` (limites do botão conferidos uma vez cada).
+- [x] **T3 Capturador (AC2).** Em `capturandoConsole`, trocar e restaurar `process.stdout.write` e `process.stderr.write` (restaurar também na rejeição); registrar em `logs` com os níveis `process.stdout` e `process.stderr`.
+- [x] **T4 Testes do capturador (AC3).** (a) os cinco canais, níveis exatos e identidade restaurada; (b) `fn` que escreve em `stderr` e rejeita: mesmo erro e identidade restaurada. Comentário dos limites (AC9).
+- [x] **T5 Verde.** `npm test` sem mutante: 2171/2171 (ou 2170, AC4), piso OK; `lint` e `typecheck` verdes.
+- [x] **T6 Vermelho contra mutantes (AC5).** Todos os da tabela (M1 a M27, M2b), um por vez em cópia; M24 a M26 devem ficar vivos (limites do AC9); registrar quantos testes falham em cada; restaurar com `cmp`.
+- [x] **T7 Escopo (AC6 e AC8).** `git diff --stat`: só o arquivo de teste, a story (File List e caixas) e, se o `@po` mandar, o plano. Nenhum arquivo de `web/src`.
+- [ ] **T8** (parte do `@dev` feita: "Dev Agent Record" e "File List (implementada)"; falta o gate do `@qa`) `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
 
 ## Riscos
 
@@ -310,9 +310,67 @@ Só a linha B-104 muda; **nenhuma linha nova**. Seis colunas, sete barras. Texto
 `[AUTO-DECISION]` Não editar o plano nem gate; só propor o texto da linha → o plano é do orquestrador (motivo: escopo do pedido).
 `[AUTO-DECISION]` Manter 0,1 d → um arquivo de teste e um protótipo medido (motivo: coerência com a linha B-104; palpite).
 
+## Dev Agent Record (Dex, `@dev`, 2026-12-08)
+
+**Agente:** Dex (`@dev`), modo YOLO. **Árvore:** worktree em `local/b104` sobre `main` `adfaf79` (story validada em `386208d`), Node 22.23.5. **Commit do teste:** `056aaee`. Evidências (scripts, cópias e saídas): `/tmp/claude-0/s/933048846366/scratchpad/dev-b104/` (`mut.py` aplica mutante com a numeração desta story; `runfile.sh` roda só o arquivo; `t1.sh` roda o `npm test` inteiro; `mutantes.txt`, `t1.txt`, `base.out`, `gate.out`, `runs/*.out`).
+
+### O que foi feito
+
+- **AC1 (ordem e lugar do botão):** em `assertAvisoSemBotao`, as três marcas (`Revisar laudo lido pela IA`, `AVISO`, `<div data-stub="ai-review"`) uma vez cada e com índices crescentes (a mensagem mostra os três índices); depois `assert.equal(saida, GOLDEN_ERRO)`. `GOLDEN_ERRO` sai de `goldenDoErro()`, que confere que `INICIO_BOTAO` e `FIM_BOTAO` aparecem uma vez cada em `GOLDEN_SUCESSO` antes de recortar.
+- **AC2 (fluxos):** `capturandoConsole` troca também `process.stdout.write` e `process.stderr.write` (lista `FLUXOS`), registra em `logs` como `process.stdout` e `process.stderr` e restaura no `finally`. Nenhuma espera de macrotarefa dentro da janela. `assertLogSoDoCodigo` não mudou.
+- **AC3 (dois testes, D6):** canais (`console.dir`, `table`, `trace`, `stdout.write`, `stderr.write` dão `['process.stdout', 'log', 'error', 'process.stdout', 'process.stderr']`, identidades restauradas) e rejeição (mesmo erro; `console.dir`, `error`, `log` e os dois `write` restaurados).
+- **AC9:** comentário dos limites junto de `capturandoConsole` (`fs.writeSync`, `setImmediate`, `process.emitWarning`, logger com destino próprio, processo filho; e a janela que não pode atravessar macrotarefa).
+- **AC6:** só os corpos de `capturandoConsole` e `assertAvisoSemBotao` mudaram em código existente; o resto é novo (`INICIO_BOTAO`, `FIM_BOTAO`, `goldenDoErro`, `GOLDEN_ERRO`, `FLUXOS`, os dois testes).
+
+### Base, vermelho e verde
+
+- **T0 (base `adfaf79`, árvore do worktree):** `npm test` exit 0, **2169/2169**, 0 skipped, "Piso de cobertura: OK." (`src/lib/**` 94,99/94,39/94,98; `src/app/api/**` 93,95/91,94/95,12).
+- **T1 (buraco existe, `npm test` inteiro em cópia, teste de hoje):** M1, M3, M4 e M7: exit 0, 2169/2169, piso OK cada um; o caminho `reconhecivel` aparece na saída 22 vezes (M3), 1 (M4) e 10 (M7).
+- **T5 (verde, worktree com o teste novo):** arquivo 41/41; `npm test` exit 0, **2171/2171**, 0 skipped, "Piso de cobertura: OK." (mesmos números de cobertura da base); nenhuma ocorrência de `reconhecivel` na saída; os dois testes do capturador aparecem no relatório (o runner não foi engolido).
+
+### T6: mutantes (um por vez, em cópia de `git archive HEAD` com `web/node_modules` por link; só o arquivo; falhas/testes)
+
+| # | Hoje (teste de `adfaf79`) | Com o teste novo |
+|---|---|---|
+| M1, M2, M2b | 0/39 (vivo) | 14/41 cada |
+| M12 | 15/39 | 15/41 |
+| M13, M14, M15 | 0/39 (vivo) | 14/41 cada |
+| M3, M4, M7 | 0/39 (vivo) | 22/41 cada |
+| M5, M6, M16, M17 | 22/39 | 22/41 cada |
+| M18, M19, M20, M21, M22, M23 | 0/39 (vivo) | 22/41 cada |
+| M11 | 22/39 | 22/41 |
+| M24, M25, M26 | 0/39 (vivo) | **0/41 (vivo; limites declarados no AC9)** |
+| M8 + M4 (teste só `stdout`) | n/a | 1/41 (só o AC3 a) |
+| M9 + M3, M9 + M7 (teste só `stderr`) | n/a | 1/41 cada (só o AC3 a) |
+| M10 (teste não restaura os `write`) | n/a | arquivo vermelho: `tests 1`, `fail 1` |
+| M27 (restaura fora do `finally`) | n/a | arquivo vermelho: `tests 11`, `fail 1` |
+
+Todos os "deve morrer" morreram; M24 a M26 ficaram vivos, como declarado. As cópias ficam fora da árvore; o worktree não foi mutado (`git diff adfaf79 -- web/src` vazio).
+
+### Gate local (raiz do worktree, depois de `056aaee`)
+
+`npm run lint` 0; `npm run typecheck` 0; `npm test` exit 0, 2171/2171, piso OK; `npm run check:migrations` PASS (45 arquivos; não se aplica, nenhum SQL). `git diff adfaf79 -- web/src .github supabase .aiox-core web/tests/coverage-floor.json` vazio. Nenhum `skip`/`todo` no arquivo. Linhas acrescentadas: nenhum caractere invisível ou de controle (conferido por script); não ASCII só em comentários, como nos testes vizinhos; nas strings novas, `\u00e3` e `\u00ed` por escape.
+
+### Desvios e observações
+
+- **M27:** `tests 11` (a story e o `@po` registraram `tests 10`); mesmo resultado (arquivo vermelho, `fail 1`). Não investigado a fundo: a contagem depende de quantos relatórios o runner consegue emitir antes de a saída ficar presa.
+- **M8 e M9 sozinhos** (sem mutante no código) também deixam 1 vermelho (o AC3 a), como esperado pela asserção dos níveis.
+- **Linha B-104 do plano:** não editada (D4/D5: é do orquestrador ou do `@po`); por isso o plano não está na File List implementada.
+- `[AUTO-DECISION]` Dois testes no AC3, sem juntar → mantém a contagem de referência 2171 e o motivo de cada falha explícito (motivo: D6 permite; separar dá mensagem mais clara).
+- `[AUTO-DECISION]` Limites de `GOLDEN_ERRO` conferidos numa função `goldenDoErro()` no carregamento do arquivo → se falhar, o arquivo inteiro cai com a mensagem do limite (motivo: o AC1 b pede a conferência antes de derivar; o protótipo `TG` do `@po` não a tinha).
+- `[AUTO-DECISION]` Comentários novos em português acentuado e strings novas só com escape `\u` → precedente da `REL-FIX-050` e da `REL-FIX-053` (motivo: o briefing proíbe não ASCII literal novo no teste; os comentários seguem os do arquivo).
+
+### File List (implementada)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/lab-revisao-link-do-pdf.test.ts` | `assertAvisoSemBotao` (ordem e `GOLDEN_ERRO`); `capturandoConsole` (stdout e stderr, comentário dos limites); `INICIO_BOTAO`, `FIM_BOTAO`, `goldenDoErro`, `GOLDEN_ERRO`, `FLUXOS`; 2 testes do capturador |
+| `docs/stories/REL-FIX-055.teste-da-revisao-do-laudo-fixa-a-posicao-do-aviso-e-fecha-os-canais-de-log.md` | status, tarefas, Dev Agent Record, File List, Change Log |
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft): problema reproduzido (m1 a m3 vivos com `npm test` verde; m4 e m5 já mortos), desenho (ordem por índice; captura de `stdout`/`stderr` com teste do capturador; guardrail de fonte medido e não recomendado), ACs, mutantes, tarefas TDD, riscos, decisões D1 a D5, texto da linha B-104 | River (`@sm`) |
 | 2026-12-08 | 0.2 | Validada GO (9/10) pelo `@po`: Draft → Ready. Base `adfaf79` (2169); `GOLDEN_ERRO` no AC1 (D2); captura sem guardrail (D1); AC3 com ramo de rejeição; AC9 novo (limites); tabela de mutantes refeita e ampliada (M2b, M13 a M27); R1 e R5 corrigidos, R7 novo; texto da linha B-104 | Pax (`@po`) |
+| 2026-12-08 | 0.3 | Implementada (`056aaee`): ordem e `GOLDEN_ERRO` no helper, captura de `stdout`/`stderr`, dois testes do capturador, limites declarados; mutantes da tabela refeitos (todos os "deve morrer" mortos; M24 a M26 vivos); gate local verde (2171/2171, piso OK). Ready → Ready for Review | Dex (`@dev`) |

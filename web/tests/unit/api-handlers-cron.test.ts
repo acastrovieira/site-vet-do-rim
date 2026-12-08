@@ -15,6 +15,11 @@ import {
   stubFetch,
   withEnv,
 } from './support/route-test-harness.ts'
+import {
+  assertDbErrorCodePoint,
+  withDbErrorCode,
+  type DbErrorCodePoint,
+} from './support/db-error-code-log.ts'
 
 /**
  * ITER-004, AC5: handlers REAIS das 4 rotas de cron. Estratégia §4.1, linha
@@ -325,3 +330,32 @@ test('GET /api/cron/keep-alive: URL placeholder ou VPS sem https → nenhuma cha
     })
   })
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-053 (B-100): o `code` do erro do banco só vai ao log com forma de
+// código (`safeLogCode`). Um teste por ponto (P19 e P20), com os 11 casos de
+// `support/db-error-code-log.ts`, no caminho já autorizado (`CRON_SECRET`
+// sintético e o mesmo `AUTH` dos testes acima; a autorização não é tocada);
+// status e corpo são os de hoje, medidos antes da troca (AC5); o log é
+// conferido pelos argumentos crus do `console.error`.
+// ---------------------------------------------------------------------------
+
+const CRON_DB_CODE_POINTS: Array<[string, DbErrorCodePoint, string, CronRoute['GET']]> = [
+  ['P19', { label: '[GET /api/cron/purge-claim-events]', status: 503, body: {
+    ok: false, message: 'Não foi possível executar o expurgo de eventos de claim.',
+  } }, '/api/cron/purge-claim-events', purgeRoute.GET],
+  ['P20', { label: '[GET /api/cron/recover-laudo-claims]', status: 503, body: {
+    ok: false, message: 'Não foi possível executar a recuperação de claims de laudo.',
+  } }, '/api/cron/recover-laudo-claims', recoverRoute.GET],
+]
+
+for (const [id, point, path, GET] of CRON_DB_CODE_POINTS) {
+  test(`REL-FIX-053 ${id}: ${point.label} → log só com código de forma válida; status e corpo de hoje (AC2 a AC5)`, async () => {
+    await withEnv({ CRON_SECRET }, async () => {
+      await assertDbErrorCodePoint(point, async (code) => {
+        setupServiceOnly(() => ({ data: null, error: withDbErrorCode(sentinelError(), code) }))
+        return GET(getRequest(path, AUTH))
+      })
+    })
+  })
+}

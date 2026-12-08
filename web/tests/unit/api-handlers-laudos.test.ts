@@ -20,6 +20,11 @@ import {
   setupClinical,
   type ClinicalSetupInput,
 } from './support/route-test-harness.ts'
+import {
+  assertDbErrorCodePoint,
+  withDbErrorCode,
+  type DbErrorCodePoint,
+} from './support/db-error-code-log.ts'
 
 /**
  * ITER-004, AC5: handlers REAIS das 6 rotas de `laudos/`: `reserve`,
@@ -1067,3 +1072,83 @@ test('POST /api/laudos/[id]/review/reject [REL-FIX-027 AC18]: descarte repetido 
   }])
   assertLogsClean()
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-053 (B-100): o `code` do erro do banco só vai ao log com forma de
+// código (`safeLogCode`). Um teste por ponto (P01 a P11), com os 11 casos de
+// `support/db-error-code-log.ts`; status e corpo são os de hoje, medidos antes
+// da troca (AC5); o log é conferido pelos argumentos crus do `console.error`.
+// ---------------------------------------------------------------------------
+
+const DB_LOOKUP_LAUDO_FAILED = { ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' }
+const DB_LOCAL_TUTOR_FAILED = {
+  ok: false,
+  error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.',
+  code: 'LOOKUP_FAILED',
+}
+const DB_LOCAL_SAVE_FAILED = { ok: false, error: 'Não foi possível salvar o exame agora.', code: 'SAVE_FAILED' }
+
+const LAUDOS_DB_CODE_POINTS: Array<[string, DbErrorCodePoint, (code: unknown) => Promise<Response>]> = [
+  ['P01', { label: '[POST /api/laudos/:id/results-local] laudo lookup failed', status: 503, body: DB_LOOKUP_LAUDO_FAILED }, (code) => {
+    setupClinical({ ...localInput(), tableErrors: { laudos_pdf: withDbErrorCode(sentinelError(), code) } })
+    return saveLocal()
+  }],
+  ['P02', { label: '[POST /api/laudos/:id/results-local] pet lookup failed', status: 503, body: {
+    ok: false,
+    error: 'Não foi possível consultar o cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo.',
+    code: 'LOOKUP_FAILED',
+  } }, (code) => {
+    setupClinical({ ...localInput(), tableErrors: { pets: withDbErrorCode(sentinelError(), code) } })
+    return saveLocal()
+  }],
+  ['P03', { label: '[POST /api/laudos/:id/results-local] tutor lookup failed', status: 503, body: DB_LOCAL_TUTOR_FAILED }, (code) => {
+    setupClinical({ ...localInput(), tableErrors: { tutores: withDbErrorCode(sentinelError(), code) } })
+    return saveLocal()
+  }],
+  ['P04', { label: '[POST /api/laudos/:id/results-local] save failed', status: 503, body: DB_LOCAL_SAVE_FAILED }, (code) => {
+    setupClinical({ ...localInput(), serviceRpc: () => ({ data: null, error: withDbErrorCode(sentinelError(), code) }) })
+    return saveLocal()
+  }],
+  ['P05', { label: '[POST /api/laudos/:id/review] laudo lookup failed', status: 503, body: DB_LOOKUP_LAUDO_FAILED }, (code) => {
+    setupClinical({ ...reviewInput(), tableErrors: { laudos_pdf: withDbErrorCode(sentinelError(), code) } })
+    return review()
+  }],
+  ['P06', { label: '[POST /api/laudos/:id/review] RPC failed', status: 503, body: {
+    ok: false, error: 'Não foi possível confirmar a revisão agora.', code: 'REVIEW_FAILED',
+  } }, (code) => {
+    setupClinical({ ...reviewInput(), serviceRpc: () => ({ data: null, error: withDbErrorCode(sentinelError(), code) }) })
+    return review()
+  }],
+  ['P07', { label: '[POST /api/laudos/:id/review/reject] laudo lookup failed', status: 503, body: DB_LOOKUP_LAUDO_FAILED }, (code) => {
+    setupClinical({ ...rejectInput(), tableErrors: { laudos_pdf: withDbErrorCode(sentinelError(), code) } })
+    return reject()
+  }],
+  ['P08', { label: '[POST /api/laudos/:id/review/reject] RPC failed', status: 503, body: {
+    ok: false, error: 'Não foi possível descartar a leitura agora.', code: 'REVIEW_FAILED',
+  } }, (code) => {
+    setupClinical({ ...rejectInput(), serviceRpc: () => ({ data: null, error: withDbErrorCode(sentinelError(), code) }) })
+    return reject()
+  }],
+  ['P09', { label: '[POST /api/laudos/:id/abandon]', status: 500, body: {
+    ok: false, error: 'Não foi possível desistir do envio do laudo agora.', code: 'DATABASE',
+  } }, (code) => {
+    setupClinical({ ...abandonInput, userRpc: () => ({ data: null, error: withDbErrorCode(sentinelError(), code) }) })
+    return abandon()
+  }],
+  ['P10', { label: '[POST /api/laudos/reserve]', status: 500, body: {
+    ok: false, error: 'Não foi possível reservar o envio do laudo agora.', code: 'DATABASE',
+  } }, (code) => {
+    setupClinical({ ...reserveInput, userRpc: () => ({ data: null, error: withDbErrorCode(sentinelError(), code) }) })
+    return reserve()
+  }],
+  ['P11', { label: '[GET /api/laudos/:id/status] lookup failed', status: 503, body: DB_LOOKUP_LAUDO_FAILED }, (code) => {
+    setupClinical({ tables: { laudos_pdf: [statusRow()] }, tableErrors: { laudos_pdf: withDbErrorCode(sentinelError(), code) } })
+    return getStatus()
+  }],
+]
+
+for (const [id, point, run] of LAUDOS_DB_CODE_POINTS) {
+  test(`REL-FIX-053 ${id}: ${point.label} → log só com código de forma válida; status e corpo de hoje (AC2 a AC5)`, async () => {
+    await assertDbErrorCodePoint(point, run)
+  })
+}

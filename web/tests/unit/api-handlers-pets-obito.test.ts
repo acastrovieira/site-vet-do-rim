@@ -17,6 +17,11 @@ import {
   setupClinical,
   type ClinicalSetupInput,
 } from './support/route-test-harness.ts'
+import {
+  assertDbErrorCodePoint,
+  withDbErrorCode,
+  type DbErrorCodePoint,
+} from './support/db-error-code-log.ts'
 
 /**
  * ITER-004, AC5: handler REAL de `POST /api/pets/[id]/obito` (classe
@@ -261,3 +266,33 @@ test('POST /api/pets/[id]/obito: cota negada → 429 com Retry-After; contador i
   assertNoInternalDetail(text)
   assertNothingWritten(unavailable)
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-053 (B-100): o `code` do erro do banco só vai ao log com forma de
+// código (`safeLogCode`). Um teste por ponto (P12 e P13), com os 11 casos de
+// `support/db-error-code-log.ts`; status e corpo são os de hoje, medidos antes
+// da troca (AC5); o log é conferido pelos argumentos crus do `console.error`.
+// As comparações com '42501' da rota não são log e ficam fora (nenhum caso
+// usa esse código).
+// ---------------------------------------------------------------------------
+
+const OBITO_DB_CODE_POINTS: Array<[string, DbErrorCodePoint, (code: unknown) => Promise<Response>]> = [
+  ['P12', { label: '[POST /api/pets/:id/obito] Pet lookup failed', status: 500, body: {
+    ok: false, error: 'Não foi possível confirmar o paciente.', code: 'DATABASE',
+  } }, (code) => {
+    setup({ tableErrors: { pets: withDbErrorCode(sentinelError(), code) } })
+    return post()
+  }],
+  ['P13', { label: '[POST /api/pets/:id/obito] RPC failed', status: 500, body: {
+    ok: false, error: 'Não foi possível concluir o registro transacional de óbito.', code: 'DATABASE',
+  } }, (code) => {
+    setup({ serviceRpc: () => ({ data: null, error: withDbErrorCode(sentinelError(), code) }) })
+    return post()
+  }],
+]
+
+for (const [id, point, run] of OBITO_DB_CODE_POINTS) {
+  test(`REL-FIX-053 ${id}: ${point.label} → log só com código de forma válida; status e corpo de hoje (AC2 a AC5)`, async () => {
+    await assertDbErrorCodePoint(point, run)
+  })
+}

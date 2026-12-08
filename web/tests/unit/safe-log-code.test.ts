@@ -67,6 +67,11 @@ const RECUSADOS: Array<[string, unknown]> = [
   ['objeto com toString "500"', { toString() { return '500' } }],
   ['símbolo', Symbol('x')],
   ['objeto cujo toString lança', { toString() { throw new Error('x') } }],
+  // REL-FIX-053 (TEST-RF45-01): objeto `String` não é string; o primeiro
+  // prende o `typeof` (mutante que aceita `instanceof String`), o segundo é o
+  // controle simétrico com valor fora do alfabeto.
+  ['objeto String("500")', new String('500')],
+  ['objeto String("a/b")', new String('a/b')],
 ]
 
 for (const [label, value] of RECUSADOS) {

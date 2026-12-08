@@ -22,6 +22,11 @@ import {
   type ClinicalSetupInput,
 } from './support/route-test-harness.ts'
 import {
+  assertDbErrorCodePoint,
+  withDbErrorCode,
+  type DbErrorCodePoint,
+} from './support/db-error-code-log.ts'
+import {
   FORMATOS_NAO_LISTA,
   LINHA_CSV_COM_UNIDADES,
   LINHA_CSV_SEM_UNIDADES,
@@ -1074,5 +1079,51 @@ for (const [label, idadeAnos, idadeMeses, idade] of IDADE_GRAVADA_MANUAL) {
     assert.deepEqual(result.paciente, {
       nome: 'Pet Sintetico', especie: 'canino', raca: '', idade, peso_kg: 12.5, tutor: 'Tutor Sintetico',
     })
+  })
+}
+
+// ---------------------------------------------------------------------------
+// REL-FIX-053 (B-100): o `code` do erro do banco só vai ao log com forma de
+// código (`safeLogCode`). Um teste por ponto (P14 a P18), com os 11 casos de
+// `support/db-error-code-log.ts`; status e corpo são os de hoje, medidos antes
+// da troca (AC5); o log é conferido pelos argumentos crus do `console.error`.
+// ---------------------------------------------------------------------------
+
+const LAB_DB_CODE_POINTS: Array<[string, DbErrorCodePoint, (code: unknown) => Promise<Response>]> = [
+  ['P14', { label: '[POST /api/lab/pacientes/:petId/exames-manuais] pet lookup failed', status: 503, body: {
+    ok: false, error: 'Não foi possível verificar o paciente', code: 'LOOKUP_FAILED',
+  } }, (code) => {
+    setupManual({ tableErrors: { pets: withDbErrorCode(sentinelError(), code) } })
+    return postManual()
+  }],
+  ['P15', { label: '[POST /api/lab/pacientes/:petId/exames-manuais] tutor lookup failed', status: 503, body: {
+    ok: false,
+    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.',
+    code: 'LOOKUP_FAILED',
+  } }, (code) => {
+    setupManual({ tableErrors: { tutores: withDbErrorCode(sentinelError(), code) } })
+    return postManual()
+  }],
+  ['P16', { label: '[POST /api/lab/pacientes/:petId/exames-manuais] save failed', status: 503, body: {
+    ok: false, error: 'Não foi possível salvar o exame agora.', code: 'SAVE_FAILED',
+  } }, (code) => {
+    setupManual({ serviceRpc: () => ({ data: null, error: withDbErrorCode(sentinelError(), code) }) })
+    return postManual()
+  }],
+  ['P17', { label: '[Export] pet_lookup_failed', status: 503, body: {
+    ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em instantes.', code: 'LOOKUP_FAILED',
+  } }, (code) => {
+    setupClinical({ tables: exportTables(), tableErrors: { pets: withDbErrorCode(sentinelError(), code) } })
+    return doExport()
+  }],
+  ['P18', { label: '[Export] query_error', status: 500, body: { error: 'Erro ao buscar dados.' } }, (code) => {
+    setupClinical({ tables: exportTables(), tableErrors: { laudos_pdf: withDbErrorCode(sentinelError(), code) } })
+    return doExport()
+  }],
+]
+
+for (const [id, point, run] of LAB_DB_CODE_POINTS) {
+  test(`REL-FIX-053 ${id}: ${point.label} → log só com código de forma válida; status e corpo de hoje (AC2 a AC5)`, async () => {
+    await assertDbErrorCodePoint(point, run)
   })
 }

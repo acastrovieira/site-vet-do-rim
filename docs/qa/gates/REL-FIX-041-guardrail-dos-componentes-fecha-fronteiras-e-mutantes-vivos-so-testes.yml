@@ -397,3 +397,22 @@ closure_proposals:
           nas fronteiras de classe (TEST-RF41-02), inicializador de parâmetro (TEST-RF41-03), error repetido no
           padrão da fronteira do Next (TEST-RF41-04) e DOC-RF41-01. Declarado na L8: nome ou pacote montados em tempo
           de execução. Seguem com o dono COND-RF27-02 (prova em navegador, junto da A-09).
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 106
+  merge: '136d8b7'
+  ci_do_pr: >-
+    run `47973413262` (`pull_request`, cabeça `4576662`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1969 testes, `src/lib/**` 94.92%, 94.35% e 95.02% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47974432010` (`push`, `136d8b7`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1969 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed* (02:53 UTC); a publicação voltou depois do limite diário e leva ao ar também o PR #103 (controle de peso).
+  COND-RF41-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (4576662), sem repetição de teste; "Quality Gates" com 1969 testes (base 1962 + 7) e "Piso de cobertura: OK.".
+  achados: >-
+    TEST-RF41-01 a 04 e DOC-RF41-01 (low) abertos na B-96, pela decisão D8 do @po (sem iteração 2).
+  closure: 'Bloco closure_rel_fix_041 colado no gate da REL-FIX-027.'
+  nota: >-
+    PR #106 mesclado no sha conferido (4576662). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

@@ -653,3 +653,35 @@ closure_rel_fix_040:
     caracteres com vários itens), low. Número da linha na mensagem: B-81. Prova com o Dependabot de verdade e
     o PR individual do @playwright/test: B-13.
   status_sugerido: 'RISK-B53-07 e QA-P10 closed'
+
+closure_rel_fix_044:
+  data: '2026-12-08'
+  pr: '#110'
+  merge: '9fdbaf9'
+  story: REL-FIX-044
+  item_do_plano: B-81
+  gate: 'docs/qa/gates/REL-FIX-044-guardrail-dependabot-mensagem-numero-e-motivo.yml (CONCERNS, não bloqueante)'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #110 (9fdbaf9), com o texto de closure_proposals do gate da REL-FIX-044 (escrito pelo @qa)'
+  fecha: >-
+    DOC-RF29-01, parte 1 (as partes 2 a 4 já estavam resolvidas; o item passa a resolved): cada linha recusada
+    aparece na mensagem do G1 como linha N: "texto" (motivo), em ordem e com as repetidas (as três
+    open-pull-requests-limit: 3 # max saem como 11, 42 e 55), com 16 motivos pinados por texto literal (15
+    pontos de recusa e a junção da regra do nome); a falha da asserção (i) mantém o prefixo de hoje e ganha o
+    conserto (item da lista updates:, 2 espaços, 4 espaços, sem comentário no fim, um só) e a lista das
+    recusadas que o teste já calculava, nas oito formas medidas (R4, R5, R7 a R12). O G1 virou a função g1,
+    chamada pelo teste do arquivo real (ligação conferida lendo o próprio arquivo) e pelos testes com texto
+    ruim; isso fecha também o Q-M3 do INFO-RF40-01 do gate da REL-FIX-040 (o P21 via g1 reprova com "sem
+    caixa" e "@Playwright/*"). TEST-RF29-03 (resolved): o teste do AC7 confere "Regra do arquivo (story
+    REL-FIX-029)", "Um só item com directory: /web" e as cinco peças irmãs com contexto; Y30d, Y30f, Y30f*,
+    Y30g1, Y30g2, Y30h1, Y30h2 e Y30h3 morrem (20/22), refeito pelo @qa em cópia. unrecognized e
+    fileShapeProblems seguem string[] e iguais aos da base em todos os 209 textos que o arquivo de teste lê.
+  resta: >-
+    Na B-99, low: a lista da mensagem pode perder linhas além da primeira da falha de (i) ou além da
+    terceira da recusa com o arquivo de teste verde (TEST-RF44-01); o número da linha que só a junção da regra do
+    nome recusa pode apontar outra linha de 6 espaços com o mesmo texto, inclusive de outra chave do mesmo item
+    (TEST-RF44-02); asserções 3, 4 e 6 do G1 sem teste com texto ruim e a linha do test( do G1 fora da ligação
+    (INFO-RF44-01); M12b de uma ocorrência (INFO-RF44-02, REL-FIX-040). Limites declarados: o número conta as
+    quebras \n do texto cru (CR, NEL, LS e PS sozinhos dão outra contagem no editor); o motivo é o do primeiro
+    ponto que recusou a linha. Número da linha na mensagem do capturing: fora (D8 da REL-FIX-044, sem linha).
+    Prova com o Dependabot de verdade e o PR individual do @playwright/test: B-13.
+  status_sugerido: 'DOC-RF29-01 resolved; TEST-RF29-03 resolved'

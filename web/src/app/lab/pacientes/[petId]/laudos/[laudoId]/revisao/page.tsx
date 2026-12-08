@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { AiReviewStandalone } from '@/components/lab/AiReviewStandalone'
+import { PdfOriginalIndisponivelAviso } from '@/components/lab/PdfOriginalIndisponivelAviso'
 import { isUuid } from '@/lib/identifiers'
+import { createLaudoPdfLink } from '@/lib/lab/laudo-pdf-link'
 import { assertServerQuerySucceeded } from '@/lib/server-query-safety'
 import { requireLabClinicContext } from '@/lib/server-lab-context'
 
@@ -52,14 +54,12 @@ export default async function RevisaoLaudoPage({ params }: Props) {
   if (!laudo) notFound()
 
   // Link temporário (5 min) para conferir o PDF original em outra aba. A
-  // policy de Storage da clínica decide; se falhar, a página segue sem link.
-  let pdfUrl: string | null = null
-  if (laudo.status === 'aguardando_revisao' && laudo.storage_path) {
-    const { data: signed } = await supabase.storage
-      .from('laudos')
-      .createSignedUrl(laudo.storage_path, 300)
-    pdfUrl = signed?.signedUrl ?? null
-  }
+  // policy de Storage da clínica decide; se o link não for gerado, a página
+  // segue, mostra um aviso no lugar do botão e o servidor loga só o código.
+  const pdfLink =
+    laudo.status === 'aguardando_revisao' && laudo.storage_path
+      ? await createLaudoPdfLink(supabase.storage, laudo.storage_path)
+      : null
 
   return (
     <div className="space-y-6">
@@ -89,9 +89,9 @@ export default async function RevisaoLaudoPage({ params }: Props) {
         </div>
       ) : (
         <>
-          {pdfUrl && (
+          {pdfLink?.status === 'ready' && (
             <a
-              href={pdfUrl}
+              href={pdfLink.url}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-science-100"
@@ -100,6 +100,7 @@ export default async function RevisaoLaudoPage({ params }: Props) {
               Abrir PDF original para conferir
             </a>
           )}
+          {pdfLink?.status === 'unavailable' && <PdfOriginalIndisponivelAviso />}
           <AiReviewStandalone laudoId={laudo.id} petId={petId} result={laudo.resultado_ia} />
         </>
       )}

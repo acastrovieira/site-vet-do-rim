@@ -1,10 +1,10 @@
 # REL-FIX-044 — Guardrail do `dependabot.yml`: a falha diz a linha, o motivo e o conserto (número e motivo por linha recusada, conserto na falha de (i), peças da mensagem com contexto) (só teste)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-81** de `docs/plano-conclusao-2026-12.md:138`; **DOC-RF29-01, parte 1** (`docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml:338-347`) e **TEST-RF29-03** (mesmo gate, `:348-367`; mutantes Y30d e Y30f, `:489-492`); lição **INFO-RF40-01** do gate da `REL-FIX-040` (a ligação do G1 à mensagem que nenhum teste vê com o arquivo real verde).
-**Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,4 d** (proposta do `@sm`, D6; a linha diz 0,25 d). Palpite, não medido.
-**Dependência:** `REL-FIX-029` (Done, B-53) e `REL-FIX-040` (B-74, mesclada pelo PR #105; gate PASS). Árvore do levantamento: `main` em `f1d4375`.
+**Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,4 d** (decidida pelo `@po`, D6; a linha dizia 0,25 d). Palpite, não medido.
+**Dependência:** `REL-FIX-029` (Done, B-53) e `REL-FIX-040` (B-74, mesclada pelo PR #105; gate PASS). Árvore do levantamento: `main` em `f1d4375`. Na validação, `origin/main` estava em `136d8b7` (PR #106, B-76), sem diff em `dependabot.test.ts` nem em `.github/dependabot.yml` desde `f1d4375`; o `@dev` rebaseia.
 **Numeração:** `REL-FIX-044` indicada pelo orquestrador.
 **Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`).** Muda um arquivo de teste (`web/tests/unit/guardrails/dependabot.test.ts`). O `.github/dependabot.yml` **não** muda: está certo.
 
@@ -163,18 +163,18 @@ Fecha a parte 1 da DOC-RF29-01 e o TEST-RF29-03: quem edita o `dependabot.yml` e
 
 ## Critérios de Aceitação
 
-1. **AC1 (número e ordem):** `fileShapeDetails(text)` devolve uma entrada por linha recusada, **em ordem numérica**, com `number` = posição da linha no texto cru, contada a partir de 1 por `\n`, e `line` = o texto que `fileShapeProblems` mostra hoje. Amostras (tabela nova): R1 (`[número 20]` no arquivo real trocado), **R3** (a mesma linha em três lugares: números **11, 42 e 55**, três entradas), R2 (18 e 20, nessa ordem), uma amostra com rejeição nas linhas **9 e 10** (mata ordem por texto: `"10" < "9"`) e uma com linha em branco e comentário **antes** da recusada (mata a contagem só de linhas úteis). Nenhuma linha repetida some da lista de detalhes.
+1. **AC1 (número e ordem):** `fileShapeDetails(text)` devolve uma entrada por linha recusada, **em ordem numérica**, com `number` = posição da linha no texto cru, contada a partir de 1 por `\n`, e `line` = o texto que `fileShapeProblems` mostra hoje. Amostras (tabela nova): R1 (`[número 20]` no arquivo real trocado), **R3** (a mesma linha em três lugares: números **11, 42 e 55**, três entradas), R2 (18 e 20, nessa ordem), uma amostra com rejeição nas linhas **9, 10 e 11** (mata ordem por texto tanto sobre o número quanto sobre o índice de base 0: `"10" < "9"`; com só 9 e 10, os índices 8 e 9 não trocam de ordem, decisão do `@po`), a amostra **J1** (linha que só a regra do nome recusa; ver AC3) e uma com linha em branco e comentário **antes** da recusada (mata a contagem só de linhas úteis). Nenhuma linha repetida some da lista de detalhes.
 2. **AC2 (`unrecognized` intacto):** `fileShapeProblems(text)` e `analyze(text).unrecognized` continuam `string[]` e iguais aos de hoje em **toda** fonte existente (as 130+ da `REL-FIX-029`, as 18 amostras do G2, P1 a P20 da `REL-FIX-040`, K1 a K15); nenhuma tabela existente é editada. O arquivo real devolve `details` vazio.
-3. **AC3 (motivo por ponto de recusa):** os **15** pontos de recusa da tabela D devolvem cada um o seu motivo. Uma tabela nova de **15 amostras**, cada uma reaproveitando uma fonte existente (coluna de fontes da tabela D), confere **número e motivo exatos** (texto literal, escrito no teste, não lido do código). Dois motivos diferentes nunca têm o mesmo texto. Linha recusada em dois passos leva o motivo do primeiro (passo 1 antes de 2 antes de 3).
+3. **AC3 (motivo por ponto de recusa):** os **15** pontos de recusa da tabela D, mais a **junção da regra do nome** em `analyze` (16º motivo, `nome de grupo fora da forma (regra do nome, REL-FIX-017)` ou texto equivalente pinado), devolvem cada um o seu motivo. Uma tabela nova de **16 amostras**, cada uma reaproveitando uma fonte existente (coluna de fontes da tabela D), confere **número e motivo exatos** (texto literal, escrito no teste, não lido do código). Dois motivos diferentes nunca têm o mesmo texto. Cada índice é recusado **uma vez só** (o passo seguinte pula o que o anterior recusou): o `@dev` prova com a sonda do MB7 (recusa dupla lança erro; a suíte inteira fica verde), e o MB7 fica equivalente com essa prova. A amostra da junção é **J1** (`version: 2`, `updates:`, `  - package-ecosystem: npm`, `    directory: /web` seguido de U+00A0 escrito por escape, `    groups:`, `      - x`, `      dev:`, `        patterns: ["*"]`): `fileShapeProblems` não tem `- x` e `analyze().unrecognized` tem (medido pelo `@po`); `details` traz `- x` com o número **6** e o motivo da junção.
 4. **AC4 (mensagem da recusa):** `unrecognizedShapeMessage(lines, details)`, com `details`, mostra cada linha como `linha N: "texto" (motivo)` na ordem do número, incluindo as repetidas (R3 mostra 11, 42 e 55); sem `details` devolve **exatamente** o que devolve hoje (comparação por igualdade com o texto de `f1d4375` para `['x']` e para a lista do AC7). Todas as peças que o G2, o AC7 e o AC18 conferem hoje continuam na mensagem. A mensagem não tem caractere de controle literal. Sem teto (D4).
-5. **AC5 (G1 testável, ligação):** as seis asserções do G1 passam a uma função `g1(text)`, **mesma ordem e mesmas mensagens**; o teste `REL-FIX-010 AC3 G1` chama `g1` com o arquivo real. Testes novos chamam `g1` com os textos R1, R2, R3, R4, R5 dentro de `assert.throws` e conferem, **na mensagem do AssertionError**: para R1 a R3, `linha N`, o texto da linha e o motivo; para R4 e R5, o prefixo `esperado exatamente um item npm com directory /web, achados 0` mais as peças do AC6. O G1 sobre o arquivo real segue verde.
+5. **AC5 (G1 testável, ligação):** as seis asserções do G1 passam a uma função `g1(text)`, **mesma ordem, mesmas condições e mesmas mensagens**, salvo os acréscimos dos AC4, AC6 e AC7; o teste `REL-FIX-010 AC3 G1` chama `g1` com o arquivo real. Testes novos chamam `g1` com os textos R1, R2, R3, R4, R5 dentro de `assert.throws` e conferem, **na mensagem do AssertionError**: para R1 a R3, `linha N`, o texto da linha e o motivo; para R4 e R5, o prefixo `esperado exatamente um item npm com directory /web, achados 0` mais as peças do AC6. O G1 sobre o arquivo real segue verde. **Ligação (decisão do `@po`, D2):** um teste lê o próprio arquivo de teste como texto (`readFileSync(import.meta.filename)`, só `node:fs`) e confere que o corpo do teste `REL-FIX-010 AC3 G1` é só a chamada `g1(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))` e que o texto da mensagem de (i) aparece uma vez só no arquivo (em `g1`); sem isso, um G1 que volte ao corpo antigo ou chame `g1` com outro texto passa (MB19, medido vivo pelo `@po` sem esse teste). **Capturing (INFO-RF40-01, Q-M3 da `REL-FIX-040`):** `g1` com o texto do P21 (o arquivo real com `patterns:` `- "@Playwright/*"` no lugar da exclusão) reprova com `sem caixa` e `"@Playwright/*"` na mensagem (MB20).
 6. **AC6 (conserto na falha de (i)):** a mensagem de (i) mantém o prefixo de hoje (`${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${n}`) e acrescenta, depois dele, o conserto do desenho (item 4), conferido por peças **com contexto**: `updates:`, `package-ecosystem: npm`, `directory: /web`, `2 espaços`, `4 espaços`, `comentário` e `um só`. Amostras: R4, R5 (achados 0), R7 (achados 2), R8, R9, R10, R11, R12. Para cada uma, a falha de `g1` é a de (i) (não a de recusadas).
 7. **AC7 (D3, se aceita):** na falha de (i), quando `unrecognized` não é vazio, a mensagem lista as linhas com número e motivo (R4: a primeira entrada é a linha 13, `- package-ecosystem: npm`, `recuo inesperado`; R8: `directory: /web # principal`; R9: `directory: /web/`; R12: `directories:`); quando é vazio (R5, R10, R11), não acrescenta lista.
 8. **AC8 (TEST-RF29-03; Y30d e Y30f morrem):** a lista `pieces` do teste AC7 ganha `'Regra do arquivo (story REL-FIX-029)'` e `'Um só item com directory: /web'` (e, se D5 = sim, as cinco peças irmãs do item C); o G2, o AC7 e o AC18 existentes ficam como estão. Y30d, Y30f e Y30f* (e, com D5, Y30g1, Y30g2, Y30h1, Y30h2 e Y30h3) deixam vermelho ao menos um teste; Y30d2 e Y30f2 seguem mortos.
-9. **AC9 (nada afrouxado):** `git diff -U0` do arquivo de teste: `-` só nas linhas dos nove `rejected.add(index)` (`:159`, `:179`, `:180`, `:185`, `:187`, `:188`, `:204`, `:214`, `:232`), no retorno de `fileShapeProblems` (`:242-243`), em `analyze` (`:253-254`, `:265`), na assinatura e na lista de `unrecognizedShapeMessage` (`:269-270`), nas seis asserções do G1 e na chamada do teste G1 (`:319-335`, movidas para `g1`, sem mudar asserção nem mensagem além do acréscimo do AC6), nos comentários do cabeçalho (`:13`, `:21-24`) e em `pieces` (`:593-606`) só para acrescentar; **todo o resto só `+`**. Nenhum `skip`/`todo`/`only`; `grep -c '^test('` sobe de 16 para **pelo menos 19** (tabela de motivos, mensagem numerada, G1 com texto ruim); `grep -c 'assert\.'` só cresce; nenhuma fonte nem amostra existente editada.
-10. **AC10 (casa):** só os quatro módulos `node:*` de hoje; `guardrails-sem-import.test.ts` verde sem edição; cabeçalho de guardrail (`:1-4`) intacto; o cabeçalho de limites ganha duas frases curtas (número conta `\n`; motivo é o do primeiro ponto).
+9. **AC9 (nada afrouxado):** `git diff -U0` do arquivo de teste: `-` só na assinatura de `fileShapeProblems` e na criação de `rejected` (`:152`, `:154`), nas linhas dos nove `rejected.add(index)` (`:159`, `:179`, `:180`, `:185`, `:187`, `:188`, `:204`, `:214`, `:232`), nas condições que juntam motivos diferentes num só `if` (`:203` e `:226-231`, que precisam separar o motivo), no retorno de `fileShapeProblems` (`:242-243`), em `analyze` (`:253-254`, `:265`), na assinatura e na lista de `unrecognizedShapeMessage` (`:269-270`), no G1 (`:319-335`: o `@po` recomenda transformar o corpo do teste em `g1(text)` **no lugar**, de modo que só `:319-322` saiam, medido no protótipo do `@po`; as quatro asserções de `:323-334` ficam com o mesmo texto; nenhuma asserção muda de condição nem perde texto de mensagem, só ganha o acréscimo do AC4 e do AC6), nos comentários do cabeçalho (`:13`, `:21-24`) e em `pieces` (`:593-606`) só para acrescentar; **todo o resto só `+`**. Nenhum `skip`/`todo`/`only`; `grep -c '^test('` sobe de 16 para **pelo menos 20** (tabela de números, tabela de motivos, mensagem numerada e G1 com texto ruim, ligação do G1); `grep -c 'assert\.'` só cresce; nenhuma fonte nem amostra existente editada.
+10. **AC10 (casa):** só os quatro módulos `node:*` de hoje; `guardrails-sem-import.test.ts` verde sem edição; cabeçalho de guardrail (`:1-4`) intacto; o cabeçalho de limites ganha duas frases curtas (número conta `\n`; cada linha é recusada uma vez, pelo primeiro ponto).
 11. **AC11 (mutantes):** cada mutante da tabela abaixo, aplicado **um por vez** a uma cópia `git archive HEAD` fora da árvore (e, para o item C, **antes** de acrescentar a peça), deixa vermelho ao menos um teste de `dependabot.test.ts`, exceto os marcados equivalentes; o `@dev` registra `pass/tests` e o teste que falhou.
-12. **AC12 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK."; o total sobe em **pelo menos 3** em relação à base (medir antes). `npm run check:predeploy` recomendado. Reprodução fecha por execução: em cópia, R1 a R5 e R7 a R12 dão as mensagens dos AC5 a AC7; o arquivo real fica **verde**, sem edição do `.yml` (`git diff origin/main -- .github` vazio). `git status --porcelain` limpo ao fim; `git diff --stat` só com o arquivo de teste, esta story e, no fim, o gate do `@qa` e o plano (do orquestrador).
+12. **AC12 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK."; o total sobe em **pelo menos 4** em relação à base (medir antes). `npm run check:predeploy` recomendado. Reprodução fecha por execução: em cópia, R1 a R5 e R7 a R12 dão as mensagens dos AC5 a AC7; o arquivo real fica **verde**, sem edição do `.yml` (`git diff origin/main -- .github` vazio). `git status --porcelain` limpo ao fim; `git diff --stat` só com o arquivo de teste, esta story e, no fim, o gate do `@qa` e o plano (do orquestrador).
 13. **AC13 (sem invisível, sem PII):** nenhum arquivo tocado tem caractere invisível literal (conferir com o `rg -nP` da `REL-FIX-031` AC10; `\u000d` e semelhantes só como escape escrito); amostras sintéticas; nenhum `console.*` novo; nenhum arquivo escrito fora de `web/tests/unit/`.
 
 ## Mutantes e reescritas que `@dev` e `@qa` devem matar
@@ -189,7 +189,7 @@ Sobre o fonte do teste depois da implementação. Cada um em cópia, um por vez.
 | MB4 | `details` ordenado por texto, não por número | vermelho | AC1 (linhas 9 e 10) |
 | MB5 | motivo fixo para todas as linhas | vermelho | AC3 (15 amostras) |
 | MB6 | dois motivos trocados (por exemplo 12 e 13) | vermelho | AC3 |
-| MB7 | motivo do último ponto, não do primeiro | **a medir; provável equivalente** (cada índice é recusado uma vez; `skip`, `:155`); registrar com a prova | — |
+| MB7 | motivo do último ponto, não do primeiro | **equivalente**, com prova: a sonda (recusa dupla lança erro) deixa a suíte verde. Medido pelo `@po` no protótipo: sonda 20/20 e MB7 20/20 | — |
 | MB8 | a mensagem sem o número, ou sem o motivo | vermelho | AC4, AC5 |
 | MB9 | a mensagem emparelha número com a linha seguinte (deslocado em um) | vermelho | AC4 (R2: 18 com `time`, 20 com `open-pull...`) |
 | MB10 | `unrecognizedShapeMessage` sem `details` muda o texto de hoje | vermelho | AC4 (igualdade com o texto de `f1d4375`) |
@@ -200,6 +200,9 @@ Sobre o fonte do teste depois da implementação. Cada um em cópia, um por vez.
 | MB15 | (D3) a lista de recusadas some da falha de (i) | vermelho | AC7 (R4, R8, R9, R12) |
 | MB16 | (D3) a lista aparece em (i) mesmo com `unrecognized` vazio (R5, R10, R11) | vermelho | AC7 |
 | MB17 | `g1` troca a ordem de (i) e da asserção de recusadas | vermelho | AC5 (R4: a falha é a de (i)) |
+| MB18 | a linha que só a junção da regra do nome acrescenta fica sem entrada em `details` (ou a junção é removida) | vermelho | AC1, AC3 (J1) |
+| MB19 | o teste `REL-FIX-010 AC3 G1` volta ao corpo antigo (com `g1` só para os testes novos), ou chama `g1` com outro texto | vermelho | AC5 (ligação). Sem esse teste, **vivo** (medido pelo `@po`, PO-M5 e PO-M5b) |
+| MB20 | `g1` troca `capturingMessage(capturing, groups)` por texto fixo | vermelho | AC5 (P21 via `g1`; Q-M3 da `REL-FIX-040`) |
 | Y30d, Y30f, Y30f* | do gate da `REL-FIX-029` (item C) | vermelho | AC8 |
 | Y30g1, Y30g2, Y30h1, Y30h2, Y30h3 | irmãos medidos no item C (D5) | vermelho | AC8 |
 | Y30a a Y30c, Y30d2, Y30f2, MR-m e N9, N10 | do gate da `REL-FIX-029` (mensagem) | seguem mortos | testes de hoje |
@@ -214,10 +217,11 @@ O `@qa` ainda aplica, no `.yml` da cópia, R1 a R5 e R7 a R13 e confere, **pelo 
 - [ ] **Vermelho:** escrever os testes novos contra o código de hoje: tabela de números (AC1) e de 15 motivos (AC3), mensagem numerada (AC4), `g1` com R1 a R5 e R7 a R12 (AC5 a AC7), peças com contexto (AC8). Ver todos vermelhos pelo motivo certo (falta de `details`, de motivo, de conserto), e os 16 de hoje verdes.
 - [ ] **Verde, passo 1:** `fileShapeDetails` com motivo por ponto; `fileShapeProblems` derivado; `analyze().details`; suíte 16/16 (AC2).
 - [ ] **Verde, passo 2:** `unrecognizedShapeMessage(lines, details?)`; conferir a igualdade com o texto de hoje sem `details` (AC4).
-- [ ] **Verde, passo 3:** extrair `g1(text)`; frase de (i); (D3) lista em (i); testes do AC5 a AC7 verdes.
+- [ ] **Verde, passo 3:** extrair `g1(text)` no lugar; frase de (i); (D3) lista em (i); testes do AC5 a AC7 verdes, inclusive a ligação (leitura do próprio arquivo) e o P21 via `g1`.
+- [ ] Junção da regra do nome: **não** remover; dar número e motivo à linha que ela acrescenta (J1); sonda do MB7 rodada em cópia e registrada.
 - [ ] **Verde, passo 4:** as peças do AC8 (e as irmãs, D5), acrescentadas **depois** de rodar os mutantes de cada uma sem a peça (ver o vivo, depois a peça, ver o morto).
 - [ ] Comentário do cabeçalho: duas frases (AC10).
-- [ ] Aplicar MB1 a MB17, Y30d, Y30f, Y30f*, os irmãos (D5) e as regressões da tabela, em cópia, um por vez; R1 a R5 e R7 a R13 no `.yml` da cópia; registrar `pass/tests` e o teste que falhou.
+- [ ] Aplicar MB1 a MB20, Y30d, Y30f, Y30f*, os irmãos (D5) e as regressões da tabela, em cópia, um por vez; R1 a R5 e R7 a R13 no `.yml` da cópia; registrar `pass/tests` e o teste que falhou.
 - [ ] Conferir AC9, AC10 e AC13 (`git diff -U0`, contagens, `rg -nP`).
 - [ ] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
 - [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
@@ -226,12 +230,13 @@ O `@qa` ainda aplica, no `.yml` da cópia, R1 a R5 e R7 a R13 e confere, **pelo 
 
 1. **Teste que passa pela razão errada.** Os 15 motivos são pinados por amostra com texto literal; o risco é trocar dois e ninguém ver (MB6). A tabela do AC3 tem uma amostra por ponto e confere número **e** motivo.
 2. **Motivo em cascata engana.** Em R4 (item de `updates` com recuo de 4), a primeira linha recusada (13) diz `recuo inesperado`, e as seguintes (15, 20) dizem `chave repetida`, consequência do primeiro erro. O número ordena a leitura: o primeiro é a causa. Declarado nos limites e na mensagem de (i) (a frase de conserto vem **antes** da lista).
-3. **Mensagem longa.** Com CRLF, a lista passa de 33 linhas distintas (2.970 caracteres hoje) para 60 entradas numeradas (estimativa 5 a 6 mil caracteres; medir). A `REL-FIX-029` decidiu "sem teto" (`[AUTO-DECISION]` do `@dev`); D4.
+3. **Mensagem longa.** Com CRLF, a lista passa de 33 linhas distintas (2.970 caracteres hoje) para 60 entradas numeradas: **8.440 caracteres** no protótipo do `@po` (o `@sm` estimava 5 a 6 mil; o número exato depende do texto dos motivos). A `REL-FIX-029` decidiu "sem teto" (`[AUTO-DECISION]` do `@dev`); D4.
 4. **Extrair o G1 mexe em linhas existentes.** As seis asserções são movidas, não alteradas; o AC9 diz onde `-` é permitido e o AC5 pede o mesmo resultado sobre o arquivo real. Quem revisa o `git diff` deve ler como "movido".
 5. **Numeração diferente do editor** (CR sozinho, U+0085, U+2028, U+2029): limite 1; a linha mostrada traz o `\uxxxx`.
 6. **Texto do motivo muda depois.** Um motivo reescrito exige editar a tabela do AC3: é o efeito desejado (mudança por escrito), como no grupo Q da `REL-FIX-029`.
 7. **Conflito de rebase.** Outra story no mesmo arquivo (a `REL-FIX-040` acabou de mexer) muda as mesmas regiões; quem entrar depois reconcilia o `git diff`.
 8. **Contagem de testes** muda sozinha se outra story entrar antes: o AC12 usa "pelo menos" e diferença.
+9. **(`@po`) `g1` que não é o G1.** Extrair a função cria um jeito novo de errar: o teste do arquivo real deixar de passar por ela (MB19). A ligação do AC5 fecha isso por leitura do próprio arquivo; o custo é que renomear o teste G1 ou a chamada exige editar esse teste, por escrito.
 
 ## Fora de escopo
 
@@ -248,7 +253,7 @@ O `@qa` ainda aplica, no `.yml` da cópia, R1 a R5 e R7 a R13 e confere, **pelo 
 - CI do PR e do `main`; Windows e macOS; Node diferente de 22.23.5.
 - Como cada editor numera linhas com CR sozinho, U+0085, U+2028 e U+2029 (limite 1): por raciocínio, não medido.
 - O tamanho da mensagem com 60 entradas (estimativa; AC12 pede a medida).
-- Se algum dia a junção `nameLines` de `analyze` acrescenta uma linha que `fileShapeProblems` não tem: nos 16 testes, **nunca**; para essa linha o desenho deixa o número buscado no texto cru (primeira linha igual) e, se não achar, sem número. O `@dev` confirma ou remove a junção com a prova.
+- ~~Se algum dia a junção `nameLines` de `analyze` acrescenta uma linha que `fileShapeProblems` não tem.~~ **Respondido pelo `@po`:** acrescenta, na amostra J1 (o passo 1 recusa `directory: /web` com U+00A0 no fim, o passo 2 deixa de ver o item como `/web`, e o `scalar` de `analyze`, que apara com `\s`, ainda vê `/web`); a junção **fica** e a linha ganha número e motivo (AC3, MB18).
 - O que o Dependabot de verdade faz com cada uma das formas R4 a R12: nada rodou nele; a mensagem só diz o que o **teste** exige.
 
 ## Invariantes respeitados
@@ -263,7 +268,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 Nenhum arquivo de `web/src`, `supabase/`, `.github/` nem `.aiox-core/` muda.
 
-## Decisões abertas para o `@po` (propostas do `@sm`)
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`", que prevalece)
 
 | # | Decisão | Proposta do `@sm` | Motivo |
 |---|---|---|---|
@@ -276,13 +281,104 @@ Nenhum arquivo de `web/src`, `supabase/`, `.github/` nem `.aiox-core/` muda.
 | D7 | Formato `linha N: "texto" (motivo)` e os 15 textos do item D | **Como propostos**, ajustáveis pelo `@dev` desde que pinados no teste | O dono lê o texto; o teste o fixa |
 | D8 | Abrir **B-99** para o número da linha no `capturing` | **Não** | O texto do padrão basta (D2 da 040); reabrir se alguém tropeçar |
 
-## Texto proposto para o plano (se o `@po` decidir como acima)
+## Validação do `@po`
 
-**Linha B-81 corrigida** (substitui a de `docs/plano-conclusao-2026-12.md:138`; 6 colunas e 7 barras, nenhuma barra dentro de célula). **Nenhuma linha nova** (D8).
+**Veredito: GO, 8/10** (2026-12-08, Pax). Story só de teste, bem levantada: a reprodução (R1 a R13), os Y30 vivos, as cinco peças irmãs e os 15 pontos de recusa conferem por execução. O `@po` fez um protótipo completo e descartável do desenho (detalhes em paralelo, mensagem numerada, `g1` extraído, frase de (i), lista em (i), peças) com testes, e achou quatro coisas que a story não pegava: (1) um `g1` que não é o G1 do arquivo real passa sem teste vermelho (MB19); (2) a junção da regra do nome em `analyze` **não** é morta (J1), e a story deixava o `@dev` removê-la; (3) a amostra "linhas 9 e 10" não mata ordem por texto sobre o índice; (4) o AC9 não liberava linhas que o desenho precisa mudar. Corrigidos nos AC1, AC3, AC5, AC9 e AC12, nos mutantes MB7 e MB18 a MB20, nas tarefas, nos riscos e no "Não conferido".
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | Diz o que muda (número, motivo, conserto, peças) e que é só teste |
+| 2 | Descrição completa | PASS | Linguagem simples e código; linhas citadas conferidas nesta árvore (`rejected.add` em `:159`, `:179`, `:180`, `:185`, `:187`, `:188`, `:204`, `:214`, `:232`; chamadores de `unrecognizedShapeMessage` em `:322`, `:373`, `:586`, `:587`, `:592`, `:697`, `:814`; 16 testes; `assert.` 37) |
+| 3 | ACs testáveis | PARCIAL (corrigido pelo `@po`) | AC1: "linhas 9 e 10" não mata ordenação por texto do índice de base 0 (índices 8 e 9); passa a 9, 10 e 11. AC3: "linha recusada em dois passos" não acontece (sonda), virou prova de equivalência; ganhou o 16º motivo (junção, J1). AC5: faltava prender que o G1 do arquivo real **é** o `g1` testado |
+| 4 | Escopo (dentro e fora) | PASS | Um arquivo de teste; `.yml`, `web/src`, `capturing` com número e B-13 fora |
+| 5 | Dependências | PASS | `REL-FIX-029` Done e `REL-FIX-040` Done (PR #105); `origin/main` em `136d8b7` sem diff no teste nem no `.yml` desde `f1d4375` |
+| 6 | Estimativa | PASS (decidida) | 0,4 d (D6) |
+| 7 | Valor | PASS | Fecha a parte 1 da DOC-RF29-01, o TEST-RF29-03 e, de quebra, o Q-M3 do INFO-RF40-01 |
+| 8 | Riscos | PARCIAL (corrigido) | Riscos 1 a 8 certos; o 3 medido (8.440 caracteres, não 5 a 6 mil); o `@po` acrescentou o 9 (`g1` que não é o G1) |
+| 9 | Critério de pronto | PASS | `lint`, `typecheck`, `test` com "Piso de cobertura: OK.", `^test(` pelo menos 20, mutantes com `pass/tests` |
+| 10 | Alinhamento com o plano | PASS | Divergências conferidas abaixo; linha B-81 corrigida em "Texto proposto para o plano" |
+
+Executor `@dev`, gate `@qa`. Sem UI, sem segurança nova, sem banco, sem PII. CodeRabbit: não se aplica.
+
+### Conferido por execução
+
+Cópias `git archive HEAD` de `f832974` fora da árvore (`base`, `work`, `proto`), `web/node_modules` por link, Node 22.23.5. Scripts e saídas no rascunho `po-b81/` da sessão (não versionado): `h/cases.mjs`, `h/repro.ts`, `h/g1run.mjs`, `h/mut.mjs`, `h/y30.json`, `h/proto.py`, `h/newtests.ts`, `h/pomut.json`, `h/pomut2.json`, `h/junction.ts`, `h/len.ts`. O `.yml` e o teste das cópias foram restaurados e conferidos por `cmp`; a árvore de trabalho não foi tocada fora desta story.
+
+1. **Base:** `dependabot.test.ts` 16/16; `^test(` 16; `assert.` 37; `.github/dependabot.yml` com 60 linhas, 0 recusas.
+2. **Lista funde linhas iguais:** R3 (as três `open-pull-requests-limit: 3` com ` # max`, linhas 11, 42 e 55) dá **uma** entrada em `unrecognized`. R1 dá 1, R2 dá 2 (`time: 09:15` antes), R13 (CRLF) dá 33 e mensagem de 2.970 caracteres. Confere com o `@sm`.
+3. **Oito formas da falha de (i) sem conserto:** o G1 rodado com o `.yml` da cópia trocado reprova em R4, R5, R7 a R12 com **só** `esperado exatamente um item npm com directory /web, achados N` (N = 2 em R7, 0 nos demais) mais o diff `N !== 1`. Linhas recusadas já calculadas e escondidas: R4 (8), R7 (1), R8 (1), R9 (1), R12 (2); nenhuma em R5, R10, R11. Confere.
+4. **Y30 e irmãos vivos hoje:** Y30d, Y30f, Y30f*, Y30g1, Y30g2, Y30h1, Y30h2 e Y30h3 **16/16 (vivos)**; Y30d2 15/16 e Y30f2 14/16 (mortos). (O Y30h2 tem de ser aplicado sobre `entre aspas simples, ' +`, porque o texto está partido em duas linhas do fonte.) Confere.
+5. **Protótipo do `@po`** (desenho completo, não só os detalhes): `Map` índice para motivo, `fileShapeDetails`, `fileShapeProblems` derivado, `analyze().details` com a junção, `unrecognizedShapeMessage(lines, details?)`, `g1(text)` feito do corpo do teste G1 no lugar, frase de (i), lista em (i), peças do AC8 e quatro testes novos mais o de ligação. Os **16 testes de hoje seguem verdes sem edição** de tabela, e a suíte fica **20/20**; `tsc --noEmit` e `eslint` do arquivo, verdes. `git diff -U0` do protótipo: `-` só em `:152`, `:154`, `:159`, `:179-180`, `:185`, `:187-188`, `:203-204`, `:214`, `:226-232`, `:242-243`, `:254`, `:265`, `:269-270` e `:319-322` (daí o AC9 corrigido). R13 com detalhes: 60 entradas, **8.440 caracteres**.
+6. **Pontos de recusa:** com uma amostra por ponto tirada das fontes existentes (X1, Q15, N1, F4, A1, A2, C1, H2, F7, F7 2ª linha, `chave com maiúscula`, R1, I1, `directory com ..`, Q8b), cada um dá o seu motivo e os 15 textos são distintos. Confere com a tabela D do `@sm`. A sonda (recusa dupla lança erro) deixa a suíte **20/20**: nenhum índice é recusado duas vezes em nenhuma fonte; o MB7 é equivalente.
+7. **Junção viva (J1):** `fileShapeProblems` = `directory: /web\u00a0`, `dev:`, `patterns: ["*"]`; `analyze().unrecognized` acrescenta `- x`; `webItems` 1. A junção não é rede morta.
+
+### Mutantes próprios do `@po` (no protótipo, um por vez, suíte do arquivo)
+
+| Id | Mudança | Resultado | Quem matou |
+|---|---|---|---|
+| PO-M1 | `details` ordenado pelo texto da linha | MORTO 18/20 | fontes da `REL-FIX-029` (via `fileShapeProblems` derivado) |
+| PO-M1b | `sort()` sem comparador (índice como texto) | MORTO 19/20 | só as burlas; a amostra 9, 10, 11 de `analyze` não o vê porque `analyze` reordena (por isso o AC1 pede a amostra na própria `fileShapeDetails`) |
+| PO-M2 | número a partir de 0 | MORTO 18/20 | números e mensagem do G1 |
+| PO-M3 | motivos de "chave repetida" e "directories" trocados | MORTO 18/20 | tabela de motivos e G1 (R12) |
+| PO-M3b | "valor fora da forma" trocado por "recuo inesperado" | MORTO 18/20 | tabela de motivos e G1 (R1) |
+| PO-M4 | `details` volta a fundir linhas iguais | MORTO 18/20 | números (R3) e G1 (11, 42, 55) |
+| PO-M5 | teste G1 volta ao corpo antigo, `g1` só para os testes novos | **VIVO 19/19** sem o teste de ligação; MORTO 19/20 com ele | ligação (AC5) |
+| PO-M5b | teste G1 chama `g1` com o texto real alterado | **VIVO 19/19** sem o teste de ligação; MORTO 19/20 com ele | ligação (AC5) |
+| PO-M6 | primeiro motivo vence em vez do último (MB7) | equivalente 20/20 | sonda: nenhuma recusa dupla |
+| PO-M7 | junção sem entrada em `details` (MB18) | MORTO 19/20 | J1 |
+| PO-M8 | G1 sem `details` (MB12) | MORTO 19/20 | G1 (R1 a R3) |
+| PO-M9 | lista em (i) mesmo vazia (MB16) | MORTO 19/20 | G1 (R5, R10, R11) |
+| PO-M10 | recusadas antes de (i) (MB17) | MORTO 19/20 | G1 (R4) |
+| PO-M11 | número conta só linhas úteis (MB2) | MORTO 18/20 | branca e comentário antes |
+| PO-M12 | G1 sem `capturingMessage` (MB20, Q-M3) | MORTO 19/20 | P21 via `g1` |
+| PO-M13 | número emparelhado com a linha seguinte (MB9) | MORTO 11/20 | fontes, números e G1 |
+| Y30d, Y30f, Y30f*, Y30g1, Y30g2, Y30h1, Y30h2, Y30h3 | com as sete peças do AC8 | MORTOS 19/20 (Y30f2 18/20) | AC7 da `REL-FIX-029` |
+
+### Divergências do `@sm` (a) a (f)
+
+1. **(a) a lista funde linhas iguais:** confirmada (R3).
+2. **(b) oito formas em (i), não duas:** confirmada (R4, R5, R7 a R12).
+3. **(c) "o desenho evita as duas coisas":** **meia verdade.** Evita mudar o tipo de `fileShapeProblems` e de `unrecognized` (protótipo 20/20 sem tabela editada). Mas muda, sim, o argumento de mensagem do G1: em (i) e na asserção de recusadas, só por acréscimo (prefixo de (i) igual; a lista de recusadas no G1 troca `"texto"` por `linha N: "texto" (motivo)`, que ainda contém `"texto"`). É o que a linha B-81 pede; a linha corrigida diz isso.
+4. **(d) o que a `REL-FIX-040` mudou:** confirmada (16 testes, `assert.` 37, `capturingMessage`/`caseNote`, número só nas recusadas).
+5. **(e) `closure_rel_fix_040` fora do gate da 029:** **desatualizada.** Valia em `f1d4375`; o bloco está no gate da `REL-FIX-029` em `origin/main` `136d8b7` (e na branch `claude/modest-dijkstra-56jew1`), colado pelo orquestrador depois do merge do PR #105. Nada a fazer nesta story.
+6. **(f) estimativa:** 0,4 d (D6).
+
+### Não conferido pelo `@po`
+
+- A implementação do `@dev`: o protótipo é descartável; textos, nomes e forma das tabelas são do `@dev`, dentro dos AC.
+- `npm test` da raiz, `npm run lint` e `npm run typecheck` da raiz com o protótipo: rodei só o arquivo (`node --test`), `tsc --noEmit` do `web/` e `eslint` do arquivo.
+- CI, outras plataformas, Node diferente de 22.23.5; o que o Dependabot real faz com R4 a R12.
+
+## Decisões do `@po`
+
+Prevalecem sobre as propostas do `@sm` e sobre o texto antigo da story onde houver conflito.
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **Paralelo**: `fileShapeDetails` ao lado; `fileShapeProblems` e `unrecognized` seguem `string[]` e iguais | Protótipo do `@po`: os 16 testes e as 130+ fontes sem edição, 20/20; mudar o tipo reescreveria as tabelas e o `JSON.stringify` do `checkShapeSources` sem ganho |
+| D2 | **Sim, extrair `g1(text)`, no lugar, com o teste de ligação** | Só **reorganiza**, não afrouxa: as seis asserções ficam com a mesma condição e a mesma ordem; as quatro de `:323-334` nem mudam de texto (protótipo: `-` só em `:319-322`); as mensagens de (i) e de recusadas só ganham texto. O risco novo é o G1 do arquivo real deixar de ser o `g1` testado (PO-M5 e PO-M5b vivos sem ligação); por isso o AC5 exige o teste que lê o próprio arquivo. Sem extrair, a mensagem de (i) e a ligação ficam sem teste (INFO-RF40-01); com ela, o Q-M3 da `REL-FIX-040` também morre (P21 via `g1`) |
+| D3 | **Sim**, (i) lista as recusadas quando houver | Em R4, R7, R8, R9 e R12 a causa já está calculada; o protótipo mostra R4 (linha 13, recuo inesperado) e R7 (linha 63, segundo `directory: /web`) |
+| D4 | **Sem teto** | Mantém a decisão da `REL-FIX-029`; o pior caso (CRLF) mede 8.440 caracteres e é raro; o motivo `caractere proibido` repetido em 60 entradas é feio mas exato |
+| D5 | **Sim**, as cinco peças irmãs entram no AC8 | Medidas vivas hoje e mortas com a peça; a mesma causa do TEST-RF29-03 |
+| D6 | **0,4 d** (a linha dizia 0,25 d) | 16 motivos com amostra, números, mensagem, `g1` com ligação, frase de (i), 20 mutantes novos e a bateria R1 a R13; o protótipo do `@po` mostra que cabe, mas não é 0,25 d |
+| D7 | **Formato `linha N: "texto" (motivo)` e os textos da tabela D**, mais o 16º (junção); ajustáveis pelo `@dev` desde que pinados no teste e distintos | O dono lê o texto; o teste o fixa |
+| D8 | **Sem B-99** | O texto do padrão basta para achar a linha do `capturing` num arquivo de 60 linhas (D2 da `REL-FIX-040`); nada medido pede mais. Reabrir se alguém tropeçar |
+
+**Arquivo que o `@dev` toca:** `web/tests/unit/guardrails/dependabot.test.ts` (16 para pelo menos 20 testes; `-` só nas linhas do AC9), mais esta story (caixas, File List, Dev Agent Record). A File List prevista não muda.
+
+## Texto proposto para o plano
+
+**Decisão do `@po`:** a linha B-81 precisa de correção (oito formas em (i), linhas iguais fundidas, `g1` com ligação, junção da regra do nome, peças irmãs, estimativa 0,4 d). **Nenhuma linha nova** (D8: sem B-99).
+
+**Linha B-81 corrigida** (substitui a de `docs/plano-conclusao-2026-12.md:138`; 6 colunas e 7 barras, nenhuma barra dentro de célula):
 
 ```
-| B-81 | Guardrail do `dependabot.yml` depois da `REL-FIX-029` (B-53) e da `REL-FIX-040` (B-74), story `REL-FIX-044`, mensagem da falha (parte 1 da DOC-RF29-01 e TEST-RF29-03 do gate `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`): a lista de linhas recusadas não traz o número da linha (contado a partir de 1) nem o motivo de cada linha, e funde linhas iguais (as três `open-pull-requests-limit: 3 # max` aparecem como uma); a falha da asserção (i) do G1 ("esperado exatamente um item npm com directory /web, achados 0") não diz o que fazer em oito formas (item fora de `updates`, `updates` com recuo de 4, dois itens, comentário no fim de `directory`, `/web/`, `NPM`, sem `directory`, `directories`), e esconde as linhas recusadas que já calculou. Y30d e Y30f (e as peças `dependency-type` e `entre aspas`, repetidas na mensagem) vivem com 16/16. Conserto: o teste guarda número e motivo por linha (15 pontos de recusa) ao lado do `unrecognized`, que não muda; a recusa passa a mostrar `linha N: "texto" (motivo)`; a mensagem de (i) ganha, só por acréscimo, o conserto (item da lista `updates:`, `  - package-ecosystem: npm`, `    directory: /web`, um só, sem comentário no fim); o G1 vira uma função chamada pelo teste do arquivo real e pelos testes com texto ruim; o teste da mensagem confere `Regra do arquivo (story REL-FIX-029)` e `Um só item com directory: /web` com contexto. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-53 | 0,4 d | cada linha recusada aparece na mensagem com o número e o motivo (a repetida, em cada lugar); a falha de (i) diz o conserto nas oito formas; as fontes da `REL-FIX-029` e as amostras da `REL-FIX-040` seguem com o mesmo `unrecognized`; o `dependabot.yml` atual continua verde; os mutantes Y30d e Y30f morrem; lint, typecheck e test verdes |
+| B-81 | Guardrail do `dependabot.yml` depois da `REL-FIX-029` (B-53) e da `REL-FIX-040` (B-74), story `REL-FIX-044`, GO 8/10 do `@po`, mensagem da falha (parte 1 da DOC-RF29-01 e TEST-RF29-03 do gate `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`; Q-M3 do INFO-RF40-01 do gate da `REL-FIX-040`): a lista de linhas recusadas não traz o número da linha (contado a partir de 1) nem o motivo de cada linha, e funde linhas iguais (as três `open-pull-requests-limit: 3 # max` aparecem como uma); a falha da asserção (i) do G1 ("esperado exatamente um item npm com directory /web, achados 0") não diz o que fazer em oito formas (item fora de `updates`, `updates` com recuo de 4, dois itens, comentário no fim de `directory`, `/web/`, `NPM`, sem `directory`, `directories`) e esconde as linhas recusadas que já calculou; nenhum teste vê a mensagem de (i) nem a ligação do G1 às mensagens, porque o G1 só lê o arquivo real, verde. Y30d e Y30f (e as peças `dependency-type` e `entre aspas`, repetidas na mensagem) vivem com 16/16. Conserto: o teste guarda número e motivo por linha (15 pontos de recusa e a junção da regra do nome, que não é rede morta) ao lado do `unrecognized`, que não muda de tipo nem de conteúdo; a recusa passa a mostrar `linha N: "texto" (motivo)`, inclusive as repetidas; a mensagem de (i) ganha, só por acréscimo, o conserto (item da lista `updates:`, `  - package-ecosystem: npm`, `    directory: /web`, um só, sem comentário no fim) e a lista das recusadas; o G1 vira a função `g1`, chamada pelo teste do arquivo real (ligação conferida lendo o próprio arquivo) e pelos testes com texto ruim; o teste da mensagem confere `Regra do arquivo (story REL-FIX-029)`, `Um só item com directory: /web` e as cinco peças irmãs com contexto. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-53 | 0,4 d | cada linha recusada aparece na mensagem com o número e o motivo (a repetida, em cada lugar); a falha de (i) diz o conserto nas oito formas; o teste do G1 do arquivo real só chama `g1`; as fontes da `REL-FIX-029` e as amostras da `REL-FIX-040` seguem com o mesmo `unrecognized`; o `dependabot.yml` atual continua verde; os mutantes Y30d e Y30f morrem; lint, typecheck e test verdes |
 ```
+
+**Quando implementada:** o `@qa` preenche o veredito e o `N/N` do `npm test` no início da célula de descrição, como nas demais linhas; as outras colunas ficam como acima.
 
 ## Registro do `@sm`
 
@@ -297,3 +393,4 @@ Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-81: reprodução por execução (R1 a R13; Y30d e Y30f vivos 16/16, mais cinco peças irmãs vivas), 15 pontos de recusa medidos, protótipo descartável 16/16, desenho com `details` em paralelo, 13 ACs, 17 mutantes novos, 8 decisões para o `@po` | River (`@sm`) |
+| 2026-12-08 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Reprodução (R1 a R13), Y30 e irmãos, pontos de recusa refeitos; protótipo completo do `@po` 20/20 com `tsc` e `eslint` verdes; 16 mutantes próprios (PO-M5 e PO-M5b vivos sem ligação, PO-M6 equivalente provado); junção da regra do nome viva (J1); AC1, AC3, AC5, AC9 e AC12 ajustados; MB7 equivalente, MB18 a MB20 novos; risco 9; D1 a D8 decididas; linha B-81 corrigida, sem B-99 | Pax (`@po`) |

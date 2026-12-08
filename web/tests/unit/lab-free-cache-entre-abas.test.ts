@@ -1195,3 +1195,51 @@ test('REL-FIX-047 AC6 (iv): limite de 64; na 65ª gravação o token mais antigo
     restore()
   }
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-057 (B-108, TEST-RF47-02): a consulta de token próprio compara o token inteiro. A aba A
+// grava a revisão 1; a aba B grava até a revisão 10; a revisão 10 (e as seguintes que começam
+// com o mesmo texto) não é própria em A. Dados fictícios.
+// ---------------------------------------------------------------------------
+
+test('REL-FIX-057 AC2: A grava a revisão 1, B grava até a 10; o token da revisão 10 não é próprio em A', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const moduleB = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    const savedByA = await moduleA.savePatient(patientA, 0)
+    assert.equal(savedByA.revision, 1, 'pré-condição: A gravou a revisão 1')
+
+    installTab(new FakeTab(browser), locks)
+    let revisionOfB = savedByA.revision
+    const tokensOfB: string[] = []
+    for (let write = 2; write <= 10; write += 1) {
+      const savedByB = await moduleB.savePatient({ ...patientB, petName: `Paciente Aba B ${write}` }, revisionOfB)
+      revisionOfB = savedByB.revision
+      tokensOfB.push(savedByB.storageToken)
+    }
+    assert.equal(revisionOfB, 10, 'pré-condição: B chegou à revisão 10')
+
+    installTab(tabA, locks)
+    tabA.deliver()
+    const readByA = await moduleA.getFreeLabSnapshot()
+    const { prefix, revision } = tokenParts(readByA.storageToken)
+    assert.equal(revision, 10, 'pré-condição: A lê a revisão 10')
+    assert.equal(prefix, tokenParts(savedByA.storageToken).prefix, 'pré-condição: mesmo documento')
+    assert.ok(
+      readByA.storageToken.startsWith(savedByA.storageToken),
+      'pré-condição: o token da revisão 1 é prefixo do token da revisão 10',
+    )
+    assert.equal(moduleA.isOwnFreeLabWriteToken(savedByA.storageToken), true, 'a revisão 1 é própria em A')
+    for (const token of tokensOfB) {
+      assert.equal(moduleA.isOwnFreeLabWriteToken(token), false, `${token} é própria em A`)
+    }
+    assert.equal(moduleA.isOwnFreeLabWriteToken(readByA.storageToken), false, 'a revisão 10 é própria em A')
+  } finally {
+    restore()
+  }
+})

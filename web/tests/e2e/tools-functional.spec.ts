@@ -1060,3 +1060,73 @@ test.describe('REL-FIX-052 foco inicial do diálogo não rouba o campo escolhido
     await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
   })
 })
+
+
+// ---------------------------------------------------------------------------
+// REL-FIX-057 (B-108, TEST-RF47-01): voltar para a aba (`focus` ou `visibilitychange`) sem
+// nenhuma gravação nesta carga da página não mostra "Dados atualizados em outra aba". Cadastrar
+// e RECARREGAR: depois de recarregar o registro de tokens próprios está vazio, então só a
+// comparação com o último token aplicado (`FreeLabApp.tsx`) impede o aviso. Sem recarregar, o
+// token da gravação própria esconderia a falta dessa comparação. Dados fictícios.
+// ---------------------------------------------------------------------------
+
+type DigestWindow = Window & { __relFix057Digests: { settled: number } }
+
+// Conta as leituras do armazenamento (cada leitura chama `digest` duas vezes): `settled` sobe
+// só depois de a promessa resolver, antes de o app continuar.
+async function installDigestCounter(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    const scope = window as unknown as DigestWindow
+    const counter = { settled: 0 }
+    scope.__relFix057Digests = counter
+    const originalDigest = SubtleCrypto.prototype.digest
+    SubtleCrypto.prototype.digest = function digest(
+      this: SubtleCrypto,
+      ...args: Parameters<SubtleCrypto['digest']>
+    ): Promise<ArrayBuffer> {
+      return originalDigest.apply(this, args).finally(() => { counter.settled += 1 })
+    }
+  })
+}
+
+const settledDigests = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => (window as unknown as DigestWindow).__relFix057Digests.settled)
+
+async function expectNoNoticeWithoutWrite(page: import('@playwright/test').Page) {
+  await expect(
+    page.getByRole('status').filter({ hasText: OTHER_TAB_NOTICE }),
+    'aviso "Dados atualizados em outra aba" ao voltar para a aba sem nenhuma gravação',
+  ).toHaveCount(0)
+}
+
+test.describe('REL-FIX-057 voltar para a aba sem gravação não mostra aviso de outra aba', () => {
+  const returnTriggers: RereadTrigger[] = ['focus', 'visibilitychange']
+
+  for (const trigger of returnTriggers) {
+    test(`AC1: cadastrar, recarregar e disparar ${trigger} sem gravar não mostra o aviso`, async ({ page }) => {
+      const errors = collectPageErrors(page)
+      await installDigestCounter(page)
+      await openFreeLab(page)
+      await createFreePatient(page)
+      await page.reload()
+      await expect(page.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+      await expectNoNoticeWithoutWrite(page)
+      const settledBefore = await settledDigests(page)
+
+      await fireTrigger(page, trigger)
+
+      // Pré-condição: a releitura disparada pelo gatilho chegou ao fim (duas chamadas de `digest`
+      // por leitura); só então a contagem 0 vale. Duas voltas de quadro e um `setTimeout(0)`
+      // deixam o React aplicar o que a releitura decidiu.
+      await expect.poll(() => settledDigests(page), {
+        message: `pré-condição: ${trigger} provocou uma releitura`,
+      }).toBeGreaterThanOrEqual(settledBefore + 2)
+      await page.evaluate(() => new Promise<void>((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0)))
+      }))
+      await expectNoNoticeWithoutWrite(page)
+      await expect(page.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+      expect(errors).toEqual([])
+    })
+  }
+})

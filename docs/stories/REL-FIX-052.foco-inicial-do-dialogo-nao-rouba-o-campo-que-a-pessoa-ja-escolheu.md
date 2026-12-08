@@ -1,0 +1,226 @@
+# REL-FIX-052 — Planilha pública: o foco inicial do diálogo não pode roubar o campo que a pessoa já escolheu
+
+**Status:** Draft (2026-12-08; `@sm`, aguardando `@po *validate`)
+**Tipo:** correção pequena de produto (uma condição em um hook) + testes (SDC) · **Data:** 2026-12-08
+**Origem:** item **B-27** de `docs/plano-conclusao-2026-12.md:87` (achado `@po`, adendo 2 da `REL-FIX-005` / B-22; sonda e segunda ocorrência no CI na `REL-FIX-009` / B-32).
+**Executor:** `@dev` (hook e testes) e `@qa` (mutações, gate) · **Estimativa:** **0,3 d** (dentro da faixa 0,25–0,5 d da linha; palpite, não medido).
+**Dependência:** nenhuma (a linha B-27 diz "independente"). A B-22 e a B-32 já estão no `main`.
+**Árvore do levantamento:** `main` em `cea530f`, Node 22.23.5, Chromium 1243 do Playwright (`/opt/pw-browsers`).
+**Numeração:** `REL-FIX-052` indicada pelo orquestrador. Linha nova no plano: nenhuma necessária; se o `@po` quiser separar algo, o número reservado é **B-107** (o orquestrador trocou a B-106 pela B-107 durante o trabalho).
+**Sem banco, sem migration, sem rota.** Muda `web/src/hooks/useAccessibleDialog.ts` e `web/tests`. **Não muda texto nem aparência.** Muda um comportamento invisível (quem recebe o foco quando a pessoa foi mais rápida que o foco inicial); ver "Conferência em navegador".
+
+## Problema
+
+### Em linguagem simples (para o dono)
+
+Quando alguém abre "Novo Paciente" ou "Adicionar Exame" na planilha pública, o sistema, **logo depois de desenhar a janela**, coloca o cursor no primeiro campo (Nome do Pet; Data do Exame). Esse passo roda uma fração de segundo **depois** de a janela aparecer, e roda **sempre**, mesmo que a pessoa (ou o ditado por voz, o leitor de tela, uma extensão que preenche formulário) já tenha colocado o cursor em outro campo, por exemplo "Nome do Tutor".
+
+Se isso acontecer, o cursor **pula de volta para o primeiro campo no meio do que a pessoa está digitando**, e o resto do texto cai no campo errado, sem aviso:
+
+- Em "Novo Paciente": o nome do tutor vai parar no campo do pet. O tutor fica vazio e o sistema barra ("Nome do tutor é obrigatório"), então a pessoa percebe. Se parte do texto ficar num campo e parte no outro, os dois ficam preenchidos e o cadastro **é aceito com nomes errados**.
+- Em "Adicionar Exame": o primeiro campo é a **data**. Letras digitadas ali são **descartadas em silêncio** (o campo de data só aceita números), então o nome do parâmetro fica vazio ou cortado e a janela não diz nada.
+
+A correção é uma condição só: **se o cursor já estiver dentro da janela quando o foco inicial for disparar, o sistema não mexe**; se não houver nada focado na janela, o foco inicial continua indo para o primeiro campo, como hoje.
+
+### No código (conferido em `cea530f`)
+
+- `web/src/hooks/useAccessibleDialog.ts:49-53`:
+  ```ts
+  const focusTimer = window.setTimeout(() => {
+    const target = initialFocusRef?.current
+      ?? dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+    target?.focus()
+  }, 0)
+  ```
+  O efeito de `:39-103` agenda o timer na montagem. Quando ele dispara, move o foco **sem olhar onde o foco está** (`document.activeElement` só é lido em `:42`, para restaurar o foco ao fechar). O timer é limpo no desmonte (`:93`).
+- `FreePatientForm.tsx:72-77`: `initialFocusRef: petNameRef` (Nome do Pet). `FreeExamForm.tsx:82-87`: `initialFocusRef: examDateRef` (**Data do Exame**, um `<input type="date">`; não é campo de texto; ver `:217`).
+- Outros usos do hook (não são formulários da planilha): `FreePatientList.tsx:54-60` e `FreeEvolutionTable.tsx:38-44` (confirmar exclusão; foco inicial no botão Cancelar), `TutorPetActions.tsx:60-71` (dois diálogos em `/lab`; foco inicial no botão Cancelar; o diálogo de óbito tem um `<input>`).
+- Não há teste do hook: `grep -rn useAccessibleDialog web/tests` não acha nada em `tests/unit`; os E2E só **esperam** o foco inicial antes de digitar (`a11y-scenarios.ts:79,93,224`; `tools-functional.spec.ts:176,180,195,222,496,509`; `cross-browser-smoke.spec.ts:75-76`; `accessibility-keyboard.spec.ts:335,350,374,416`), a defesa de teste da B-22 e da B-32.
+
+## Reprodução por execução (2026-12-08) — o primeiro passo da linha B-27
+
+Scripts e saídas em `/tmp/claude-0/s/933048846366/scratchpad/sm-b27/` (`repro.cjs`, `analyze.cjs`, `idle.cjs`, `out/*.json`, `matrix-*.out`). **Produto sem alteração**: cópia `git archive HEAD` do `web/` em `copy/` (`next dev`, porta 3457), Chromium do Playwright (`executablePath` só no script, fora de qualquer arquivo commitado), `Emulation.setCPUThrottlingRate` pelo CDP. Página `/ferramentas/planilha-laboratorial`. Cada tentativa: abrir o diálogo, tocar o campo, digitar com **40 ms por tecla** (`"Tutor Teste"` no tutor; `"Ureia"` no "Parâmetro 1"), ler os valores dos campos 250 ms depois, fechar com Escape. Um paciente de partida foi criado esperando o foco, só para o diálogo de exame existir. Um observador em página (`focusin`, `pointerdown`, com `performance.now()`) registrou a ordem dos focos. Máquina compartilhada (carga média ~22 durante as medições; dois fluxos, patient e exam, rodaram em paralelo contra o mesmo servidor); servidor de desenvolvimento, **não** o build de produção.
+
+### Modos de entrada
+
+| Modo | O que faz | Natureza |
+|---|---|---|
+| `pw` | `locator.click()` no campo (com as esperas de ação do Playwright), depois digitação com intervalo | entrada pelo CDP, parecida com a de uma pessoa |
+| `fast` | espera o campo existir no DOM e clica com `force: true`, sem esperar estabilidade | entrada pelo CDP, o mais cedo que o Playwright consegue |
+| `busy` | como `fast`, e uma tarefa longa (120 ms) é enfileirada logo depois do clique que abre o diálogo (página ocupada) | entrada pelo CDP + CPU disputada |
+| `obs` | um `MutationObserver` da página chama `.focus()` no campo **no instante em que ele entra no DOM**, antes do timer do hook; depois o Playwright digita com 40 ms por tecla | **sintética**: imita o que extensão, leitor de tela ou ditado fazem; não é toque humano |
+
+### Resultado (texto que mudou de campo / tentativas)
+
+| Diálogo | Desaceleração | `pw` | `fast` | `busy` | `obs` (sintético) |
+|---|---|---|---|---|---|
+| Novo Paciente (Nome do Tutor) | 4× | 0 / 40 | 0 / 40 | 0 / 40 | **40 / 40** |
+| Novo Paciente | 6× | 0 / 40 | 0 / 40 | 0 / 40 | **40 / 40** |
+| Adicionar Exame (Parâmetro 1) | 4× | 0 / 40 | 0 / 40 | 0 / 40 | **40 / 40** |
+| Adicionar Exame | 6× | 0 / 40 | 0 / 40 | 0 / 40 | **40 / 40** |
+
+- **Entrada pelo CDP (`pw`, `fast`, `busy`): 0 de 480.** Em nenhuma tentativa o toque da pessoa chegou antes do timer. Margem medida entre o foco inicial e o toque: **mínimo 37 ms** (Novo Paciente, 6×, `busy`), mediana de 113 ms a 1200 ms conforme o modo. O timer disparou de 231 ms a 1074 ms **depois do clique que abre o diálogo** (dev server sob desaceleração; não separei a montagem do disparo). Ou seja: a janela existe e a folga mais apertada foi de dezenas de ms, mas a entrada pelo CDP não a acertou.
+- **Entrada sintética no instante da inserção (`obs`): 160 de 160 tentativas, os dois diálogos, 4× e 6×.** Em toda tentativa o foco foi do campo escolhido para o primeiro campo (`focusin` do tutor, depois `focusin` do pet), e **o texto inteiro** foi para o campo errado:
+  - Novo Paciente: `pet = "Tutor Teste"`, `tutor = ""` nas 80 tentativas (a validação barra o cadastro; **não** vimos paciente gravado com nomes trocados, porque a digitação começou depois do timer; o caso de texto cortado no meio exige a digitação atravessar o instante do timer, não observado).
+  - Adicionar Exame: nome do parâmetro `""` e data inalterada nas 80 tentativas: as letras foram **descartadas em silêncio** pelo campo de data. Não testei dígitos (ex.: valor do parâmetro), que a data aceitaria e **mudariam a data do exame**; é leitura, não execução (ver "Não conferido").
+- **Depois da correção proposta** (cópia `copy2/`, só a condição de `D1`, porta 3458, mesma máquina): `obs` no paciente **0 / 20** (tutor com `"Tutor Teste"`, pet vazio, 20 de 20), `obs` no exame **0 / 20**, `pw` no paciente 0 / 20. **Foco inicial sem toque preservado** (`idle.cjs`, sem interação): `free-pet-name` no paciente e `free-exam-date` no exame, antes e depois.
+- **Teste de unidade protótipo** (cópia, harness `tests/unit/support/componente/`, sem DOM; `document` e `window.setTimeout` falsos): contra o hook de hoje, o caso "foco já dentro do diálogo não é movido" **falha** (o foco vai para `pet`), os casos "foco fora do diálogo" e "foco na raiz do diálogo" passam; com a condição de `D1`, os três passam.
+
+**Veredito da reprodução:** o **mecanismo está provado por execução** (o timer move o foco mesmo com o foco já dentro do diálogo, e o texto vai para o campo errado em 160 de 160 com a entrada sintética), mas **a ocorrência por toque humano pelo CDP não foi reproduzida (0 de 480)**. A story propõe corrigir porque a correção é uma condição, o custo é baixo, a falha é silenciosa em dados clínicos, e a B-32 já mostrou que o timer chega tarde sob disputa de CPU. Se o `@po` preferir fechar a linha por escrito (D5), o texto está em "Texto proposto para o plano".
+
+**Limites declarados da reprodução:** CDP não alcança a latência de um toque real (o clique do Playwright sai depois de idas e voltas ao navegador); dev server e não produção; só Chromium (sem Firefox/WebKit); sem aparelho lento real, sem ditado real, sem extensão real (o `obs` apenas imita); 40 tentativas por célula, mesma página reaberta (não recarregada) em cada tentativa; carga da máquina alta e variável.
+
+## Valor
+
+Fecha uma classe de falha silenciosa na entrada de dados clínicos (texto no campo errado) e deixa o foco inicial coerente com o que a pessoa fez. A mudança não troca nenhuma tela e protege também os diálogos de exclusão e óbito em `/lab`.
+
+## Desenho (proposta do `@sm`; decisão do `@po`, D1 a D6)
+
+### Código (o `@dev` pode ajustar nomes, mantendo o comportamento dos ACs)
+
+Em `useAccessibleDialog.ts`, no corpo do timer (`:49-53`), antes de escolher o alvo:
+
+```ts
+const active = document.activeElement
+if (active && active !== dialogRef.current && dialogRef.current?.contains(active)) return
+```
+
+- **Dentro do diálogo** = algum descendente focado (campo, botão, link). O timer **não move** o foco.
+- **Raiz do diálogo focada** (`tabIndex={-1}`; acontece ao clicar no espaço vazio do diálogo, observado na sonda) **não conta como "dentro"**: a pessoa não escolheu campo, então o foco inicial continua indo ao primeiro campo (D2).
+- **Fora do diálogo, `body` ou nada focado:** comportamento de hoje (`initialFocusRef` ou o primeiro focável).
+- A condição é lida **no disparo do timer**, não na montagem (o foco muda entre as duas).
+- Não muda: `open`, Escape, armadilha de Tab, restauração do foco, `closeDisabled`, a lista de dependências.
+
+### Teste (falha antes, passa depois)
+
+1. **Unidade (principal).** `web/tests/unit/use-accessible-dialog-foco-inicial.test.ts`: executa o hook **real** com o `montar` do harness de componente (`tests/unit/support/componente/`) e `document`, `HTMLElement` e `window.setTimeout` falsos via `trocarGlobais`; o timer é guardado e disparado à mão. Casos: (a) foco no abridor, fora do diálogo → o foco inicial vai ao `initialFocusRef`; (b) foco num campo do diálogo → **nenhuma chamada a `.focus()`**; (c) foco na raiz do diálogo → foco inicial vai ao primeiro campo; (d) sem `initialFocusRef`, foco fora → vai ao primeiro focável; (e) desmonte antes do disparo limpa o timer (comportamento de hoje, não regredir). Nota do protótipo: o runner usa `--experimental-strip-types`, que **não aceita propriedades de parâmetro** (`constructor(public x)`) nem `enum`; os dublês de elemento precisam de atribuição explícita.
+2. **E2E (secundário, mesmo mecanismo do `obs`).** Em `tools-functional.spec.ts` (grupo `public`), um teste por diálogo: instala na página um `MutationObserver` que foca "Nome do Tutor" (e "Parâmetro 1") no instante da inserção, digita com intervalo, e afirma o valor dos dois campos (tutor completo e pet vazio; nome do parâmetro `Ureia` e data inalterada). Falhou 160 de 160 no código de hoje na sonda; passou 40 de 40 depois (sintético) e a entrada pelo CDP seguiu 20 de 20 sem mudança. Mais um caso sem toque que afirma o foco inicial (já coberto por `tools-functional.spec.ts:176` e `a11y-scenarios.ts:79,93`; o `@dev` só confirma que seguem verdes).
+3. **Desaceleração de CPU não entra nos testes commitados** (a reprodução com CDP não acertou a janela e seria lenta e dependente da máquina); fica como sonda manual desta story.
+
+### Efeito nos outros diálogos que usam o hook
+
+Os quatro diálogos de confirmação (exclusão de paciente e de exame na planilha; exclusão e óbito em `/lab`) abrem por clique em um botão **fora** do diálogo; a condição só muda algo se a pessoa focar algo dentro deles antes do timer, caso em que agora o foco fica onde ela pôs (no diálogo de óbito, o campo de motivo; hoje o foco iria ao botão Cancelar e um espaço digitado **ativaria Cancelar**, fechando o diálogo; leitura do código, **não executado**). Nenhum teste existente depende de o timer roubar um foco já dentro do diálogo (conferido por `grep` dos `toBeFocused` listados acima; **não executei os E2E**).
+
+### Efeito no smoke das duas abas (B-22)
+
+`cross-browser-smoke.spec.ts:75-76` espera `Nome do Pet` focado **antes** de digitar. Com a correção continua verdadeiro (o Playwright não foca nada antes da espera); a espera da B-22/B-32 **permanece** e o `@dev` não a remove. Risco: um helper que foque um campo do diálogo antes de esperar o foco inicial passaria a ficar nesse campo e a espera por `Nome do Pet` focado nunca chegaria. Os pontos listados não fazem isso (leitura); o `@dev` roda o smoke (Chromium) e os specs `tools-functional`, `accessibility-keyboard`, `planilha-pdf-download` e `accessibility-axe` para conferir.
+
+### Limites declarados
+
+- Não resolve texto que o **próprio navegador** redireciona por outro motivo (autopreenchimento que troca o campo depois do foco inicial).
+- Não torna o foco inicial instantâneo; só impede que ele tire a pessoa do campo escolhido. Ficar sem foco inicial por um instante (leitor de tela) é como hoje.
+- Cobertura por navegador: só Chromium (sem Firefox e WebKit locais).
+
+## O que já existe e fica como está
+
+Espera do foco inicial nos testes (B-22/B-32); `ClinicalReviewNotice`, validação dos formulários, `useFormErrorFeedback`, Escape, armadilha de Tab e restauração do foco do hook; nenhuma outra tela.
+
+## Critérios de Aceitação
+
+1. **AC1 (reprodução registrada).** A seção "Reprodução por execução" acima fica na story com contagens, modos, limites e o veredito; o `@dev` pode refazer a sonda `obs` na cópia para ver o teste novo cair antes e passar depois.
+2. **AC2 (hook).** Com o foco em um descendente do diálogo (campo, botão, link) no disparo do timer, `useAccessibleDialog` **não** chama `.focus()` em nenhum elemento.
+3. **AC3 (foco inicial preservado).** Com o foco fora do diálogo (abridor, `body`, nada), o timer foca o `initialFocusRef` quando existe, ou o primeiro focável do diálogo quando não existe, como hoje.
+4. **AC4 (raiz).** Com o foco na **raiz** do diálogo, o timer ainda foca o primeiro campo (D2).
+5. **AC5 (momento da leitura).** A condição é avaliada no disparo do timer (foco movido depois da montagem e antes do disparo é respeitado).
+6. **AC6 (limpeza intacta).** Desmontar antes do disparo cancela o timer; Escape, Tab preso, `closeDisabled`, overflow do `body` e restauração do foco não mudam.
+7. **AC7 (teste de unidade).** `use-accessible-dialog-foco-inicial.test.ts` cobre (a) a (e) do desenho, **falha** no hook de hoje (casos b e c) e passa com a correção; usa o hook real, sem DOM, sem dependência nova, dados sintéticos.
+8. **AC8 (E2E).** Um teste por diálogo da planilha (paciente e exame): foco movido para outro campo no instante da inserção + digitação com intervalo termina com o texto no campo escolhido e o primeiro campo intacto; falha no código de hoje e passa depois (executado pelo `@dev` antes e depois).
+9. **AC9 (smoke).** `cross-browser-smoke.spec.ts` verde no Chromium local e no CI; a espera por `toBeFocused` da B-22/B-32 **não** é removida.
+10. **AC10 (escopo).** Só `useAccessibleDialog.ts`, o teste de unidade novo e `tools-functional.spec.ts` mudam; nenhum formulário, rota, texto ou CSS.
+11. **AC11 (gate).** `npm run lint`, `typecheck` e `test` verdes na raiz (contagem de testes: base + os novos); `check:migrations` inalterado.
+12. **AC12 (higiene).** Sem `only`, `skip`, `fixme`, sem aumentar `timeout`, sem `console.` novo, sem caractere invisível literal, sem PII.
+
+## Mutantes e reescritas que `@dev` e `@qa` devem matar
+
+| # | Mutação | Quem mata |
+|---|---|---|
+| M1 | remover a condição (código de hoje) | unidade (b); E2E |
+| M2 | condição invertida (só foca se já estiver dentro) | unidade (a), (b), (d) |
+| M3 | ler `document.activeElement` na montagem em vez de no disparo | unidade (foco movido entre montagem e disparo) |
+| M4 | trocar `contains` por `active !== document.body` (qualquer foco fora do corpo conta) | unidade (a) (foco no abridor) |
+| M5 | `contains` sem excluir a raiz (raiz focada conta como "dentro") | unidade (c) |
+| M6 | comparar só com `initialFocusRef.current` (pula só se o alvo já estiver focado) | unidade (b) (foco em outro campo) |
+| M7 | pular o foco inicial sempre que `document.activeElement` for qualquer `HTMLElement` | unidade (a) |
+| M8 | mover o `return` para fora do timer (decide na montagem) | unidade (momento) |
+| M9 | remover o fallback `querySelector(FOCUSABLE_SELECTOR)` | unidade (d) |
+| M10 | não limpar o timer no desmonte | unidade (e) |
+
+Medido no protótipo: M1 cai no caso (b). Os demais mutantes **não foram executados** nesta fase; são alvo do `@dev` e do `@qa`.
+
+## Tarefas (TDD)
+
+- [ ] T1 (vermelho). Escrever `use-accessible-dialog-foco-inicial.test.ts` (casos a a e) e rodar contra o hook de hoje: (b) e (c) falham. Registrar a saída.
+- [ ] T2 (vermelho E2E). Escrever os dois testes em `tools-functional.spec.ts` (paciente e exame) com o observador em página; rodar contra o código de hoje: falham. Registrar (Chromium; `executablePath` só por variável de ambiente, nunca em arquivo commitado).
+- [ ] T3 (verde). Aplicar a condição em `useAccessibleDialog.ts:49-53`; T1 e T2 passam.
+- [ ] T4. Rodar `tools-functional`, `accessibility-keyboard`, `planilha-pdf-download`, `accessibility-axe` e o smoke (`cross-browser-smoke`, Chromium) e registrar.
+- [ ] T5. Mutantes M1 a M10, um por vez, em cópia fora da árvore; restaurar e conferir com `cmp`.
+- [ ] T6. Gate local na raiz: `lint`, `typecheck`, `test`, `check:migrations`.
+- [ ] T7. Atualizar File List e o Dev Agent Record.
+
+## Riscos
+
+1. **Foco dentro do diálogo por acaso.** Se algo dentro do diálogo ganhar foco por conta própria antes do timer (ex.: `autoFocus` futuro; hoje não há `autoFocus` em `src`, conferido por `grep`), o foco inicial deixa de ir ao primeiro campo. Aceito: é o pedido da linha.
+2. **Foco na raiz.** Se o `@po` escolher o contrário em D2, o foco inicial pode não acontecer depois de um clique no espaço vazio do diálogo.
+3. **Dependência do teste de unidade do harness** (React simulado, strip-types): se o harness mudar, o teste muda junto; sem DOM, a prova do foco real fica no E2E.
+4. **E2E com observador sintético** não é toque humano; cobre o mecanismo, não a frequência.
+5. **Conclusão por contagem:** 0 de 480 com CDP significa só que o CDP não acertou a janela; não é prova de que ela não existe.
+
+## Fora de escopo
+
+Qualquer formulário ou tela além do hook; mover o foco inicial para outro campo; reduzir o atraso do timer ou trocar `setTimeout` por outra técnica (`autoFocus`, `requestAnimationFrame`); mexer nos helpers de E2E da B-32; tornar o smoke obrigatório (B-02); diálogos de `/lab` por E2E (precisam de login).
+
+## Não conferido
+
+- Firefox e WebKit (não há local); build de produção; aparelho lento real; ditado por voz e extensão reais.
+- **Dígitos** digitados com o foco roubado para a data do exame (leitura do campo `type="date"`, não executado): hipótese de que mudariam a data.
+- Os cinco diálogos de `/lab` e de exclusão por execução (só leitura e o teste de unidade protótipo).
+- Os E2E existentes depois da correção (só a leitura de que não dependem do roubo de foco); `lint`, `typecheck` e a suíte inteira com o teste novo.
+- Cobertura (`tests/coverage-floor.json`): efeito esperado, **não medido**.
+- Que a contagem 0 / 480 se repita em outra máquina ou num aparelho real.
+
+## Conferência em navegador (o que o dono precisa fazer)
+
+Nenhum texto ou visual muda. Conferência curta, em computador e no celular, na planilha pública: (1) abrir "Novo Paciente" e "Adicionar Exame" e ver o cursor no **primeiro campo** sem tocar em nada; (2) tocar logo em "Nome do Tutor" e digitar o nome completo: tem que ficar no tutor, com o pet vazio; (3) Escape fecha e devolve o cursor ao botão de origem. Se possível, repetir com ditado por voz ou com um gerenciador de senhas que preencha o formulário.
+
+## Invariantes respeitados
+
+Sem migration e sem manifesto; sem service role e sem `NEXT_PUBLIC_*`; sem cron; calculadoras não homologadas continuam contidas; nada em produção e nada contra produção (a sonda rodou só em `127.0.0.1`, cópia local); **sem PII** (dados sintéticos: "Rex", "Tutor Teste", "Ureia"); sem credenciais; nenhum arquivo de `.aiox-core/` tocado; `executablePath` do Chromium só no script da sonda, fora do repositório.
+
+## File List (prevista)
+
+- `web/src/hooks/useAccessibleDialog.ts` (mudança de 2 linhas)
+- `web/tests/unit/use-accessible-dialog-foco-inicial.test.ts` (novo)
+- `web/tests/e2e/tools-functional.spec.ts` (dois testes novos)
+- `docs/stories/REL-FIX-052.foco-inicial-do-dialogo-nao-rouba-o-campo-que-a-pessoa-ja-escolheu.md` (esta story)
+- `docs/plano-conclusao-2026-12.md` (linha B-27, pelo `@po`/`@devops`; não editado pelo `@sm`)
+
+## Divergências entre a linha B-27 e o código (conferidas em `cea530f`)
+
+1. A linha diz que o resto do texto vai "para o primeiro campo". No **exame**, o primeiro campo é a **Data do Exame** (`FreeExamForm.tsx:82-87`, `:217`), um `<input type="date">`: as letras somem em silêncio e nenhum campo "fica com parte do texto". A frase só descreve bem o diálogo de paciente.
+2. A linha diz "o paciente pode ser gravado com nomes trocados". Nas 80 tentativas sintéticas do paciente o resultado foi **pet com o texto inteiro e tutor vazio** (a validação barra, `FreePatientForm.tsx:89`); nomes trocados aceitos exigem a digitação **atravessar** o instante do timer, **não observado**.
+3. A linha diz "sob desaceleração de CPU" como caminho de reprodução; com entrada pelo CDP, 0 de 480 (margem mínima 37 ms). Só a entrada sintética no instante da inserção reproduz.
+4. A linha cita `useAccessibleDialog.ts:49-53`: confere. Cita só `FreePatientForm` e `FreeExamForm`; o hook tem **mais quatro** usos (listados acima).
+5. Fora da linha mas achado: o diálogo de óbito (`TutorPetActions.tsx`) tem foco inicial no botão Cancelar e um campo de texto, então o mesmo timer leva a digitação para o botão Cancelar (por leitura, não executado).
+
+## Decisões abertas para o `@po` (propostas do `@sm`)
+
+- **D1.** Forma da correção: condição `contains` com exclusão da raiz, avaliada no disparo do timer (proposta). Alternativa descartada: trocar o `setTimeout` por `autoFocus` ou por foco síncrono (muda o desenho e a ordem do React; fora de escopo).
+- **D2.** Raiz do diálogo focada **não** conta como "dentro" (proposta). Alternativa: contar; custo: sem foco inicial depois de clique no espaço vazio.
+- **D3.** Teste: unidade (hook real, harness sem DOM) como principal e E2E com observador sintético como secundário (proposta). Alternativa: só unidade (0,2 d).
+- **D4.** Os E2E novos em `tools-functional.spec.ts` (grupo `public`, roda no CI do PR) ou em spec próprio (exigiria registrar em `e2e-groups.json`). Proposta: o primeiro.
+- **D5.** Como a reprodução por toque humano pelo CDP deu 0 de 480, o `@po` decide: **corrigir** (proposta, pelo mecanismo provado e custo baixo) ou **fechar a linha por escrito** sem mudar o produto (então o texto da linha vira "mecanismo provado, ocorrência não reproduzida" e só os testes de espera da B-22/B-32 ficam). Se corrigir, a conferência do dono é a de "Conferência em navegador".
+- **D6.** Registrar que o diálogo de óbito de `/lab` também é afetado e passa a ser protegido, sem teste E2E próprio (exige login).
+
+## Texto proposto para o plano
+
+Substituir a linha **B-27** (`docs/plano-conclusao-2026-12.md:87`) inteira, pelo `@po`, depois do `@po *validate`:
+
+> | B-27 | Planilha pública, foco inicial dos diálogos de formulário (`web/src/hooks/useAccessibleDialog.ts:49-53`; formulários `FreePatientForm.tsx` e `FreeExamForm.tsx`, mais quatro diálogos de confirmação que usam o mesmo hook): o foco inicial vem num `setTimeout(0)` agendado na montagem e dispara **sem olhar onde o foco está**; se a pessoa (ou ditado, leitor de tela, extensão que preenche formulário) já focou outro campo, o foco volta ao primeiro campo no meio da digitação e o resto do texto vai para o campo errado, sem aviso (no paciente, o tutor fica vazio e a validação barra; no exame, o primeiro campo é a data e as letras são descartadas em silêncio). **Reprodução feita em 2026-12-08** (story `REL-FIX-052`, Draft; Chromium 1243, `next dev`, `main` em `cea530f`, desaceleração de 4× e 6× pelo CDP, digitação a 40 ms por tecla): entrada pelo CDP (clique com espera, clique forçado e página ocupada), **0 de 480** (margem mínima de 37 ms entre o foco inicial e o toque); entrada sintética (foco no campo no instante em que ele entra no DOM), **160 de 160** com o texto no campo errado nos dois diálogos; com a condição proposta, 0 de 40 sintéticas (e 0 de 20 pelo CDP) e foco inicial sem toque preservado. Direção: não mover o foco inicial quando o foco já estiver dentro do diálogo (raiz focada não conta); o foco inicial continua no primeiro campo quando nada no diálogo está focado. A espera do foco inicial nos testes (B-22 e B-32) **permanece**. Pendente: `@po *validate` (D1 a D6; D5 decide entre corrigir e fechar por escrito). Limites: sem toque humano real, sem Firefox e WebKit, sem produção | `@sm` `@po` `@dev` `@qa` | — (independente; a B-22 continua válida) | 0,3 d | Teste de unidade do hook real que falha antes e passa depois (foco dentro do diálogo não é movido; fora, ou na raiz, vai ao primeiro campo); E2E por diálogo (paciente e exame) que falha antes e passa depois; smoke das duas abas verde e a espera da B-22/B-32 mantida; mutantes M1 a M10 mortos; `lint`, `typecheck` e `test` verdes |
+
+Linha nova: **nenhuma**. (B-107 fica reservada caso o `@po` separe algo; a B-106 foi tomada pelo B-47.)
+
+## Change Log
+
+| Data | Versão | Descrição | Autor |
+|---|---|---|---|
+| 2026-12-08 | 0.1 | Story criada (Draft) com reprodução por execução (480 tentativas pelo CDP, 160 sintéticas, 60 depois da correção, 40 delas sintéticas), desenho, ACs, mutantes, tarefas, riscos e decisões D1 a D6. | `@sm` (River) |

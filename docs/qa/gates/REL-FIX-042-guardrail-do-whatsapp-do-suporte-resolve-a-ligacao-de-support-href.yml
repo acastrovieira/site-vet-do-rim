@@ -360,3 +360,22 @@ closure_proposals:
           encodeURIComponent global reatribuído em tempo de execução (TEST-RF42-01); href={SUPPORT_HREF} fora do
           <a> do botão (INFO-RF42-01). Seguem abertos daqui: COND-LF15-02 (navegador e WhatsApp com o dono),
           INFO-LF15-01 (número trocado nos dois arquivos) e a pergunta ao dono.
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 107
+  merge: '6e867d3'
+  ci_do_pr: >-
+    run `47975715109` (`pull_request`, cabeça `3d790b2`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1972 testes, `src/lib/**` 94.92%, 94.35% e 95.02% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47976682790` (`push`, `6e867d3`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1972 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed* (03:11 UTC).
+  COND-RF42-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (3d790b2), sem repetição de teste; "Quality Gates" com 1972 testes (base 1969 + 3) e "Piso de cobertura: OK.".
+  achados: >-
+    TEST-RF42-01 a 03, DOC-RF42-01 e INFO-RF42-01 e 02 (low) declarados como limites, sem linha nova (D6 do @po).
+  closure: 'Bloco closure_rel_fix_042 colado no gate da LAB-FIX-015.'
+  nota: >-
+    PR #107 mesclado no sha conferido (3d790b2). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

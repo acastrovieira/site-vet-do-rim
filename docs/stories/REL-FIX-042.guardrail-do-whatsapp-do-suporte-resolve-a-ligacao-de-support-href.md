@@ -1,6 +1,6 @@
 # REL-FIX-042 — Guardrail do WhatsApp do suporte passa a resolver a ligação de `SUPPORT_HREF` (só teste)
 
-**Status:** Ready for Review (implementada pelo `@dev`, 2026-12-08; GO 8/10 do `@po`)
+**Status:** Done (2026-12-08; mesclada pelo PR #107, merge `6e867d3`; gate do `@qa` CONCERNS, não bloqueante, achados low declarados, sem linha nova (D6 do `@po`); CI do PR: run `47975715109` (`pull_request`, cabeça `3d790b2`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1972 testes, `src/lib/**` 94.92%, 94.35% e 95.02% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-77** de `docs/plano-conclusao-2026-12.md:135` (o que sobra do gate da `LAB-FIX-015`): achado `TEST-LF15-01` (low) de `docs/qa/gates/LAB-FIX-015-texto-do-whatsapp-do-suporte-do-envio-de-laudo-com-acento.yml` (`issues:` em `:169-189`; mutantes vivos Q15, Q16 e Q17 em `mutantes.proprios_vivos`, `:127-133`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,05 d; o `@sm` propôs 0,1 d; **decidido 0,15 d** (D5 do `@po`). Baixa prioridade.
@@ -396,6 +396,7 @@ Resultado: **GO para o `@po`**, com D1 a D6 abertas. Olhar primeiro a divergênc
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-77 e do gate da `LAB-FIX-015`, com 10 mutantes e 1 limite reproduzidos, dois desenhos prototipados e o escolhido aplicado ao teste de uma cópia | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validada pelo `@po`: GO 8/10, Ready. Decisões D1 a D6; acréscimos ao desenho B (contagem no topo, `encodeURIComponent` sem declaração); burlas P01 a P11 medidas; S08 corrigido (cai no `typecheck`); AC1 a AC4, AC6, AC7, AC11 e AC12, mutantes, tarefas, riscos, estimativa (0,15 d) e texto do plano ajustados; sem B-97 | `@po` (Pax) |
 | 2026-12-08 | 0.3 | Implementada: detector com `TypeChecker` em memória, testes novos `REL-FIX-042 AC4`, `AC4b` e `AC9`; mutantes e afrouxamentos medidos; gate local verde (1962/1962); Ready for Review | `@dev` (Dex) |
+| 2026-12-08 | 1.0 | PR #107 mesclado (`6e867d3`); CI do PR: run `47975715109` (`pull_request`, cabeça `3d790b2`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1972 testes, `src/lib/**` 94.92%, 94.35% e 95.02% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `47976682790` (`push`, `6e867d3`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1972 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed* (03:11 UTC). Plano atualizado (B-77 Concluída); anotação de fechamento no gate da LAB-FIX-015. Status: Done | orquestrador (@devops) |
 
 ## QA Results
 

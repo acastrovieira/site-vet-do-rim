@@ -305,3 +305,29 @@ post_merge:
     base anterior). As linhas de cobertura que a COND-LF15-01 cita são as da base do gate; a comparação foi
     feita com a base atual do PR. O campo status das condições acima fica como o @qa escreveu; este bloco é o
     registro do cumprimento.
+
+closure_rel_fix_042:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #107 (6e867d3), com o texto de closure_proposals do gate da REL-FIX-042 (escrito pelo @qa)'
+  itens: 'TEST-LF15-01 (low, detector acha SUPPORT_HREF pelo nome: Q15, Q16 e Q17)'
+  how: >-
+    Só teste, web/src sem diff (B-77, story REL-FIX-042), em
+    web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts:
+    - lerSuporte resolve o identificador do href={SUPPORT_HREF} pelo TypeChecker de um programa em memória
+      (noLib, noResolve, host sem ts.sys) e exige uma VariableDeclaration const de nível superior;
+    - uma só declaração com o nome no topo; encodeURIComponent sem declaração no arquivo;
+    - sombra fora do <a> passa a ser aprovada (D4);
+    - testes novos REL-FIX-042 AC4 (21 amostras erradas, com o prefixo), AC4b (8 certas) e AC9 (tipo do nó
+      na mensagem, sem link nem texto); os 5 testes antigos sem edição.
+    Refeito pelo @qa em cópia.
+    Gate: docs/qa/gates/REL-FIX-042-guardrail-do-whatsapp-do-suporte-resolve-a-ligacao-de-support-href.yml
+    (CONCERNS, não bloqueante).
+  status: >-
+    TEST-LF15-01 fechado: Q15, Q16 e Q17 caem pelo AC2 (e Q16 e Q17 também pelo AC1, AC3 e AC4), com S01 a
+    S07, P01, P03, P04, P06 e P07a a P07c; P05 e os controles da LAB-FIX-015 seguem caindo.
+  residual: >-
+    Declarados, sem linha nova (low): atributo espalhado com href opcional depois do href (S08b) e onClick
+    que desvia o link (S09); S08 literal com @ts-expect-error na linha do href (TEST-RF42-02);
+    encodeURIComponent global reatribuído em tempo de execução (TEST-RF42-01); href={SUPPORT_HREF} fora do
+    <a> do botão (INFO-RF42-01). Seguem abertos daqui: COND-LF15-02 (navegador e WhatsApp com o dono),
+    INFO-LF15-01 (número trocado nos dois arquivos) e a pergunta ao dono.

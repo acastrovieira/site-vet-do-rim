@@ -1,6 +1,6 @@
 # REL-FIX-041 — Guardrail dos componentes: fecha as burlas e os mutantes vivos da iteração 2 da REL-FIX-027 (só testes)
 
-**Status:** Ready (GO 9/10 do `@po`, 2026-12-08; ver "Decisões do `@po`", que prevalecem sobre as propostas do `@sm`)
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-08, aguardando o gate do `@qa`; GO 9/10 do `@po`, ver "Decisões do `@po`", que prevalecem sobre as propostas do `@sm`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-76** de `docs/plano-conclusao-2026-12.md:134`; achados `TEST-RF27-05` e `TEST-RF27-06` (low, não bloqueantes) do gate `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml` (`issues:` em `:360-399`; `iteracao_2` em `:412-503`; `next_steps` em `:544-547`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,15 d** (D6 do `@po`; o plano dizia 0,1 d). Baixa prioridade.
@@ -173,19 +173,19 @@ A12 do gate é equivalente (âncora `src/app/error.tsx` tirada de `SCOPE_ANCHORS
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, o gate da `REL-FIX-027` (`:360-399`, `:412-503`) e o arquivo de teste inteiro (`:1-463` é o verificador).
-- [ ] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; confirmar a base: `erros-nos-componentes` mais `guardrails-sem-import` 19/19, `npm test` 1900/1900, lint 0, typecheck 0.
-- [ ] **Vermelho (TEST-RF27-06, autotestes primeiro):** escrever os autotestes de A01 a A04, A05, A06, A15, A16, e as asserções de piso de A07, A08 e A14 (AC7, sem `deepEqual`) (todos **verdes** sobre o verificador de hoje, porque o verificador já está certo nesses pontos); aplicar cada mutante em cópia e ver **vermelho** (AC13). No A04, conferir que o caso com `onClick={reset}` trocado é o que mata.
-- [ ] **Vermelho (TEST-RF27-05 (1)):** escrever AC1 (acusa `error.ts` com `error.message`; controle `[]`); ver vermelho com `NEXT_BOUNDARY` de hoje. Editar `NEXT_BOUNDARY` para `…error\.tsx?$`; ver verde.
-- [ ] **Vermelho (TEST-RF27-05 (2), (5)):** escrever AC2 com todas as burlas e todos os controles do AC2 (inclusive `defineProperty`, `Reflect.set` e chave por `const`); ver vermelho nas burlas. Implementar a regra "nome de fronteira só como chave de método ou propriedade de classe, também como texto literal"; ver verde; o fonte real sem acusação.
-- [ ] **Vermelho (TEST-RF27-05 (3)):** D1 (a): escrever AC3 e implementar o 2º parâmetro como variável de erro.
-- [ ] **Vermelho (TEST-RF27-05 (4)):** escrever AC4 (todas as formas e os controles); implementar reexport, `import()`, `require`, `import = require` e subcaminho; ver verde.
-- [ ] Escrever a linha L8 no comentário de limites, letra a letra da D2/D3 do `@po` (AC11).
-- [ ] Rodar `scanTree` sobre o alcance real: zero problemas (AC8). Se uma regra nova acusar código de hoje, **parar e avisar o `@po`**; não abrir exceção.
-- [ ] Conferir AC9 a AC12 (`git diff -U0`, contagens, `rg` dos invisíveis).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Rodar os onze mutantes, M1 a M3 e as burlas (inclusive B-PO1 a B-PO5) em cópia, com restauração, e registrar (AC13).
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (mutantes com `pass/tests` e o teste que falhou).
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, o gate da `REL-FIX-027` (`:360-399`, `:412-503`) e o arquivo de teste inteiro (`:1-463` é o verificador).
+- [x] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; confirmar a base: `erros-nos-componentes` mais `guardrails-sem-import` 19/19, `npm test` 1900/1900, lint 0, typecheck 0.
+- [x] **Vermelho (TEST-RF27-06, autotestes primeiro):** escrever os autotestes de A01 a A04, A05, A06, A15, A16, e as asserções de piso de A07, A08 e A14 (AC7, sem `deepEqual`) (todos **verdes** sobre o verificador de hoje, porque o verificador já está certo nesses pontos); aplicar cada mutante em cópia e ver **vermelho** (AC13). No A04, conferir que o caso com `onClick={reset}` trocado é o que mata.
+- [x] **Vermelho (TEST-RF27-05 (1)):** escrever AC1 (acusa `error.ts` com `error.message`; controle `[]`); ver vermelho com `NEXT_BOUNDARY` de hoje. Editar `NEXT_BOUNDARY` para `…error\.tsx?$`; ver verde.
+- [x] **Vermelho (TEST-RF27-05 (2), (5)):** escrever AC2 com todas as burlas e todos os controles do AC2 (inclusive `defineProperty`, `Reflect.set` e chave por `const`); ver vermelho nas burlas. Implementar a regra "nome de fronteira só como chave de método ou propriedade de classe, também como texto literal"; ver verde; o fonte real sem acusação.
+- [x] **Vermelho (TEST-RF27-05 (3)):** D1 (a): escrever AC3 e implementar o 2º parâmetro como variável de erro.
+- [x] **Vermelho (TEST-RF27-05 (4)):** escrever AC4 (todas as formas e os controles); implementar reexport, `import()`, `require`, `import = require` e subcaminho; ver verde.
+- [x] Escrever a linha L8 no comentário de limites, letra a letra da D2/D3 do `@po` (AC11).
+- [x] Rodar `scanTree` sobre o alcance real: zero problemas (AC8). Se uma regra nova acusar código de hoje, **parar e avisar o `@po`**; não abrir exceção.
+- [x] Conferir AC9 a AC12 (`git diff -U0`, contagens, `rg` dos invisíveis).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Rodar os onze mutantes, M1 a M3 e as burlas (inclusive B-PO1 a B-PO5) em cópia, com restauração, e registrar (AC13).
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (mutantes com `pass/tests` e o teste que falhou).
 
 ## Riscos
 
@@ -318,15 +318,70 @@ Divergências que a linha antiga carregava e esta story corrige: as burlas 1 (fo
 
 ## File List
 
-(A preencher pelo `@dev`.)
+- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (M): linha L8 no comentário de limites (letra a letra); `NEXT_BOUNDARY` com `tsx?` (única linha existente editada); constantes `BOUNDARY_NAME_PROBLEM` e `isForbiddenBoundaryModule`; três regras novas no verificador (2º parâmetro de `componentDidCatch` como variável de erro; `react-error-boundary` e subcaminhos por import de subcaminho, reexport, `export *`, `import()`, `require` e `import = require`; nome de fronteira só como chave de método ou propriedade de classe, também como texto literal); sete testes novos `REL-FIX-041 AC1` a `AC7`. Imports inalterados; nada removido.
+- `docs/stories/REL-FIX-041.guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.md` (M): Status, tarefas, File List, Dev Agent Record e Change Log.
 
 ## Dev Agent Record
 
-(A preencher pelo `@dev`: contagens antes e depois, vermelho, verde, mutantes com `pass/tests`, gate de saída, não conferido.)
+**Agente:** `@dev` (Dex), modo YOLO com TDD, 2026-12-08. Worktree rebaseada sobre `origin/main` em `4a56be9` antes de começar. Evidências no rascunho `dev-b76/` da sessão (não versionado); mutantes e bancada numa cópia `git archive HEAD` fora da árvore, com `web/node_modules` por link.
+
+**Commits:** `6d430a4` (vermelho: autotestes e burlas), `8f0bf37` (regras no verificador, verde), mais o desta atualização da story.
+
+**Base (`4a56be9`, antes de mexer):** `erros-nos-componentes` mais `guardrails-sem-import` 19/19; `npm test` **1959/1959** (o `main` andou desde a medição de 1900 em `417ed2b`; vale a diferença, AC14); 16 `test(` no arquivo.
+
+**Vermelho (`6d430a4`, contra o verificador de hoje):** 26 testes, 22 passam, 4 falham: `REL-FIX-041 AC1` (`src/app/error.ts: error.message não acusado`), `AC2` (`F.getDerivedStateFromError = …` não acusado pelo motivo do nome de fronteira), `AC3` (`console.error('t', info.componentStack)` não acusado), `AC4` (`export { ErrorBoundary } from 'react-error-boundary'` não acusado). `AC5`, `AC6` e `AC7` ficam verdes de propósito: o verificador de hoje já está certo nesses pontos, e eles existem para matar os mutantes (ver abaixo). Desvio do briefing: o piso do AC7 não tem como falhar contra o verificador atual (ele só falha com A07, A08 ou A14 aplicado).
+
+**Burlas, uma a uma, em memória (`errorUseProblems`, verificador de `origin/main` x o novo):** as 29 da bancada do `@po` (G1 a G6b, P1 a P16) e 10 extras do `@dev` (D1 a D10). Hoje passam 36 de 39 (só P9, P11 e D4 já eram acusadas, por outro motivo); com o verificador novo, **39 de 39 acusadas**, entre elas B-PO1 (`defineProperty`), B-PO2 (`Reflect.set`), B-PO3 (chave por `const`), B-PO4 (`import = require`) e B-PO5 (subcaminho). Legítimos da lista do `@po` e 5 extras: **todos `[]`**, menos `super.componentDidCatch`, que reprova como falso positivo aceito (Risco 8, L8; o AC2 fixa isso num caso). Alcance real: 122 arquivos, 118 lidos, **zero** problemas antes e depois (AC8, sem exceção nova).
+
+**Verde (`8f0bf37`):** 26/26 (`erros-nos-componentes` 23 testes, `guardrails-sem-import` 3). `test(` passa de 16 para **23**.
+
+**Mutantes (AC13), um por vez na cópia, com restauração (26/26 depois):**
+
+| Id | `pass/tests` | Teste que falhou |
+|---|---|---|
+| A01 | 24/26 | `REL-FIX-041 AC1` e `AC5` |
+| A02 | 25/26 | `AC5` |
+| A03 | 24/26 | `AC1` (caso sem `export default`) e `AC5` |
+| A04 | 25/26 | `AC5` (caso `{ reset, error }` com `onClick` trocado e motivo `error.message`) |
+| A05 | 25/26 | `AC6` |
+| A06 | 25/26 | `AC6` |
+| A07 | 25/26 | `AC7` |
+| A08 | 25/26 | `AC7` |
+| A14 | 25/26 | `AC7` |
+| A15 | 25/26 | `AC6` |
+| A16 | 25/26 | `AC6` |
+| M1 (2º parâmetro fora de `scopes`) | 25/26 | `AC3` |
+| M2 (regra do texto literal removida) | 25/26 | `AC2` |
+| M3 (subcaminho por igualdade) | 25/26 | `AC4` |
+| D-M4 (acessor, chave de objeto e método de objeto fora da regra) | 25/26 | `AC2` |
+| D-M5 (membro `F.x`/`F['x']` fora da regra) | 25/26 | `AC2` |
+| D-M6 (desestruturação fora da regra) | 25/26 | `AC2` |
+| D-M7 (2º parâmetro desestruturado aceito) | 25/26 | `AC3` |
+| D-M8 (`classKey` sem exigir classe) | **26/26, vivo, equivalente** | nenhum |
+| D-M9 (`import = require` fora) | 25/26 | `AC4` |
+| D-M10 (`require` fora) | 25/26 | `AC4` |
+| D-M11 (`import()` fora) | 25/26 | `AC4` |
+| D-M12 (template em `import()` fora) | 25/26 | `AC4` |
+| D-M13 (exceção do import exato vira "todo import") | 25/26 | `AC4` |
+
+**Equivalência de D-M8:** `PropertyDeclaration` só existe em classe, e um texto literal que é nome de `MethodDeclaration` fora de classe (objeto literal) já é acusado pela cláusula do método em objeto; tirar o `isClassLike` só muda a contagem de problemas, nunca o "acusa ou não". Não reforçado.
+
+**Gate de saída (raiz do worktree, depois de `8f0bf37`):** `npm run lint` 0; `npm run typecheck` 0; `npm test` **1966/1966** (+7 sobre a base), `src/lib/**` 94.92% linhas / 94.35% branches / 95.02% funções, `src/app/api/**` 93.92% / 91.65% / 95.12% (iguais à base), "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 arquivos). `git diff origin/main -- web/src .github supabase` vazio.
+
+**AC9 a AC12:** `git diff -U0 origin/main` do arquivo de teste: a única linha `-` é a de `NEXT_BOUNDARY`; nenhum `skip`, `todo` ou `only`; `evasions()` e os legítimos de hoje sem edição; imports iguais (`node:assert/strict`, `node:fs`, `node:path`, `node:test`, `typescript`), cabeçalho igual; L8 conferida por script contra o texto da D2/D3 (igual). `rg` do AC12 no teste e nesta story: sem saída.
+
+**Desvios e decisões:**
+- [AUTO-DECISION] AC1 "idem para global-error" → o fonte real de `error.tsx` (mutado e sem edição) é lido também sob `src/app/global-error.ts` e `src/app/x/global-error.ts`; o fonte real de `global-error.tsx` entra só como controle `[]` (motivo: `<html>` lido como `.ts` não dá AST útil, então o `error.message` mutado nele não é prova de nada; `global-error.ts` com `String(error)` sem JSX entra como burla).
+- [AUTO-DECISION] Nome de fronteira em desestruturação (`const { componentDidCatch } = o`) e método `componentDidCatch()` em objeto literal também reprovam (motivo: AC2 diz "só como chave de método ou propriedade de classe" e a L8 diz "ler fora de chave de classe reprova"; zero ocorrências hoje).
+- [AUTO-DECISION] O import exato de `react-error-boundary` segue só com a regra de hoje (sem segundo aviso), para a linha existente não virar redundante (mutante equivalente novo).
+- Amostra do AC2 com `public [K](…)`: sem o modificador, `state = { msg: '' }` seguido de `[K](…)` vira acesso por chave (ASI) e o caso acusaria pelo motivo errado; corrigido antes do verde.
+
+**Não conferido:** CI, E2E e `check:predeploy` (nada de `web/src` nem `supabase/` muda); mutantes originais do `@qa` (reconstruídos pelo texto da story); burlas com o pacote `react-error-boundary` instalado; plataformas além de Linux e Node 22.23.5.
 
 ## Change Log
 
 | Data | Quem | Mudança |
 |---|---|---|
+| 2026-12-08 | `@dev` (Dex) | Implementada (só teste): três regras e `NEXT_BOUNDARY` com `.ts` no verificador, L8, sete testes `REL-FIX-041`; burlas acusadas, onze mutantes do gate e M1 a M3 mortos; gate local verde (1966/1966). Status Ready for Review. |
 | 2026-12-08 | `@po` (Pax) | Validada: GO 9/10, Status Ready. Decisões D1 a D8; AC2 e AC4 ampliados (cinco burlas próprias, três delas passando em tudo); AC5 com asserção do motivo no A04; AC7 por piso em vez de `deepEqual`; AC11 com a linha L8; AC13 com M1 a M3; tarefas, riscos, File List, estimativa (0,15 d) e linha B-76 corrigida. Conferência por execução em cópias de `417ed2b` e `ea9bc4c`. |
 | 2026-12-08 | `@sm` (River) | Story criada em Draft a partir da linha B-76 e do gate da `REL-FIX-027` (iteração 2), com reprodução por execução em cópia de `417ed2b`, protótipo descartável do desenho e decisões D1 a D8 para o `@po`. |

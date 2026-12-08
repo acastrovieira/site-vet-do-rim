@@ -1,6 +1,6 @@
 # REL-FIX-043 — Testes da leitura de `extracao_local.items`: a fixture ganha `items` parecido com lista e `items` com chave `find` (só testes)
 
-**Status:** Ready for Review
+**Status:** Done (2026-12-08; mesclada pelo PR #108, merge `fea3791`; gate do `@qa` PASS; CI do PR: run `47978611613` (`pull_request`, cabeça `e893c70`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1976 testes, `src/lib/**` 94.92%, 94.35% e 95.02% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-56** de `docs/plano-conclusao-2026-12.md:116` (o que sobra do gate da `LAB-FIX-012`): achado `TEST-LF12-01` (low) de `docs/qa/gates/LAB-FIX-012-tabela-evolutiva-nao-cai-com-items-que-nao-e-lista.yml` (`issues:` em `:199-214`; mutantes Q2, Q4 e Q5 em `:99-103`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, duas entradas, quatro testes novos medidos). Baixa prioridade.
@@ -334,6 +334,7 @@ Resultado: **GO para o `@po`**, com as decisões D1 a D5 abertas. Olhar primeiro
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-56 e do gate da `LAB-FIX-012`; Q2, Q4 e Q5 reproduzidas (vivas hoje, caem com os dois formatos); E1 (exportação) acrescentado; formatos extras medidos e descartados | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Afirmações centrais refeitas por execução; R1 a R5 medidos (R1, R3 e R4 entram no AC4); Q3 e M7 refeitos; AC3 relativo à base; risco do rebase; D1 a D5 decididas; texto do plano proposto | `@po` (Pax) |
 | 2026-12-08 | 0.3 | Implementada: duas entradas em `FORMATOS_NAO_LISTA` e comentário; base 1962 → 1966; os sete mutantes vivos caem, Q3, M7 e R2 seguem mortos, R5 equivalente; teste de remoção feito. Status: Ready → Ready for Review | `@dev` (Dex) |
+| 2026-12-08 | 1.0 | PR #108 mesclado (`fea3791`); CI do PR: run `47978611613` (`pull_request`, cabeça `e893c70`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1976 testes, `src/lib/**` 94.92%, 94.35% e 95.02% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `47979534305` (`push`, `fea3791`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1976 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment rate limited — retry in 24 hours* (03:31 UTC), sem publicação; produção segue em `6e867d3`, e o PR só muda teste e documentação. Plano atualizado (B-56 Concluída; linha nova B-98); anotação de fechamento no gate da LAB-FIX-012. Status: Done | orquestrador (@devops) |
 
 ## Dev Agent Record
 

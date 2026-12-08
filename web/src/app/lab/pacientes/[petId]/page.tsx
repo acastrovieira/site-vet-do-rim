@@ -64,12 +64,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-const ESPECIE_EMOJI: Record<string, string> = {
-  canino: '🐶', felino: '🐱', equino: '🐴',
-  bovino: '🐮', suino: '🐷', ave: '🐦',
-  roedor: '🐭', reptil: '🦎', outro: '🐾',
-}
-
 const LAUDO_STATUS_INFO: Record<string, { label: string; color: string }> = {
   pendente: { label: 'Aguardando extração', color: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-science-100' },
   processando: { label: 'Processando', color: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' },
@@ -214,9 +208,6 @@ export default async function PacienteDetailPage({ params }: Props) {
       {/* Header do paciente */}
       <div className="bg-white dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 p-6">
         <div className="flex items-start gap-4">
-          <div className="h-14 w-14 rounded-2xl bg-brand-50 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">
-            {ESPECIE_EMOJI[pet.especie] ?? '🐾'}
-          </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">{pet.nome}</h1>

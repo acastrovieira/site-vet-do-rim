@@ -13,8 +13,8 @@
 export type EspeciePaciente = 'canino' | 'felino' | 'equino' | 'bovino' | 'suino' | 'ave' | 'roedor' | 'reptil' | 'outro'
 
 export const ESPECIE_PACIENTE_ROTULOS: Readonly<Record<EspeciePaciente, { curto: string; completo: string }>> = {
-  canino: { curto: 'Canino', completo: 'Canino (Cão)' },
-  felino: { curto: 'Felino', completo: 'Felino (Gato)' },
+  canino: { curto: 'Cão', completo: 'Cão' },
+  felino: { curto: 'Gato', completo: 'Gato' },
   equino: { curto: 'Equino', completo: 'Equino (Cavalo)' },
   bovino: { curto: 'Bovino', completo: 'Bovino (Boi/Vaca)' },
   suino: { curto: 'Suíno', completo: 'Suíno (Porco)' },

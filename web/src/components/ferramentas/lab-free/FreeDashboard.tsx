@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FreePatient, FreeLabExam } from '@/lib/lab-free/types'
 import { formatLabFreeAge } from '@/lib/lab-free/age'
+import { freeSpeciesLabel } from '@/lib/lab-free/species-label'
 import { FreeEvolutionTable } from './FreeEvolutionTable'
 import dynamic from 'next/dynamic'
 
@@ -81,11 +82,6 @@ export function FreeDashboard({
     { id: 'advanced', label: 'Avançado', icon: <Cloud className="h-3.5 w-3.5" /> },
   ]
 
-  const SPECIES_EMOJI: Record<string, string> = {
-    Canino: '🐶', Felino: '🐱', Equino: '🐴', Bovino: '🐄',
-    Ovino: '🐑', Caprino: '🐐', Ave: '🐦', Réptil: '🦎', Outro: '🐾',
-  }
-
   function handleTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex: number | null = null
     if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length
@@ -113,16 +109,10 @@ export function FreeDashboard({
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-3xl shadow-sm"
-              style={{ background: 'linear-gradient(135deg, #1A2E5A 0%, #0891b2 100%)' }}
-            >
-              <span>{SPECIES_EMOJI[patient.species] ?? '🐾'}</span>
-            </div>
             <div className="min-w-0">
               <h2 className="break-words text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">{patient.petName}</h2>
               <p className="break-words mt-0.5 text-sm text-slate-500 dark:text-science-200">
-                {patient.species}{patient.breed ? ` · ${patient.breed}` : ''}
+                {freeSpeciesLabel(patient.species)}{patient.breed ? ` · ${patient.breed}` : ''}
                 {age && ` · ${age}`}
               </p>
               <p className="break-words mt-0.5 text-xs text-slate-400 dark:text-science-400">Tutor: {patient.tutorName}</p>
@@ -260,7 +250,7 @@ export function FreeDashboard({
 function PatientInfoCard({ patient, age }: { patient: FreePatient; age: string | null }) {
   const rows: [string, string][] = [
     ['Nome do Pet', patient.petName],
-    ['Espécie', patient.species],
+    ['Espécie', freeSpeciesLabel(patient.species)],
     ['Raça', patient.breed || '—'],
     ['Sexo', patient.sex],
     ['Data de Nascimento', patient.birthDate ? format(parseISO(patient.birthDate), 'dd/MM/yyyy', { locale: ptBR }) : '—'],

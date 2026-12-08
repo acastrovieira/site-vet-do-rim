@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef } from 'react'
 import type { FreeLabExam, FreePatient } from '@/lib/lab-free/types'
+import { freeSpeciesLabel } from '@/lib/lab-free/species-label'
 import {
   deletePatient,
   FreeLabStorageError,
@@ -25,11 +26,6 @@ interface PendingDelete {
   patient: FreePatient
   revision: number
   examCount: number
-}
-
-const SPECIES_EMOJI: Record<string, string> = {
-  Canino: '🐶', Felino: '🐱', Equino: '🐴', Bovino: '🐄',
-  Ovino: '🐑', Caprino: '🐐', Ave: '🐦', Réptil: '🦎', Outro: '🐾',
 }
 
 const SPECIES_GRADIENTS: Record<string, string> = {
@@ -80,6 +76,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
         p.petName.toLowerCase().includes(q) ||
         p.tutorName.toLowerCase().includes(q) ||
         p.species.toLowerCase().includes(q) ||
+        freeSpeciesLabel(p.species).toLowerCase().includes(q) ||
         (p.breed && p.breed.toLowerCase().includes(q))
     )
   }, [patients, query])
@@ -211,7 +208,6 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
         <div className="space-y-3">
           {filtered.map((p, idx) => {
             const examCount = patientStats[p.id] ?? 0
-            const emoji = SPECIES_EMOJI[p.species] ?? '🐾'
             const grad = SPECIES_GRADIENTS[p.species] ?? SPECIES_GRADIENTS.default
             return (
               <div
@@ -226,12 +222,12 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
                   aria-label={`Abrir paciente ${p.petName}`}
                 >
                   <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${grad} text-2xl shadow-sm`} aria-hidden>
-                    {emoji}
+                    <PawPrint className="h-6 w-6 text-white" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{p.petName}</p>
                     <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-science-200">
-                      {p.species}{p.breed ? ` · ${p.breed}` : ''} · Tutor: {p.tutorName}
+                      {freeSpeciesLabel(p.species)}{p.breed ? ` · ${p.breed}` : ''} · Tutor: {p.tutorName}
                     </p>
                     {examCount > 0 && (
                       <div className="mt-1.5 flex items-center gap-1.5">

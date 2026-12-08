@@ -1,6 +1,6 @@
 # REL-FIX-051 — Exportação do laboratório: com mais de 200 laudos, o 404 "nada no período" avisa que a busca leu só os 200 mais recentes
 
-**Status:** Draft (2026-12-08; `@sm`; aguarda validação do `@po`)
+**Status:** Ready (2026-12-08; `@po` GO 9/10; rascunho do `@sm` em 2026-12-08). A seção "Decisões do `@po`" prevalece sobre o restante do texto.
 **Tipo:** correção de mensagem de API e de teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-49** de `docs/plano-conclusao-2026-12.md:109` (origem: D4 da `LAB-FIX-010`, `docs/stories/LAB-FIX-010.exportacao-404-sem-resultado-nomeia-as-duas-causas-e-teste-do-descarte-com-cota-degradada.md`, "Fora de escopo" e "Linha nova B-49"; gate `docs/qa/gates/LAB-FIX-010-exportacao-404-sem-resultado-nomeia-as-duas-causas-e-teste-do-descarte-com-cota-degradada.yml:48`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,25 d (a do plano, como se pede: a linha B-49 dizia "a estimar"; vale para a opção B recomendada; a opção A custa mais, ver "Desenho" e a linha B-106 proposta). Sem banco, sem migration, sem E2E, sem mudança de tela.
@@ -67,7 +67,7 @@ Leitura: o aviso de truncamento de hoje **sai só quando sobra algum item** (200
 
 Quem monta a URL com período (e qualquer programa que a use) deixa de receber uma afirmação falsa ("não há resultado no período") quando, na verdade, a busca não olhou os laudos mais antigos. O aviso diz o número real e o que ficou sem ler, sem inventar remédio que a rota não tem.
 
-## Comportamento esperado (opção B, recomendada pelo `@sm`; o `@po` decide)
+## Comportamento esperado (opção B; decidida pelo `@po` em D1, literais de D2)
 
 Quando o 404 por "nada exportado" ocorre e o paciente tem **mais de 200** laudos concluídos (`totalLaudos > 200`), a mensagem do 404 ganha, **depois** do texto de hoje e separada por um espaço, **uma frase de aviso do limite**. O texto de hoje não muda; a frase só se **soma**. O 200, os cabeçalhos, a consulta e os arquivos não mudam.
 
@@ -76,9 +76,9 @@ Quatro literais novos (a frase depende de período pedido ou não, e de restar 1
 | Id | Quando | Literal |
 |---|---|---|
 | T-P-1 | período pedido, `R = 1` | `Atenção: este paciente tem 201 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). O laudo mais antigo não foi lido e pode ter resultados no período pedido.` |
-| T-P-N | período pedido, `R > 1` | `Atenção: este paciente tem 250 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os 50 mais antigos não foram lidos e podem ter resultados no período pedido.` |
+| T-P-N | período pedido, `R > 1` | `Atenção: este paciente tem 250 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os 50 laudos mais antigos não foram lidos e podem ter resultados no período pedido.` |
 | T-S-1 | sem período, `R = 1` | `Atenção: este paciente tem 201 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). O laudo mais antigo não foi lido e pode ter resultados.` |
-| T-S-N | sem período, `R > 1` | `Atenção: este paciente tem 250 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os 50 mais antigos não foram lidos e podem ter resultados.` |
+| T-S-N | sem período, `R > 1` | `Atenção: este paciente tem 250 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os 50 laudos mais antigos não foram lidos e podem ter resultados.` |
 
 (Os números 201, 250 e 50 acima são os do teste; o código usa `N`, `R` e `limit` reais.) Exemplo completo do caso A: `Nenhum resultado encontrado para este pet no período. Atenção: este paciente tem 201 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). O laudo mais antigo não foi lido e pode ter resultados no período pedido.`
 
@@ -120,18 +120,19 @@ Piso de hoje: `web/tests/coverage-floor.json` 91 / 84 / 94 (linhas / branches / 
 Todos testáveis por unidade; sem navegador nem banco. Os literais abaixo devem sair **letra a letra** (incluindo acentos, parênteses e pontos finais).
 
 1. **AC1 — função nova, nulos e limite.** `exportTruncatedSearchNotice(null, 200, true)`, `(null, 200, false)`, `(200, 200, true)`, `(200, 200, false)`, `(0, 200, true)` e `(150, 200, false)` devolvem `null`. `(201, 200, true)` devolve o literal T-P-1; `(201, 200, false)`, T-S-1.
-2. **AC2 — função nova, plural e parâmetro.** `(250, 200, true)` devolve T-P-N e `(250, 200, false)`, T-S-N, com 250 e 50. O limite vem do parâmetro: `(7, 5, true)` devolve a frase com "os 5 mais recentes" e "Os 2 mais antigos" (o literal inteiro está no teste, não só o número).
+2. **AC2 — função nova, plural e parâmetro.** `(250, 200, true)` devolve T-P-N e `(250, 200, false)`, T-S-N, com 250 e 50. O limite vem do parâmetro: `(7, 5, true)` devolve exatamente `Atenção: este paciente tem 7 laudos concluídos e a busca leu só os 5 mais recentes (pela data de envio). Os 2 laudos mais antigos não foram lidos e podem ter resultados no período pedido.` e `(6, 5, false)` devolve exatamente `Atenção: este paciente tem 6 laudos concluídos e a busca leu só os 5 mais recentes (pela data de envio). O laudo mais antigo não foi lido e pode ter resultados.` (literal inteiro no teste, não só o número).
 3. **AC3 — rota, caso A (o de hoje).** Com `laudos_pdf` de 201 laudos concluídos (200 recentes fora do período e o antigo, dentro do período, por último) e `from=2024-01-01&to=2024-12-31`, `GET` devolve **404** com corpo exatamente `{ error: 'Nenhum resultado encontrado para este pet no período. ' + T-P-1 }` (sem `ok`, sem `code`), **sem** `X-Export-Truncated` e **sem** `X-Export-Skipped` (404 não é arquivo), `logs` vazio.
 4. **AC4 — rota, plural com período.** Com 200 laudos recentes fora do período e `tableCounts: { laudos_pdf: 250 }`, o mesmo pedido devolve 404 com `'Nenhum resultado encontrado para este pet no período. ' + T-P-N`.
 5. **AC5 — rota, sem período.** Com `laudos_pdf` de 200 laudos legíveis **sem valor extraível** (o `noValueLaudo()` existente) e `tableCounts: { laudos_pdf: 250 }`, o pedido **sem** `from`/`to` devolve 404 com `'Nenhum resultado encontrado para este pet. ' + T-S-N`. Com `from=` e `to=` vazios devolve o **mesmo** corpo (período vazio não conta, mesma regra de `LAB-FIX-010` AC4).
-6. **AC6 — rota, junto do descarte.** Com 1 laudo ilegível (`malformedLaudo()`) e 1 legível fora do período, e `tableCounts: { laudos_pdf: 250 }`, o 404 é o texto M-MIX-1 de hoje, **depois** um espaço e T-P-N (primeiro o texto de hoje, depois o limite). Com só ilegíveis (`[malformedLaudo()]`) e `tableCounts: 250`, é M-SKIP-1 + espaço + T-P-N ou T-S-N conforme o período. O log continua uma linha `[Export] skipped_laudos` com `{ count, code }` e nada mais (`skippedLog(1)`), com `assertLogsClean(EXPORT_PII)`.
+6. **AC6 — rota, junto do descarte.** Com 1 laudo ilegível (`malformedLaudo()`) e 1 legível fora do período, e `tableCounts: { laudos_pdf: 250 }`, o 404 é o texto M-MIX-1 de hoje, **depois** um espaço e T-P-N (primeiro o texto de hoje, depois o limite). Com só ilegíveis (`[malformedLaudo()]`) e `tableCounts: { laudos_pdf: 250 }`: com `from=2024-01-01&to=2024-12-31`, M-SKIP-1 + espaço + T-P-N; **sem** período, M-SKIP-1 + espaço + T-S-N (os dois casos no teste; ajuste do `@po`). O log continua uma linha `[Export] skipped_laudos` com `{ count, code }` e nada mais (`skippedLog(1)`), com `assertLogsClean(EXPORT_PII)`.
 7. **AC7 — o limite exato não avisa.** Com exatamente 200 laudos (o antigo, dentro do período pedido, é o 200º): o pedido devolve **200** com o CSV do antigo (caso B), sem `X-Export-Truncated`. E com 200 laudos e período sem resultado, o 404 sai **sem** a frase nova (texto de hoje exato). Com 201, a frase sai (AC3). Isso fixa `>` em vez de `>=` na borda.
-8. **AC8 — nenhum 200 muda.** Nenhum status, cabeçalho ou corpo de resposta 200 muda; os testes de sucesso e de 404 existentes continuam verdes **sem edição** (os de `LAB-FIX-003`, `LAB-FIX-010`, `LAB-FIX-012`, `ITER-006` com `lab-export-output.test.ts`). Todo 404 continua `{ error }` sem `ok`/`code`.
+8. **AC8 — nenhum 200 muda.** Nenhum status, cabeçalho ou corpo de resposta 200 muda; os testes de sucesso e de 404 existentes continuam verdes **sem edição** (os de `LAB-FIX-003`, `LAB-FIX-010`, `LAB-FIX-012`, `ITER-006` com `lab-export-output.test.ts`). Todo 404 continua `{ error }` sem `ok`/`code`. **Mais um teste novo de controle (ajuste do `@po`):** com 201 laudos (200 recentes de 2026 e o antigo por último) e `from=2026-01-01&to=2026-12-31`, a resposta é **200**, `X-Export-Truncated: total=201; limit=200` e a última linha do CSV é exatamente o aviso de truncamento de hoje (`"AVISO: arquivo parcial. Exportados os 200 laudos mais recentes de 201; 1 laudos mais antigos ficaram fora deste arquivo."`, entre aspas por causa do `;`), sem `Atenção:` no arquivo (mata M11 sem depender só do teste da `LAB-FIX-003` AC6c).
 9. **AC9 — consulta intacta.** A consulta de `laudos_pdf` continua exatamente `filters = [eq pet_id, eq clinic_id, eq status concluido]` e `modifiers = [select(..., { count: 'exact' }), order created_at desc, limit 200]` (o teste existente de `:334-344` continua verde sem edição, e o teste novo repete a leitura de `modifiers` para sustentar a ordem).
 10. **AC10 — sem PII e sem log novo.** A frase nova carrega só números (total, limite, resto) e texto fixo; nenhum id, nome de arquivo, nome de pet ou valor clínico. Nenhum `console.*` novo. Sem descarte, nenhum log.
 11. **AC11 — tela intacta.** `web/src/lib/lab/export-download.ts` e `ExportDownloadLinks.tsx` com **0 bytes** de diferença; o texto `empty` da tela não muda.
-12. **AC12 — cobertura sem consumir folga.** A rota não ganha função nem ramo novo; `web/tests/coverage-floor.json` com 0 bytes de diferença; `npm test` fica verde com o piso de `src/app/api/**` (91 / 84 / 94) e de `src/lib/**` (93 / 92 / 92). Se o `@dev` medir queda de `src/app/api/**` ou de funções, **para e avisa** o `@po` (não edita o piso).
+12. **AC12 — cobertura sem consumir folga.** A rota não ganha função nem ramo novo (a chamada passa `totalLaudos` direto, sem `?? null`, e o período é calculado uma vez, `const periodRequested = Boolean(fromDate || toDate)`, usado pelas duas funções do 404; ver D6); `web/tests/coverage-floor.json` com 0 bytes de diferença; `npm test` fica verde com o piso de `src/app/api/**` (91 / 84 / 94) e de `src/lib/**` (93 / 92 / 92). Se o `@dev` medir queda de `src/app/api/**` ou de funções, **para e avisa** o `@po` (não edita o piso).
 13. **AC13 — gates e escopo.** `lint`, `typecheck`, `test` e `check:migrations` verdes. `git diff --stat` lista só os arquivos da "File List (prevista)"; `supabase/` com 0 bytes.
+14. **AC14 — a regra fica na função, não na rota (ajuste do `@po`).** O diff de `web/src/app/api/lab/export/route.ts` limita-se ao import de `exportTruncatedSearchNotice` e ao bloco `if (items.length === 0)`. Nesse bloco não entra literal de texto, comparação com `EXPORT_LAUDO_LIMIT` ou `totalLaudos`, `if`, `? :`, `&&` nem `??` novos: só a constante do período, a mensagem de hoje e a junção `[mensagem, exportTruncatedSearchNotice(totalLaudos, EXPORT_LAUDO_LIMIT, periodRequested)].filter(Boolean).join(' ')`. O `@qa` confere lendo o diff, porque os mutantes Mf e Mf2 (abaixo) têm o mesmo comportamento e nenhum teste os mata.
 
 ## Mutantes e reescritas que `@dev` e `@qa` devem matar
 
@@ -152,13 +153,23 @@ Todos testáveis por unidade; sem navegador nem banco. Os literais abaixo devem 
 | M13 | Colocar o texto novo dentro de `exportSkippedEmptyMessage` e perder o caso sem descarte | AC3 e AC5 |
 | M14 | Escrever PII ou id no corpo (nome do pet, `petId`) | AC10 (`assertLogsClean` e corpo comparado inteiro) |
 | R1 | Reescrita: filtrar o período na consulta "de passagem" | AC9 e AC13 (consulta intacta; `supabase/` e dublê sem diferença) |
+| Mb1 | Frase em todo 404 "nada exportado", sem olhar o limite (404 de outro motivo) | testes de 404 existentes (`LAB-FIX-003`, `LAB-FIX-010`, `:348-360`) e AC1, AC7 |
+| Mb2 | Frase com `totalLaudos > 0` em vez de `> limit` | os mesmos de Mb1 |
+| Mb3 | Frase somada ao 404 "Pet não encontrado." | teste existente de outra clínica (`:297`) |
+| Me1 | Texto de hoje trocado pela frase (em vez de somado) | AC3 a AC6 |
+| Me2 | Texto de hoje alterado na biblioteca | testes existentes de `LAB-FIX-010` e unidade de `exportNothingFoundMessage`; AC3, AC4, AC7 |
+| Mf | Ramo na rota: `totalLaudos !== null && totalLaudos > EXPORT_LAUDO_LIMIT ? ... : null` em volta da chamada | **nenhum teste** (comportamento igual); AC14 por leitura do diff |
+| Mf2 | Literal montado na rota, sem chamar a função | **nenhum teste**; AC14 por leitura do diff |
+
+Nota do `@po` sobre M8: tirar a guarda de nulo é **equivalente** em execução (`null <= 200` é verdadeiro em JavaScript e a função devolve `null`); o `typecheck` recusa a versão sem a guarda (`TS18047`, executado), e a versão com `!` não muda comportamento. Aceito.
 
 ## Tarefas (ordem TDD)
 
 - [ ] 1. Vermelho: teste de unidade da função nova (AC1, AC2), com os quatro literais e as bordas `null`, 0, 150, 200, 201, 250 e o limite como parâmetro. Confirmar que falha por função inexistente.
 - [ ] 2. Verde: implementar `exportTruncatedSearchNotice` em `web/src/lib/lab/export-selection.ts` (pura, sem `?.`/`??` novos), com JSDoc curto dizendo que complementa o 404 e que "mais recentes" é pela data de envio.
 - [ ] 3. Vermelho: testes de rota (AC3 a AC7) em `web/tests/unit/api-handlers-lab.test.ts`, depois dos testes de `LAB-FIX-010`; reaproveitar `exportPet`, `laudoRow`, `noValueLaudo`, `malformedLaudo`, `skippedLog`, `MIXED_EMPTY_1`, `SKIPPED_EMPTY_1`, `EXPORT_PII` e as asserções de `modifiers`. Confirmar que AC3 a AC6 falham pelo motivo certo (corpo sem a frase) e AC7 e o caso B passam já hoje (controles).
-- [ ] 4. Verde: ligar a função no 404 de `route.ts:205-210` (juntar com `.filter(Boolean).join(' ')`, mesma forma de `:214`).
+- [ ] 4. Verde: ligar a função no 404 de `route.ts:205-210` (juntar com `.filter(Boolean).join(' ')`, mesma forma de `:214`), com `const periodRequested = Boolean(fromDate || toDate)` uma vez e `totalLaudos` passado direto (D6, AC12, AC14).
+- [ ] 4b. Teste de controle do 200 com 201 laudos e período só recente (AC8, ajuste do `@po`); confirmar que já passa hoje.
 - [ ] 5. Rodar os testes existentes de exportação sem edição (AC8, AC9) e conferir `git diff --stat` (AC13).
 - [ ] 6. `lint`, `typecheck`, `test` (com o piso, AC12), `check:migrations`; registrar a saída do piso.
 - [ ] 7. Atualizar esta story (checkboxes, File List, Dev Agent Record); **não** editar o plano nem o `STATUS.md` (do orquestrador).
@@ -208,7 +219,7 @@ Todos testáveis por unidade; sem navegador nem banco. Os literais abaixo devem 
 - **D4 — B-106 agora ou só se houver pet com mais de 200 laudos?** Sugestão: só depois de o dono informar a contagem (ver "Não conferido"); o 404 corrigido já deixa de afirmar o que a rota não sabe.
 - **D5 — B-78.** Confirmar que a B-78 continua independente (esta story não muda nenhum cabeçalho nem a ficha).
 
-## Texto proposto para o plano
+## Proposta do `@sm` para o plano (substituída pelo `@po`, ver "Texto proposto para o plano"; a B-106 não foi adotada, D4)
 
 Nada a editar nesta story (o plano é do orquestrador). **Linha proposta B-106** (só se o `@po` decidir A, ou quiser a opção registrada):
 
@@ -227,6 +238,94 @@ Na linha B-49 do plano, ao fechar a `REL-FIX-051`: registrar **opção B** (ou a
 | "a data de coleta está no JSON, não em coluna" | **Correto para `laudos_pdf`.** Existe `exam_result_items.data_coleta date` (migration `20260823000200`), que a rota evita por escolha (`route.ts:39-41`); não conferi se está aplicada |
 | "a tela não envia `from`/`to`" | **Correto** (`export-download.ts:53-55`), e além disso a tela **não lê o corpo do 404** (usa o texto fixo `empty`, `:26`): o efeito visível é só para quem monta a URL |
 | "`@po` confirmou só no dublê (201 laudos, o antigo na posição 201)" | **Reproduzido de novo no dublê** (casos A e B), com a ressalva de que o dublê não ordena (limites acima) |
+
+## Decisões do `@po` (prevalecem sobre o restante da story)
+
+Pax (`@po`), 2026-12-08. Base das execuções: `local/b49` em `4e3c658` (código igual ao de `main` `1b88d06`), em cópias fora da árvore (`git archive HEAD`) em `/tmp/claude-0/s/933048846366/scratchpad/po-b49/` (`copy/` com a implementação de referência e os testes propostos; `copy-base/` intocada). Nada contra banco.
+
+- **D1 — opção B.** O defeito é uma frase falsa num 404 que só quem monta a URL vê (a tela não envia período e não lê o corpo do 404: `web/src/lib/lab/export-download.ts:26`, `:53-55`, conferido). A opção A foi **executada como sonda** (dublê estendido com `gte`/`lte` que imita `resultado_ia->>data_coleta`, rota com o pré-filtro): 2 testes existentes falham, `LAB-FIX-003 AC6f` (`X-Export-Skipped` esperado `'1'`, veio ausente: o laudo ilegível fora do período some da contagem, a regra D2) e `LAB-FIX-010 C5` (o texto M-MIX-1 vira outro). A sonda confirma o risco 1 do `@sm`; além disso A só se verifica em banco real. C deixaria a frase falsa. B: 0,25 d, sem banco.
+- **D2 — literais aprovados com um ajuste.** No plural, "Os N **laudos** mais antigos" (era "Os N mais antigos"): fica simétrico com o singular ("O laudo mais antigo") e com o aviso do 200. Os quatro literais finais são os da tabela de "Comportamento esperado" (já corrigida). Cada parte confere com o código: "N laudos concluídos" é o `count` da mesma consulta (`status = concluido`, `pet_id`, `clinic_id`); "leu só os 200 mais recentes (pela data de envio)" é `order created_at desc` + `limit 200`; "não foi lido / não foram lidos" é o que sobra do corte; "pode ter / podem ter resultados" não promete dado. Nenhuma sigla, coluna ou PII.
+- **D3 — vale também sem período, e junto dos textos de laudo ilegível.** Sem período, "Nenhum resultado encontrado para este pet." com mais de 200 laudos engana do mesmo jeito; custo de dois literais. O teste de AC6 cobre M-SKIP com e sem período (ajuste).
+- **D4 — sem B-106.** A opção A não entra no plano agora: a tela não envia período, então nenhum usuário da tela é atingido, e A exige reabrir a D2 da `LAB-FIX-003`. A linha B-49 corrigida registra a recusa e a condição de reabrir (o dono informar, só com contagem, que existe paciente com mais de 200 laudos concluídos e que precisa do período antigo). A proposta B-106 do `@sm` fica só como registro nesta story.
+- **D5 — B-78 independente, confirmado.** Esta story não muda status, cabeçalho nem corpo de 200 (AC8, teste de controle novo) e a tela continua sem ler o corpo do 404 (AC11). A B-78 lê só `X-Export-Truncated` e `X-Export-Skipped` do 200, que ficam iguais; pode seguir sem esperar a B-49.
+- **D6 — forma da rota (técnica).** `totalLaudos` passado direto (o `typecheck` aceita sem `?? null`: executado, `tsc --noEmit` sem erro na cópia) e `const periodRequested = Boolean(fromDate || toDate)` uma vez no bloco do 404. AC14 novo fixa que a regra fica na função.
+
+### Conferência por execução das afirmações do `@sm`
+
+| Afirmação | Resultado do `@po` |
+|---|---|
+| 201 laudos, antigo por último, período 2024 → 404 "… no período." sem cabeçalho | **Confirmado** (teste de referência de AC3 contra a rota de hoje falha só pela frase ausente; corpo de hoje igual ao de `probe-output.txt` do `@sm`) |
+| 200 laudos, antigo como 200º → 200 com o CSV do antigo | **Confirmado** (controle de AC7 passa hoje e com a mudança) |
+| Truncamento só quando sobra item (no 200) | **Confirmado** pelo código (`route.ts:205-214`) e pelo controle novo de AC8 (201 laudos, período 2026 → 200 com `total=201; limit=200`) |
+| A opção A quebraria a D2 da `LAB-FIX-003` | **Confirmado por execução** (D1) |
+| Opção B não muda o piso de `src/app/api/**` | **Confirmado**: `npm test` (runner real, com piso) na cópia de referência: 2055 de 2055, `src/app/api/**` 93.92 / 91.64 / 95.12, igual à cópia intocada (2047 de 2047, 93.92 / 91.64 / 95.12); `src/lib/**` 94.94 / 94.39 / 95.04 (antes 94.93 / 94.37 / 95.03); `export-selection.ts` 100 / 100 / 100; "Piso de cobertura: OK." |
+| O dublê aguenta o caso sem extensão | **Confirmado** (`tableCounts` e `slice(0, limit)`; nenhum método novo) |
+
+Linha de base: `api-handlers-lab.test.ts` + `lab-export-selection.test.ts` em `HEAD`, 60 de 60. Com a referência e os testes propostos: 68 de 68; ESLint dos arquivos tocados sem erro.
+
+### Mutantes executados pelo `@po` (implementação de referência + testes de AC1 a AC8)
+
+27 mutantes e reescritas (mais a rodada sem implementação), aplicados um a um na cópia: 24 mortos, 3 vivos (M8 equivalente; Mf e Mf2 só por leitura do diff); saída em `/tmp/claude-0/s/933048846366/scratchpad/po-b49/mut-output.txt` e `mut-output-2.txt`.
+
+| Mutante | Resultado | Quem matou |
+|---|---|---|
+| Sem implementação (rota de hoje) | morto | AC3, AC4, AC5, AC6 (AC7 e o controle de AC8 passam: são controles) |
+| M1 `>=` em vez de `>` (só na função nova) | morto | AC1 `(200, 200)`, AC7 |
+| Mb1 frase sem olhar o limite (404 de outro motivo) | morto | 12 testes, entre eles os de 404 da `LAB-FIX-003` e da `LAB-FIX-010`, AC1, AC7 |
+| Mb2 `> 0` em vez de `> limit` | morto | 11 testes, idem |
+| Mb3 frase no 404 "Pet não encontrado." | morto | teste existente de outra clínica |
+| M2 / M2b `readableLaudos` ou `laudos.length` no lugar do total | morto | AC3 a AC6 |
+| M3 frase só no texto genérico | morto | AC6 |
+| M13 frase só com descarte | morto | AC3, AC4, AC5 |
+| M4 período invertido | morto | AC3 a AC6 |
+| M5a singular e plural trocados; M5b resto `+ 1`; M5c resto = total (número errado) | mortos | AC1 a AC6 |
+| M6 `200` fixo na função | morto | AC2 (`(7, 5, …)`) |
+| M7a frase antes; M7b sem espaço; M7c ponto a menos | mortos | AC1 a AC6 |
+| Me1 texto de hoje trocado pela frase | morto | AC3 a AC6 |
+| Me2 texto de hoje alterado na biblioteca | morto | 4 testes existentes e AC3, AC4, AC7 |
+| M9 `limit(1000)`; M9b sem `order` | mortos | teste existente da consulta e AC3 (`modifiers`) |
+| M10 `X-Export-Truncated` no 404 | morto | AC3 a AC7 |
+| M11 frase no 200 (`truncationNotice`) | morto | `LAB-FIX-003 AC6c` (existente) e controle novo de AC8 |
+| M12 período sem `Boolean` de vazio | morto | `LAB-FIX-010 AC4` (existente) e AC5 |
+| M14 nome do pet na frase | morto | AC1 a AC6 |
+| M8 sem guarda de nulo (com `!`) | **vivo, equivalente** | `typecheck` recusa a versão sem `!` (TS18047, executado) |
+| Mf ramo na rota em volta da chamada | **vivo** | só AC14 (leitura do diff) |
+| Mf2 literal montado na rota | **vivo** | só AC14 (leitura do diff) |
+
+### Divergências entre a linha B-49 e o código: conferidas
+
+Todas as linhas da tabela "Divergências" do `@sm` foram conferidas no código de `4e3c658` com `cat -n`: consulta em `:118-127` (comentário `:118-119`, cadeia `:120-127`), filtro de período em `:151-153`, aviso montado em `:134`, usado em `:214`, cabeçalho em `:219`, 404 em `:205-210`; sem período o texto é "Nenhum resultado encontrado para este pet."; `exam_result_items.data_coleta date` existe (`20260823000200_exam_result_items.sql:81`) e nenhuma migration dá coluna `data_coleta` a `laudos_pdf`; a tela monta só `petId` e `format` (`export-download.ts:53-55`). Nenhuma divergência nova.
+
+### Observação fora de escopo (sem linha nova)
+
+O aviso de truncamento de hoje no 200 sai com "1 laudos mais antigos ficaram fora deste arquivo" quando sobra 1 laudo (`exportTruncationNotice`, `export-selection.ts:31`; visto no controle de AC8). Erro de concordância já existente; não entra nesta story (AC8 proíbe mudar o 200) e não justifica linha própria agora. Fica registrado para o orquestrador.
+
+### Checklist de 10 pontos (`@po`)
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Título claro e fiel ao escopo | OK |
+| 2 | Descrição: problema em linguagem simples e no código, com arquivo:linha conferido | OK |
+| 3 | ACs testáveis, literais letra a letra | OK com ajustes (AC2 literal inteiro, AC6 com e sem período, AC8 com controle, AC14 novo) |
+| 4 | Escopo e fora de escopo | OK (sem banco, consulta intacta, sem tela) |
+| 5 | Dependências | OK (`LAB-FIX-003`, `LAB-FIX-010` Done; B-28 no plano) |
+| 6 | Estimativa | OK: 0,25 d mantida (código conferido por implementação de referência de 12 linhas) |
+| 7 | Valor | OK, alcance pequeno e declarado (só quem monta a URL) |
+| 8 | Riscos | OK; faltava o risco da regra na rota (Mf/Mf2), coberto por AC14 |
+| 9 | Critério de pronto | OK (gates, piso, diff restrito) |
+| 10 | Alinhamento com o plano | Parcial: a linha B-49 tem números de linha velhos e só fala do texto com período; corrigida em "Texto proposto para o plano" |
+
+**Nota: 9/10. Decisão: GO.** Status passa a Ready.
+
+`[AUTO-DECISION]` Opção B e não A → A quebra a D2 da `LAB-FIX-003` (executado) e não se verifica sem banco (motivo: menor risco, escopo da linha).
+`[AUTO-DECISION]` Sem B-106 → nenhum usuário da tela é atingido; condição de reabrir registrada na B-49 (motivo: a linha nova só entra se necessária).
+`[AUTO-DECISION]` "Os N laudos mais antigos" → clareza e simetria (motivo: D2).
+
+## Texto proposto para o plano
+
+Só a linha B-49 muda; **nenhuma linha nova** (D4).
+
+| B-49 | Exportação do laboratório com mais de 200 laudos concluídos: a consulta ordena por `created_at` e corta em 200 (`web/src/app/api/lab/export/route.ts:120-127`, comentário em `:118-119`) e o filtro de `from`/`to` roda depois, no laço, sobre a `data_coleta` do JSON (`:151-153`); um laudo mais antigo que os 200 mais recentes, mesmo dentro do período pedido, não é lido, e se nada sobrar o 404 (`:205-210`) não menciona o limite: com período, "Nenhum resultado encontrado para este pet no período."; sem período, "Nenhum resultado encontrado para este pet."; com laudo ilegível, os textos da `LAB-FIX-010` (o aviso de truncamento só sai no 200: montado em `:134`, usado em `:214`, cabeçalho em `:219`). Achado por leitura de código (`@sm`, `LAB-FIX-010`); reproduzido de novo no dublê pelo `@sm` e pelo `@po` da `REL-FIX-051` (201 laudos, o antigo por último → 404; com 200 → 200; o dublê não ordena, a ordem é provada pelos `modifiers`), não reproduzido contra banco. Alcance: só quem monta a URL (a tela não envia `from`/`to` e não lê o corpo do 404, `web/src/lib/lab/export-download.ts:26`, `:53-55`). **Decisão do `@po` (story `REL-FIX-051`, GO 9/10): opção B**: o 404 "nada exportado" ganha, depois do texto de hoje, uma frase com o total, o limite e quantos laudos mais antigos não foram lidos, com e sem período e também junto dos textos de laudo ilegível, só quando o total passa de 200 (função pura `exportTruncatedSearchNotice` em `web/src/lib/lab/export-selection.ts`); 200, cabeçalhos, consulta e tela sem mudança. Opção A (filtrar o período na consulta por `resultado_ia->>data_coleta`) recusada agora: quebra a regra D2 da `LAB-FIX-003` (sonda do `@po`: 2 testes existentes falham) e só se verifica em banco real; reabrir só se o dono informar, só com contagem, que existe paciente com mais de 200 laudos concluídos e que precisa do período antigo. Sem migration | `@po` `@sm` `@dev` `@qa` | B-28 | 0,25 d | Decisão do `@po` registrada; teste de unidade da função com os quatro literais letra a letra e as bordas (nulo, 200, 201, 250, limite por parâmetro); teste de rota com mais de 200 laudos (404 com a frase, com e sem período, com laudo ilegível), borda de 200 sem a frase e 200 com mais de 200 laudos sem a frase; consulta e testes existentes sem edição; `lint`, `typecheck` e `test` verdes com o piso de cobertura |
 
 ## File List (prevista)
 
@@ -265,3 +364,4 @@ Não tocados: `web/src/lib/lab/export-download.ts`, `web/src/components/lab/Expo
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft): problema, reprodução no dublê, comparação das opções A, B e C, opção B recomendada, ACs, mutantes, tarefas, riscos, B-106 proposta | River (`@sm`) |
+| 2026-12-08 | 0.2 | Validação do `@po`: GO 9/10, Status Ready. D1 opção B (opção A executada como sonda: quebra a D2 da `LAB-FIX-003`); D2 literais aprovados com "Os N laudos mais antigos"; D3 com e sem período e junto do descarte; D4 sem B-106; D5 B-78 independente; D6 `totalLaudos` direto e período calculado uma vez. Ajustes: AC2 literal inteiro, AC6 com e sem período, AC8 com teste de controle do 200, AC12, AC14 novo (regra na função), mutantes Mb1 a Mf2, tarefas 4 e 4b. 27 mutantes executados (24 mortos; M8 equivalente; Mf e Mf2 só por leitura do diff). Linha B-49 corrigida proposta | Pax (`@po`) |

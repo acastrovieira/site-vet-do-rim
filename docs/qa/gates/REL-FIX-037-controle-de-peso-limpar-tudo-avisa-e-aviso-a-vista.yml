@@ -305,3 +305,24 @@ closure_proposals:
           (medido: intersectionRatio 0), até a resposta do dono (pergunta 1, AC11 condicional). Salvar com falha
           repetida sem reanúncio vai para a B-91. Burlas no filho do aviso que o escondem sem tocar no bloco (TEST-RF37-01
           e 02, low) vão para a B-94. COND-RF34-03 segue com o dono (navegador real).
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 103
+  merge: 'ea9bc4c'
+  ci_do_pr: >-
+    run `47965496696` (`pull_request`, cabeça `ca68fa8`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1913 testes, `src/lib/**` 94.92%, 94.35% e 95.02% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47966657221` (`push`, `ea9bc4c`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1913 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment rate limited — retry in 24 hours* (01:55 UTC), sem publicação; **produção segue em `3eb34fb`, sem a mudança do controle de peso**.
+  COND-RF37-01: >-
+    
+  COND-RF37-02: 'Aberta, com o dono (três perguntas da story; não bloqueante). Não conferido em navegador real pelo dono.'
+  achados: >-
+    TEST-RF37-01 e TEST-RF37-02 (low) abertos na B-94; salvar com falha repetida na B-91; R01 (posição do aviso)
+    depende da pergunta 1 ao dono.
+  closure: 'Bloco closure_rel_fix_037 colado no gate da REL-FIX-034.'
+  nota: >-
+    PR #103 mesclado no sha conferido (ca68fa8). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

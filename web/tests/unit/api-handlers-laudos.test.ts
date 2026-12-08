@@ -755,6 +755,10 @@ const LOCAL_STORAGE_ERRORS: Array<[string, StorageErrorDouble, string]> = [
   ['(b) StorageUnknownError sem statusCode (rede)', { name: 'StorageUnknownError', message: SENTINEL }, 'UNKNOWN'],
   ['(c) só message, sem name nem código', { message: SENTINEL }, 'UNKNOWN'],
   ['(AC3) statusCode vazio', { name: 'StorageApiError', status: 500, statusCode: '', message: SENTINEL }, 'UNKNOWN'],
+  // REL-FIX-045 AC5 (TEST-RF18-01): erro com `message` vazia continua 503;
+  // prende a condição "erro existe" contra `storageError && storageError.message`.
+  ['(REL-FIX-045 AC5) StorageApiError 500 com message vazia', { name: 'StorageApiError', status: 500, statusCode: '500', message: '' }, '500'],
+  ['(REL-FIX-045 AC5) StorageUnknownError com message vazia e sem statusCode', { name: 'StorageUnknownError', message: '' }, 'UNKNOWN'],
 ]
 
 for (const [label, storageError, loggedCode] of LOCAL_STORAGE_ERRORS) {
@@ -829,6 +833,57 @@ test('POST /api/laudos/[id]/results-local [REL-FIX-018 invariante 7]: message do
   }
   assert.deepEqual(ctx.service.rpcCalls(), [])
 })
+
+// REL-FIX-045 (B-58), AC3 e AC4: o `statusCode` vem do JSON de erro do serviço
+// sem tipo nem tamanho garantidos; só código curto vai ao log, o resto vira
+// 'UNKNOWN'. Valores sintéticos; não string entra por cast local (D5).
+const STRANGE_STATUS_CODES: Array<[string, unknown, string, string[]]> = [
+  ['(AC3) 300 caracteres', 'X'.repeat(300), 'UNKNOWN', ['X'.repeat(33)]],
+  ['(AC3) path sintético', 'clinics/aaaa/laudos/bbbb/original.pdf', 'UNKNOWN', ['clinics/aaaa', 'bbbb', 'original.pdf']],
+  ['(AC3) texto com espaço', 'Object not found', 'UNKNOWN', ['Object not found', 'Object']],
+  ['(AC3) quebra de linha', '500\nlinha', 'UNKNOWN', ['linha', '500']],
+  ['(AC3) objeto', { detail: 'texto livre', nested: { a: 1 } }, 'UNKNOWN', ['texto livre', 'detail', 'nested']],
+  ['(AC3) lista', ['lista-a', 'lista-b'], 'UNKNOWN', ['lista-a', 'lista-b']],
+  ['(AC3) número 500', 500, 'UNKNOWN', ['500']],
+  ['(AC3) objeto cujo toString lança', { toString() { throw new Error('tostring-sintetico') } }, 'UNKNOWN', ['tostring-sintetico', 'toString']],
+  ['(AC4) código bom NoSuchBucket', 'NoSuchBucket', 'NoSuchBucket', []],
+]
+
+for (const [label, statusCode, loggedCode, rawLeaks] of STRANGE_STATUS_CODES) {
+  test(`POST /api/laudos/[id]/results-local [REL-FIX-045 AC3, AC4] ${label}: 503 LOOKUP_FAILED; log cru só com código de forma válida`, async () => {
+    const storageError = { name: 'StorageApiError', status: 500, statusCode, message: SENTINEL } as never
+    const ctx = setupClinical({ ...localInput(), serviceStorage: () => ({ data: null, error: storageError }) })
+    const captured: unknown[][] = []
+    const harnessConsoleError = console.error
+    console.error = (...args: unknown[]) => {
+      captured.push(args)
+      harnessConsoleError(...args)
+    }
+    let response: Response
+    try {
+      response = await saveLocal()
+    } finally {
+      console.error = harnessConsoleError
+    }
+    assert.equal(response.status, 503, label)
+    assert.equal(response.headers.get('cache-control'), 'private, no-store, no-cache, max-age=0, must-revalidate', label)
+    assert.equal(response.headers.get('retry-after'), null, label)
+    assert.deepEqual(JSON.parse(await response.text()), LOCAL_STORAGE_LOOKUP_FAILED, label)
+    assert.deepEqual(ctx.service.rpcCalls(), [], label)
+    assert.deepEqual(ctx.userWriteRpcCalls(), [], label)
+    assert.deepEqual(ctx.service.storageCalls(), LOCAL_STORAGE_LIST_CALL, label)
+    // Argumentos crus: distingue 'UNKNOWN' de um objeto ou lista convertidos em texto.
+    assert.deepEqual(captured, [['[POST /api/laudos/:id/results-local] storage check failed', { code: loggedCode }]], label)
+    assert.deepEqual(logs, [storageCheckFailedLog(loggedCode)], `${label}: exatamente uma linha de log`)
+    const serialized = JSON.stringify(captured)
+    const joinedLogs = logs.join('\n')
+    for (const leak of rawLeaks) {
+      assert.ok(!serialized.includes(leak), `${label}: console.error recebeu ${JSON.stringify(leak)}`)
+      assert.ok(!joinedLogs.includes(leak), `${label}: log vazou ${JSON.stringify(leak)}`)
+    }
+    assertLogsClean(LOCAL_LEAK_CANDIDATES)
+  })
+}
 
 test('POST /api/laudos/[id]/results-local [REL-FIX-018 AC15]: list que lança segue no 500 INTERNAL de hoje; log só com name; nada gravado', async () => {
   const ctx = setupClinical({ ...localInput(), serviceStorage: () => { throw new Error(SENTINEL) } })

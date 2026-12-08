@@ -451,6 +451,22 @@ Nenhum vivo sem equivalência declarada; sem reforço necessário.
 - `[AUTO-DECISION]` golden como literal no teste, e não como arquivo `.html` à parte (o protótipo do `@po` usava arquivo) → literal (razão: a File List prevê só o teste e a pasta de suporte; o literal deixa a comparação visível no próprio teste).
 - PII: os testes usam caminho, mensagem, ids e nome de arquivo sintéticos e reconhecíveis e conferem que nenhum aparece no log serializado; nada disso entra neste relatório.
 
+## QA Results
+
+**Gate do `@qa` (Quinn, 2026-12-08): PASS.** Arquivo: `docs/qa/gates/REL-FIX-049-aviso-e-log-quando-o-link-do-pdf-na-revisao-do-laudo-nao-e-gerado.yml`. Cabeça revisada `2e2f3c7` contra a base `38bd178`. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/qa-b57/` (cópias `git archive` fora da árvore; o worktree não recebeu mutação).
+
+- **Escopo e segurança.** Em `web/src`, só os três arquivos da File List; `.github`, `supabase`, `coverage-floor.json`, `src/app/api` e `tests/e2e` sem diff; nos testes, só arquivos novos. O log tem duas chamadas, as duas `console.error(etiqueta, { code })`: no erro, `safeLogCode(error.statusCode)`; sem link, `UNKNOWN`. Medido na página real: nenhum path, id, nome de arquivo, `message` nem `error` inteiro em nenhum caminho. Os stubs só valem no processo do próprio teste (padrão do Node 22, um processo por arquivo; medido junto de outros testes). Nenhum caractere invisível literal.
+- **Vermelho e verde refeitos.** Testes da cabeça sobre a página de `38bd178`: 32 vermelhos em 39, pelo motivo certo. O golden do sucesso passa na base, então é o HTML de antes, e não mudou entre `3e2f7de` e a cabeça. Verde 39/39 em `TZ=UTC`, `Pacific/Kiritimati`, `Etc/GMT+12` e `America/Sao_Paulo`; 10 repetições sem falha.
+- **Mutantes.** Da story, 47 variantes de M1 a M29: 44 mortas e 3 equivalentes conferidas (M19, M20 com `=== 'unavailable'`, M28). Do `@qa`, 22 no código: 19 mortas e 3 vivas com `npm test` 2077/2077, `lint` 0 e `typecheck` 0, nenhuma presente no código entregue: Q01, o aviso abaixo de `AiReviewStandalone` (TEST-RF49-01); Q14 e Q15, o caminho do arquivo por `console.dir` ou `process.stderr`, canais que o teste não captura (TEST-RF49-02). Mais 5 no próprio teste: sem o fuso fixo, o AC4 fica vermelho em Kiritimati e GMT+12; o duplo dependente do `this` é o que mata M24; regravar só o golden não esconde o M11.
+- **Gate local.** `lint` 0, `typecheck` 0, `npm test` 2077/2077 (123 arquivos), "Piso de cobertura: OK.", `src/lib/**` 94,94/94,38/95,04, `src/app/api/**` 93,92/91,64/95,12, `laudo-pdf-link.ts` 100/100/100, `check:migrations` PASS. Guardrails por nome: `erros-nos-componentes` 23/23, `ui-e-textos` 25/25, `mensagens-de-erro-com-acento` 7/7.
+- **Escolhas do `@dev`.** O golden como literal no teste foi aceito: a prova é a execução na base, não a palavra do `@dev`. O componente carregado por `carregarModulo` também foi aceito: mesmo React real e HTML inteiro comparado com literal.
+- **Texto.** "Não foi possível abrir o PDF original agora. Recarregue a página para tentar de novo." Está em português simples, com acentuação certa, e não promete causa nem efeito.
+- **Achados.** TEST-RF49-01 e TEST-RF49-02 são low e não bloqueiam; vão para a linha nova B-104, com o texto proposto no gate. INFO-RF49-01 e INFO-RF49-02 estão fechados.
+- **Condições.** COND-RF49-01: CI do PR verde na cabeça mesclada. COND-RF49-02: o dono confere o aviso no navegador (posição, tema claro e escuro, tela de celular, leitura); não bloqueia o merge.
+- **Não executado.** CI, navegador, Supabase real, logs da Vercel, suíte da base, `check:predeploy` e CodeRabbit (indisponível neste ambiente).
+
+Status segue **Ready for Review**; Done só depois do merge, com COND-RF49-01 cumprida.
+
 ## Change Log
 
 | Data | Quem | O que |

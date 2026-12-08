@@ -1,6 +1,6 @@
 # REL-FIX-059 — Planilha pública: testes do aviso verdadeiro "Dados atualizados em outra aba" e do segundo retorno à aba
 
-**Status:** Ready (2026-12-08; GO 9/10 do `@po`, ver "Decisões do `@po`", que prevalecem sobre o resto da story; escrita pelo `@sm` e rebaseada sobre o `main` `47905b7`)
+**Status:** Ready for Review (2026-12-08; implementada pelo `@dev` no commit `21da7ba`, aguardando o gate do `@qa`; GO 9/10 do `@po`, ver "Decisões do `@po`", que prevalecem sobre o resto da story; escrita pelo `@sm` e rebaseada sobre o `main` `47905b7`)
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-08
 **Origem:** item **B-111** de `docs/plano-conclusao-2026-12.md:161` (achados **TEST-RF57-01**, **TEST-RF57-02** e **TEST-RF57-03**, low, do gate `docs/qa/gates/REL-FIX-057-testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.yml`, e o mutante **M18** da story `docs/stories/REL-FIX-057.testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.md`; o mecanismo vem da `REL-FIX-015`, da `REL-FIX-047` e da `REL-FIX-057`, todas mescladas).
 **Executor:** `@dev` (os casos novos) e `@qa` (mutantes próprios, gate) · **Estimativa:** **0,15 d** (a da linha B-111; os quatro roteiros já foram escritos e medidos em cópia pelo `@sm`, ver "Reprodução por execução").
@@ -318,14 +318,14 @@ O `@dev` e o `@qa` refazem a tabela com os testes commitados (o rascunho do `@sm
 
 ## Tarefas (TDD; o "vermelho" é contra mutantes, porque o código de hoje já está certo)
 
-- [ ] T1 (verde de partida). Escrever o bloco `REL-FIX-059` (AC1 a AC4) e rodá-lo contra o código de hoje: verde (`--repeat-each=3` primeiro). Registrar.
-- [ ] T2 (vermelho, as três reescritas e o M18). Em cópia `git archive`, aplicar N1, N2, N3 e N4 um por vez em `FreeLabApp.tsx` e rodar o bloco novo (`--repeat-each=3 --retries=0`): cada um cai só no caso da tabela, com a mensagem do roteiro (N1 e N2: aviso verdadeiro "element(s) not found"; N3: contagem `Received: 1`; N4: aviso verdadeiro ausente **depois** da pré-condição de releitura). Antes, confirmar que cada uma passa `lint`, `typecheck`, `npm test` e os blocos `047` e `057` (a régua).
-- [ ] T3 (mutantes próprios). N5 a N10, N8v e P1 a P6 como na tabela (três disparos no AC3: N8 e N8v morrem; P1 e P6 equivalentes).
-- [ ] T4 (variantes inválidas). V1 a V4: todas **sobrevivem** ao mutante correspondente; registrar que é o motivo de A gravar até a 9 e B a 10, de A ficar no dashboard, de dois disparos e de engolir os eventos.
-- [ ] T5 (estabilidade). `--repeat-each=10 --retries=0` do bloco novo com 1 worker e com 2 workers; depois `-g "REL-FIX-0(15|47|52|57|59)"` junto.
-- [ ] T6 (regressão). `tools-functional.spec.ts` inteiro (Chromium), o smoke das duas abas e `git diff -U0` (0 linhas removidas).
-- [ ] T7 (gate local). `lint`, `typecheck`, `npm test` (mesma contagem), `check:migrations`, na raiz.
-- [ ] T8. File List e Dev Agent Record (inclusive o `executablePath` do Chromium só por variável de ambiente numa cópia, nunca em arquivo commitado).
+- [x] T1 (verde de partida). Escrever o bloco `REL-FIX-059` (AC1 a AC4) e rodá-lo contra o código de hoje: verde (`--repeat-each=3` primeiro). Registrar.
+- [x] T2 (vermelho, as três reescritas e o M18). Em cópia `git archive`, aplicar N1, N2, N3 e N4 um por vez em `FreeLabApp.tsx` e rodar o bloco novo (`--repeat-each=3 --retries=0`): cada um cai só no caso da tabela, com a mensagem do roteiro (N1 e N2: aviso verdadeiro "element(s) not found"; N3: contagem `Received: 1`; N4: aviso verdadeiro ausente **depois** da pré-condição de releitura). Antes, confirmar que cada uma passa `lint`, `typecheck`, `npm test` e os blocos `047` e `057` (a régua).
+- [x] T3 (mutantes próprios). N5 a N10, N8v e P1 a P6 como na tabela (três disparos no AC3: N8 e N8v morrem; P1 e P6 equivalentes).
+- [x] T4 (variantes inválidas). V1 a V4: todas **sobrevivem** ao mutante correspondente; registrar que é o motivo de A gravar até a 9 e B a 10, de A ficar no dashboard, de dois disparos e de engolir os eventos.
+- [x] T5 (estabilidade). `--repeat-each=10 --retries=0` do bloco novo com 1 worker e com 2 workers; depois `-g "REL-FIX-0(15|47|52|57|59)"` junto.
+- [x] T6 (regressão). `tools-functional.spec.ts` inteiro (Chromium), o smoke das duas abas e `git diff -U0` (0 linhas removidas).
+- [x] T7 (gate local). `lint`, `typecheck`, `npm test` (mesma contagem), `check:migrations`, na raiz.
+- [x] T8. File List e Dev Agent Record (inclusive o `executablePath` do Chromium só por variável de ambiente numa cópia, nunca em arquivo commitado).
 - [ ] T9 (`@qa`). Mutantes próprios do `@qa` (por exemplo: aviso atrasado por relógio, `focus` que só relê com `document.hasFocus()`, token aplicado limpo depois de excluir paciente ou exame, 99 para 100), gate, CI (AC10).
 
 ## Riscos
@@ -363,6 +363,93 @@ Sem migration e sem manifesto; sem service role e sem `NEXT_PUBLIC_*`; sem cron;
 - `docs/stories/REL-FIX-059.aviso-verdadeiro-de-outra-aba-e-segundo-retorno-a-aba.md` (esta story)
 - `docs/plano-conclusao-2026-12.md` (linha B-111, pelo `@po`/`@devops`; **não** editado pelo `@sm`)
 - Nenhum arquivo de `web/src`, `web/tests/unit` nem `playwright.config.ts`.
+
+## File List (real, `@dev`)
+
+- `web/tests/e2e/tools-functional.spec.ts` (acréscimo no fim: comentário, tipo `StorageSeenWindow`, auxiliares `storedRevision`, `declineAnalyticsConsent`, `swallowStorageEvents`, `swallowedStorageEvents`, `expectOtherTabNotice` e o `describe` `REL-FIX-059` com 6 execuções; **167 linhas, 0 removidas**; linha de `import` intacta)
+- `docs/stories/REL-FIX-059.aviso-verdadeiro-de-outra-aba-e-segundo-retorno-a-aba.md` (esta story: status, tarefas, File List, Dev Agent Record, Change Log)
+- `docs/plano-conclusao-2026-12.md`: **não** editado pelo `@dev` (fica com o orquestrador).
+- Nenhum arquivo de `web/src`, `web/tests/unit`, `supabase/`, `.github/`, `.aiox-core/`, `tests/coverage-floor.json` nem `playwright.config.ts`.
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex) · **Modo:** YOLO, TDD (vermelho contra reescritas e mutantes, porque o código de hoje está certo) · **Base:** `main` em `47905b7` (story validada em `9e0def8`, branch `local/b111`) · Node 22, Chromium 1243 do Playwright só por variável de ambiente (`DEV_CHROME`) na `playwright.config.ts` de cópias `git archive HEAD` fora da árvore (nada commitado), `PLAYWRIGHT_CHANNEL` vazio, `next dev` em `127.0.0.1` nas portas 3991 a 3993 (livres antes e depois), `--retries=0`. Cópias: `mr` (laço de mutantes), `ms` (código de hoje: estabilidade, regressão e tempo) e `mv` (variantes inválidas), uma por laço, restauradas (`FreeLabApp.tsx`, `storage.ts` e o spec) a cada mutante; apagadas ao terminar. Máquina de 4 CPUs compartilhada, carga de 3 a 28 durante as medições. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b111/` (`loopR.sh`, `loopS.sh`, `loopV.sh`, `loopT.sh`, `mut.py`, `r*.log`).
+
+### Base (antes de mexer)
+
+`npm test` no `main` `47905b7`: **2210/2210**, "Piso de cobertura: OK." (a mesma contagem do `@po`; a story não acrescenta unitário).
+
+### Testes (commit `21da7ba`, `test(lab-free)`)
+
+- O código da story (seção "Desenho", já com os três disparos da D1) foi aplicado **como está**, depois do bloco `REL-FIX-057` (D5). `git diff -U0`: 167 linhas acrescentadas, **0 removidas**. Sem `only`, `skip`, `fixme`, `waitForTimeout`, caractere invisível literal nem emoji (conferido por script).
+- **Verde no código de hoje** (antes do commit): ver "Estabilidade e regressão".
+- **Vermelho (antes do commit), um por vez na cópia `mr`, `--repeat-each=3`, 2 workers, 18 execuções cada:**
+
+| # | Régua sem o bloco novo (`lint`, `typecheck`, `npm test`, blocos `REL-FIX-047` e `057`) | Com o bloco novo | Onde e como caiu |
+|---|---|---|---|
+| N1 (`localeCompare`) | exit 0, exit 0, 2210/2210 "Piso de cobertura: OK.", 17/17 | 3 falhas, 15 passam | **só** AC1, 3/3, `expectOtherTabNotice` ("aviso verdadeiro ... depois de a outra aba gravar", 10 s) |
+| N2 (limpar o token ao cadastrar) | exit 0, exit 0, 2210/2210, 17/17 | 3 falhas, 15 passam | **só** AC2, 3/3, mesma mensagem |
+| N3 (contador no `focus`, `>= 2`) | exit 0, exit 0, 2210/2210, 17/17 | 3 falhas, 15 passam | **só** AC3 `focus`, 3/3, no laço de disparos (`Expected: 0`, `Received: 1`), depois da pré-condição de releitura |
+| N4 (`focus` relê como `'local'`) | exit 0, exit 0, 2210/2210, 17/17 | 3 falhas, 15 passam | **só** AC4 `focus`, 3/3, `expectOtherTabNotice` **depois** da pré-condição de releitura (`digest` +2) |
+| N8 (contador no `focus`, `>= 3`) | (não refeita: mesma família de N3) | 3 falhas, 15 passam | **só** AC3 `focus`, 3/3, `Received: 1` |
+| N8v (contador no `visibilitychange`, `>= 3`) | (idem) | 3 falhas, 15 passam | **só** AC3 `visibilitychange`, 3/3, `Received: 1` |
+
+### Mutantes (um por vez, na cópia `mr`, com o bloco commitado; `--repeat-each=3`, 2 workers)
+
+| # | Resultado | Onde caiu |
+|---|---|---|
+| N5 (`visibilitychange` relê como `'local'`) | morto | **só** AC4 `visibilitychange`, 3/3 |
+| N6 (contador no `visibilitychange`, `>= 2`) | morto | **só** AC3 `visibilitychange`, 3/3 |
+| N7 (contador nos dois ouvintes) | morto | os dois do AC3, 6/6 |
+| N9 (sem a comparação com o token aplicado) | morto | os dois do AC3, 6/6 |
+| N10 (`startsWith` em `storage.ts`) | morto | **só** AC1, 3/3 (no navegador) |
+| P1 (`focus` só relê com `document.hasFocus()`) | **equivalente**, registrado | 18/18 verdes |
+| P2 (limpar o token depois da releitura do dashboard) | morto | **só** AC1, 3/3 |
+| P3 (aviso só com a lista na tela) | morto | AC1 e AC2, 6/6 |
+| P4 (contador de toda releitura `'remote'`, `>= 2`) | morto | os dois do AC3, 6/6 |
+| P5 (regra pelo último caractere do token) | morto | AC1 e os dois do AC4, 9/9 |
+| P6 (limpar o token no fim de `handleBack`) | **equivalente**, registrado | 18/18 verdes |
+
+A régua dos P (passam os blocos `REL-FIX-015`, `047` e `057`) é a do `@po` e não foi refeita.
+
+### Variantes inválidas (T4, cópia `mv`, `--repeat-each=3`, 2 workers)
+
+- **V1** (A grava até a revisão 8 e B a 9), com N1: **sobrevive** 3/3. Por isso A grava até a 9 e B a 10 (cruzar de um para dois dígitos).
+- **V2** (A volta à lista antes de B cadastrar), com N2: **sobrevive** 3/3. Por isso A fica no dashboard.
+- **V3** (um disparo por carga), com N3: **sobrevive** 3/3. Por isso há vários disparos (três, D1).
+- **V4** (sem engolir os eventos `storage` de A): verde no código de hoje 6/6 e **sobrevive** a N4 6/6 e a N5 6/6. Por isso os eventos de A são engolidos.
+
+### Estabilidade e regressão (T5, T6, código de hoje, cópia `ms`)
+
+- Bloco `REL-FIX-059` `--repeat-each=10 --retries=0`: **60/60 com 1 worker** (13,2 min, carga ~19) e **60/60 com 2 workers** (6,3 min); AC1 e AC3 rodaram juntos nas duas medições.
+- Blocos `REL-FIX-015`, `047`, `052`, `057` e `059` juntos (`--repeat-each=2`, 2 workers): **76/76**.
+- `tools-functional.spec.ts` inteiro: **61/61** com 2 workers e **61/61** com 1 worker (duas vezes). Smoke das duas abas (`cross-browser-smoke.spec.ts`, `chromium-tablet-smoke`): **3/3**.
+
+### Tempo (1 worker, como o "E2E Public"; `next dev`, mesma cópia, medições em seguida)
+
+| Medição | Sem o bloco (`--grep-invert "REL-FIX-059"`) | Com o bloco | Diferença | Soma dos 6 casos |
+|---|---|---|---|---|
+| 1 (carga 16 a 18) | 3,9 min (236 s), 55/55 | 4,6 min (275 s), 61/61 | +39 s | 50,0 s (AC1 23,5 s) |
+| 2 (carga 3 a 7) | 2,8 min (168 s), 55/55 | 3,1 min (185 s), 61/61 | +17 s | 36,1 s (AC1 16,0 s; AC2 6,0; AC3 3,1 e 3,4; AC4 3,9 e 3,7) |
+
+Bloco sozinho, 1 worker: 52,8 s (AC1 20,5 s). O custo real é a soma dos casos (36 a 50 s conforme a carga); a diferença de parede oscila com a carga. Redução: nenhuma aplicada. As esperas do bloco já são todas por condição (`expect.poll`, `toBeVisible`, `toBeHidden`); o único atraso fixo é o de duas voltas de quadro e um `setTimeout(0)` (milissegundos). Metade do custo é o AC1, que grava nove vezes pela tela por decisão do `@po` (D2: as formas mais curtas deixam vivo N10 ou P2); cada um dos outros casos é uma navegação ou recarga mais uma gravação, sem passo removível sem perder uma pré-condição.
+
+### Gate local (T7, na raiz do worktree, com o bloco)
+
+- `npm run lint`: exit 0. `npm run typecheck`: exit 0.
+- `npm test`: **2210/2210** (base + 0), "**Piso de cobertura: OK.**" (`tests/coverage-floor.json` sem mudança).
+- `npm run check:migrations`: PASS (45 arquivos ativos), inalterado.
+- `git diff origin/main -- web/src .github supabase`: vazio; `.aiox-core`, `playwright.config.ts` e `coverage-floor.json` sem diferença.
+
+### Decisões
+
+- `[AUTO-DECISION]` Encurtar o bloco para reduzir o custo no CI → não (motivo: nenhuma espera por tempo fixo para trocar por condição; os passos restantes são as gravações e as navegações que os ACs e a D2 exigem; tirar qualquer um deixa vivo um mutante medido).
+- `[AUTO-DECISION]` Régua (`lint`, `typecheck`, `npm test`, blocos `047` e `057`) refeita só para N1 a N4, as reescritas do AC6; para os mutantes próprios vale a do `@po`.
+
+### Desvios
+
+- Nenhum no código: o bloco é o da story, sem ajuste.
+- Sem Firefox, WebKit, build de produção nem CI (não há local); o AC10 fica para o `@qa` e o `@devops`.
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
 
@@ -448,3 +535,4 @@ Pendências do `@sm`: nenhuma bloqueante. Decisões D1 a D7 são do `@po`.
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada (Draft) a partir da linha B-111: as três reescritas e o M18 reproduzidos por execução (passam `lint`, `typecheck`, `npm test` e os blocos `REL-FIX-047` e `057`), seis casos E2E novos escritos e medidos em cópia (verdes no código de hoje; cada reescrita cai só no caso dela), mutantes próprios N5 a N10 e variantes inválidas V1 a V4 medidas, avaliação do unitário (nenhum cabe sem mexer em `web/src`), ACs, tarefas, riscos e decisões D1 a D7. | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validada pelo `@po` (GO 9/10, Status: Draft → Ready): decisões D1 a D7 (três disparos no AC3; AC1 pela tela; dois gatilhos no AC4; sem unitário e sem linha nova, B-113 não usada; bloco no fim; 0,15 d; `storedRevision`); conferência por execução sobre o `main` `47905b7` (as quatro reescritas passam tudo hoje com `npm test` 2210/2210; cada uma cai só no caso dela; mutantes próprios P1 a P6 e N8v; tempos com 1 worker e no build de produção); base do `npm test` corrigida para 2210; número livre corrigido de B-112 para B-113; texto da linha B-111. | `@po` (Pax) |
+| 2026-12-08 | 0.3 | Implementada (Status: Ready → Ready for Review): bloco `REL-FIX-059` com seis execuções no fim de `tools-functional.spec.ts` (commit `21da7ba`, 167 linhas, 0 removidas); vermelho contra N1 a N4, N8 e N8v, cada um só no caso dele; tabela de mutantes N5 a N10 e P1 a P6 (P1 e P6 equivalentes); variantes V1 a V4; estabilidade 60/60 com 1 e 2 workers, 76/76 nos blocos juntos, arquivo inteiro 61/61; tempo com 1 worker; gate local verde (2210/2210). | `@dev` (Dex) |

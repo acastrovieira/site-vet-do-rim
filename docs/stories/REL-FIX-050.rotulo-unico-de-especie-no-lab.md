@@ -1,6 +1,6 @@
 # REL-FIX-050 — `/lab`: rótulo único de espécie ("Suíno", "Réptil") em vez do valor do banco com `capitalize`
 
-**Status:** Draft
+**Status:** Ready (GO 9/10 do `@po`, 2026-12-08; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o resto do texto)
 **Tipo:** correção de defeito de exibição (texto visível) + guardrail (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-47** de `docs/plano-conclusao-2026-12.md:107` (origem do achado: parecer de UX e D4 da `LAB-FIX-009`; pendências low TEST-LF14-01 e TEST-LF14-02 da `LAB-FIX-014`, gate `docs/qa/gates/LAB-FIX-014-selo-de-status-do-paciente-com-rotulo-compartilhado.yml`, linhas `:145` e `:146`).
 **Executor:** `@dev` (módulo, telas e testes) e `@qa` (mutações e gate) · **Estimativa:** **0,5 d** (a da linha B-47 no plano; o briefing do `@sm` dizia 0,25 d, que é a da B-46; ver "Divergências"). Palpite, não medido: um módulo puro de 9 linhas, 6 trocas de texto em 4 telas, 2 atributos de acessibilidade, a lista do formulário passando a vir do módulo, 5 testes existentes reescritos e testes novos.
@@ -156,16 +156,16 @@ Mudam, portanto: nos dois pontos que hoje mostram minúscula crua (`laudos/page.
 Todos testáveis no `npm test` (sem E2E). Escapes `\u` no que for acento dentro de testes; sem caractere invisível literal (AC12).
 
 1. **Módulo e mapa.** Existe `web/src/lib/lab/especie-paciente.ts` com `ESPECIE_PACIENTE_ROTULOS`, `ESPECIES_PACIENTE` e `especieLabel`; sem `import` e sem `'use client'`/`'use server'`. O teste do módulo cobre os **9 valores** do enum com o `curto` e o `completo` escritos à mão (tabela acima); a lista `ESPECIES_PACIENTE` tem 9 itens, na ordem do formulário de hoje, com `value` igual ao enum e `label` igual ao `completo`.
-2. **Valor fora do mapa.** `especieLabel` devolve: `null`, `undefined`, `''` e `'  '` → `—` (travessão, `—`); `'constructor'`, `'__proto__'`, `'toString'`, `'hasOwnProperty'` → o próprio texto com a inicial maiúscula (`Constructor`, `__proto__`, `ToString`, `HasOwnProperty`), **nunca** membro herdado; o valor antigo `cão` → `Cão` (se a D3 for a alternativa B: o texto como veio). Sem lançar para nenhum `string`, `null` ou `undefined`.
-3. **Uma lista só, igual à API e ao SQL.** Guardrail de fonte: as chaves de `ESPECIE_PACIENTE_ROTULOS`, na ordem, são iguais ao `new Set([...])` `ESPECIES` de `api/pets/route.ts` e de `api/pets/[id]/route.ts` e à lista `IN (...)` de `private.pet_payload_especie` (única migration que a declara; o teste acusa se aparecer outra); a mensagem do erro diz o que atualizar junto (padrão `ATUALIZAR_JUNTOS` do guardrail de status). **O enum das rotas e o SQL não são alterados** (`git diff` sem `api/`, sem `supabase/`).
+2. **Valor fora do mapa.** `especieLabel` devolve: `null`, `undefined`, `''` e `'  '` → `—` (travessão, `—`); `'constructor'`, `'__proto__'`, `'toString'`, `'hasOwnProperty'` → o próprio texto com a inicial maiúscula (`Constructor`, `__proto__`, `ToString`, `HasOwnProperty`), **nunca** membro herdado; o valor antigo `cão` → `Cão`; `outra espécie` → `Outra espécie` (só a primeira letra do texto, não a de cada palavra; D3 do `@po`); `Suino` → `Suino`. Sem `trim` do valor. Sem lançar para nenhum `string`, `null` ou `undefined`.
+3. **Uma lista só, igual à API e ao SQL.** Guardrail de fonte: as chaves de `ESPECIE_PACIENTE_ROTULOS`, na ordem, são iguais ao `new Set([...])` `ESPECIES` de `api/pets/route.ts` e de `api/pets/[id]/route.ts` e à lista `NOT IN (...)` do corpo de `CREATE [OR REPLACE] FUNCTION private.pet_payload_especie` (uma única definição em todas as migrations; o teste acusa se aparecer outra). **Âncora no nome da função, não em `v_especie NOT IN`:** `20260823000300_pdf_lifecycle_and_populate.sql:114` tem outro `v_especie NOT IN ('canino', 'felino')` (normalização da referência, outro conceito) e um regex solto acha duas (medido pelo `@po`); a mensagem do erro diz o que atualizar junto (padrão `ATUALIZAR_JUNTOS` do guardrail de status). **O enum das rotas e o SQL não são alterados** (`git diff` sem `api/`, sem `supabase/`).
 4. **Formulário.** `PacienteForm.tsx` importa `ESPECIES_PACIENTE` de `@/lib/lab/especie-paciente` e monta as `<option>` dele (`value={e.value}` e `{e.label}`); não existe mais `const especies`. Os `value` enviados à API são exatamente os 9 de hoje (o campo `especie` do corpo do `POST` não muda).
-5. **Telas desenham o rótulo.** Em `lab/pacientes/page.tsx`, `lab/tutores/[id]/page.tsx`, `lab/pacientes/[petId]/page.tsx` (dois pontos) e `lab/pacientes/[petId]/laudos/page.tsx`, a espécie sai por `especieLabel(pet.especie)` importado de `@/lib/lab/especie-paciente`; nenhum `{pet.especie}` como texto (filho de elemento) sobra em `web/src/app/lab/**`. As únicas ocorrências de `pet.especie` são o argumento de `especieLabel`, a consulta (`select`), o tipo e `petSpecies={pet.especie}` / `especie={pet.especie}` passados como prop.
-6. **`ManualExamForm`.** O aviso usa `especieLabel(petSpecies)`; as duas chamadas `petSpecies={pet.especie}` ficam **byte a byte** como estão (os guardrails de `leitura-local-erros.test.ts` e `ui-e-textos.test.ts` seguem verdes sem edição).
+5. **Telas desenham o rótulo.** Em `lab/pacientes/page.tsx`, `lab/tutores/[id]/page.tsx`, `lab/pacientes/[petId]/page.tsx` (dois pontos) e `lab/pacientes/[petId]/laudos/page.tsx`, a espécie sai por `especieLabel(pet.especie)` importado de `@/lib/lab/especie-paciente`; nenhum `{pet.especie}` como texto (filho de elemento) sobra em `web/src/app/lab/**`. As únicas ocorrências de `pet.especie` são o argumento de `especieLabel`, o índice dos mapas de emoji (`ESPECIE_EMOJI[pet.especie]`, que fica), a consulta (`select`), o tipo e `petSpecies={pet.especie}` / `especie={pet.especie}` passados como prop. Cada ponto é conferido por trecho exato (elemento, classe e expressão), com a contagem de `especieLabel(` por arquivo (lista 1, cartão 1, ficha 2, laudos 1); fora do módulo e do formulário, nenhum arquivo de `web/src/app/lab/**` ou `web/src/components/lab/**` usa `ESPECIE_PACIENTE_ROTULOS`, `ESPECIES_PACIENTE`, `.completo` ou `.curto` (o rótulo do formulário não entra numa tela de leitura por atalho).
+6. **`ManualExamForm`.** O aviso usa `especieLabel(petSpecies)`; as duas chamadas `petSpecies={pet.especie}` ficam **byte a byte** como estão, e o guardrail novo trava **as duas** (os de hoje só travam a da tela de laudos: `leitura-local-erros.test.ts:900-912` e `ui-e-textos.test.ts:588` leem `laudos/page.tsx`; a da ficha, `pacientes/[petId]/page.tsx:378`, não tem trava hoje, medido pelo `@po`). Os guardrails de `leitura-local-erros.test.ts` e `ui-e-textos.test.ts` seguem verdes sem edição.
 7. **Sem `capitalize` no `/lab` (TEST-LF14-01).** Nenhum arquivo em `web/src/app/lab/**` nem em `web/src/components/lab/**` contém a classe `capitalize` (medido: hoje 3 arquivos, 4 ocorrências, todas na espécie). Isto cobre também o `<td>` pai do selo de status da lista (`:185`-`:195`), que a `LAB-FIX-014` deixou sem guardrail: a classe `capitalize` em qualquer `<td>`, `<tr>` ou `<table>` da lista reprova. O teste de AC5 da `LAB-FIX-014` (`status-paciente.test.ts:146-152`) é reescrito para afirmar **o contrário** (a coluna Espécie sem `capitalize`, com `{especieLabel(pet.especie)}`).
-8. **Rótulos como literal só no módulo (TEST-LF14-02).** Os rótulos `completo` e `curto` com acento ("Suíno (Porco)", "Suíno", "Réptil") e os do status ("Em tratamento", "Óbito") só existem como literal em seus módulos; a varredura de `web/src` **decodifica escapes `\uXXXX` e `\u{...}`** antes de procurar, e também procura a forma decomposta (NFD); uma cópia do mapa com outro nome e rótulos em escape reprova (mutante Q15 da `LAB-FIX-014`). O `AC4 c` do guardrail de status é reforçado da mesma forma; o do espécie nasce assim.
+8. **Rótulos como literal só no módulo (TEST-LF14-02).** **Espécie:** os textos "Canino (Cão)", "Felino (Gato)", "Equino (Cavalo)", "Bovino (Boi/Vaca)", "Suíno (Porco)", "Suíno" e "Réptil" só aparecem (como trecho de texto, não só como literal entre aspas) no módulo; a varredura de `web/src` **decodifica escapes `\uXXXX` e `\u{...}`, entidades HTML de JSX (`&#NNN;`, `&#xHH;`, `&iacute;`, `&eacute;`, `&atilde;`) e normaliza para NFC** antes de procurar. **Exceção nomeada:** "Réptil" existe hoje em três arquivos do Lab Free (`components/ferramentas/lab-free/FreePatientForm.tsx:173`, `FreePatientList.tsx:32`, `FreeDashboard.tsx:86`; outra lista, fora de escopo), e a varredura sem exceção nasce vermelha (medido pelo `@po`); a exceção é só "Réptil" e só em `components/ferramentas/lab-free/`, e o teste confere que ela ainda existe (padrão do `AC4 a` de status). **Status:** o `AC4 c` é reforçado com a mesma decodificação e NFC, mas **continua procurando o literal entre aspas** (`'Em tratamento'`, `'Óbito'`): "Óbito" aparece legitimamente como trecho em `pacientes/[petId]/page.tsx:243` ("Óbito registrado") e em `TutorPetActions.tsx:143`, e uma busca por trecho nasceria vermelha. Uma cópia do mapa com outro nome e rótulos em escape reprova nos dois (Q15 da `LAB-FIX-014`).
 9. **Emoji decorativo.** Na ficha do tutor o `<span>` do emoji tem `aria-hidden="true"` e **não** tem `role="img"` nem `aria-label`; no cabeçalho da ficha do paciente o `<div>` do emoji tem `aria-hidden="true"`. Nenhum `aria-label={pet.especie}` em `web/src`. (Se a D5 for a alternativa B, `aria-label={especieLabel(pet.especie)}` e `role="img"`.)
 10. **O que fica de fora não muda.** `git diff` contra `9fdbaf9` não toca: `web/src/app/api/**`, `web/src/lib/lab/export-*.ts`, `web/src/lib/lab/reference-values.ts`, `web/src/lib/lab/local-extraction/**`, `web/src/components/ferramentas/**`, `supabase/**`, `.github/**`, `web/tests/coverage-floor.json`. As rotas `results-local` e `exames-manuais` continuam gravando o `pet.especie` cru no resultado do laudo (um teste existente ou um guardrail novo de uma linha confirma que `especie: pet.especie`/`species: pet.especie` continua nelas).
-11. **Testes existentes reescritos, não apagados.** Os 5 testes da seção 3 são reescritos para o desenho novo (resumo do cartão e do cabeçalho com `{especieLabel(pet.especie)}` e a cauda `formatResumoPetDetalhes` ou a de raça/idade/peso de hoje, sem `capitalize`; contagem de `capitalize` 0 nas duas telas); o total de testes não cai (base 2030). Nenhum `skip`, `only` ou `todo`.
+11. **Testes existentes reescritos, não apagados.** Os 5 testes da seção 3 são reescritos para o desenho novo (resumo do cartão e do cabeçalho com `{especieLabel(pet.especie)}` e a cauda `formatResumoPetDetalhes` ou a de raça/idade/peso de hoje, sem `capitalize`; contagem de `capitalize` 0 nas duas telas); o total de testes não cai em relação à base do rebase (2030 em `9fdbaf9`; o `main` em `47b1831` acrescenta testes, e a conta é refeita sobre ele). Nenhum `skip`, `only` ou `todo`.
 12. **Gate e higiene.** `npm run lint`, `npm run typecheck` e `npm test` verdes; "Piso de cobertura: OK." com `src/lib/**` e `src/app/api/**` acima do piso (93/92/92 e 91/84/94); `check:migrations` sem mudança. Em todos os arquivos tocados, nenhum caractere de controle nem invisível (faixas C0 e C1, espaços e marcas de largura zero, BOM, seletores de variação), conferido por `rg -nP`; não ASCII em testes só por escape `\u`; dados sintéticos, sem PII, nenhum `console.*` novo.
 
 ## Mutantes e reescritas que `@dev` e `@qa` devem matar
@@ -195,15 +195,24 @@ Cada um, um por vez, em cópia fora da árvore; todos devem deixar o `npm test` 
 | M19 | `aria-label={pet.especie}` ou `role="img"` de volta no cartão do tutor; tirar o `aria-hidden` do cabeçalho | AC9 |
 | M20 | `especieLabel` aplicado também em `export-csv.ts` ou em `results-local` (grava rótulo no resultado do laudo) | AC10 |
 | M21 | reescrita do guardrail de espécie para só contar `capitalize` em `{pet.especie}` (e deixar `capitalize` solto em outro elemento) | AC7 (varredura do arquivo inteiro) |
+| M22 | rótulo em entidade HTML no JSX (`Su&iacute;no`) | AC8 (acrescentado pelo `@po`) |
+| M23 | rótulo em forma decomposta por escape (`Sui\u0301no`) | AC8 (NFC) |
+| M24 | `petSpecies={especieLabel(pet.especie)}` só na ficha (`pacientes/[petId]/page.tsx:378`), que os guardrails de hoje não travam | AC5 (contagem) e AC6 (trava das duas chamadas) |
+| M25 | `capitalize` por `style={{ textTransform: 'capitalize' }}` na coluna da lista | AC7 (a palavra `capitalize` em qualquer forma) |
+| M26 | `'use client'` no módulo | AC1 |
+| M27 | `especieLabel(pet.raca)` no lugar de `especieLabel(pet.especie)` num ponto | AC5 (trecho exato) |
+| M28 | tela de leitura usando `ESPECIE_PACIENTE_ROTULOS[...].completo` direto (rótulo do formulário fora do formulário) | AC5 |
+| M29 | desconhecido com inicial maiúscula em cada palavra (`outra espécie` → `Outra Espécie`) | AC2 |
 
 ## Tarefas (TDD)
 
 - [ ] **T1 (vermelho do módulo).** Criar `web/tests/unit/especie-paciente.test.ts`: 9 valores com `curto` e `completo` à mão, ordem, desconhecido, vazio, `null`, `undefined`, membros herdados. Rodar: vermelho (módulo ausente). Registrar a contagem.
 - [ ] **T2 (módulo).** Criar `web/src/lib/lab/especie-paciente.ts` com cabeçalho no padrão do `status-paciente.ts` (lugar do enum, lista de arquivos a atualizar junto). Verde do T1.
-- [ ] **T3 (vermelho do guardrail).** Criar `web/tests/unit/guardrails/especie-paciente.test.ts` (padrão do `guardrails/status-paciente.test.ts`, sem importar `src/`): AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10. Rodar: vermelho nas telas ainda não migradas.
+- [ ] **T3 (vermelho do guardrail).** Criar `web/tests/unit/guardrails/especie-paciente.test.ts` (padrão do `guardrails/status-paciente.test.ts`, sem importar `src/`; **abre com o cabeçalho de "não executa código"** das quatro primeiras linhas dos guardrails, senão `guardrails/guardrails-sem-import.test.ts` AC6 reprova, medido pelo `@po`): AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10. Rodar: vermelho nas telas ainda não migradas.
 - [ ] **T4 (telas e formulário).** `PacienteForm.tsx`, `pacientes/page.tsx`, `tutores/[id]/page.tsx`, `pacientes/[petId]/page.tsx`, `pacientes/[petId]/laudos/page.tsx`, `ManualExamForm.tsx`: só o que os ACs 4 a 9 pedem; atualizar o comentário de `lib/forms/paciente-form.ts:63-67`. Nenhuma outra linha.
+- [ ] **T4b (rebase).** Rebasear sobre o `main` (`47b1831` ou posterior). Conferido pelo `@po`: o `main` mexe em `PacienteForm.tsx` (import de `isMutationRefusedBeforeWrite` e a condição da trava, REL-FIX-046) e em `TutorPetActions.tsx`, longe das linhas desta story; o teste novo `cadastro-autorizacao-indisponivel.test.ts` não lê espécie nem `capitalize`.
 - [ ] **T5 (reescrever os 5 testes).** `guardrails/status-paciente.test.ts` (AC5 da `LAB-FIX-014`; reforço do `AC4 c`, TEST-LF14-01 e 02) e `paciente-form-idade-exibicao.test.ts` (4 testes), AC11. Verde.
-- [ ] **T6 (mutantes).** M1 a M21, um por vez, em cópia (`git archive`), `cmp` igual e `git status --porcelain` limpo depois de cada um; anotar `falhas/testes`; equivalentes com prova.
+- [ ] **T6 (mutantes).** M1 a M29, um por vez, em cópia (`git archive`), `cmp` igual e `git status --porcelain` limpo depois de cada um; anotar `falhas/testes`; equivalentes com prova.
 - [ ] **T7 (gate).** Raiz: `npm run lint`, `npm run typecheck`, `npm test` (piso OK), `npm run check:migrations`; `rg -nP` de invisíveis (AC12); `git diff -U0 9fdbaf9 --stat` só nos arquivos da File List.
 - [ ] **T8 (registro).** Preencher Dev Agent Record e File List; `@qa` faz o gate. **Sem commit nem push pelo `@sm`.**
 
@@ -291,12 +300,106 @@ Fora da File List e **sem diff**: `web/src/app/api/**`, `supabase/**`, `.github/
 - **D7. Estimativa 0,5 d** (a da linha) e se o reforço do selo de status (AC7 e AC8) fica nesta story (recomendado, está na linha B-47).
 - **D8. Número da story e fechamento** pelo `@po` depois do gate.
 
-### Texto proposto para o plano (linha nova, só se a D6 for aceita)
+### Texto proposto para o plano (proposta do `@sm`; substituída pela seção do `@po` abaixo)
 
 `| B-105 | Exportação do `/lab` (CSV e XLSX) escreve a espécie crua do banco (`canino`, `suino`, `reptil`), sem acento nem inicial maiúscula (`web/src/app/api/lab/export/route.ts:187`, `web/src/lib/lab/export-csv.ts:45`, `web/src/lib/lab/export-xlsx.ts:60`). Usar o `especieLabel` da `REL-FIX-050` só no arquivo exportado, depois de o dono confirmar que nenhuma planilha dele depende do valor cru; **não** mudar o texto gravado no resultado do laudo (`results-local`, `exames-manuais`) nem `reference-values.ts` (origem: `REL-FIX-050`, Fora de escopo, D6) | `@sm` `@po` `@dev` `@qa` | B-47 | 0,25 d | Teste do arquivo CSV/XLSX com os nove valores e esperado à mão; `lint`, `typecheck` e `test` verdes |`
+
+## Validação do `@po` (Pax, 2026-12-08)
+
+Base: `local/b47` em `1bf199e` (story do `@sm` sobre `9fdbaf9`). Tudo por execução em cópia `git archive HEAD` fora da árvore (`/tmp/claude-0/s/933048846366/scratchpad/po-b47/`: `copy/`, `scripts/mut.py`, `scripts/muts.py`, `mutantes.out`, `proto-full.out`), com `web/node_modules` por link. Dados sintéticos; nada de produção.
+
+### Checklist de 10 pontos
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título | 1 | Diz o defeito e a correção. |
+| 2 | Descrição | 1 | Linguagem simples para o dono e mapa do código; reprodução refeita (abaixo). |
+| 3 | ACs testáveis | 0,5 | Testáveis, mas três nasceriam errados como escritos: AC3 (âncora em `v_especie NOT IN` acha duas migrations), AC8 (varredura de `web/src` sem exceção nasce vermelha no Lab Free; sem entidade HTML) e AC6 (supõe que as duas chamadas `petSpecies` já são travadas; só a de laudos é). Corrigidos acima. |
+| 4 | Escopo | 1 | Entra e fica de fora com motivo, ponto a ponto. |
+| 5 | Dependências | 1 | B-21 Done; rebase sobre `47b1831` conferido (T4b). |
+| 6 | Estimativa | 1 | 0,5 d, a da linha. |
+| 7 | Valor | 1 | Erro de português visível em três telas; uma lista só. |
+| 8 | Riscos | 1 | Inclui os de afrouxar teste e de gravar rótulo. |
+| 9 | Critério de pronto | 0,5 | Gate completo; a contagem "base 2030" ficou velha com o `main` novo (AC11 corrigido). |
+| 10 | Alinhamento com o plano | 1 | Divergências com a linha B-47 conferidas (abaixo). |
+
+**Nota 9/10. GO.** Status: Ready.
+
+### Conferido por execução
+
+1. **O que cada ponto desenha hoje.** `repro.mjs` do `@sm` rodado de novo sobre o worktree: a tabela da seção 1 confere, valor a valor (4 pontos com `capitalize` dão "Suino" e "Reptil"; laudos, `aria-label` e `ManualExamForm` dão os nove em minúscula). Linhas de código conferidas por `grep -n`: enum em `api/pets/route.ts:26` e `[id]/route.ts:30`, SQL em `20261202120300...:457`, formulário `PacienteForm.tsx:22-32`, pontos `:186`, `:189`, `:200`, `:215-218`, `:227`, `:389`, `laudos/page.tsx:137`, `ManualExamForm.tsx:229`.
+2. **Os 5 testes que quebram.** Protótipo próprio e completo (módulo, as 6 telas, formulário lendo o mapa, `ManualExamForm` com o rótulo dentro, `aria-hidden` nos dois emojis, sem o `<span>`): `tsc --noEmit` 0, `eslint` 0. Os dois arquivos de teste de hoje contra o protótipo: 61 passam e **exatamente os mesmos 5** falham (os da seção 3). Na base, os mesmos arquivos: 66/66.
+3. **Reescrever é legítimo, não afrouxar.** Reescrevi os 5 em cópia: o cartão e o cabeçalho continuam com o trecho exato do JSX (mesma força; só troca `<span className="capitalize">{pet.especie}</span>` por `{especieLabel(pet.especie)}`); a regra "todo `capitalize` está na espécie, 1 e 2" vira "nenhum `capitalize` e `{especieLabel(pet.especie)}` 1 e 2 vezes" (mais forte: proíbe a classe inteira); o AC5 de status passa a afirmar a classe exata da coluna sem `capitalize` e nenhum `capitalize` na lista inteira, o que fecha o Q5 da `LAB-FIX-014` (TEST-LF14-01). Os mutantes P9 a P12 abaixo morrem nos testes reescritos, e não só nos novos.
+4. **Suíte inteira do protótipo** (`node scripts/run-unit-tests.mjs`): 2043 testes, um único vermelho, `guardrails-sem-import.test.ts` AC6 (o guardrail novo sem o cabeçalho padrão; corrigido no protótipo e virou a nota do T3); `src/lib/**` 90/96, 94,93 / 94,37 / 95,04; `src/app/api/**` 93,92 / 91,64 / 95,12; "Piso de cobertura: OK.". `leitura-local-erros`, `ui-e-textos` e `status-paciente.test.ts` (módulo) verdes sem edição.
+5. **Nada gravado, exportado ou de laudo muda.** `diff -rq` do protótipo contra o worktree: só as 6 telas, o formulário, o módulo e os testes; nenhum arquivo de `src/app/api/**`, `src/lib/lab/export-*`, `reference-values.ts`, `local-extraction/**` nem `supabase/**`. `results-local/route.ts:167` e `exames-manuais/route.ts:103` gravam `species: pet.especie`; `api/lab/export/route.ts:187` escreve `especie: pet.especie`; o formulário continua enviando o `value` (mutante P8).
+
+### Mutantes do `@po` (em cópia, contra o protótipo e os testes que a story propõe)
+
+Testes rodados por mutante: o do módulo, o guardrail novo, `guardrails/status-paciente.test.ts`, `paciente-form-idade-exibicao.test.ts`, `leitura-local-erros.test.ts`, `ui-e-textos.test.ts` e `status-paciente.test.ts`. 28 mutantes, 27 mortos, 1 vivo no protótipo (P28, coberto pelo AC1, que o protótipo não implementou).
+
+| # | Mutação | Resultado | Quem matou |
+|---|---|---|---|
+| P1 | mapa sem uma espécie (`ave`) | morto | teste do módulo (2) e AC3 (o `tsc` também reprova pelo `Record`) |
+| P2 | `especieLabel` devolve o `completo` (rótulo do formulário nas telas de leitura) | morto | teste do módulo |
+| P3 | "Dados clínicos" com `ESPECIE_PACIENTE_ROTULOS[...].completo` direto | morto | AC5 e contagem reescrita |
+| P4 | `in` no lugar de `Object.hasOwn` (`constructor`, `__proto__`, `toString`) | morto | AC2 |
+| P5 | desconhecido ou vazio devolve `''` | morto | AC2 |
+| P6 | desconhecido sai como veio (D3 B) | morto | AC2 (`cão` → `Cão`) |
+| P7 | formulário com lista própria divergente (`Suino (Porco)`, `Reptil`) | morto | AC4 |
+| P8 | `<option value={e.label}>` | morto | AC4 |
+| P9 | `capitalize` mantido na coluna da lista | morto | AC5, AC7 e AC5 de status reescrito |
+| P10 | `capitalize` mantido no `<dd>` de "Dados clínicos" | morto | AC5, AC7 e contagem reescrita |
+| P11 | `<span className="capitalize">` mantido no cartão do tutor | morto | AC5, AC7 e dois testes reescritos |
+| P12 | `capitalize` no `<td>` pai do selo de status (Q5) | morto | AC7 e AC5 de status reescrito |
+| P13 | cópia do mapa em `TutorPetActions.tsx` com rótulos em escape | morto | AC8 |
+| P14 | rótulo em entidade HTML (`Su&iacute;no`) | morto | AC8 com entidades (sem decodificá-las o texto não contém "Suíno"; vivo por construção, não rodado) |
+| P15 | rótulo decomposto por escape (`Sui\u0301no`) | morto | AC8 (NFC) |
+| P16 | `{pet.especie}` cru de volta em laudos | morto | AC5 |
+| P17 | `ManualExamForm` sem `especieLabel` | morto | AC6 |
+| P18 | `petSpecies={especieLabel(pet.especie)}` na ficha | morto | **só** pelo guardrail novo (AC5/AC6) e pela contagem; os guardrails de hoje não a veem |
+| P19 | `role="img" aria-label={pet.especie}` de volta no cartão | morto | AC9 |
+| P20 | `aria-hidden` tirado do cabeçalho | morto | AC9 |
+| P21 | `especieLabel` importado em `export-csv.ts` | morto | AC10 |
+| P22 | `especieLabel(pet.raca)` no cabeçalho | morto | AC5 e teste reescrito |
+| P23 | enum de `[id]/route.ts` com um décimo valor | morto | AC3 |
+| P24 | trocar `canino` e `felino` no `curto` | morto | teste do módulo |
+| P25 | `results-local` grava valor transformado | morto | AC10 |
+| P26 | `petSpecies={especieLabel(pet.especie)}` em laudos | morto | AC5, `leitura-local-erros` (2) e `ui-e-textos` |
+| P27 | `capitalize` por `style` em linha | morto | AC5 e AC5 de status reescrito |
+| P28 | `'use client'` no módulo | vivo no protótipo | AC1 (sem import e sem diretiva), a escrever pelo `@dev`; entra como M26 |
+
+### Divergências entre a linha B-47 e o código
+
+As sete do `@sm` conferem. Duas a mais, do `@po`: (8) a linha não cita a segunda chamada de `ManualExamForm` (`pacientes/[petId]/page.tsx:378`), que hoje não tem guardrail; (9) a linha não diz que o valor gravado, o enum, a exportação e o resultado do laudo **não** mudam; o texto corrigido abaixo diz.
+
+## Decisões do `@po` (prevalecem sobre propostas e ACs acima)
+
+- **D1. "Canino"/"Felino".** Mantidos como hoje. O plano não registra decisão do dono (`grep` em `docs/plano-conclusao-2026-12.md` e na `LAB-FIX-009`: só a recomendação da UX). **Pergunta ao dono:** "Nas telas do `/lab`, a espécie deve aparecer como 'Canino' e 'Felino' (como hoje) ou como 'Cão' e 'Gato' (recomendação da UX)?" Trocar depois é editar dois `curto` e dois esperados; o `completo` do formulário não muda. Não abre linha.
+- **D2. `curto` em todas as telas de leitura, inclusive "Dados clínicos"; `completo` só no formulário.** É o texto que a tela já mostra, agora correto. O `<span>` que só existia para o `capitalize` (cartão e cabeçalho) **sai**: a linha fica `{especieLabel(pet.especie)}` seguida da cauda de hoje, e os testes reescritos fixam essa forma (o protótipo do `@sm` deixava `<span>` vazio de classe; o do `@po`, sem `<span>`, passou em tudo).
+- **D3. Alternativa A**: valor fora do mapa sai como veio, com a primeira letra do texto em maiúscula, sem `trim`; `null`, `undefined`, vazio ou só espaços saem "—". Motivo: não regride o que a tela mostra hoje para um valor antigo (`cão` → "Cão"); a diferença do `capitalize` em texto de várias palavras fica declarada (limite 4) e travada pelo AC2 (`outra espécie` → `Outra espécie`, M29). Diferente do `statusLabel`, de propósito: lá o `capitalize` foi removido por estar errado; aqui ele era a única fonte da maiúscula.
+- **D4. Entram** `laudos/page.tsx:137` e `ManualExamForm.tsx:229`, com o rótulo aplicado dentro do componente e as duas chamadas intocadas e travadas (AC6 corrigido).
+- **D5. Emoji decorativo, `aria-hidden="true"`**, nos dois lugares; sai o `role="img"` e o `aria-label={pet.especie}` do cartão. O texto da espécie está ao lado (a própria `LAB-FIX-009`, D6, registrou a leitura duplicada).
+- **D6. Exportação fora.** Abre **B-105** (texto abaixo): o arquivo baixado muda de conteúdo e pode alimentar planilhas do dono; a decisão é dele, e sem linha o achado se perde.
+- **D7. 0,5 d**, e o reforço do guardrail de status (TEST-LF14-01 e TEST-LF14-02) fica nesta story, como manda a linha B-47; com a ressalva do AC8 corrigido (status continua por literal entre aspas).
+- **D8. Número `REL-FIX-050` confirmado.** Fechamento da linha B-47 no plano pelo `@po` depois do gate do `@qa` e do CI; ao fechar, anotar TEST-LF14-01 e TEST-LF14-02 como resolvidos no gate da `LAB-FIX-014`.
+
+## Texto proposto para o plano (do `@po`; substitui o do `@sm`)
+
+Linha B-47 corrigida:
+
+```
+| B-47 | Rótulo único de espécie no `/lab` (story `REL-FIX-050`, GO 9/10 do `@po`): o enum é sem acento (`web/src/app/api/pets/route.ts:26`, `web/src/app/api/pets/[id]/route.ts:30` e a função SQL `private.pet_payload_especie`) e quatro pontos dependem do `capitalize` (`pacientes/page.tsx:186`; `tutores/[id]/page.tsx:200`, linha de resumo; `pacientes/[petId]/page.tsx:227` e `:389`, linha de resumo e "Dados clínicos"), o que desenha "Suino" e "Reptil", enquanto o formulário mostra "Suíno (Porco)" e "Réptil" (`web/src/app/lab/pacientes/novo/PacienteForm.tsx:22-32`); dois pontos desenham a espécie crua em minúscula (`pacientes/[petId]/laudos/page.tsx:137` e o aviso de `web/src/components/lab/ManualExamForm.tsx:229`, que recebe a espécie da ficha e da tela de laudos). Mapa único valor → rótulo em `web/src/lib/lab/especie-paciente.ts`: rótulo curto ("Suíno", "Réptil") nas telas de leitura e o completo só no formulário, que passa a ler o mesmo mapa; mantém "Canino" e "Felino" (pergunta ao dono: "Cão"/"Gato", recomendação da UX). No mesmo item: emoji decorativo com `aria-hidden` no cabeçalho do paciente (`pacientes/[petId]/page.tsx:215-218`) e no cartão do tutor (`tutores/[id]/page.tsx:189`, sai `aria-label={pet.especie}`) (origem: parecer de UX e D4 da `LAB-FIX-009`). Junto, reforçar o guardrail do selo de status da `LAB-FIX-014`: sem `capitalize` no `<td>` e na linha do selo (TEST-LF14-01) e escapes unicode no AC4 c (TEST-LF14-02). Não mudam: o valor gravado, o enum, a exportação (B-105) e o resultado do laudo | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-21 | 0,5 d | Teste do mapa com os nove valores do enum e esperado escrito à mão; guardrail de fonte sem `capitalize` no `/lab`, com o mapa igual ao enum das rotas e do SQL; os 5 testes de hoje reescritos sem perder força; `lint`, `typecheck` e `test` verdes |
+```
+
+Linha nova:
+
+```
+| B-105 | Exportação do `/lab` (CSV e XLSX) escreve a espécie crua do banco (`canino`, `suino`, `reptil`), sem acento nem inicial maiúscula (`web/src/app/api/lab/export/route.ts:187`, `web/src/lib/lab/export-csv.ts:45`, `web/src/lib/lab/export-xlsx.ts:60`). Primeiro, perguntar ao dono se alguma planilha dele depende do valor cru; se não, usar o `especieLabel` da `REL-FIX-050` só no arquivo exportado. **Não** mudar o texto gravado no resultado do laudo (`results-local`, `exames-manuais`) nem `reference-values.ts` (origem: `REL-FIX-050`, D6 do `@po`) | `@po` `@sm` `@dev` `@qa` | B-47 | 0,25 d | Decisão do dono escrita; teste do arquivo CSV e XLSX com os nove valores e esperado à mão; `lint`, `typecheck` e `test` verdes |
+```
 
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-47: reprodução por execução (9 valores × 7 pontos; "Suino" e "Reptil" nos 4 pontos com `capitalize`, minúscula crua em 3), mapa dos pontos que mostram espécie e quais entram, protótipo em cópia (5 testes existentes quebram, lib 94,93 / 94,37 / 95,03, `tsc` e `eslint` 0), desenho com módulo `especie-paciente.ts`, 12 ACs, 21 mutantes, 8 decisões para o `@po` | River (`@sm`) |
+| 2026-12-08 | 0.2 | Validação do `@po`: GO 9/10, Ready. Reprodução e os 5 testes quebrados refeitos por execução; protótipo completo com os testes propostos (2043 testes, piso OK); 28 mutantes próprios (27 mortos, 1 coberto pelo AC1). Corrigidos AC2, AC3 (âncora na função SQL), AC5, AC6 (só a chamada de laudos era travada), AC8 (exceção do Lab Free, entidades HTML, status por literal) e AC11; M22 a M29; T3 com o cabeçalho de guardrail; T4b de rebase. D1 a D8 decididas; B-47 corrigida e B-105 proposta | Pax (`@po`) |

@@ -21,6 +21,7 @@ import { toRpcJson } from '@/lib/json'
 import { mapLabSubmissionError, takeIdempotencyKey } from '@/lib/lab/lab-submission'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -148,7 +149,7 @@ export async function POST(request: Request, { params }: Params) {
     // REL-FIX-018 (B-39): falha da consulta ao storage é 503 antes de qualquer
     // escrita, com log só do código; objeto ausente segue no 409 de sempre.
     if (storageError) {
-      console.error('[POST /api/laudos/:id/results-local] storage check failed', { code: storageError.statusCode || 'UNKNOWN' })
+      console.error('[POST /api/laudos/:id/results-local] storage check failed', { code: safeLogCode(storageError.statusCode) })
       return privateApiJson(
         { ok: false, error: 'Não foi possível conferir o PDF do laudo agora. Nada foi salvo nesta tentativa: aguarde um instante e tente salvar de novo.', code: 'LOOKUP_FAILED' },
         { status: 503 },

@@ -405,6 +405,28 @@ Unitários: `lab-free-cache-entre-abas.test.ts` (30 testes) com cada mutante em 
 | `web/tests/unit/lab-free-cache-entre-abas.test.ts` | Modificado: só acréscimo no fim, bloco `REL-FIX-047` (AC5, AC6, AC7) |
 | `docs/stories/REL-FIX-047.aviso-falso-de-outra-aba-depois-de-salvar-na-propria-aba.md` | Esta story (status, tarefas, Dev Agent Record) |
 
+## QA Results
+
+**Gate do `@qa` (Quinn), 2026-12-08: CONCERNS, não bloqueante.** Arquivo: `docs/qa/gates/REL-FIX-047-aviso-falso-de-outra-aba-depois-de-salvar-na-propria-aba.yml`. Cabeça revisada `4e32598`, base `3215a69` (sobre o `main` `0d697c7`). Tudo refeito em cópias `git archive` fora da árvore (rascunho da sessão, `qa-b50/`, não versionado); a árvore do worktree não foi mutada.
+
+| Verificação | Resultado |
+|---|---|
+| Escopo | Em `web/src` só `storage.ts` (+25/−1) e `FreeLabApp.tsx` (+2); `.github`, `supabase`, `.aiox-core`, `coverage-floor.json`, rotas e os cinco componentes de formulário e lista sem diff; testes só com acréscimo (0 linhas removidas); nenhum texto visível novo |
+| Segurança e privacidade | Conjunto em memória do módulo, por aba e por carga da página, no máximo 64 tokens; nada gravado no armazenamento, não vaza entre abas; sem PII, sem `console.*`, 0 caracteres invisíveis |
+| Vermelho | `web/src` da base com os testes da cabeça: E2E 33 falhas em 45 (`--repeat-each=3`; os 11 casos AC1 a AC3, todos "Received: 1"; controle, AC4 e AC10 verdes); unitários 24/30 (os 6 novos) |
+| Verde | Bloco 150/150 com 1 worker e 150/150 com 2 workers (`--repeat-each=10 --retries=0`); `tools-functional` inteiro e smoke das duas abas 51/51; unitários 30/30 |
+| Mutantes da story | Os 20 (M4 e M7 em duas variantes) refeitos: todos mortos, pelos testes que a tabela indica; sob M7 +1, AC3 e AC2 do exame passam, como o `@dev` declarou |
+| Ataques próprios | 18: 14 mortos, 2 equivalentes (registro numa microtarefa ou depois de `await Promise.resolve()`: toda releitura espera `crypto.subtle.digest`) e **2 burlas (Q12 e Q08a)** |
+| Gate local | `lint` 0, `typecheck` 0, `npm test` 2100/2100 (base 2094 + 6), `src/lib/**` 94.97/94.38/94.97, `src/app/api/**` 93.92/91.64/95.12, "Piso de cobertura: OK.", `check:migrations` PASS |
+
+Achados (nenhum bloqueia):
+
+- **TEST-RF47-01 (low), burla Q12:** tirar a comparação `appliedStorageTokenRef.current !== snapshot.storageToken` (condição anterior, vizinha da nova) passa a suíte inteira, o `lint` e o `typecheck` e faz o aviso falso aparecer a cada volta para a aba depois de recarregar. Uma sonda E2E (recarregar e disparar `focus`/`visibilitychange` sem gravação) a mata 6/6 e passa 6/6 na cabeça.
+- **TEST-RF47-02 (low), burla Q08a:** consulta de token próprio por prefixo passa tudo e esconderia o aviso verdadeiro quando outra aba grava as revisões 10 a 19 depois de esta gravar a 1. Um unitário (A grava 1, B grava até 10) a mata.
+- Linha nova **B-108** proposta no gate para os dois casos (só teste, 0,1 d). INFO-RF47-01 a 03: o vazamento entre abas via `localStorage` só é pego pelo AC5 unitário; oscilação de funções/branches de `src/lib/**` sem efeito no piso; hashes de antes do rebase no Dev Agent Record.
+
+Desvios do `@dev` aceitos: AC7 com sinal no `setItem` (sem voltas), auxiliares novos só no bloco novo, M7 +1 parcial no E2E. AC1 a AC13: PASS (AC12 local). AC14: CI. Condições: **COND-RF47-01** (bloqueante), CI do PR verde na cabeça mesclada, com o "E2E Public" executando os 15 casos do bloco sem repetição; **COND-RF47-02** (opcional, com o dono), duas abas abertas: gravar na aba B e ver o aviso com a hora na aba A e nenhum na B; depois gravar na A e trocar de aba algumas vezes sem aviso novo. Status mantido em Ready for Review: o orquestrador põe Done depois do merge.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

@@ -1,0 +1,312 @@
+schema: 1
+storyId: REL-FIX-047
+story: 'REL-FIX-047'
+title: 'Planilha pública: salvar na própria aba não pode mostrar "Dados atualizados em outra aba" (item B-50)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante para o merge. A correção está certa e cumpre a story: AC1 a AC11 e AC13 com prova refeita
+  pelo @qa em cópias git archive fora da árvore; AC12 cumprido localmente (o "E2E Public" do CI fica na COND-RF47-01);
+  AC14 é do CI. Escopo limpo: em web/src só storage.ts (+25/-1: conjunto por aba de 64 tokens, registro em commitState
+  depois da conferência e antes de await publishCommitMarker, isOwnFreeLabWriteToken exportada) e FreeLabApp.tsx (+2:
+  import e && !isOwnFreeLabWriteToken(snapshot.storageToken)); os dois arquivos de teste só ganham linhas; nenhum texto
+  visível novo. Vermelho e verde refeitos (E2E 33 falhas em 45 contra a base, todas "Received: 1"; unitários 6 de 30).
+  Verde: bloco 150/150 com 1 worker e 150/150 com 2 workers (--repeat-each=10 --retries=0); tools-functional inteiro e
+  smoke das duas abas 51/51. Os 20 mutantes da story (M4 e M7 em duas variantes) refeitos: todos mortos. Gate local:
+  lint 0, typecheck 0, npm test 2100/2100 (base 2094 + 6), "Piso de cobertura: OK.", check:migrations PASS.
+  O CONCERNS vem de dois ataques próprios do @qa que passam a suíte inteira (unidade, bloco E2E, tools-functional,
+  smoke das duas abas, lint e typecheck): Q12 (tirar a comparação de token já existente em FreeLabApp.tsx; aviso falso
+  ao voltar para a aba sem nenhuma gravação, 6/6 numa sonda própria) e Q08a (consulta por prefixo; esconde o aviso
+  verdadeiro quando outra aba grava as revisões 10 a 19 depois de esta gravar a 1). O código entregue não tem nenhum dos
+  dois; é falta de caso. TEST-RF47-01 e TEST-RF47-02 (low), linha nova B-108 proposta (só teste).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T10:05:00Z'
+base: '3215a69 (story validada pelo @po sobre o main 0d697c7)'
+head: '4e32598'
+branch: 'local/b50 (worktree wt-b50, rebaseada pelo orquestrador sobre o main 0d697c7; sem push, sem PR)'
+commits_reviewed: >-
+  e9f4ebe (testes, vermelho), 0cf059b (correção) e 4e32598 (story do @dev). Os hashes 9aaa0a7 e a9b3d4e e a base 1b88d06
+  do Dev Agent Record são de antes do rebase (INFO-RF47-03). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e proíbe
+  marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; máquina de 4 CPUs compartilhada com outros agentes (carga média de 8 a 15 durante as medidas).'
+  browser: >-
+    Chromium /opt/pw-browsers/chromium-1243 apontado só nas cópias (launchOptions.executablePath lido de variável de
+    ambiente na playwright.config.ts da cópia; o arquivo do repositório não mudou), PLAYWRIGHT_CHANNEL vazio, servidor
+    de desenvolvimento do Next 16 em portas 3841 a 3844, PLAYWRIGHT_REUSE_EXISTING_SERVER=0, --retries=0.
+  harness: >-
+    Tudo fora da árvore, em /tmp/claude-0/s/933048846366/scratchpad/qa-b50/ (rascunho não versionado): cópias git
+    archive head/ (4e32598, nunca mutada), base/ (3215a69), red/ (web/src de 3215a69 com web/tests de 4e32598), mA/ e mB/
+    (cópias da cabeça para mutantes) e pr/ (sonda unitária); web/node_modules por link. mutants.py (âncora exigida o
+    número exato de vezes; restaura a partir de head/), unit-mut.sh, e2e-mut.sh, survivor.sh, probe/qa-rf47-probe.spec.ts.
+    Saídas: unit-mutants.log, e2e-mutants-mA.log, e2e-mutants-mB.log, e2emut-*.log, surv-*.log, probe-*.log,
+    e2e-red-3x.log, e2e-head-*.log, gate-*.log, base-npmtest.log.
+  arvore: >-
+    A árvore do worktree nunca foi mutada. Cópias mA e mB restauradas e conferidas por diff -r contra head/ depois de
+    cada lote; as sondas foram removidas das cópias. Nenhum servidor do @qa ficou rodando (portas 3841 a 3844 livres).
+    Houve uma parada por limite de uso no meio dos mutantes E2E: os executores morreram com ela, as cópias foram
+    restauradas e os mutantes não concluídos foram rodados de novo do início.
+
+diff_scope: >-
+  git diff --name-only 3215a69..HEAD: a story, FreeLabApp.tsx, storage.ts, tools-functional.spec.ts e
+  lab-free-cache-entre-abas.test.ts. .github, supabase, .aiox-core, web/tests/coverage-floor.json, web/src/app e os
+  formulários, listas e dashboard (FreePatientForm, FreeExamForm, FreeDashboard, FreePatientList, FreeEvolutionTable)
+  sem diff, logo onSave, onSaved, onRefresh e onExamsChange idênticos (AC8). git diff -U0 dos dois arquivos de teste:
+  0 linhas removidas (só acréscimo, no fim de cada arquivo). No diff de web/src, nenhuma string nova (só o
+  comentário do bloco); texto do aviso e role="status" iguais. Story: do texto do @po só saíram a linha de Status e
+  as oito caixas das Tarefas, marcadas; o resto é acréscimo do @dev (Dev Agent Record, File List, Change Log).
+  Caracteres invisíveis (faixa do AC13) nos cinco arquivos: 0. PII: só nomes fictícios ("Pet Sonda", "Tutor Sonda",
+  "Rex E2E", "Paciente Aba A/B"); nenhum console.* nem log novo.
+
+code_review:
+  desenho: >-
+    Conforme a D6 (desenho B). O registro fica no mesmo trecho síncrono do setItem, depois de setItem e getItem
+    conferirem o valor (WRITE_FAILED e OUTCOME_UNKNOWN saem antes) e antes de await publishCommitMarker; as quatro
+    gravações passam por commitState (savePatient, saveExam, deletePatient, deleteExam); a exclusão que não grava
+    devolve snapshotFromState e não registra. O conjunto é de módulo: uma instância por aba e por carga da página,
+    nada em localStorage ou sessionStorage, então não vaza entre abas e some ao recarregar. Limite: Set com no máximo 64
+    itens, o mais antigo sai (ordem de inserção do Set); não cresce sem limite.
+  aviso_verdadeiro: >-
+    Preservado por construção: uma gravação própria só é aceita com a revisão esperada igual à do armazenamento
+    (assertExpectedRevision), e a revisão esperada vem do estado aplicado pela tela (setRevision junto com
+    appliedStorageTokenRef), então outra aba que grava depois gera revisão maior, fora do conjunto. Medido no AC4 (a) e
+    (b), 150/150 nas duas repetições.
+  equivalencias: >-
+    Q15 (registro numa microtarefa) e Q18 (registro depois de um await Promise.resolve()) passam tudo e são
+    equivalentes no comportamento: toda leitura do armazenamento passa por sha256 → crypto.subtle.digest (storage.ts:334,
+    chamada sempre, também com o legado vazio), cuja resolução chega em tarefa nova; antes de qualquer releitura
+    aplicar, a microtarefa do registro já rodou. Mesmo argumento do INFO-RF15-01. O AC7 aceita os dois porque espera uma
+    macrotarefa; o comentário de storage.ts ("antes do primeiro await") continua sendo a regra certa.
+
+red_green:
+  vermelho: >-
+    red/ (web/src da base, testes da cabeça). E2E bloco REL-FIX-047, --repeat-each=3, 1 worker: 33 falhas em 45; os 11
+    casos AC1 (4 gatilhos), AC2 (4) e AC3 (3) caem 3/3 cada, todos em toHaveCount(0) do aviso com "Received: 1";
+    controle sem gatilho, AC4 (a), AC4 (b) e AC10 verdes 3/3. Unitários de lab-free-cache-entre-abas.test.ts: 24/30,
+    os 6 novos caem (função inexistente); a base pura passa 24/24.
+  verde: >-
+    head/ e mA/ (cabeça): bloco 15/15 (1x), 150/150 com 1 worker e 150/150 com 2 workers (--repeat-each=10
+    --retries=0); tools-functional.spec.ts inteiro (chromium) e cross-browser-smoke.spec.ts (chromium-tablet-smoke)
+    51/51, incluindo os 10 casos da REL-FIX-015 e o teste das duas abas (AC9); unitários 30/30.
+
+mutations:
+  regra: >-
+    Burla = a reescrita traz de volta o aviso falso ou esconde o aviso verdadeiro e passa a suíte inteira (unitários e
+    bloco E2E; para as sobreviventes também npm test inteiro, tools-functional inteiro, smoke das duas abas, lint e
+    typecheck).
+  story:
+    resultado: >-
+      Refeitos um por vez sobre a cabeça. Unitários (lab-free-cache-entre-abas.test.ts e frontend-safety.test.ts, 71
+      testes): M2 1 (AC7); M3 5; M5 1 e M5b 1 (AC6 iii); M6 1 (AC6 ii); M7 +1 5 e -1 4; M8 1 (AC6 i); M9 2 (AC5, AC6
+      ii); Mc1 4; Mc2 2 (AC5, AC6 i); Md 4; Me1, Me2, Me3 e Me4 1 cada (AC6 iv); M1, M4a, M4b e Q7 0 (só app). Bloco E2E
+      (15 casos, 1x): M1 11 (AC1, AC2, AC3); M2 7 (AC1 nos 4 gatilhos e os 3 do AC3); M4a 2 e M4b 2 (AC4 a e b); M7 +1 8
+      (AC1, AC2 do paciente e AC4 b); M8 4 (AC2 do exame e os 3 do AC3); Mc1 1 (AC4 b); Mc2 2 (AC4 a e b); Md 11; Q7 1
+      (AC10). Nenhum sobrevivente. Sob M7 +1, o AC3 e o AC2 do exame passam, como o @dev declarou; o AC4 (b) também cai
+      (o @dev não o rodou com M7).
+  proprias:
+    tabela:
+      - {id: Q01, reescrita: 'limite 0', resultado: 'morta (unitários 4)'}
+      - {id: Q02, reescrita: 'limite 1', resultado: 'morta (AC6 iv)'}
+      - {id: Q03, reescrita: 'conjunto em localStorage, compartilhado entre as abas', resultado: 'morta só pelos unitários (8, incluindo o AC5 e 6 testes antigos); o bloco E2E passa 15/15 (INFO-RF47-01)'}
+      - {id: Q04, reescrita: 'conjunto em sessionStorage', resultado: 'morta (unitários 4; o FakeTab não tem sessionStorage)'}
+      - {id: Q05, reescrita: 'no limite, sai o penúltimo em vez do mais antigo', resultado: 'morta (AC6 iv)'}
+      - {id: Q06, reescrita: 'condição invertida em FreeLabApp (&& isOwnFreeLabWriteToken)', resultado: 'morta (E2E 13)'}
+      - {id: Q07, reescrita: 'consulta verdadeira se a aba já gravou qualquer coisa', resultado: 'morta (unitários 4, E2E AC4 b)'}
+      - {id: Q08a, reescrita: 'consulta por prefixo: token.startsWith(próprio)', resultado: 'VIVA: unitários 2100/2100 no npm test, piso OK, bloco 15/15, tools-functional e smoke 51/51, lint 0, typecheck 0. BURLA, TEST-RF47-02'}
+      - {id: Q08b, reescrita: 'consulta por prefixo invertida: próprio.startsWith(token)', resultado: 'morta (AC6 iv)'}
+      - {id: Q10, reescrita: 'registro só nas gravações de paciente (savePatient e deletePatient)', resultado: 'morta (AC6 i; E2E 3)'}
+      - {id: Q11, reescrita: 'esquecer o registro em deleteExam', resultado: 'morta (AC6 i; E2E AC3 excluir exame)'}
+      - {id: Q12, reescrita: 'tirar && appliedStorageTokenRef.current !== snapshot.storageToken de FreeLabApp', resultado: 'VIVA: npm test 2100/2100, piso OK, bloco 15/15, tools-functional e smoke 51/51, lint 0, typecheck 0. BURLA, TEST-RF47-01'}
+      - {id: Q13, reescrita: 'consulta com o token aplicado antes em vez do token lido', resultado: 'morta (E2E 8)'}
+      - {id: Q14, reescrita: 'consulta compara só a revisão (ignora o documento)', resultado: 'morta (AC6 i)'}
+      - {id: Q15, reescrita: 'registro em queueMicrotask', resultado: 'viva; equivalente (code_review.equivalencias)'}
+      - {id: Q16, reescrita: 'toda leitura esvazia o conjunto', resultado: 'morta (AC5)'}
+      - {id: Q17, reescrita: 'registra o token da base (revisão anterior) em vez do gravado', resultado: 'morta (unitários 4)'}
+      - {id: Q18, reescrita: 'await Promise.resolve() antes do registro', resultado: 'viva; equivalente (code_review.equivalencias)'}
+    placar: '18 reescritas próprias: 14 mortas, 2 equivalentes (Q15, Q18) e 2 burlas (Q08a, Q12).'
+  sondas_que_matam_as_burlas: >-
+    Só em cópia, removidas depois. Q12: probe/qa-rf47-probe.spec.ts (cadastrar "Rex E2E", recarregar, disparar focus ou
+    visibilitychange sem gravação, aviso com contagem 0 depois de 1 s): cabeça 6/6 verde (--repeat-each=3), Q12 6/6
+    vermelho ("Received: 1"). Q08a: teste unitário com duas instâncias (A grava a revisão 1, B grava 2 a 10, a revisão
+    10 de B não é própria em A): cabeça verde, Q08a vermelho, Q08b verde (Q08b já cai no AC6 iv).
+
+deviations_of_dev:
+  ac7_por_sinal: >-
+    Aceito. O AC7 pede publishCommitMarker pendente com o pedido shared nunca concedido e a gravação já no armazenamento
+    com savePatient pendente; o teste faz isso e espera o setItem da chave v2 por sinal e uma macrotarefa, sem contar
+    voltas nem relógio. Mata M2 (1/71). A versão de voltas que vazava promessa foi trocada antes do commit.
+  auxiliares_novos: >-
+    Aceito. installCommitTrigger, armCommitTrigger e expectTriggerFired (e expectNoOtherTabNotice e
+    openSondaPatientWithExam) ficam dentro do bloco novo; nenhum auxiliar existente foi editado (0 linhas removidas).
+    expectTriggerFired fecha o caminho de um verde por gatilho que não disparou.
+  m7_mais_um: >-
+    Aceito como declarado: sob M7 +1, AC3 e AC2 do exame passam (a gravação anterior registra o token seguinte); o AC1,
+    o AC2 do paciente, o AC4 (b) e 5 unitários o matam.
+
+ac_trace:
+  AC1: 'PASS. 4 gatilhos (focus em microtarefa e em setTimeout(0), visibilitychange, storage sintético) mais o controle; vermelho 3/3 na base, verde 150/150 com 1 e 2 workers; o gatilho disparou 1 vez (0 no controle).'
+  AC2: 'PASS. Retenção da REL-FIX-015 (armOnCommit, expectHeld 2 e 4, fireTrigger, releaseAll) para paciente com focus, storage e visibilitychange e exame com focus; vermelho na base, verde depois.'
+  AC3: 'PASS. Salvar exame, excluir paciente e excluir exame com focus em microtarefa; vermelho na base, verde depois.'
+  AC4: 'PASS. Duas páginas do mesmo contexto, eventos do navegador; (a) e (b) com a expressão completa do aviso em A, paciente de B na lista de A e contagem 0 em B; verde na base e na cabeça; (b) mata Mc1, Q07 e M7 +1.'
+  AC5: 'PASS. Duas instâncias, A grava 1, B grava 2, A lê 2: não própria em A; a de A própria em A e não em B; a de B própria em B.'
+  AC6: 'PASS. (i) quatro gravações, leitura inicial, revisão seguinte e outro documento; (ii) exclusão sem gravação em outra instância; (iii) WRITE_FAILED e OUTCOME_UNKNOWN (outro valor e exceção) com a pré-condição do valor gravado; (iv) 65 gravações, 1ª false, 2ª e 65ª true.'
+  AC7: 'PASS. Mata M2; ver deviations_of_dev.ac7_por_sinal.'
+  AC8: 'PASS. diff_scope: só storage.ts e FreeLabApp.tsx em web/src; assinaturas e props idênticas.'
+  AC9: 'PASS. 10 casos da REL-FIX-015 e o teste das duas abas verdes e sem diff; teste unitário só com acréscimo; texto e role="status" iguais.'
+  AC10: 'PASS. Verde na cabeça (150/150 nas repetições); Q7 o mata (1/15, no caso AC10).'
+  AC11: 'PASS. Vermelho 33/45 na base com o controle verde; verde 150/150 com 1 e com 2 workers (--repeat-each=10, o @dev rodou 20).'
+  AC12: 'PASS local (lint, typecheck, npm test 2100 = 2094 + 6, piso OK, git status limpo). "E2E Public" do CI: COND-RF47-01.'
+  AC13: 'PASS. 0 invisíveis nos cinco arquivos; nenhum console.*, log ou texto novo; nomes fictícios.'
+  AC14: 'ABERTO por desenho: CI do PR (COND-RF47-01).'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: 2100/2100, 0 falhas; base 3215a69 2094/2094 (+6, os unitários novos). src/lib/** 90/96 arquivos, linhas
+    94.97%, branches 94.38%, funções 94.97% (base 94.95/94.40/95.05; pisos 93/92/92); src/app/api/** 21/21, 93.92%,
+    91.64%, 95.12% nas duas (pisos 91/84/94); "Piso de cobertura: OK." nas duas.
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", exit 0.'
+
+seven_checks:
+  code_review: 'OK. 25 linhas em storage.ts e 2 em FreeLabApp.tsx, no lugar que a story pede; nenhum formulário tocado (code_review).'
+  unit_tests: 'OK com TEST-RF47-02. +6 testes; mutantes da story mortos; 14 das 18 reescritas próprias mortas, 2 equivalentes, Q08a burla.'
+  acceptance_criteria: 'OK. AC1 a AC13 PASS (AC12 local); AC14 do CI.'
+  no_regressions: 'OK com TEST-RF47-01. 2100/2100; tools-functional e smoke 51/51; a comparação de token existente não tem teste (Q12).'
+  performance: 'OK. Um Set.add e no máximo um delete por gravação, um Set.has por releitura; teste do limite em milissegundos.'
+  security: 'OK. Sem rota, banco, service role ou dado novo; nada gravado no armazenamento; sem PII nem invisíveis.'
+  documentation: 'OK com INFO-RF47-03 (hashes de antes do rebase no Dev Agent Record).'
+
+issues:
+  - id: TEST-RF47-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Burla medida (Q12): tirar && appliedStorageTokenRef.current !== snapshot.storageToken de FreeLabApp.tsx (condição
+      anterior a esta story, a vizinha da nova) passa npm test 2100/2100 com piso OK, o bloco REL-FIX-047 15/15,
+      tools-functional inteiro e o smoke das duas abas 51/51, o lint e o typecheck, e faz o aviso falso voltar em outro
+      caminho: depois de recarregar (ou de uma leitura cujo token não é próprio), qualquer focus ou visibilitychange sem
+      gravação mostra "Dados atualizados em outra aba", ou seja, voltar para a aba mostraria o aviso. Nenhum teste
+      afirma "voltar para a aba sem mudança não avisa"; o controle do AC1 não dispara gatilho.
+    suggested_action: >-
+      Linha B-108 (closure_proposals.b_108_nova): caso E2E no bloco REL-FIX-047, cadastrar, recarregar, disparar focus e
+      visibilitychange sem gravação e afirmar contagem 0. Medido em cópia: cabeça 6/6 verde, Q12 6/6 vermelho.
+  - id: TEST-RF47-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Burla medida (Q08a): isOwnFreeLabWriteToken por prefixo ([...ownWriteTokens].some((t) => token.startsWith(t)))
+      passa a mesma suíte inteira, o lint e o typecheck, e esconde o aviso verdadeiro quando outra aba grava uma revisão
+      cujo número começa com o de uma revisão própria (a aba gravou a 1; outra grava da 10 à 19, da 100 em diante). Os
+      testes só usam revisões de 1 a 4 entre abas e o limite não cruza esse caso. Código entregue certo (Set.has).
+    suggested_action: >-
+      Na mesma linha B-108: teste unitário com duas instâncias, A grava a revisão 1, B grava até a 10, e a revisão 10
+      não é própria em A. Medido em cópia: cabeça verde, Q08a vermelho.
+  - id: INFO-RF47-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      O conjunto compartilhado entre abas via localStorage (Q03) passa o AC4 (a) e (b) no navegador (15/15): a
+      propagação do localStorage entre processos chega depois de a aba A aplicar. Quem o mata é o AC5 unitário (e 6
+      testes antigos). O AC5 é a trava certa para o vazamento entre abas; o E2E sozinho não basta. Sem ação.
+  - id: INFO-RF47-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      Funções de src/lib/** passam de 95.05% para 94.97% e branches de 94.40% para 94.38% com a story, embora as duas
+      funções novas apareçam executadas; o relatório lcov tem vários registros de storage.ts (o fenômeno do
+      INFO-RF48-03), e o total oscila. Acima do piso; sem ação.
+  - id: INFO-RF47-03
+    severity: info
+    category: documentation
+    owner: 'orquestrador'
+    blocking: false
+    status: open
+    finding: >-
+      O Dev Agent Record cita 9aaa0a7, a9b3d4e e a base 1b88d06 (npm test 2047 e 2053), de antes do rebase; na branch
+      são e9f4ebe, 0cf059b e a base 3215a69 sobre o main 0d697c7, com 2094 e 2100. O @qa não edita o Dev Agent Record;
+      o orquestrador usa os hashes atuais ou os do merge ao fechar.
+
+conditions:
+  - id: COND-RF47-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, na primeira tentativa nos testes que o PR toca (regra da COND-RF15-01):
+      "Quality Gates" com a contagem da base do main mais 6 e "Piso de cobertura: OK."; "E2E Public" com os 15 casos do
+      bloco REL-FIX-047 executados (não pulados) e sem repetição; "E2E Smoke" com o teste das duas abas; se o teste das
+      duas abas repetir no Firefox, registrar na B-26.
+  - id: COND-RF47-02
+    owner: 'dono'
+    blocking: false
+    status: open
+    condition: >-
+      Conferência no navegador depois do deploy (Chrome, e se possível Firefox ou Safari), com dados fictícios: abrir a
+      planilha pública em duas abas; cadastrar um paciente na aba B; voltar para a aba A e ver "Dados atualizados em
+      outra aba. Esta tela foi recarregada às HH:MM." e o paciente na lista; na aba B, nenhum aviso. Depois, na aba A,
+      salvar um exame ou excluir um paciente e trocar de aba e voltar algumas vezes: nenhum aviso novo na aba A. Os
+      eventos reais de foco e de troca de aba e Firefox e WebKit no bloco tools-functional não são cobertos pelos testes.
+
+not_executed:
+  - 'CI do PR (AC12 "E2E Public", AC14): COND-RF47-01.'
+  - 'Firefox e WebKit: o bloco tools-functional só roda no Chromium; o smoke das duas abas só foi rodado no chromium-tablet-smoke.'
+  - 'Grupo "E2E Public" inteiro e npm run check:predeploy: substituídos pelos quatro comandos da raiz, tools-functional inteiro e o smoke das duas abas no Chromium, contra o servidor de desenvolvimento (não o build de produção).'
+  - '--repeat-each=20 (AC11): o @qa rodou 10 com 1 e com 2 workers (150/150 cada); os 20 são do @dev.'
+  - 'Mutantes M3, M5, M5b, M6, M9, Me1 a Me4 no E2E: mortos pelos unitários, não rodados no navegador. M4b numa primeira variante sintaticamente inválida (15/15 falhas por compilação) foi descartada e refeita com a variante válida (2/15).'
+  - 'Sondas de tempo fixo (focus a +2 ms ou mais) e servidor de produção: não refeitas.'
+  - 'Relatório do @qa da B-23, seção 4: não está em docs/, não lido.'
+  - 'Eventos reais de foco ou de troca de aba do sistema: só sintéticos (AC1 a AC3) e os do navegador entre páginas do mesmo contexto (AC4).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão; não executados.'
+
+closure_proposals:
+  b_50_implementada: >-
+    | B-50 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-047`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `npm test` 2100/2100, PR #<pr>; achados TEST-RF47-01 e TEST-RF47-02 na B-108). Planilha pública, aviso falso "Dados atualizados em outra aba. Esta tela foi recarregada às HH:MM." depois de gravar na **própria** aba: uma releitura `'remote'` disparada por `focus`, `visibilitychange` ou `storage` (este, na aba que gravou, só sintético) compara o `storageToken` da gravação da própria aba com o último aplicado (`FreeLabApp.tsx:70-72` e `:92-99`) e mostra o aviso, que fica até recarregar. Vale para salvar paciente, salvar exame, excluir paciente e excluir exame (medido pelo `@sm` e pelo `@po`: 10/10 cada com gatilho em microtarefa, também com `setTimeout` de 0 ms e na retenção da `REL-FIX-015`). Duas janelas: antes de a gravação resolver (entre o `setItem` e o fim de `publishCommitMarker` em `commitState`) e depois, antes de a releitura do salvamento aplicar; a direção anterior desta linha (o formulário passa o snapshot ao app) fecha só a segunda (medido: a primeira continua 10/10). Desenho decidido: `commitState` registra o token `v2:<documentId>:<revision>` num conjunto por aba (64, o mais antigo sai) logo depois de conferir a gravação e antes do primeiro `await`, e o app não avisa para token próprio; assinaturas de formulários e listas intactas. A mesma story leva o TEST-RF15-02 da REL-FIX-015 (só teste). Sem linha nova para o aviso que não some (decisão do `@po`) | `@dev`, `@qa` | REL-FIX-015 (mesmo arquivo) | 0,6 d | As quatro gravações na própria aba nunca mostram o aviso, com testes que falham antes e passam depois (gatilho em microtarefa, `setTimeout` de 0 ms, `visibilitychange` e `storage` sintético, e a retenção); o aviso continua aparecendo quando outra aba grava de fato, também depois de a aba que recebe ter gravado no mesmo documento (E2E de duas abas, eventos do navegador); testes unitários do registro (quatro gravações, falha e exclusão sem gravação não registram, registro antes do primeiro `await`, duas abas, limite); mutantes da story mortos; `lint`, `typecheck` e `test` verdes |
+  b_108_nova: >-
+    | B-108 | Planilha pública, testes do aviso "Dados atualizados em outra aba" (`web/tests/e2e/tools-functional.spec.ts`, bloco `REL-FIX-047`, e `web/tests/unit/lab-free-cache-entre-abas.test.ts`), achados TEST-RF47-01 e TEST-RF47-02 (low) do gate da `REL-FIX-047`. (1) Nenhum teste afirma que voltar para a aba sem nenhuma gravação não mostra o aviso: tirar a comparação `appliedStorageTokenRef.current !== snapshot.storageToken` de `FreeLabApp.tsx` passa a suíte inteira, o `lint` e o `typecheck` (medido pelo `@qa`) e faz o aviso falso aparecer a cada `focus` ou `visibilitychange` depois de recarregar. (2) Uma consulta de token próprio por prefixo (`startsWith`) também passa tudo e esconde o aviso verdadeiro quando outra aba grava as revisões 10 a 19 depois de esta gravar a 1. O código de hoje está certo nos dois pontos. Acrescentar um caso E2E (cadastrar, recarregar, `focus` e `visibilitychange` sem gravação, contagem 0 do aviso) e um unitário (A grava a revisão 1, B grava até a 10, a 10 não é própria em A); medido em cópia: código atual verde, as duas reescritas caem. Só teste. Baixa prioridade | `@dev` `@qa` | B-50 | 0,1 d | Os dois casos novos verdes; as duas reescritas caem; testes anteriores verdes sem edição; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_015:
+    arquivo: 'docs/qa/gates/REL-FIX-015-dialogo-de-cadastro-da-planilha-publica-fica-preso-quando-a-releitura-e-ultrapassada.yml'
+    item: 'Achado da B-23 que virou a linha B-50 (aviso falso depois de salvar na própria aba) e o TEST-RF15-02; colar no fim do gate, depois de post_merge, como bloco closure_rel_fix_047'
+    bloco: |-
+      closure_rel_fix_047:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-047 (escrito pelo @qa)'
+        story: REL-FIX-047
+        item_do_plano: B-50
+        gate: 'docs/qa/gates/REL-FIX-047-aviso-falso-de-outra-aba-depois-de-salvar-na-propria-aba.yml (CONCERNS, não bloqueante)'
+        fecha: >-
+          O achado da B-23 registrado na linha B-50: gravar na própria aba (salvar paciente, salvar exame, excluir
+          paciente, excluir exame) não mostra mais "Dados atualizados em outra aba", nas duas janelas (antes e depois de
+          a gravação resolver), com focus, visibilitychange e storage. commitState registra o token de cada gravação
+          confirmada num conjunto por aba (64) antes do primeiro await, e o app não avisa para token próprio. O aviso
+          verdadeiro entre abas continua, agora com teste (AC4 a e b, eventos do navegador). TEST-RF15-02 fechado: o
+          caso AC10 (AC16 com failNewest(4)) está no bloco REL-FIX-047, verde na cabeça e vermelho contra a Q7.
+        resta: >-
+          O aviso continua sem fechar até recarregar (decisão D5 do @po, sem linha). TEST-RF47-01 e TEST-RF47-02 (low)
+          na linha B-108: falta teste de "voltar para a aba sem mudança não avisa" e de token de outra aba com revisão
+          que começa com a de uma revisão própria. Firefox e WebKit não rodam o bloco; eventos reais de foco e de troca
+          de aba só na conferência do dono (COND-RF47-02 do gate da REL-FIX-047).
+        status_sugerido: 'B-50 implementada; TEST-RF15-02 fechado; B-108 aberta (só teste)'
+
+next_steps:
+  - 'Orquestrador: abrir a linha B-108 com closure_proposals.b_108_nova (ou registrar por escrito que não abre) e aplicar b_50_implementada no plano.'
+  - '@devops: PR só da B-50, CI lido pela COND-RF47-01.'
+  - 'Orquestrador: depois do merge, Status → Done, closure_rel_fix_047 no fim do gate da REL-FIX-015, hashes atuais (INFO-RF47-03).'
+  - 'Dono: COND-RF47-02 depois do deploy (opcional).'

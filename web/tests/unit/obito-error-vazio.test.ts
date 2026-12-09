@@ -6,6 +6,11 @@
 // aparar; qualquer outro caso cai na reserva que a tela já tem (conflito) ou em
 // `getMutationErrorCopy` (recusa comum).
 //
+// REL-FIX-066 (B-89): AC4 (i), (j) e (k) prendem por AST, só em
+// `handleRegistrarObito`, o `toast` do ramo de erro (TEST-RF35-01), o terceiro
+// argumento de `requestJsonMutation` (TEST-RF35-02) e a condição e o corpo do
+// `if` de verificação (TEST-RF35-03; edição prevista se a B-116 for aprovada).
+//
 // Literais escritos à mão, nunca importados do código de produção. Caracteres
 // invisíveis e de controle só por escape \uXXXX. Dados sintéticos.
 //
@@ -22,6 +27,11 @@
 // ao fonte. Trecho só em comentário não conta (a AST ignora comentários).
 // Caminho que não passe por `result` nem por `requestJsonMutation(` (por
 // exemplo um `fetch` direto no handler) fica fora desta prova.
+// Desde a REL-FIX-066 a AST também prende a forma do `toast` do erro, o
+// terceiro argumento da chamada e o `if` de verificação; continua fora o que o
+// `toast` mostra na tela de fato (nada é renderizado) e a troca global de
+// `fetch` ou de `String.prototype.trim` fora deste arquivo (B02 e B03 do gate
+// da REL-FIX-035).
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -413,6 +423,146 @@ test('REL-FIX-035 AC4 (h): a escolha copiada no teste é a mesma do fonte', () =
   assert.strictEqual(copy.length, 1, 'uma declaração de copy no óbito')
   assert.ok(copy[0].initializer)
   assert.strictEqual(plano(copy[0].initializer.getText()), plano(copiada))
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-066 (B-89): AC4 (i), (j) e (k), por AST, só em handleRegistrarObito
+// (o `toast` igual de handleExcluirPet fica fora).
+// ---------------------------------------------------------------------------
+
+/** Valor de `type` no objeto literal do primeiro argumento de um `toast(`, ou undefined. */
+function tipoDoToast(chamada: ts.CallExpression): string | undefined {
+  const arg = chamada.arguments[0]
+  if (!arg || !ts.isObjectLiteralExpression(arg)) return undefined
+  const tipos = arg.properties.filter(
+    (p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'type',
+  )
+  if (tipos.length !== 1 || !ts.isStringLiteral(tipos[0].initializer)) return undefined
+  return tipos[0].initializer.text
+}
+
+/** `copy.nome`, com `copy` identificador e sem `?.`. */
+const acessoDeCopy = (n: ts.Node, nome: string): n is ts.PropertyAccessExpression => ts.isPropertyAccessExpression(n)
+  && n.questionDotToken === undefined && ts.isIdentifier(n.expression) && n.expression.text === 'copy'
+  && ts.isIdentifier(n.name) && n.name.text === nome
+
+test('REL-FIX-066 AC4 (i): o toast do ramo de erro do óbito é um só, filho direto do ramo, e mostra copy sem alteração', () => {
+  const obito = funcao('handleRegistrarObito')
+  const toasts = chamadas(obito, 'toast')
+  const erros = toasts.filter((c) => tipoDoToast(c) === 'error')
+  const sucessos = toasts.filter((c) => tipoDoToast(c) === 'success')
+  // (i.1)
+  assert.strictEqual(erros.length, 1, "(i.1) exatamente um toast com type: 'error' no óbito")
+  assert.strictEqual(sucessos.length, 1, "(i.1) exatamente um toast com type: 'success' no óbito")
+  const erro = erros[0]
+
+  // (i.2) instrução filha direta do bloco de `if (!result.ok || !result.id)`,
+  // depois de `const copy` e antes do `return` desse bloco.
+  const ramos = descendants(obito).filter(
+    (n): n is ts.IfStatement => ts.isIfStatement(n) && plano(n.expression.getText()) === '!result.ok||!result.id',
+  )
+  assert.strictEqual(ramos.length, 1, '(i.2) exatamente um if (!result.ok || !result.id) no óbito')
+  const bloco = ramos[0].thenStatement
+  assert.ok(ts.isBlock(bloco), '(i.2) o ramo de erro é um bloco')
+  const instrucao = erro.parent
+  assert.ok(
+    ts.isExpressionStatement(instrucao) && instrucao.expression === erro && instrucao.parent === bloco,
+    `(i.2) o toast de erro precisa ser instrução direta do bloco do ramo de erro, sem if, laço, função ou expressão em volta: ${instrucao.getText()}`,
+  )
+  const posToast = bloco.statements.indexOf(instrucao)
+  const posCopy = bloco.statements.findIndex((s) => ts.isVariableStatement(s)
+    && s.declarationList.declarations.some((d) => ts.isIdentifier(d.name) && d.name.text === 'copy'))
+  const posReturn = bloco.statements.findIndex((s) => ts.isReturnStatement(s))
+  assert.ok(posCopy >= 0 && posCopy < posToast, '(i.2) o toast de erro vem depois de const copy')
+  assert.ok(posReturn > posToast, '(i.2) o toast de erro vem antes do return do ramo')
+
+  // (i.3) `{ type: 'error', ...copy }` (forma A) ou
+  // `{ type: 'error', title: copy.title, message: copy.message }` (forma B).
+  assert.strictEqual(erro.arguments.length, 1, '(i.3) um argumento')
+  const arg = erro.arguments[0]
+  assert.ok(ts.isObjectLiteralExpression(arg), '(i.3) o argumento é um objeto literal')
+  const resto = arg.properties.filter((p) => !(ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'type'))
+  assert.strictEqual(arg.properties.length - resto.length, 1, '(i.3) uma propriedade type')
+  const espalhamento = resto.length === 1 && ts.isSpreadAssignment(resto[0])
+    && ts.isIdentifier(resto[0].expression) && resto[0].expression.text === 'copy'
+    ? resto[0].expression
+    : undefined
+  const propriedade = (nome: string) => resto.filter(
+    (p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === nome,
+  )
+  const titulo = propriedade('title')
+  const mensagem = propriedade('message')
+  const formaB = resto.length === 2
+    && titulo.length === 1 && acessoDeCopy(titulo[0].initializer, 'title')
+    && mensagem.length === 1 && acessoDeCopy(mensagem[0].initializer, 'message')
+  assert.ok(
+    espalhamento !== undefined || formaB,
+    `(i.3) o toast de erro do óbito deve ser { type: 'error', ...copy } ou { type: 'error', title: copy.title, message: copy.message }, nada além: ${arg.getText()}`,
+  )
+
+  // (i.4) fora da declaração, `copy` só aparece nessa chamada, nas posições da forma.
+  const permitidos = new Set<ts.Node>(espalhamento !== undefined
+    ? [espalhamento]
+    : [titulo[0].initializer, mensagem[0].initializer].map((n) => (n as ts.PropertyAccessExpression).expression))
+  const declaracoes = descendants(obito).filter(
+    (n): n is ts.VariableDeclaration => ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === 'copy',
+  )
+  assert.strictEqual(declaracoes.length, 1, '(i.4) uma declaração de copy no óbito')
+  const usos = descendants(obito).filter(
+    (n): n is ts.Identifier => ts.isIdentifier(n) && n.text === 'copy' && n !== declaracoes[0].name,
+  )
+  const fora = usos.filter((n) => !permitidos.has(n)).map((n) => n.parent.getText())
+  assert.deepStrictEqual(fora, [], '(i.4) copy usado fora do toast de erro (Object.assign, atribuição, argumento de outra função)')
+  assert.strictEqual(usos.length, permitidos.size, '(i.4) copy aparece só nas posições da forma do toast')
+})
+
+test("REL-FIX-066 AC4 (j): o terceiro argumento de requestJsonMutation no óbito é só { method: 'POST' }", () => {
+  const obito = funcao('handleRegistrarObito')
+  const lista = chamadas(obito, 'requestJsonMutation')
+  assert.strictEqual(lista.length, 1, 'uma chamada de requestJsonMutation no óbito')
+  const args = lista[0].arguments
+  assert.strictEqual(args.length, 3, 'três argumentos')
+  const opcoes = args[2]
+  assert.ok(ts.isObjectLiteralExpression(opcoes), `terceiro argumento é objeto literal: ${opcoes.getText()}`)
+  assert.strictEqual(
+    opcoes.properties.length,
+    1,
+    `terceiro argumento só com method (sem fetcher, espalhamento ou outra chave): ${opcoes.getText()}`,
+  )
+  const metodo = opcoes.properties[0]
+  assert.ok(
+    ts.isPropertyAssignment(metodo) && ts.isIdentifier(metodo.name) && metodo.name.text === 'method'
+      && ts.isStringLiteral(metodo.initializer) && metodo.initializer.text === 'POST',
+    `terceiro argumento deve ser { method: 'POST' }: ${opcoes.getText()}`,
+  )
+})
+
+test('REL-FIX-066 AC4 (k): o if de verificação do óbito tem a condição e o corpo de hoje (edição prevista pela B-116)', () => {
+  const obito = funcao('handleRegistrarObito')
+  const b116 = ' Se a B-116 for aprovada pelo dono, este teste entra na lista de edição junto com o REL-FIX-046 AC6 e o REL-FIX-035 AC4 (c).'
+  const ifs = descendants(obito).filter((n): n is ts.IfStatement => ts.isIfStatement(n))
+  const verificacao = ifs.filter(
+    (n) => plano(n.expression.getText()) === "isMutationOutcomeAmbiguous(result)||result.code==='STATE_CONFLICT'",
+  )
+  assert.strictEqual(
+    verificacao.length,
+    1,
+    `exatamente um if (isMutationOutcomeAmbiguous(result) || result.code === 'STATE_CONFLICT') no óbito.${b116}`,
+  )
+  const usaAmbiguo = (n: ts.IfStatement) => [n.expression, ...descendants(n.expression)].some((x) => ts.isIdentifier(x)
+    && x.text === 'isMutationOutcomeAmbiguous')
+  assert.deepStrictEqual(ifs.filter(usaAmbiguo), verificacao, `nenhum outro if do óbito usa isMutationOutcomeAmbiguous.${b116}`)
+
+  const bloco = verificacao[0].thenStatement
+  assert.ok(ts.isBlock(bloco), `o if de verificação tem bloco.${b116}`)
+  const instrucoes = bloco.statements.map((s) => plano(s.getText()).replace(/;$/, ''))
+  for (const esperada of ['releaseMutation=false', 'setRequiresVerification(true)', 'router.refresh()']) {
+    assert.strictEqual(
+      instrucoes.filter((i) => i === esperada).length,
+      1,
+      `${esperada} exatamente uma vez no bloco do if de verificação.${b116}`,
+    )
+  }
 })
 
 // ---------------------------------------------------------------------------

@@ -15,6 +15,9 @@
 // REL-FIX-060 (B-112): desestruturação em parâmetro só no componente listado; regras de caixa
 // lidas por blocos (`@utility`, `var()`, aninhamento) de todo CSS de `src/` e do que os layouts
 // acima do `/lab` importam.
+// REL-FIX-062 (B-105): a exportação do `/lab` escreve o rótulo (decisão do dono, 2026-12-08). A rota
+// entra nos importadores com uma chamada só e segue na varredura "fora de escopo": dela se descontam,
+// uma vez cada, o import exato e a linha `especie: especieLabel(pet.especie),` (C1 do `@po`).
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -410,11 +413,21 @@ test('REL-FIX-058 AC6 b: fora do m\u00f3dulo, o texto especie-paciente s\u00f3 a
   assert.deepEqual(achados, [], 'nome do m\u00f3dulo guardado em texto (import() com vari\u00e1vel escapa da lista de importadores)')
 })
 
-test('AC5/AC10: s\u00f3 o formul\u00e1rio e as cinco telas importam o m\u00f3dulo de esp\u00e9cie', () => {
+// REL-FIX-062 (AC7): usos fora do `/lab`, com a contagem exata de especieLabel( (fora de `USOS`, que
+// fixa as telas). Hoje só a exportação.
+const USOS_FORA_DO_LAB: Readonly<Record<string, number>> = {
+  [EXPORTACAO]: 1,
+}
+
+test('AC5/AC10: s\u00f3 o formul\u00e1rio, as cinco telas e a exporta\u00e7\u00e3o importam o m\u00f3dulo de esp\u00e9cie (REL-FIX-062)', () => {
   const importam = srcFiles.filter((rel) => rel !== MODULO && importaOModulo(rel, arvoreDe(rel)))
-  assert.deepEqual(importam, [FICHA_PACIENTE, LAUDOS, FORMULARIO, LISTA, FICHA_TUTOR, MANUAL].sort())
+  assert.deepEqual(importam, [FICHA_PACIENTE, LAUDOS, FORMULARIO, LISTA, FICHA_TUTOR, MANUAL, EXPORTACAO].sort())
   const usamFuncao = srcFiles.filter((rel) => rel !== MODULO && /\bespecieLabel\s*\(/.test(read(rel)))
-  assert.deepEqual(usamFuncao, Object.keys(USOS).sort())
+  assert.deepEqual(usamFuncao, [...Object.keys(USOS), ...Object.keys(USOS_FORA_DO_LAB)].sort())
+  for (const [rel, esperadas] of Object.entries(USOS_FORA_DO_LAB)) {
+    assert.equal(ocorrencias(read(rel), 'especieLabel('), esperadas, rel)
+    assert.match(read(rel), /^import \{ especieLabel \} from '@\/lib\/lab\/especie-paciente'$/m, rel)
+  }
 })
 
 // REL-FIX-058 AC4 (TEST-RF50-02, D9; substitui a regra de texto de `pet.especie` sem perder caso):
@@ -1032,16 +1045,62 @@ test('AC9: nenhum aria-label com a esp\u00e9cie em web/src', () => {
 })
 
 // ---------------------------------------------------------------------------
-// AC10: o que fica de fora não muda (valor cru gravado e exportado)
+// AC10: o que fica de fora não muda (valor cru gravado); a exportação escreve o rótulo (REL-FIX-062)
 // ---------------------------------------------------------------------------
 
-test('AC10: results-local e exames-manuais gravam o valor cru; a exporta\u00e7\u00e3o escreve o valor cru', () => {
+test('AC10: results-local e exames-manuais gravam o valor cru; a exporta\u00e7\u00e3o escreve o r\u00f3tulo (REL-FIX-062)', () => {
   assert.equal(ocorrencias(read(RESULTS_LOCAL), 'species: pet.especie,'), 1)
   assert.equal(ocorrencias(read(EXAMES_MANUAIS), 'species: pet.especie,'), 1)
-  assert.equal(ocorrencias(read(EXPORTACAO), 'especie: pet.especie,'), 1)
+  assert.equal(ocorrencias(read(EXPORTACAO), 'especie: pet.especie,'), 0)
+  assert.equal(ocorrencias(read(EXPORTACAO), 'especie: especieLabel(pet.especie),'), 1)
+  assert.equal(ocorrencias(read(EXPORTACAO), 'especieLabel('), 1)
 })
 
-test('AC10: rotas, exporta\u00e7\u00e3o, refer\u00eancia e leitura local n\u00e3o usam o r\u00f3tulo', () => {
+// REL-FIX-062 (C1 do `@po`): o único uso permitido na exportação, descontado do texto lido antes da
+// varredura "fora de escopo". Cada trecho tem de aparecer exatamente uma vez; o resto do arquivo
+// segue proibido de citar o módulo (um segundo import, o mapa, a lista ou outra chamada sobram).
+const PERMITIDO_NA_EXPORTACAO = [
+  "import { especieLabel } from '@/lib/lab/especie-paciente'\n",
+  'especie: especieLabel(pet.especie),',
+] as const
+const CITA_O_MODULO = /especie-paciente|especieLabel|ESPECIE_PACIENTE_ROTULOS|ESPECIES_PACIENTE/
+
+function descontarPermitido(fonte: string, trechos: ReadonlyArray<string>): string {
+  let resto = fonte
+  for (const trecho of trechos) {
+    assert.equal(ocorrencias(resto, trecho), 1, `trecho permitido deve aparecer uma vez: ${trecho}`)
+    resto = resto.replace(trecho, '')
+  }
+  return resto
+}
+
+test('REL-FIX-062 AC7: autoteste do desconto do uso permitido na exporta\u00e7\u00e3o (fonte de exemplo)', () => {
+  const IMPORT = PERMITIDO_NA_EXPORTACAO[0]
+  const USO = `        ${PERMITIDO_NA_EXPORTACAO[1]}\n`
+  const base = `import { a } from '@/lib/x'\n${IMPORT}const item = {\n${USO}}\n`
+  assert.equal(CITA_O_MODULO.test(descontarPermitido(base, PERMITIDO_NA_EXPORTACAO)), false, 'o uso permitido some')
+  const sobram: ReadonlyArray<readonly [string, string]> = [
+    ['segundo import do mapa', `${base}import { ESPECIE_PACIENTE_ROTULOS } from '@/lib/lab/especie-paciente'\n`],
+    ['segundo import da lista', `${base}import { ESPECIES_PACIENTE } from "@/lib/lab/especie-paciente"\n`],
+    ['outra chamada', `${base}const nome = especieLabel(pet.especie)\n`],
+    ['import com mais nomes', base.replace(IMPORT, "import { especieLabel, ESPECIES_PACIENTE } from '@/lib/lab/especie-paciente'\n")],
+  ]
+  // Reprova quando sobra menção ao módulo depois do desconto ou quando um trecho permitido falta ou
+  // se repete (o desconto lança).
+  const reprova = (fonte: string) => {
+    try {
+      return CITA_O_MODULO.test(descontarPermitido(fonte, PERMITIDO_NA_EXPORTACAO))
+    } catch {
+      return true
+    }
+  }
+  for (const [caso, fonte] of sobram) assert.equal(reprova(fonte), true, caso)
+  assert.equal(reprova(base), false, 'o uso permitido sozinho passa')
+  assert.throws(() => descontarPermitido(`${base}${USO}`, PERMITIDO_NA_EXPORTACAO), /uma vez/, 'uso repetido reprova')
+  assert.throws(() => descontarPermitido(base.replace(IMPORT, ''), PERMITIDO_NA_EXPORTACAO), /uma vez/, 'import ausente reprova')
+})
+
+test('AC10: rotas, exporta\u00e7\u00e3o (fora o uso da REL-FIX-062), refer\u00eancia e leitura local n\u00e3o usam o r\u00f3tulo', () => {
   const foraDeEscopo = srcFiles.filter(
     (rel) =>
       rel.startsWith('src/app/api/') ||
@@ -1051,7 +1110,9 @@ test('AC10: rotas, exporta\u00e7\u00e3o, refer\u00eancia e leitura local n\u00e3
       rel.startsWith('src/components/ferramentas/'),
   )
   assert.ok(foraDeEscopo.length > 20, 'varredura fora de escopo vazia ou quebrada')
-  const usam = foraDeEscopo.filter((rel) => /especie-paciente|especieLabel|ESPECIE_PACIENTE_ROTULOS|ESPECIES_PACIENTE/.test(read(rel)))
+  assert.ok(foraDeEscopo.includes(EXPORTACAO), 'a exporta\u00e7\u00e3o segue na varredura (REL-FIX-062, C1)')
+  const texto = (rel: string) => (rel === EXPORTACAO ? descontarPermitido(read(rel), PERMITIDO_NA_EXPORTACAO) : read(rel))
+  const usam = foraDeEscopo.filter((rel) => CITA_O_MODULO.test(texto(rel)))
   assert.deepEqual(usam, [])
 })
 

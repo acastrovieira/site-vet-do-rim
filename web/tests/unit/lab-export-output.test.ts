@@ -16,9 +16,14 @@ import {
  * monolítica (HEAD `665b1c9`) com estas fixtures sintéticas; depois do corte a
  * mesma rota (agora usando `src/lib/lab/export-*.ts`) tem de produzir os
  * mesmos bytes. CSV: corpo inteiro byte a byte. XLSX: o texto de cada entrada
- * do ZIP (o ZIP inteiro carrega data/hora e não é comparável). Os mesmos
- * hashes são exigidos de `buildCsv`/`buildXlsx` chamados direto com os itens
- * que a rota monta a partir dessas fixtures.
+ * do ZIP (o ZIP inteiro carrega data/hora e não é comparável). Os hashes de
+ * `CAPTURED` seguem exigidos de `buildCsv`/`buildXlsx` chamados direto com
+ * `ROUTE_ITEMS` (espécie `felino`, o valor gravado).
+ *
+ * REL-FIX-062 (B-105): a rota passa a escrever na coluna "Espécie" o rótulo do
+ * `/lab` ("Gato" para `felino`); os hashes da rota ficam em `CAPTURED_ROTA`, e
+ * um teste prova que são os dos construtores com os mesmos itens e só a
+ * espécie trocada por "Gato" (só a coluna muda).
  */
 
 register('./support/route-module-hooks.mjs', import.meta.url)
@@ -174,26 +179,44 @@ export const CAPTURED = {
   },
 } as const
 
+/**
+ * REL-FIX-062 (AC4): hashes da rota com o rótulo da espécie ("Gato"), medidos
+ * pelo `@po`. Só `csv`, `csvTruncated` e `xl/sharedStrings.xml` mudam; as
+ * outras cinco entradas do XLSX (inclusive `sheet1.xml`) são as de `CAPTURED`.
+ */
+const CAPTURED_ROTA = {
+  csv: '7ea23c29f6cab24082de2424e067c239c148120aa9b3e5c5dae9964264df7bb9',
+  csvTruncated: '2f7cf8d27c6b69e0f045727710f501c88af65c2cfeb161708ffcb92ca2507c64',
+  xlsx: {
+    ...CAPTURED.xlsx,
+    'xl/sharedStrings.xml': 'a8599642cd89d55fc17161f8f2b443e5d3799c8f64b425f860d40040004648a1',
+  },
+  xlsxTruncated: {
+    ...CAPTURED.xlsxTruncated,
+    'xl/sharedStrings.xml': '4a9a922c6f68cb3fc90df2b982dd4fcee5bd06744885b274be672edac9f3d96d',
+  },
+} as const
+
 test('export capturado (CSV): bytes idênticos aos da rota antes do corte, inclusive caminho extracao_local', async () => {
   const bytes = await exportBody('csv')
-  assert.equal(sha256(bytes), CAPTURED.csv)
+  assert.equal(sha256(bytes), CAPTURED_ROTA.csv)
   const lines = new TextDecoder().decode(bytes).split('\r\n')
   // Leitura humana do que o hash fixa: evidência local com referência impressa
   // (creatinina acima, potássio abaixo com a unidade impressa), referência não
   // impressa sem faixa, valor sem evidência com status indisponível.
-  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Bioquímica Renal,Creatinina,"2,4",mg/dL,"0,8","1,8",Elevado,felino,')))
-  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Bioquímica Renal,Potássio,"3,1",mEq/L,"3,5","5,5",Reduzido,felino,')))
-  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Série Vermelha,Hematócrito,"37,5",%,,,Normal,felino,')))
-  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Bioquímica Renal,Uréia,85,mg/dL,,,—,felino,')))
-  assert.equal(lines.at(-1), ',Bioquímica Renal,Fósforo,5,,,,—,felino,,bioquimica')
+  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Bioquímica Renal,Creatinina,"2,4",mg/dL,"0,8","1,8",Elevado,Gato,')))
+  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Bioquímica Renal,Potássio,"3,1",mEq/L,"3,5","5,5",Reduzido,Gato,')))
+  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Série Vermelha,Hematócrito,"37,5",%,,,Normal,Gato,')))
+  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Bioquímica Renal,Uréia,85,mg/dL,,,—,Gato,')))
+  assert.equal(lines.at(-1), ',Bioquímica Renal,Fósforo,5,,,,—,Gato,,bioquimica')
 
-  assert.equal(sha256(await exportBody('csv', { laudos_pdf: 250 })), CAPTURED.csvTruncated)
+  assert.equal(sha256(await exportBody('csv', { laudos_pdf: 250 })), CAPTURED_ROTA.csvTruncated)
 })
 
 test('export capturado (XLSX): texto de cada entrada idêntico ao da rota antes do corte', async () => {
   await withRequire(async () => {
-    assert.deepEqual(xlsxEntryHashes(await exportBody('xlsx')), CAPTURED.xlsx)
-    assert.deepEqual(xlsxEntryHashes(await exportBody('xlsx', { laudos_pdf: 250 })), CAPTURED.xlsxTruncated)
+    assert.deepEqual(xlsxEntryHashes(await exportBody('xlsx')), CAPTURED_ROTA.xlsx)
+    assert.deepEqual(xlsxEntryHashes(await exportBody('xlsx', { laudos_pdf: 250 })), CAPTURED_ROTA.xlsxTruncated)
   })
 })
 
@@ -210,7 +233,11 @@ function item(partial: Partial<ExamItem> & Pick<ExamItem, 'parametro' | 'categor
   }
 }
 
-/** Os itens, na ordem final, que a rota monta a partir de `laudos()`. */
+/**
+ * Os itens, na ordem final, que a rota montava a partir de `laudos()` antes da
+ * REL-FIX-062: espécie com o valor gravado (`felino`). Hoje a rota monta os
+ * mesmos itens com o rótulo ("Gato"); ver o teste de `CAPTURED_ROTA` abaixo.
+ */
 const ROUTE_ITEMS: ExamItem[] = [
   item({ parametro: 'ureia', categoria: 'bioquimica_renal', valor: 85, unidade: 'mg/dL' }),
   item({ parametro: 'creatinina', categoria: 'bioquimica_renal', valor: 2.4, unidade: 'mg/dL', ref_min: 0.8, ref_max: 1.8, status_ref: 'alto' }),
@@ -240,6 +267,17 @@ test('buildXlsx(items, petNome, truncationNotice) direto: mesmas entradas XML ca
   await withRequire(async () => {
     assert.deepEqual(xlsxEntryHashes(buildXlsx(ROUTE_ITEMS, pet.nome, null)), CAPTURED.xlsx)
     assert.deepEqual(xlsxEntryHashes(buildXlsx(ROUTE_ITEMS, pet.nome, NOTICE)), CAPTURED.xlsxTruncated)
+  })
+})
+
+test('REL-FIX-062 AC4: os hashes da rota s\u00e3o os dos construtores com os mesmos itens e s\u00f3 a esp\u00e9cie trocada por "Gato"', async () => {
+  const comRotulo = ROUTE_ITEMS.map((routeItem) => ({ ...routeItem, especie: 'Gato' }))
+  assert.equal(sha256(buildCsv(comRotulo, null)), CAPTURED_ROTA.csv)
+  assert.equal(sha256(buildCsv(comRotulo, NOTICE)), CAPTURED_ROTA.csvTruncated)
+  assert.notEqual(CAPTURED_ROTA.csv, CAPTURED.csv)
+  await withRequire(async () => {
+    assert.deepEqual(xlsxEntryHashes(buildXlsx(comRotulo, pet.nome, null)), CAPTURED_ROTA.xlsx)
+    assert.deepEqual(xlsxEntryHashes(buildXlsx(comRotulo, pet.nome, NOTICE)), CAPTURED_ROTA.xlsxTruncated)
   })
 })
 

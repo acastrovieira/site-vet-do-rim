@@ -232,3 +232,24 @@ next_steps:
   - '@devops: push, PR e CI (COND-RF61-01).'
   - 'Depois do merge e do deploy: dono confere /lab/pacientes (COND-RF61-02); orquestrador insere closure_proposals.b_114_nova depois da B-113, marca o Status da story e atualiza o STATUS.md.'
   - 'TEST-RF61-01: quando o guardrail for tocado por outro motivo, ou numa story curta se o orquestrador preferir; sem linha nova proposta.'
+
+post_merge:
+  data: '2026-12-09'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 129
+  merge: '1ca983b'
+  ci_do_pr: >-
+    run `48297176136` (`pull_request`, cabeça `97e46ee`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2221 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48298846472` (`push`, `1ca983b`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2221 testes, "Piso de cobertura: OK."; Vercel: deployment de Production `8408890494` success (12:10 UTC) no commit.
+  COND-RF61-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada 97e46ee (run 48297176136) e CI do main verde em 1ca983b (run 48298846472).
+  COND-RF61-02: >-
+    Pendente: o dono abre /lab/pacientes em produção (lista, busca e segunda página).
+  achados: >-
+    Gate PASS. TEST-RF61-01 (low: o teste do log só reconhece console.<método>) fica para quando o arquivo for
+    tocado; INFO-RF61-01 (filtro clinic_id da lista sem teste; a RLS cobre) e INFO-RF61-02 (PGRST201 e produção
+    não conferidos) sem ação.
+  nota: >-
+    PR #129 mesclado no sha conferido (97e46ee). Os hashes citados neste gate são os da branch local e mudaram
+    no transporte para a branch do PR, com o mesmo conteúdo.

@@ -20,6 +20,7 @@ export type ExamItem = {
   ref_max: number | null
   status_ref: string | null
   data_coleta: string | null
+  /** Rótulo de exibição do `/lab`, já mapeado na rota; não é o valor gravado (REL-FIX-062). */
   especie: string
   extracted_at: string
   laudos_pdf: {

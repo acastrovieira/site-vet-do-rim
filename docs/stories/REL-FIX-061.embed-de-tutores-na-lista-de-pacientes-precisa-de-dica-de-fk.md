@@ -1,6 +1,6 @@
 # REL-FIX-061 — Lista de pacientes do `/lab` não carrega em produção: o embed `tutores(nome)` é ambíguo (duas FKs de `pets` para `tutores`); dica explícita de FK e guardrail que trava a regressão
 
-**Status:** Ready for Review (2026-12-09, implementada pelo `@dev`, aguardando o gate do `@qa`; GO 9/10 do `@po` e Draft do `@sm` no mesmo dia)
+**Status:** Done (2026-12-09; mesclada pelo PR #129, merge `1ca983b`; gate do `@qa` PASS; CI do PR: run `48297176136` (`pull_request`, cabeça `97e46ee`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2221 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. COND-RF61-02, conferência do dono em produção, pendente.)
 **Tipo:** correção de defeito em produção (SDC): **um arquivo de `web/src`** (a dica de FK e, pela D1 do `@po`, o log do código do erro) e um guardrail novo de teste. **Sem migration.**
 **Base da medição:** `main` em `e450a74` (Node 22.23.5, `typescript` 5.9.3, `@supabase/postgrest-js` e `@supabase/supabase-js` 2.105.4, de `web/node_modules`).
 **Origem:** item **B-114** (novo; ainda não está em `docs/plano-conclusao-2026-12.md`: ver "Texto proposto para o plano"). Defeito confirmado pelo dono em produção.
@@ -379,6 +379,7 @@ Na página corrigida a dica está na linha 55 (o comentário do AC1 empurra o `.
 | 2026-12-09 | 0.1 | Draft criado a partir do defeito confirmado pelo dono (B-114): embed ambíguo `tutores(nome)` na lista de pacientes; varredura de embeds; protótipo de guardrail medido em cópia | `@sm` (River) |
 | 2026-12-09 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready; D1 a D7 do `@po` (D2: dica na FK simples `pets_tutor_id_fkey`, pelo redesenho futuro do vínculo pet-tutor informado pelo dono); AC1, AC2, AC4 a AC6, mutantes P1 a P13, tarefas, riscos e plano ajustados | `@po` (Pax) |
 | 2026-12-09 | 0.3.0 | Implementada: dica `tutores!pets_tutor_id_fkey(nome)`, log só do código do erro e guardrail `embeds-postgrest.test.ts` (4 testes); `npm test` 2211 → 2215, mutantes conforme AC6; Status: Ready → Ready for Review | `@dev` (Dex) |
+| 2026-12-09 | 1.0 | PR #129 mesclado (`1ca983b`); CI do PR: run `48297176136` (`pull_request`, cabeça `97e46ee`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2221 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48298846472` (`push`, `1ca983b`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2221 testes, "Piso de cobertura: OK."; Vercel: deployment de Production `8408890494` success (12:10 UTC) no commit. Plano atualizado (B-114 Concluída). Status: Done | orquestrador (@devops) |
 
 ## QA Results
 

@@ -423,3 +423,25 @@ Só dados sintéticos; o texto novo não ecoa dado da pessoa; nenhum log novo. N
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) a partir da linha B-101 do plano e da decisão do dono de 2026-12-08 (texto exato da cota). Execução: 503 antes de gravar nas três rotas (e no óbito), falta de idempotência, cadeia real de hoje, protótipo do desenho em cópia fora da árvore (4 testes existentes mudam; os componentes não). Aguarda `@po`. |
 | 2026-12-09 | `@po` (Pax) | Validação GO 9/10, Draft → Ready. Refeito por execução: as três rotas dão 503 sem cliente service role nem gravação (controles 201, 201 e 200); a cadeia de hoje dá "Confirmação pendente" com trava; protótipo com `npm test` completo derruba só os quatro testes do AC7 (2207/2211), `tsc` e `eslint` 0; M15 e M17 mortos por testes existentes. D1 a D5 decididas (título `Verificação do limite indisponível`; mensagem do dono intocada; óbito: linha `:171` editada e trava do óbito para a nova B-116; Opção A; 0,15 d). AC1, AC2 e AC7, mutantes (M13, M21), tarefas e texto da linha B-101 ajustados; linha B-116 proposta. |
 | 2026-12-09 | `@dev` (Dex) | Implementada em `00289c4` (Opção A): predicado com os dois códigos e ramo de texto da cota em `client-mutation.ts`; testes da `REL-FIX-063` (AC1 a AC4) e os quatro pontos do AC7. Vermelho 2210/2217 (7 fail esperados), verde 2217/2217, piso OK; 46 mutantes mortos (M1 a M21); sonda das rotas refeita; `lint`, `typecheck` e `check:migrations` verdes. Ready → Ready for Review; aguarda o gate do `@qa` (AC12 repetido e AC13 do dono). |
+
+## QA Results
+
+### Review Date: 2026-12-09
+
+### Reviewed By: Quinn (`@qa`)
+
+Gate independente na cabeça `bbb2e05` contra a base `a6b4dbd` (story validada). Tudo em cópias fora da árvore (`git archive`, apagadas no fim); roteiros, sonda e saídas próprios em `/tmp/claude-0/s/933048846366/scratchpad/qa-b101/` e `qa-scripts-b101/`. A árvore do worktree não foi mutada.
+
+- **Escopo:** em `web/src` só `client-mutation.ts`; `.github/`, `supabase/`, `coverage-floor.json`, componentes, rotas, E2E, `.aiox-core/` e o plano intocados. Linhas removidas: só o predicado e o comentário antigos e os quatro pontos da lista fechada do AC7, cada um movido para a nova verdade com a mesma entrada (justificativa linha a linha no gate). Nenhum `.only`/`.skip`/`.todo`, nenhum caractere invisível nem emoji; título e mensagem conferidos por pontos de código (mensagem do dono caractere por caractere, NFC).
+- **As rotas não gravam (AC12):** sonda própria (harness de `iter003`, corpos e código de erro próprios): `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]` com a cota indisponível dão 503 `RATE_LIMIT_UNAVAILABLE`, zero cliente service role, zero RPC de gravação; a resposta real, pela cadeia `requestJsonMutation`, dá trava falsa e o título "Verificação do limite indisponível" com a mensagem do dono; a nova tentativa com a cota de volta grava uma vez (201, 201, 200).
+- **Comportamento:** os outros ambíguos continuam em "Confirmação pendente" com trava; 429 com o texto padrão; `isMutationOutcomeAmbiguous` igual; texto de `AUTHORIZATION_UNAVAILABLE` sem mudança (REL-FIX-046 AC1 sem edição).
+- **Vermelho e verde:** com a biblioteca da base, 7 falhas (as mesmas do `@dev`), controles verdes; na cabeça, 2217/2217.
+- **Ataque:** 35 mutantes. Os 23 da amostra da story (M1 a M21, M7 com três variantes) morrem; dos 12 próprios, 9 morrem nos testes ligados (ramo fora do predicado, ramo exige 503, ramo por negação equivalente, NBSP e NFD na mensagem, mensagem trocada, `REQUEST_FAILED` no predicado, inativar sem o predicado, `ok: true` aceito), Q8 e Q9 (rotas: cota ignorada no `POST /api/tutores`, código errado no `PATCH`) morrem só pela sonda e passam a suíte inteira (TEST-RF63-01), e Q12 (inativar fecha o modal na recusa) passa a suíte inteira, `eslint` e `tsc` (TEST-RF63-02, o TEST-RF46-02 ainda aberto).
+- **Gate local (raiz do worktree):** `lint` 0, `typecheck` 0, `npm test` 2217/2217 (`src/lib/**` 95.06/94.40/94.87; `src/app/api/**` 93.95/91.94/95.12; `client-mutation.ts` 96.53/96.00/100; "Piso de cobertura: OK."), `check:migrations` PASS (45 ativos).
+- **Desvios do `@dev`:** aceitos (linha do óbito na `:175`; guardrail renomeado sem afrouxar; guardrail extra dos textos, único que mata o ramo duplicado; códigos com caixa e espaços na lista de falsos).
+- **Achados:** TEST-RF63-01 e TEST-RF63-02 (low, não bloqueiam), INFO-RF63-01, INFO-RF63-02 (B-114/B-115 ausentes no plano de `e450a74`), DOC-RF63-01. Condições: COND-RF63-01 (CI do PR verde na cabeça mesclada) e COND-RF63-02 (AC13 no navegador com o dono, junto da A-09; não bloqueia o merge).
+- `[AUTO-DECISION]` Status não alterado (Ready for Review) → a missão proíbe marcar Done (motivo: instrução explícita); o orquestrador põe Done depois do merge.
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-063-cota-indisponivel-no-cadastro-de-tutor-e-paciente.yml

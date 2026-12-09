@@ -2,7 +2,8 @@
 # OPS-002 (E-06): empacota o dump (e os arquivos do Storage), compacta e cifra com `age`.
 #
 # Uso:   pack-and-encrypt.sh <diretório com roles.sql, schema.sql, data.sql e storage/> <diretório de saída> <nome-base>
-# Env:   AGE_RECIPIENT  chave PÚBLICA do `age` (começa com "age1"). A chave privada nunca vem para cá.
+# Env:   AGE_RECIPIENT  chave PÚBLICA do `age` (age1..., inclusive age1pq1 de ~2000 caracteres).
+#        A chave privada nunca vem para cá.
 #        GITHUB_RUN_ID, GITHUB_SHA (opcionais, só vão para o MANIFEST).
 #
 # Resultado: <saída>/<nome-base>.tar.gz.age. O texto puro é apagado ao final.
@@ -14,6 +15,8 @@ dest="${2:?}"
 base="${3:?}"
 : "${AGE_RECIPIENT:?AGE_RECIPIENT ausente (segredo BACKUP_AGE_RECIPIENT)}"
 
+# age1 (X25519) e age1pq1 (híbrida pós-quântica, ~2000 caracteres, padrão do age-keygen 1.4+).
+# Sem teto de tamanho: a chave pública inteira segue para `age -r`.
 case "$AGE_RECIPIENT" in
   age1[a-z0-9]*) ;;
   AGE-SECRET-KEY-*) echo "::error::O segredo contém uma chave PRIVADA. Apague-o e use só a chave pública (age1...)." ; exit 1 ;;

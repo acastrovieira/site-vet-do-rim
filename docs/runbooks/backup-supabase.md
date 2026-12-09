@@ -1,6 +1,6 @@
 # Runbook — backup lógico automático do Supabase (OPS-002 / E-06)
 
-**Estado:** workflows e scripts prontos em branch local, **ainda não executados contra o Supabase nem contra o Google Drive reais** (faltam os segredos). A primeira execução manual (seção 4) é o teste de verdade. Este documento não atesta backup nem restore como concluídos.
+**Estado:** workflows no `main` (PR #127). A primeira execução (`teste-drive`) falhou na cifra: o `age` 1.2.1 do apt não abre chave `age1pq`. O workflow passa a usar o age **1.4.0**. Ainda falta uma execução verde e a restauração de verdade (seções 4 e 7). Este documento não atesta backup nem restore como concluídos.
 
 ## 1. O que roda e quando
 
@@ -9,7 +9,9 @@
 | `backup-supabase.yml` | todo dia, 03:17 (cron `17 6 * * *`, em UTC) | dump lógico (roles, schema, dados) + cópia do bucket `laudos` + compacta + cifra com `age` + envia ao Google Drive + confere o hash + retenção 7 diários / 4 semanais / 6 mensais |
 | `backup-restore-test.yml` | dia 5 de cada mês, 04:43 (cron `43 7 5 * *`) | gera um dump novo, restaura num Postgres temporário do runner e confere a contagem de linhas. Opcional |
 
-Fluxo do backup: `supabase db dump` (CLI 2.107.0 fixada) → `roles.sql`, `schema.sql`, `data.sql` (COPY) → `rclone copy` do bucket `laudos` pela API S3 do Supabase → `tar.gz` → `age -r <chave pública>` → `rclone copyto` para `VetDoRim-Backups/daily/` → `rclone check` (hash) → cópia dentro do Drive para `weekly/` (domingo) e `monthly/` (dia 01) → retenção (`web/scripts/backup/retention.mjs`).
+Fluxo do backup: `supabase db dump` (CLI 2.107.0 fixada) → `roles.sql`, `schema.sql`, `data.sql` (COPY) → `rclone copy` do bucket `laudos` pela API S3 do Supabase → `tar.gz` → `age` **1.4.0** (`-r` com a chave pública) → `rclone copyto` para `VetDoRim-Backups/daily/` → `rclone check` (hash) → cópia dentro do Drive para `weekly/` (domingo) e `monthly/` (dia 01) → retenção (`web/scripts/backup/retention.mjs`).
+
+O runner não usa o `age` do apt. Baixa o release oficial **1.4.0** e confere o SHA-256, no mesmo modelo do rclone. O `age-keygen` 1.4 ou mais novo gera por padrão uma chave pós-quântica híbrida (`age1pq...`, uma linha de cerca de 2000 caracteres). O age 1.4.0 cifra essa chave sem plugin.
 
 Nome do arquivo: `vetdorim-supabase_AAAA-MM-DDTHHMMSSZ.tar.gz.age` (hora em UTC).
 
@@ -43,7 +45,7 @@ Onde criar: repositório → **Settings → Secrets and variables → Actions �
 | `SUPABASE_STORAGE_S3_ENDPOINT` | Endereço da API S3 do Storage | Supabase → **Storage → Settings → S3 Connection** → copie o campo *Endpoint* exatamente como aparece |
 | `SUPABASE_STORAGE_S3_REGION` | Região do projeto | Mesma tela (campo *Region*, ex.: `sa-east-1`) |
 | `SUPABASE_STORAGE_S3_ACCESS_KEY_ID` e `SUPABASE_STORAGE_S3_SECRET_ACCESS_KEY` | Par de chaves S3 | Mesma tela → **New access key** → copie os dois valores (o secreto só aparece uma vez). Essa chave ignora RLS e lê todos os buckets: só no segredo do GitHub |
-| `BACKUP_AGE_RECIPIENT` | Chave **pública** do `age` (começa com `age1`) | No seu computador: `age-keygen -o chave-backup-vetdorim.txt`. O comando mostra `Public key: age1...`; cole só essa linha no segredo. O arquivo `chave-backup-vetdorim.txt` (a chave **privada**) vai para o gerenciador de senhas **e** uma cópia offline (pendrive/papel). **Perdeu a chave privada = perdeu todos os backups** |
+| `BACKUP_AGE_RECIPIENT` | Chave **pública** do `age` (começa com `age1`; no `age-keygen` 1.4+ o padrão é `age1pq`) | No seu computador, com age 1.4.0: `age-keygen -o chave-backup-vetdorim.txt`. O comando mostra `Public key: age1pq...` (uma linha longa, cerca de 2000 caracteres). Cole a linha inteira no segredo, sem cortar. O arquivo `chave-backup-vetdorim.txt` (a chave **privada**) vai para o gerenciador de senhas **e** uma cópia offline (pendrive/papel). **Perdeu a chave privada = perdeu todos os backups** |
 | `GDRIVE_CLIENT_ID` e `GDRIVE_CLIENT_SECRET` | Cliente OAuth próprio para o Drive | Google Cloud Console → crie um projeto → *APIs e serviços → Biblioteca* → ative **Google Drive API** → *Tela de consentimento OAuth* → tipo Externo → depois de preencher, clique **Publicar app** (status *Em produção*; no modo *Teste* o token expira em 7 dias e o backup para) → *Credenciais → Criar credenciais → ID do cliente OAuth → App para computador* → copie ID e segredo |
 | `GDRIVE_TOKEN` | Token OAuth (JSON) gerado pelo rclone | No seu computador, com o rclone instalado: `rclone config` → *n* (new remote) → nome `gdrive` → tipo `drive` → cole client_id e client_secret → `scope` = `3` (drive.file) → deixe o resto em branco → abra o link e autorize com a conta do Drive de destino. Depois `rclone config show gdrive` e copie **só o valor de `token`** (o JSON entre chaves) para o segredo. Apague essa configuração local depois (`rclone config delete gdrive`) |
 | `HEALTHCHECK_PING_URL` (opcional) | Monitor externo "dead-man switch" | Crie um check em healthchecks.io com período de 1 dia e margem de 6 h; cole a URL de ping. Avisa também quando o workflow **nem roda** (por exemplo, agendamento desativado) |
@@ -81,7 +83,7 @@ Pontos que dependem do formato real do `supabase db dump` e que o passo 3 confir
 Faça num **projeto novo ou no Postgres local**, nunca por cima da produção sem decisão explícita do dono.
 
 1. Baixe o `.tar.gz.age` do Drive (`daily/`, `weekly/` ou `monthly/`).
-2. Decifre com a chave privada: `age -d -i chave-backup-vetdorim.txt -o backup.tar.gz vetdorim-supabase_...tar.gz.age`
+2. Decifre com a chave privada: `age -d -i chave-backup-vetdorim.txt -o backup.tar.gz vetdorim-supabase_...tar.gz.age`. Chave `age1pq` (padrão do `age-keygen` 1.4+) só abre com **age 1.3 ou mais novo**. No Windows do dono, use o age 1.4.0, a mesma versão do workflow.
 3. Descompacte: `tar xzf backup.tar.gz && cd vetdorim-supabase_...` (confira com `sha256sum -c` os hashes do `MANIFEST.txt`).
 4. Crie o projeto novo no Supabase (mesma região, Postgres 17) e habilite as mesmas extensões do projeto antigo. No Postgres local use `supabase db start` na raiz do repositório.
 5. Restaure (ordem e flags da documentação oficial do Supabase):
@@ -106,6 +108,10 @@ O teste mensal (`backup-restore-test.yml`) exercita os passos 4 e 5 e a conferê
 - Vazou a chave **privada** do `age`: gere um par novo, troque `BACKUP_AGE_RECIPIENT` e apague os backups antigos do Drive (eles ficam legíveis para quem tem a chave vazada).
 - Trocar o cron: edite o `cron` em `.github/workflows/backup-supabase.yml` (lembre: é UTC; BRT = UTC − 3).
 
-## 9. Verificação do cadastro (ITER-003), somente leitura
+## 9. Problemas conhecidos
+
+- **`age-plugin-pq: executable file not found in $PATH`** no passo "Compactar e cifrar com age": o age 1.2.1 do apt viu a chave `age1pq` e tentou chamar um plugin que não está no runner. O workflow não instala mais o age pelo apt: baixa o **1.4.0** oficial, que cifra `age1pq` sozinho. Se o erro voltar, o passo "Instalar age e rclone" tem de mostrar `v1.4.0` em `age --version`.
+
+## 10. Verificação do cadastro (ITER-003), somente leitura
 
 `docs/runbooks/sql/verificar-iter003-somente-leitura.sql` mostra se as 7 migrations (e a do peso) estão aplicadas no banco: colar no SQL Editor; só tem `SELECT`.

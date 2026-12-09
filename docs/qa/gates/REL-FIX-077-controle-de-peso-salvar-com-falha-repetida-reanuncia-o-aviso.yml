@@ -1,0 +1,174 @@
+schema: 1
+storyId: REL-FIX-077
+story: 'REL-FIX-077'
+title: 'Controle de peso: salvar com falha repetida reinsere o aviso role="alert" (contador falhasDoHistorico também no catch do salvar) (código, item B-91)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC8 cumpridos e conferidos pelo @qa. O diff 6db0897..HEAD em web/src é uma linha acrescentada
+  (setFalhasDoHistorico((n) => n + 1) no fim do catch de handleSalvar), nenhuma removida, setErroStorage intacto;
+  nada em peso-controller.ts, texto visível, validar, cálculo, ECC_DESCRICOES, ClinicalReviewNotice ou homologação.
+  Gate local refeito: lint 0, typecheck 0, npm test 2279/2279 (2275 mais 4), "Piso de cobertura: OK.". A edição do
+  teste da REL-FIX-037 não afrouxa (os mutantes "contador do handleLimpar fora do if" e "contador do handleDeletar
+  removido" morrem também pelo AC6 editado). Mutantes de unidade refeitos (S1, S2, S3, S8, S10) e três próprios: todos
+  mortos, menos um equivalente (ordem trocada no catch). E2E do spec inteiro em build de produção: 10/10 e 50/50 com
+  --repeat-each=5 --retries=0 --workers=1; S1 (base) vermelho no navegador no AC2 (2 esperado, 1 recebido). Sondas do
+  @qa: a primeira falha insere o aviso uma vez só e fica em 1 depois de 2 s de relógio; foco e valores do formulário
+  ficam; com aviso de leitura já na tela, cada salvar insere o aviso uma vez (na base, 0). Sem achado que bloqueie;
+  dois INFO.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T21:30:00Z'
+base: 6db0897
+head: 8240298
+branch: 'local/b91 (worktree wt/b91, sobre o main 6db0897; sem push, sem PR; o origin/main local já está em 9b89b6d, que não toca os arquivos deste diff; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  eec6fbf (story do @sm), 95642fa (validação do @po, GO 9/10), f515ee5 (código e testes do @dev), 8240298 (story do
+  @dev).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results
+  (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça 8240298.'
+  copia: >-
+    git archive HEAD (8240298) do repositório inteiro em diretório de rascunho fora da árvore, web/node_modules por
+    cp -al da instalação do repositório principal (com link simbólico o Next recusa o build), apagado no fim. Mutantes
+    de unidade por script próprio (cada trecho tem de casar uma vez; troca, roda os 4 arquivos de unidade, restaura e
+    confere igualdade). E2E: npm run build, depois PLAYWRIGHT_BROWSERS_PATH de rascunho com links chromium-1228 e
+    chromium_headless_shell-1228 para os 1243 de /opt/pw-browsers, PLAYWRIGHT_HOST=127.0.0.1,
+    PLAYWRIGHT_REUSE_EXISTING_SERVER=0, PLAYWRIGHT_USE_PRODUCTION_SERVER=1, PLAYWRIGHT_CHANNEL=chromium,
+    --project=chromium --workers=1 --retries=0 --trace off. Log do servidor com "NEXT_PUBLIC_SUPABASE_URL is not
+    configured" (proxy sem variáveis), sem efeito no spec.
+
+diff_scope: >-
+  git diff --numstat 6db0897..HEAD: ControlePesoTool.tsx +1 -0; controle-peso-salvar-componente.test.ts +118 (novo);
+  controle-peso-limpar-componente.test.ts +6 -6; weight-history-safety.spec.ts +101 -0; a story +304. A edição do
+  teste da REL-FIX-037 está só onde a D2 autoriza (comentário das linhas 8-9, título do teste AC6, as duas listas
+  deepEqual e o laço em chamadas.slice(1)). guardrails/erros-nos-componentes.test.ts, controle-peso-exclusao-componente
+  e web/src/lib sem diff. Os 8 testes antigos do spec sem linha removida. Teste novo e spec sem caractere invisível
+  (Cc fora o \n, Cf, Zl, Zp, Co e Zs fora o espaço: 0, script do @qa) e sem console.; nome sintético "Paciente
+  sintético A", sem PII. origin/main (9b89b6d) não muda nenhum destes arquivos desde 6db0897.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/).'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: '2279/2279 (fail 0, cancelled 0, skipped 0, todo 0, cerca de 31 s), "Piso de cobertura: OK.". Base 6db0897 2275 (medida do @sm); +4 test( novos.'
+  unidade_isolada: '4 arquivos (salvar, limpar, exclusão, guardrails/erros-nos-componentes) 50/50 na cópia sem mutante.'
+  e2e_spec: 'weight-history-safety.spec.ts, build de produção, Chromium 1243: 10 passed (17,4 s); --repeat-each=5: 50 passed (1,4 min), 0 flaky, 0 falha, --retries=0 --workers=1.'
+
+mutations:
+  unidade:
+    S1: 'MORTO (47/50): REL-FIX-037 AC6 (editado), REL-FIX-077 AC4 (b) e (d).'
+    S2_contador_no_try: 'MORTO (49/50): AC4 (b).'
+    S3_if_erroStorage: 'MORTO (49/50): AC4 (b).'
+    S8_finally: 'MORTO (49/50): AC4 (b).'
+    S10_segundo_setErroStorage: 'MORTO (49/50): AC4 (c); o AC13 da REL-FIX-027 fica verde, como a D3 previu.'
+  rel_fix_037_teste_editado:
+    contador_do_handleLimpar_fora_do_if: 'MORTO (48/50): REL-FIX-037 AC4 e REL-FIX-037 AC6 (editado). O laço em slice(1) ainda pega.'
+    contador_do_handleDeletar_removido: 'MORTO (47/50): REL-FIX-034 AC5, REL-FIX-037 AC6 (editado) e REL-FIX-077 AC4 (d).'
+  proprios_do_qa:
+    Q1_ordem_trocada_no_catch: 'vivo (50/50), equivalente: as duas atualizações de estado do mesmo tratador saem no mesmo render; a ordem não é exigida pela story. INFO-RF77-01.'
+    Q2_contador_dentro_de_queueMicrotask: 'MORTO (49/50): AC4 (b) (não é instrução direta do bloco do catch).'
+    Q3_contador_do_handleDeletar_movido_para_o_catch_do_salvar: 'MORTO (46/50): REL-FIX-034 AC5, REL-FIX-037 AC6, AC4 (b) e (d) (mesma contagem de três, funções erradas).'
+  navegador:
+    S1: 'MORTO: build de produção com a linha removida; AC2 "Expected: 2, Received: 1"; AC3 passa (relativo a k, D4); os 8 antigos passam.'
+    demais: 'não refeitos no navegador pelo @qa (S2, S4, S9 e S11 o @dev relata; S3, S6, S7, S8, S10 e S11 são equivalentes na tela ou fora do alcance do spec, mortos pela forma).'
+
+probes:
+  nota: 'Testes descartáveis numa cópia do spec, só na cópia fora da árvore, apagada. Relógio falso, setItem que lança, nome sintético.'
+  P1_primeira_falha_foco_e_valor: >-
+    Com o código: Enter no botão Salvar com o foco nele; depois da 1ª falha e de page.clock.runFor(2000), 1 inserção
+    (sem anúncio duplo); depois da 2ª, 2, e continua 2 após mais 2 s. O foco segue no botão "Salvar Registro" depois de
+    cada falha; "Observações" (texto sintético) e os campos do AC2 mantêm o valor; digitar mais em "Observações" e
+    submeter por Enter no peso (3ª falha) mantém o texto. O bloco keyed é irmão do formulário (ControlePesoTool.tsx:508-515),
+    só ele remonta. Na base (S1): 1 em vez de 2.
+  P2_aviso_de_leitura_ja_na_tela: >-
+    Histórico corrompido na carga (aviso "não pôde ser lido" na tela); preencher e salvar: salvarPeso lança
+    RegistroPesoError com o mesmo texto do aviso de leitura (peso-controller.ts:135). Com o código: 1 inserção por
+    tentativa (1, depois 2, estáveis após 2 s); o armazenamento segue com o texto corrompido. Na base: 0 inserções.
+    Comportamento coerente com a forma legítima 5 da story (reanúncio desejado).
+  sucesso_depois_de_falha: 'AC3 (b), refeito no E2E: salvar com o armazenamento liberado grava 31 registros, fecha o formulário e tira o aviso (toHaveCount(0)); contagem não sobe.'
+
+assessments:
+  a_regressao_sucesso_limpa_o_aviso: 'Sim. carregarRegistros lê obterErroStorage, que fica null depois de gravar (peso-controller.ts:108); AC3 (b) verde 6 vezes (1 + 5 repetições).'
+  b_anuncio_duplo_na_primeira_falha: 'Não há. setErroStorage e o contador saem no mesmo render (um tratador de evento): o bloco monta uma vez com a key nova. Medido (P1, AC2): 1 estável.'
+  c_key_remonta_algo_alem_do_aviso: 'Não. A key está só no div role="alert", irmão do formulário; foco e valores ficam (P1).'
+  d_guardrail_REL_FIX_027_AC13: 'erros-nos-componentes.test.ts sem diff e verde (na suíte inteira e nos 50/50 isolados).'
+
+ac_trace:
+  AC1: 'CUMPRIDO. Uma linha, instrução direta do bloco do catch, depois do setErroStorage intacto; diff de web/src +1 -0.'
+  AC2: 'CUMPRIDO. Teste no spec (relógio falso, 30 registros, setItem que lança, contarInsercoesDoAviso); verde 6 vezes; vermelho com S1 (2 esperado, 1 recebido).'
+  AC3: 'CUMPRIDO. Relativo a k; validação reprovada mantém k; sucesso com armazenamento liberado grava, fecha e tira o aviso.'
+  AC4: 'CUMPRIDO. 4 testes por AST (a a d); mutantes S1, S2, S3, S8, S10, Q2, Q3 mortos.'
+  AC5: 'CUMPRIDO. 6 linhas trocadas, só as autorizadas pela D2; não afrouxa (dois mutantes da REL-FIX-037 mortos pelo teste editado).'
+  AC6: 'CUMPRIDO. erros-nos-componentes.test.ts e controle-peso-exclusao-componente.test.ts sem diff e verdes; os 8 testes antigos do spec verdes sem edição.'
+  AC7: 'CUMPRIDO. Só os arquivos da File List; sem PII.'
+  AC8: 'CUMPRIDO. lint 0, typecheck 0, 2279/2279, piso OK; spec verde no Chromium em build de produção.'
+
+seven_checks:
+  1_codigo: 'OK. Uma linha, no padrão de handleDeletar e handleLimpar.'
+  2_testes: 'OK. Vermelho na base no navegador (S1) e na unidade; mutantes refeitos mortos; um equivalente próprio declarado (Q1).'
+  3_acs: 'OK. AC1 a AC8.'
+  4_regressao: 'OK. Suíte inteira verde; os 8 testes antigos do spec verdes; sucesso depois de falha limpa o aviso; sem anúncio duplo; key não remonta o formulário.'
+  5_desempenho: 'OK. Um re-render a mais só no caminho de falha; spec 50/50 sem espera fixa.'
+  6_seguranca: 'OK. Ferramenta pública, só estado local; sem dado clínico, sem PII, sem texto clínico mexido; homologação intocada.'
+  7_documentacao: 'OK. Story com Dev Agent Record, diff do teste editado, mutantes e como rodar o E2E.'
+
+issues:
+  - id: INFO-RF77-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: open
+    finding: >-
+      Mutante próprio Q1 (contador antes do setErroStorage no catch) vivo, 50/50. Equivalente na tela (as duas
+      atualizações saem no mesmo render) e a story não exige ordem; o AC1 só pede que o setErroStorage siga idêntico,
+      e segue.
+    recommendation: 'Nenhuma.'
+  - id: INFO-RF77-02
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: open
+    finding: >-
+      Não executados pelo @qa: S2, S4, S9 e S11 no navegador (relato do @dev), Firefox, WebKit, npm run dev e
+      Turbopack do CI, leitor de tela real (R4 da story). Estabilidade medida só aqui (Chromium 1243 com links para o
+      1228 pedido); a do CI fica em COND-RF77-01.
+    recommendation: 'Nenhuma além de COND-RF77-01.'
+
+conditions:
+  - id: COND-RF77-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada: no "Quality Gates", o total de npm test é o da base do main mais 4 e
+      "Piso de cobertura: OK."; no "E2E Public", os 10 testes de weight-history-safety.spec.ts passam na primeira
+      tentativa, 0 flaky. Se algum deles falhar ou sair flaky, volta ao @dev sem repetir o job.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF77-01).'
+  - 'Rebase sobre o origin/main atual (9b89b6d): não feito; o diff foi conferido contra 6db0897, como pedido.'
+  - 'Mutantes S4, S5, S6, S7, S9 e S11 na unidade pelo @qa: não refeitos (amostra: S1, S2, S3, S8, S10 e três próprios).'
+  - 'Mutantes no navegador além do S1: não refeitos pelo @qa.'
+  - 'Firefox, WebKit, npm run dev, Turbopack do CI, leitor de tela real.'
+  - 'npm run check:predeploy: não rodado.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main, refazer o gate local, abrir o PR da B-91 e conferir COND-RF77-01.'
+  - 'Orquestrador: linha B-91 com closure_proposals.b_91_implementada. Sem linha nova (nenhum achado acima de INFO).'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador. O @qa NÃO editou o plano. A linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula (conferido por
+    script). Parte do texto proposto na story (seção "Texto proposto para o plano"), com o começo trocado pelo estado
+    e pelo gate e sem a frase "Story REL-FIX-077 (Ready, GO 9/10 do @po)"; responsáveis, dependência, estimativa e
+    critério iguais aos da story. Sem linha_nova: nenhum achado acima de INFO.
+  b_91_implementada: |-
+    | B-91 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-077`, GO 9/10 do `@po`; gate do `@qa` PASS, `docs/qa/gates/REL-FIX-077-controle-de-peso-salvar-com-falha-repetida-reanuncia-o-aviso.yml`: AC1 a AC8 cumpridos; `web/src` com uma linha acrescentada no `catch` de `handleSalvar`, nenhuma removida; `npm test` 2279/2279 no worktree (base 2275 mais 4), "Piso de cobertura: OK."; spec `weight-history-safety.spec.ts` em build de produção 10/10 e 50/50 com `--repeat-each=5 --retries=0 --workers=1`, refeito pelo `@qa`; S1 vermelho no navegador refeito pelo `@qa`; CI do PR pendente, COND-RF77-01). Controle de peso, salvar com falha repetida sem reanúncio (origem: `REL-FIX-037`, D5). `ControlePesoTool.tsx`, `handleSalvar` (`catch` de `salvarPeso`): se o navegador recusar gravar duas vezes seguidas com o mesmo texto, o estado não muda e o aviso `role="alert"` não é inserido de novo (mesmo defeito que a `REL-FIX-037` corrige para excluir e limpar; executado pelo `@qa` no gate da `REL-FIX-037` e reproduzido de novo pelo `@sm` em build de produção em `6db0897`: duas falhas seguidas do salvar, com `setItem` que lança, dão 1 inserção do alerta no Chromium em vez de 2). Aplicar o contador `falhasDoHistorico` também no `catch` do salvar (uma linha, `setFalhasDoHistorico((n) => n + 1)`, medida: com ela o spec inteiro de 9 testes passa), sem mexer na chamada condicional de `setErroStorage` que o AC13 da `REL-FIX-027` conta (medido verde sem edição), e acrescentar o teste de navegador ao spec do controle de peso. Medido: a linha quebra um teste da `REL-FIX-037` (AC6, "exatamente duas vezes" em `controle-peso-limpar-componente.test.ts`), que ganha uma extensão mínima. Sem mudar cálculo, validação, texto clínico nem a homologação "Liberada". Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-85 | 0,1 d | Teste que falha antes e passa depois: duas falhas seguidas do salvar dão 2 inserções do alerta, com o aviso legível em cada uma, o histórico gravado intacto e o formulário aberto; validação reprovada depois das falhas não insere o aviso e salvar com o armazenamento liberado fecha o formulário, mostra o registro e tira o aviso; teste de forma novo prende uma só chamada do contador, incondicional, no `catch` de `handleSalvar`, e três pontos no arquivo; edição mínima (sem afrouxar) do AC6 da `REL-FIX-037`; guardrail `erros-nos-componentes.test.ts` verde sem edição; os 8 testes de hoje do spec verdes; `lint`, `typecheck` e `test` verdes |

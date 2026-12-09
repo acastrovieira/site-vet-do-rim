@@ -1,6 +1,6 @@
 # REL-FIX-066: Prova por fonte do registro de óbito prende o aviso de erro, os argumentos da chamada e a condição do ramo de verificação
 
-**Status:** Ready for Review (2026-12-09; implementada pelo `@dev`, aguardando gate do `@qa`. Validada pelo `@po`, GO 9/10; as "Decisões do `@po`" prevalecem sobre o desenho, os ACs e as tarefas do `@sm`)
+**Status:** Done (2026-12-09; mesclada pelo PR #134, merge `ec99ebd`; gate do `@qa` PASS; CI do PR: run `48369102052` (`pull_request`, cabeça `af84d81`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2259 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-89** de `docs/plano-conclusao-2026-12.md:144` (pendências low TEST-RF35-01, TEST-RF35-02 e TEST-RF35-03 do gate do `@qa` da `REL-FIX-035`, `docs/qa/gates/REL-FIX-035-registro-de-obito-error-vazio-do-servidor.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d** (a da linha). Baixa prioridade.
@@ -310,6 +310,7 @@ Resultado: **GO para o `@po`**, com D1 a D3 abertas. Olhar primeiro a D2 (duplic
 | 2026-12-09 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 a D5 e C1 a C5 do `@po`: prova da condição duplicada neste arquivo (edição prevista pela B-116); formas A e B do `toast`; M-T1 e M-T2 mantidos; M02e a M02g, M-T3 e B01b medidos e exigidos; (i.2) como filho direto do bloco; base 2245 nesta árvore; frase sobre o corpo do `if` corrigida | Pax (`@po`) |
 | 2026-12-09 | 0.3 | Implementada: `AC4 (i)`, `(j)` e `(k)` em `obito-error-vazio.test.ts`, cabeçalho e L-B84-1; 17 mutantes mortos no arquivo sozinho (vivos no teste antigo), R01 a R03 verdes; lint, typecheck e test verdes (2245 → 2248). Status: Ready → Ready for Review | Dex (`@dev`) |
 | 2026-12-09 | 0.4 | Gate do `@qa` PASS (`docs/qa/gates/REL-FIX-066-prova-por-fonte-do-obito-prende-toast-argumentos-e-condicao.yml`); seção QA Results. Status mantido em Ready for Review (o orquestrador põe Done depois do merge) | Quinn (`@qa`) |
+| 2026-12-09 | 1.0 | PR #134 mesclado (`ec99ebd`); CI do PR: run `48369102052` (`pull_request`, cabeça `af84d81`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2259 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48371019988` (`push`, `ec99ebd`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2259 testes, "Piso de cobertura: OK."; Vercel: deployment de Production `8418522204` success (18:13 UTC) no commit. Plano atualizado (B-89 concluída); Status: Ready for Review → Done | orquestrador (`@devops`) |
 
 ## QA Results
 

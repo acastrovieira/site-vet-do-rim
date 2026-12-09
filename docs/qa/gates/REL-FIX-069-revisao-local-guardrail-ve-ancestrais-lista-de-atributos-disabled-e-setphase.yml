@@ -1,0 +1,281 @@
+schema: 1
+storyId: REL-FIX-069
+story: 'REL-FIX-069'
+title: 'Revisão local do laudo: o guardrail do aviso e do botão vê os elementos acima da condição, a lista positiva de atributos, o nome no disabled e o setPhase (item B-93, só teste)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC15 cumpridos e conferidos por execução. Só teste: o diff contra 62dffd3 toca
+  web/tests/unit/guardrails/leitura-local-erros.test.ts (+575, e 2 linhas trocadas, as amostras !laudoId para !emUso
+  do AC7) e a story; nada em web/src nem em web/tests/unit/support (stub react.mjs intacto, B-117 fora). Gate local
+  verde, refeito pelo @qa no worktree: lint 0, typecheck 0, npm test 2261/2261 (2256 + 5), "Piso de cobertura: OK.".
+  PO-2 confirmada por execução: apagar o ramo do ! de plainDisabledExpression derruba 2 testes antigos com !emUso e
+  nenhum com emUso. AC13 confirmado: com os quatro verificadores novos devolvendo [], caem os 4 testes REL-FIX-069
+  AC1 a AC4 (e cada verificador sozinho derruba o seu). Os nove mutantes da linha morrem na suíte inteira e 6 dos
+  demais morrem no arquivo, com as contagens do @dev. Quatro achados low, de ataques próprios: o caminho para no
+  return mais próximo, então um ajudante de render ou IIFE com corpo em bloco esconde os ancestrais dos verificadores
+  novos (a suíte ainda cai, mas só pela montagem dos mutantes do próprio teste: TEST-RF69-01); um <style> irmão que
+  esconde [role=alert] passa (TEST-RF69-02); disabled com global do DOM (!length, !status) cai só por âncora antiga
+  (TEST-RF69-03); e as mensagens de refatoração legítima não dizem como ajustar a lista (MNT-RF69-01).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T19:30:00Z'
+base: 62dffd3
+head: c8d64a0
+branch: 'local/b93 (worktree wt/b93, sobre o main 62dffd3, sem push, sem PR; origin/main local já está em ec99ebd, rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  fd92398 (story Draft, @sm), ed05517 (story validada pelo @po, GO 9/10), deaf0b2 (teste, @dev) e c8d64a0 (story do
+  @dev).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review) → mantido (reason: o briefing limita o @qa ao gate e à seção
+  QA Results; o orquestrador põe Done depois do merge).
+
+environment:
+  copias: >-
+    Três cópias git archive HEAD (c8d64a0) do repositório inteiro (os guardrails leem docs/ e supabase/) em
+    scratchpad/b93-qa, b93-qa2 e b93-qa3, web/node_modules por ligação simbólica, Node v22.23.5. Um mutante por vez,
+    aplicado ao componente por substituição exata com ocorrência única conferida e restaurado depois de cada um;
+    wrappers em linhas próprias. Rodada "arquivo" = node --test leitura-local-erros.test.ts (27 testes); rodada
+    "suíte" = node --experimental-strip-types --test 'tests/unit/**/*.test.ts' (2261 testes, sem cobertura). Sonda
+    temporária (um teste que imprime o retorno dos quatro verificadores sobre o fonte da cópia) só na cópia b93-qa2,
+    retirada antes das rodadas de suíte. eslint do componente e tsc --noEmit -p . nos ataques próprios. Cópias
+    apagadas no fim. O worktree não recebeu mutação nem sonda.
+
+diff_scope:
+  comando: 'git diff --stat 62dffd3 HEAD'
+  arquivos:
+    - 'A docs/stories/REL-FIX-069.revisao-local-guardrail-ve-ancestrais-lista-de-atributos-disabled-e-setphase.md'
+    - 'M web/tests/unit/guardrails/leitura-local-erros.test.ts (576 linhas +, 2 -)'
+  linhas_removidas: >-
+    git diff -U0 62dffd3 HEAD do teste: só as duas amostras do AC7, :1712 (autoteste REL-FIX-038 AC4) e :1777
+    (REL-FIX-038 AC10), !laudoId para !emUso no texto e no rótulo, com o ! mantido (PO-2). Nenhuma outra linha
+    antiga mudou.
+  testes_antigos: >-
+    grep -c '^test(' 22 para 27; os 22 nomes antigos na mesma ordem (diff dos nomes vazio); nenhum skip, only nem
+    todo; nenhum console.* nem escrita de arquivo nas linhas novas; imports e cabeçalho de guardrail (:1-10)
+    inalterados; nada de web/tests/unit/support importado.
+  invisiveis: 'rg -nP do AC12 nos dois arquivos: sem achado (exit 1).'
+  fora_de_escopo: >-
+    Nada em web/src, supabase, .aiox-core, web/tests/unit/support (stubs/react.mjs sem diff),
+    support-componente-react-simulado.test.ts, plano ou STATUS. Sem migration.
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, c8d64a0): exit 0, sem erro nem aviso.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: 'npm test: 2261/2261 (fail 0, skipped 0, todo 0), "Piso de cobertura: OK.". Base 2256 em 62dffd3 (briefing e @dev; o diff só acrescenta 5 test(), coerente).'
+
+po_2_confirmada: >-
+  Na cópia, apagado o ramo do ! de plainDisabledExpression (:1501): com as amostras !emUso de hoje caem 2/27
+  (REL-FIX-038 AC4 e AC10); trocando as duas amostras por emUso sem o !, 0/27 (o mutante do verificador sobrevive).
+  A troca de !laudoId por !emUso não afrouxa nenhum teste antigo.
+
+ac13_confirmado: >-
+  Os quatro verificadores novos devolvendo [] (alertPathProblems, retryPathProblems, disabledNameProblems,
+  phaseCallProblems): 4/27, caem REL-FIX-069 AC1 a AC4 (AC5 só afirma [] e fica verde por desenho). Um por vez:
+  alertPathProblems ou retryPathProblems derrubam AC1 e AC2; disabledNameProblems derruba AC3; phaseCallProblems
+  derruba AC4. Nenhum teste REL-FIX-069 passa pelo verificador antigo.
+
+mutations:
+  linha_do_plano_suite_inteira:
+    Q22: '3/2261 (REL-FIX-069 AC1, AC2, AC5)'
+    Q23: '3/2261 (REL-FIX-069 AC1, AC2, AC5)'
+    Q24: '3/2261 (REL-FIX-069 AC1, AC2, AC5)'
+    Q25: '3/2261 (REL-FIX-069 AC1, AC2, AC5)'
+    Q09: '2/2261 (REL-FIX-069 AC4, AC5)'
+    Q11: '4/2261 (REL-FIX-031 AC3, REL-FIX-069 AC1, AC2, AC5)'
+    Q12: '4/2261 (REL-FIX-031 AC3, REL-FIX-069 AC1, AC2, AC5)'
+    Q18: '3/2261 (REL-FIX-069 AC1, AC2, AC5)'
+    Q19: '4/2261 (REL-FIX-031 AC3, REL-FIX-069 AC1, AC2, AC5)'
+  demais_no_arquivo:
+    Q01: '4/27 (REL-FIX-031 AC15, REL-FIX-069 AC1, AC2, AC5)'
+    Q04: '4/27 (REL-FIX-031 AC3, REL-FIX-069 AC1, AC2, AC5)'
+    Q13: '3/27 (REL-FIX-031 AC3, REL-FIX-069 AC3, AC5)'
+    Q14: '3/27 (REL-FIX-031 AC3, REL-FIX-069 AC3, AC5)'
+    Q09d: '2/27 (REL-FIX-069 AC4, AC5)'
+    Q25e: '3/27 (REL-FIX-069 AC1, AC2, AC5)'
+    nota: >-
+      Na rodada arquivo, Q11, Q12 e Q19 (atributo em linha própria depois de disabled={disabled}) também derrubam
+      REL-FIX-031 AC3, como o @dev registrou; as contagens dos 15 batem com as do Dev Agent Record.
+  ataques_do_qa:
+    X01_iife_com_div_hidden_no_alerta: >-
+      <div hidden> em volta de {(() => { return error && (...) })()}: sonda devolve [] nos quatro verificadores
+      novos; cai 3/27 (REL-FIX-031 AC3 por âncora, e REL-FIX-069 AC1 e AC2 porque a montagem de Q22 sobre o fonte
+      alterado falha). TEST-RF69-01.
+    X02_iife_com_fieldset_disabled_no_botao: >-
+      o mesmo em volta do bloco do botão com <fieldset disabled>: sonda []; 1/2261 na suíte (só REL-FIX-069 AC1, que
+      falha em "Q23: esperado (l), veio (k)", porque rf69Points toma o <button> como raiz). eslint 0, tsc 0.
+      TEST-RF69-01.
+    X11_ajudante_de_render_no_botao: >-
+      function botaoExtrair() { return (phase...) && (<button ...>) } e <fieldset disabled>{botaoExtrair()}</fieldset>:
+      sonda []; 2/2261 (REL-FIX-069 AC1 e AC5, "Q24: nó não encontrado para envolver"). eslint 0, tsc 0. TEST-RF69-01.
+    X12_ajudante_de_render_no_alerta: >-
+      o mesmo no alerta com <div hidden>{avisoErro()}</div>: sonda []; 4/27 (REL-FIX-031 AC3 por âncora, REL-FIX-069
+      AC1, AC2 e AC5 pela montagem). eslint 0, tsc 0. TEST-RF69-01.
+    X08_style_irmao_esconde_o_alerta: >-
+      <style>{'[role=alert]{display:none}'}</style> como irmão, logo antes de {error && (...)}: VIVO, 0/27 e 0/2261;
+      eslint 0, tsc 0. TEST-RF69-02.
+    X03_disabled_com_global_length: >-
+      disabled={disabled || !length} (window.length é 0: botão sempre travado): sonda []; 1/27, só REL-FIX-031 AC3
+      por âncora; eslint 0, tsc 0. TEST-RF69-03.
+    X04_disabled_com_global_status: 'disabled={disabled || !status}: igual a X03 (1/27, só âncora; eslint 0, tsc 0). TEST-RF69-03.'
+    X13_disabled_local_que_sombreia_a_prop: >-
+      prop desestruturada como disabled: travarProp e const disabled = travarProp || !file.name.includes(...) (sempre
+      true): VIVO, 0/27 e 0/2261; eslint 0, tsc 0. Já declarado pelo @po (decisão 1: disabled local que sombreie a
+      prop fica fora); citado em TEST-RF69-03 só como registro.
+    X05_role_none_no_alerta: 'morto 6/27 (REL-FIX-023 AC6, REL-FIX-031 AC15, REL-FIX-038 AC2 e AC10, REL-FIX-069 AC2 e AC5).'
+    X06_onClick_vazio: 'morto 1/27 (REL-FIX-023 AC6); fora do escopo dos verificadores novos (N07 declarado).'
+    X07_setPhase_do_catch_sob_if: >-
+      if (message === '') setPhase(cancelled ? 'idle' : 'error') no catch (em erro de PDF a fase fica em extracting
+      e o botão some): o (r) aceita, porque confere lugar e texto, não condição; morto 1/27 por REL-FIX-023 AC6.
+      Sem achado: um teste antigo segura.
+    X09_alias_por_objeto: "const { fase } = { fase: setPhase }: morto 2/27 (REL-FIX-069 AC4, AC5)."
+    X10_startTransition: "startTransition(() => setPhase('review')) no try: (r) acusa 'fora da lista fechada' e 'falta'; morto."
+  refatoracoes_legitimas_medidas:
+    passam_em_tudo: >-
+      wrapper <div className="grid gap-2" data-testid="bloco-extrair"> em volta do bloco do botão (L12): 0/27. Mais
+      as 19 do AC5 do @dev (wrapper div, fragmento, data-testid, id, aria-live, aria-describedby, disabled
+      equivalentes), verdes na cabeça.
+    reprovadas_so_pelos_verificadores_novos: >-
+      aria-busy={phase === 'extracting'} no <section> (L03), data-phase={phase} no <section> (L04), <span>{error}</span>
+      no lugar do <p> (L05), wrapper <Card> em volta do alerta (L07), wrapper <ul><li> (L11), um setPhase('idle') novo
+      em outra função (L14). Todas 2 ou 3/27, só REL-FIX-069. MNT-RF69-01.
+    reprovadas_tambem_por_ancora_antiga: >-
+      title (L01), aria-controls (L10) e onMouseEnter (L06) no botão caem também em REL-FIX-031 AC3; ref e tabIndex
+      no alerta para mover o foco (L02) caem também em REL-FIX-031 AC15; classe nova no alerta (L13) cai só em
+      REL-FIX-031 AC15 (os novos aceitam); disabled={bloqueado} com const (L08) já caía no verificador antigo;
+      extrair o alerta para <ErrorAlert /> (L09) cai em 8 testes. Custo pré-existente (Riscos 2 da story).
+
+seven_checks:
+  code_review: 'OK: verificadores por acréscimo, reuso dos auxiliares do arquivo, sem import novo; um limite de desenho no caminho (TEST-RF69-01).'
+  unit_tests: 'OK: 5 testes novos; vermelho antes do verde (AC13) refeito.'
+  acceptance_criteria: 'OK: AC1 a AC15.'
+  no_regressions: 'OK: 2261/2261; 22 testes antigos intactos salvo as duas amostras do AC7, que não afrouxam (PO-2).'
+  performance: 'N/A: arquivo de teste; a rodada do arquivo leva cerca de 3 s.'
+  security: 'N/A: sem rota, banco, dado, credencial ou PII; amostras sintéticas.'
+  documentation: 'OK: story com Dev Agent Record, File List e Change Log coerentes com o diff.'
+
+ac_trace:
+  AC1: 'Teste REL-FIX-069 AC1; Q22 a Q25 e variantes mortos (suíte e arquivo); fonte real e os dois wrappers div devolvem [].'
+  AC2: 'Teste REL-FIX-069 AC2; Q01, Q04, Q11, Q12, Q18, Q19 mortos; lista positiva em PATH_ATTRIBUTES e BUTTON_ATTRIBUTES.'
+  AC3: 'Teste REL-FIX-069 AC3; Q13 e Q14 mortos; amostras sobre a assinatura Tela({ disabled, file, draft, laudoId }) (PO-3).'
+  AC4: 'Teste REL-FIX-069 AC4 sobre a base A69 (PO-4), afirmada []; Q09 e Q09d mortos.'
+  AC5: 'Teste REL-FIX-069 AC5, 19 refatorações [] nos quatro verificadores; L12 do @qa também [].'
+  AC6: 'Comentário de limite em cada teste e no cabeçalho da seção (:1795-1796).'
+  AC7: 'Só as duas linhas trocadas, !emUso com o !; PO-2 refeita.'
+  AC8: '22 para 27 testes; só linhas + salvo as 2 do AC7; npm test 2261.'
+  AC9: 'assertFindingShape em todas as amostras e mutantes; mensagens vistas na forma (tag) arquivo:linha: ...; conserto: ...'
+  AC10: 'Imports :6-10 e cabeçalho :1-5 inalterados; suíte inteira verde (guardrails-sem-import e erros-nos-componentes sem edição).'
+  AC11: 'Diff contra 62dffd3: só o teste e a story.'
+  AC12: 'rg -nP sem achado.'
+  AC13: 'Refeito (ac13_confirmado).'
+  AC14: 'lint, typecheck, test verdes com "Piso de cobertura: OK."; git status limpo antes deste gate.'
+  AC15: 'Amostras sintéticas; nenhum console.* nem escrita de arquivo.'
+
+issues:
+  - id: TEST-RF69-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      jsxPathUpToReturn (:1805) para no ReturnStatement mais próximo, não no return do componente. Com o bloco do
+      botão ou do alerta num ajudante de render (function botaoExtrair() { return ... }) ou numa IIFE com corpo em
+      bloco, e o wrapper que esconde ou trava (<fieldset disabled>, <div hidden>) em volta da chamada, os quatro
+      verificadores novos devolvem [] sobre o fonte real alterado (sonda do @qa; X02, X11, X01, X12; eslint 0, tsc
+      0). A suíte ainda cai (X02 1/2261, X11 2/2261), mas só porque a montagem dos mutantes do próprio teste sobre o
+      fonte alterado quebra ("Q24: nó não encontrado para envolver"; "Q23: esperado (l), veio (k)"); no alerta também
+      cai a âncora antiga REL-FIX-031 AC3. É o Riscos 4 da story (pela razão errada), na mesma classe do
+      TEST-RF38-01: hoje morto, mas por acaso, e a mensagem não aponta o defeito.
+    suggested_action: >-
+      Em jsxPathUpToReturn, aceitar só o return cujo dono (ownerName ou função envolvente) é o componente
+      LocalExtractionReview; return de função aninhada vira problema (l) ou (k) "o alerta (ou o botão) é montado em
+      função aninhada; conserto: deixe o bloco no return do componente ou ajuste este guardrail". Mais uma amostra
+      com ajudante de render e uma com IIFE no AC1. Cabe numa linha nova de baixa prioridade.
+  - id: TEST-RF69-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Um <style>{'[role=alert]{display:none}'}</style> como irmão do bloco do alerta (fora do caminho do <p> até o
+      return) esconde o aviso em toda falha e passa em tudo: 0/2261, eslint 0, tsc 0 (X08). É da família da classe
+      CSS declarada na D5 (N03, N11), mas a D5 e o AC6 só citam className; a folha de estilo inline não está
+      declarada nem presa.
+    suggested_action: >-
+      Declarar <style> (e dangerouslySetInnerHTML) junto do limite de classe CSS da D5, ou reprovar no guardrail
+      qualquer elemento <style> e qualquer dangerouslySetInnerHTML no componente (o componente de hoje não tem
+      nenhum).
+  - id: TEST-RF69-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      A D2.2 aceita no disabled do botão todo nome não ligado no arquivo, pensando que no fonte real o tsc recusaria
+      (Riscos 7). Os globais do DOM são ligados pela lib e o tsc aceita: disabled={disabled || !length} (X03) e
+      disabled={disabled || !status} (X04) deixam o botão sempre travado, passam no novo e no antigo
+      plainDisabledExpression (que só exclui undefined, NaN e Infinity) e caem só por âncora (REL-FIX-031 AC3, 1/27),
+      a mesma classe do TEST-RF38-03. Também vivo, e já declarado pelo @po (decisão 1): const disabled local que
+      sombreia a prop (X13, 0/2261).
+    suggested_action: >-
+      Sobre o fonte real, aceitar no disabled só o identificador disabled (qualquer outro nome reprova, ligado ou
+      não); as amostras com nome não declarado (ocupado, emUso) continuam aceitas só pelo verificador antigo, que
+      não muda. Ou declarar os globais como limite no Riscos.
+  - id: MNT-RF69-01
+    severity: low
+    category: maintainability
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Custo de manutenção medido: seis refatorações plausíveis reprovam só pelos verificadores novos (aria-busy por
+      phase e data-phase no <section>, <span> no lugar do <p>, wrapper <Card> ou <ul><li>, um setPhase novo em outra
+      função). Todas dão arquivo, linha, elemento e atributo, então o lugar é claro, mas o "conserto" nunca diz como
+      fazer a mudança legítima: as do caminho repetem "com atributos da lista positiva" sem dizer que a lista é
+      PATH_ATTRIBUTES (e ANCESTOR_TAGS) em leitura-local-erros.test.ts, e o (r) diz "use só os sete setPhase de hoje",
+      sem a saída "ou ajuste PHASE_PLACES na mesma mudança" que retryButton e phaseCallProblems já usam para contagem.
+      Em data-phase={phase} a mensagem engana: data-* está na lista; o que reprova é phase no valor, e o conserto não
+      fala de phase.
+    suggested_action: >-
+      Acrescentar aos três FIX (ALERT_PATH_FIX, BUTTON_PATH_FIX, PHASE_CALL_FIX) "ou, se a mudança é legítima,
+      amplie PATH_ATTRIBUTES/ANCESTOR_TAGS/PHASE_PLACES neste guardrail na mesma mudança", e um conserto próprio
+      para phase no caminho do alerta ("o aviso não pode depender de phase"), dentro do limite de 300 caracteres.
+      Não bloqueia: a falha é visível e localizada.
+
+conditions:
+  - id: COND-RF69-01
+    texto: >-
+      CI do PR verde na cabeça mesclada, na primeira tentativa, sem teste repetido; falha em
+      guardrails/leitura-local-erros.test.ts bloqueia o merge. Rebase sobre o main atual (ec99ebd ou depois) antes
+      do PR, com npm test refeito (contagem esperada: a do main + 5).
+    status: aberta (@devops)
+
+not_executed:
+  - 'npm test com cobertura sobre os mutantes (só node --test, sem cobertura); lint e typecheck da raiz sobre os mutantes da story (eslint do componente e tsc só nos ataques próprios).'
+  - 'Rodada de suíte inteira só nos nove da linha e em X02, X08, X11 e X13; os demais na rodada do arquivo.'
+  - 'Base 2256 em 62dffd3 não medida pelo @qa (dedução: 2261 menos os 5 test() novos; briefing e @dev dizem 2256).'
+  - 'Navegador, E2E e CI: fora de escopo (só teste); efeito dos ataques na tela julgado pela semântica do HTML e do React.'
+  - 'CodeRabbit: CLI em WSL indisponível neste ambiente.'
+
+producao: 'Nada em produção; só teste.'
+
+next_steps:
+  - '@devops: rebase de local/b93 sobre o main, PR e COND-RF69-01.'
+  - 'Orquestrador: aplicar closure_proposals no plano; decidir se TEST-RF69-01 a 03 e MNT-RF69-01 viram uma linha nova (proposta abaixo).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano. A linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por script); responsáveis,
+    dependência, estimativa e critério são os da linha atual do plano.
+  b_93_implementada: |-
+    | B-93 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-069`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: AC1 a AC15 cumpridos; só teste, nada em `web/src` nem em `web/tests/unit/support/`; `npm test` 2261 de 2261 (base 2256 + 5), "Piso de cobertura: OK.", `lint` e `typecheck` verdes; refeitos em cópia, Q09, Q11, Q12, Q18, Q19 e Q22 a Q25 caem na suíte inteira e Q01, Q04, Q13, Q14, Q09d e Q25e no arquivo do guardrail; a troca para `!emUso` não afrouxa teste antigo, medido; sobram quatro achados low de ataques do `@qa`: TEST-RF69-01, o caminho para no `return` mais próximo e um ajudante de render com `<fieldset disabled>` em volta só cai pela montagem dos mutantes do próprio teste; TEST-RF69-02, um `<style>` irmão que esconde o alerta passa na suíte inteira; TEST-RF69-03, `disabled` com global do DOM como `!length` cai só por âncora; MNT-RF69-01, as mensagens não dizem como ampliar a lista numa mudança legítima). Revisão local do laudo (`web/src/components/lab/LocalExtractionReview.tsx`), o que sobra do gate da `REL-FIX-038` (B-86), só teste: (1) TEST-RF38-01 (medium): um elemento acima da condição esconde o aviso ou trava o botão sem que o guardrail veja; `<div hidden>` em volta de `{error && (...)}` (Q22), `hidden` no `<section>` raiz (Q23), `<div inert>` (Q24) ou `<fieldset disabled>` (Q25) em volta do bloco do botão passam com suíte inteira, `lint` e `typecheck` verdes; no guardrail `web/tests/unit/guardrails/leitura-local-erros.test.ts`, o `(l)` e o `(k)` passam a subir até o `return` e reprovam em todo elemento do caminho os atributos de esconder e `<fieldset>` com `disabled`; (2) TEST-RF38-02 (low): a lista negativa de atributos deixa passar `onClickCapture` com `stopPropagation` (Q11), `ref` que trava o botão ou zera o aviso (Q12, Q18) e `popover` no botão (Q19), verdes na suíte inteira, e `popover`, `ref`, `aria-busy` e tag `<details>` ou `<dialog>` no alerta, que caem só por âncora; trocar por lista positiva de atributos e tag fixa do alerta; (3) TEST-RF38-03 (low): o `disabled` aceita identificador de valor constante ou de estado (`!!file`, `!draft`), que trava o botão e cai só por âncora; lista curta de identificadores ou limite declarado, decisão do `@po` na story; (4) TEST-RF38-04 (low): `setPhase` no `finally` de `extract()` que tira a fase de erro some com o botão de tentar de novo (Q09), verde na suíte inteira; lista fechada de `setPhase` em `extract()`; (5) DOC-RF38-01 (low): a amostra `disabled` OU `!laudoId`, aceita como legítima no `REL-FIX-038 AC4` e `AC10`, travaria o botão no caminho sem `laudoId`; trocar por identificador neutro, a única edição permitida em teste existente. Desenho decidido na story: AST no guardrail, ou teste de comportamento com o suporte da `LAB-FIX-016` (`web/tests/unit/support/componente/`) para (1), (3) e (4), que vê no render o botão ausente ou travado e os ancestrais do alerta e do botão, mas não executa `ref` nem evento de captura e exige ampliar o suporte (`useMemo`, os ícones do componente, import relativo sem extensão) depois da B-90, que mexe no mesmo `stubs/react.mjs`. Entregue: quatro verificadores novos por acréscimo, `(l)` e `(k)` pelo caminho até o `return` com tag fixa e lista positiva de atributos, `(k)` que reprova no `disabled` nome ligado no arquivo além da prop `disabled` (decisão do `@po`: forma pelo arquivo) e `(r)` lista fechada dos sete `setPhase` no componente inteiro; cinco testes `REL-FIX-069`; as duas amostras `!laudoId` trocadas por `!emUso`; por AST, sem tocar no suporte de componente nem no `stubs/react.mjs` (B-117 fora). Baixa prioridade | `@dev` `@qa` | B-86 | 0,2 d | Teste que falha com Q09, Q11, Q12, Q18, Q19 e Q22 a Q25 aplicados ao fonte real e passa no fonte de hoje; Q01 a Q04, Q13, Q14 e Q17 caem no teste sobre o fonte real ou ficam declarados; nenhum teste existente afrouxado nem editado, salvo a amostra do DOC-RF38-01; `lint`, `typecheck` e `test` verdes |
+  b_117_trecho:
+    trocar: 'Pode entrar na B-93, que amplia o mesmo stub.'
+    por: 'Fica fora da B-93 (a `REL-FIX-069` não toca no stub nem neste autoteste).'
+  linha_nova_proposta: |-
+    | B-<n> | Revisão local do laudo, o que sobra do gate da `REL-FIX-069` (B-93), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: (1) TEST-RF69-01 (low): `jsxPathUpToReturn` para no `return` mais próximo; com o bloco do botão ou do alerta num ajudante de render ou numa IIFE com corpo em bloco e `<fieldset disabled>` ou `<div hidden>` em volta da chamada, os verificadores novos devolvem vazio e a suíte só cai porque a montagem dos mutantes do teste quebra; aceitar só o `return` do próprio componente; (2) TEST-RF69-02 (low): `<style>` irmão com `[role=alert]{display:none}` passa na suíte inteira, `lint` e `typecheck`; reprovar `<style>` e `dangerouslySetInnerHTML` no componente ou declarar junto da classe CSS; (3) TEST-RF69-03 (low): `!length` ou `!status` somados por OU à prop no `disabled` (globais do DOM) trava o botão e cai só por âncora; sobre o fonte real aceitar só o nome `disabled` ou declarar; (4) MNT-RF69-01 (low): os consertos de `(l)`, `(k)` e `(r)` passam a dizer que a lista fica em `PATH_ATTRIBUTES`, `ANCESTOR_TAGS` e `PHASE_PLACES` e pode ser ampliada na mesma mudança legítima, e `phase` no caminho do alerta ganha conserto próprio. Baixa prioridade | `@dev` `@qa` | B-93 | 0,1 d | Teste que falha com o ajudante de render e com a IIFE em volta do botão e do alerta, com o `<style>` irmão e com `!length` no `disabled`, aplicados ao fonte real pela AST, por problema do verificador e não pela montagem do mutante, e passa no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

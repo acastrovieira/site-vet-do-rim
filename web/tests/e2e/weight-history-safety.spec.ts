@@ -150,6 +150,47 @@ async function esperarAvisoLegivel(page: Page, texto: string) {
   expect(caixa, 'o parágrafo do motivo tem caixa').not.toBeNull()
   expect(caixa?.width ?? 0).toBeGreaterThan(50)
   expect(caixa?.height ?? 0).toBeGreaterThan(10)
+
+  // REL-FIX-068 (B-94): toBeVisible e a caixa não veem opacidade, recorte, texto
+  // transparente, deslocamento para fora da tela nem aria-hidden no filho do bloco.
+  // Rolagem para o centro e sem animação: no rodapé a faixa de cookies cobre o motivo
+  // e a rolagem suave deixa a caixa em movimento na hora da medida.
+  const medida = await motivo.evaluate((paragrafo) => {
+    paragrafo.scrollIntoView({ block: 'center', behavior: 'instant' })
+    const retangulo = paragrafo.getBoundingClientRect()
+    const noCentro = document.elementFromPoint(
+      retangulo.left + retangulo.width / 2,
+      retangulo.top + retangulo.height / 2,
+    )
+    let opacidade = 1
+    for (let el: Element | null = paragrafo; el; el = el.parentElement) {
+      opacidade *= Number(getComputedStyle(el).opacity)
+      if (el.getAttribute('role') === 'alert') break
+    }
+    // Alfa independente da sintaxe (rgb, oklch, color(), transparent): pinta a cor
+    // computada num canvas 1 x 1 e lê o pixel. Cor que o canvas recusa dá -1.
+    const cor = getComputedStyle(paragrafo).color
+    const contexto = document.createElement('canvas').getContext('2d')
+    let alfa = -1
+    if (contexto) {
+      const sentinela = '#010203'
+      contexto.fillStyle = sentinela
+      contexto.fillStyle = cor
+      if (contexto.fillStyle !== sentinela) {
+        contexto.fillRect(0, 0, 1, 1)
+        alfa = contexto.getImageData(0, 0, 1, 1).data[3]
+      }
+    }
+    return { centroNoMotivo: noCentro !== null && paragrafo.contains(noCentro), opacidade, cor, alfa }
+  })
+  expect(medida.centroNoMotivo, 'AC1: o centro do motivo mostra o próprio motivo (nem recortado, nem fora da tela, nem coberto)').toBe(true)
+  expect(medida.opacidade, 'AC2: a opacidade acumulada do motivo até o bloco role="alert" é maior que 0,5').toBeGreaterThan(0.5)
+  expect(medida.alfa, `AC3: a cor do texto do motivo não é transparente (cor computada ${medida.cor})`).toBeGreaterThan(0)
+  await expect(aviso, 'AC4: a árvore de acessibilidade expõe o alerta com o título e o motivo').toMatchAriaSnapshot(`
+    - alert:
+      - paragraph: ${JSON.stringify(TITULO_AVISO)}
+      - paragraph: ${JSON.stringify(texto)}
+  `)
 }
 
 /** Conta inserções de role="alert" com o título do aviso (o anunciador de rotas do Next também é alert). */

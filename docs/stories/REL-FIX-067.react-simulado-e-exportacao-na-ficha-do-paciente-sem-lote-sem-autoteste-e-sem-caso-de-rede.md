@@ -1,6 +1,6 @@
 # REL-FIX-067: React simulado dos testes de componente sem lote e sem autoteste, e `ExportDownloadLinks` sem caso de queda de conexão nem de segunda tentativa
 
-**Status:** Draft (2026-12-09; escrita pelo `@sm`, aguardando validação do `@po`)
+**Status:** Ready (2026-12-09; escrita pelo `@sm`, validada pelo `@po` com GO 9/10)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-90** de `docs/plano-conclusao-2026-12.md:145` (achados `TEST-LF16-03` e `TEST-LF16-04`, severidade low, do gate da iteração 2 do `@qa` da `LAB-FIX-016`, `docs/qa/gates/LAB-FIX-016-exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido).
@@ -45,7 +45,7 @@ Protótipo medido na cópia, fora da árvore; não aplicado na árvore.
 
 ## Critérios de Aceitação
 
-1. **AC1 (stub com lote):** `web/tests/unit/support/componente/stubs/react.mjs` passa a agrupar renders: vários `setState` no mesmo instante geram um render só, numa microtarefa, e a microtarefa não renderiza instância desmontada. O primeiro render e `renderizarDeNovo()` seguem síncronos. Os comentários do cabeçalho do arquivo são atualizados (hoje dizem "novo render síncrono").
+1. **AC1 (stub com lote):** `web/tests/unit/support/componente/stubs/react.mjs` passa a agrupar renders: vários `setState` no mesmo instante geram um render só, numa microtarefa, e a microtarefa não renderiza instância desmontada. O primeiro render e `renderizarDeNovo()` seguem síncronos. A microtarefa confere a flag de agendamento antes de renderizar (é o que torna a guarda `if (instancia.renderAgendado) return` redundante; ver Decisões do `@po`, D3). Os comentários do cabeçalho do arquivo são atualizados (hoje dizem "novo render síncrono") e dizem que o render do `setState` só acontece depois de uma microtarefa, de modo que um teste que lê a árvore depois de um `setState` precisa esperar (`await`). O comentário de `support/componente/componente.ts` que descreve o stub ("novo render a cada `setState`") pode ser ajustado no mesmo sentido; só comentário, nada de código nesse arquivo.
 2. **AC2 (autoteste do stub):** arquivo novo em `web/tests/unit/` com os 5 casos acima (ou mais), esperados escritos à mão, comparação por igualdade; só `node:*` e o stub.
 3. **AC3 (casos do componente):** os casos (h), (i) e (j) acima no teste de comportamento existente, com os dublês e textos já usados no arquivo (literais escritos à mão), globais restaurados ao fim de cada caso.
 4. **AC4 (mutantes mortos):** cada mutante da tabela seguinte cai por pelo menos o teste indicado, medido no protótipo. Cada um aplicado sozinho e desfeito antes do próximo, `git status --short` conferido.
@@ -80,6 +80,20 @@ Vivos no protótipo, **não exigidos**: (1) componente sem `controllerRef.curren
 
 Mutantes S07 (`trocarGlobais`) e N13 do gate original não pertencem a este item.
 
+## Decisões do `@po` (2026-12-09)
+
+**D1. Mudar o stub compartilhado cabe no escopo "só teste".** A linha B-90 do plano pede literalmente "renders agrupados por microtarefa no stub" e a aceitação pede "a cabeça segue verde com o stub novo". O arquivo fica em `web/tests/unit/support/`, nada de `web/src` muda. O stub de `support/characterization/stubs/react.mjs` é outro arquivo, não é tocado (AC5).
+
+**D2. Risco para os outros consumidores: coberto, com medição do `@po`.** Consumidores do stub: só `componente.ts`, importado por `lab-export-download-links-comportamento.test.ts` e `use-accessible-dialog-foco-inicial.test.ts` (conferido por `grep` em `web/tests`, `web/src` e `web/scripts`). `useAccessibleDialog.ts` usa só `useRef` e `useEffect`, sem `useState`. Medido numa cópia da árvore `07bad37` (`git archive`, apagada depois) com um stub com lote escrito pelo `@po` conforme o Desenho: os três arquivos 27 de 27; a suíte inteira por `node --test 'tests/unit/**/*.test.ts'` (sem o runner, sem cobertura) 2245 de 2245. O AC7 (`npm test` inteiro pelo runner) segue obrigatório para o `@dev`. O texto do cabeçalho pedido no AC1 cobre o risco futuro (teste novo que lê a árvore logo depois de um `setState` sem esperar).
+
+**D3. Mutantes vivos no protótipo.**
+- **Componente sem `controllerRef.current = null` no `finally`: declarado equivalente em comportamento, não exigido.** O `finally` só roda depois de `runExportDownload` resolver, isto é, com o `fetch` e a leitura do corpo já terminados (ou falhos); o que o mutante muda é o desmonte chamar `abort()` num controlador sem ninguém escutando: nenhuma mensagem, nenhum `setState` (o `finally` já passou), nenhuma requisição. Um segundo clique sobrescreve o ref antes de qualquer uso. Só um teste que inspecione o `signal` guardado pelo `fetch` falso depois do desmonte o mataria, e isso fixaria um detalhe interno, não comportamento. Medido pelo `@po`: vivo com o stub com lote nos três arquivos (27 de 27). O `@qa` não deve tratá-lo como lacuna.
+- **Stub sem a guarda `if (instancia.renderAgendado) return`: declarado equivalente, não exigido, com a condição do AC1.** Sem a guarda, cada `setState` agenda uma microtarefa, mas a primeira renderiza e zera a flag e as seguintes saem sem renderizar porque a microtarefa confere a flag; número e ordem dos renders não mudam. Medido pelo `@po`: vivo nos três arquivos (27 de 27). O `@dev` pode manter ou omitir a guarda; se a microtarefa não conferir a flag, a guarda deixa de ser redundante e o L1/caso 3 do autoteste precisa pegá-la.
+
+**D4. Conferência por amostragem das medições do `@sm` (executada pelo `@po`, cópia da árvore `07bad37`, um mutante por vez, restaurado antes do próximo).** Três arquivos existentes sem mudança: 27 de 27. Coluna "Hoje": N02 vivo (27/27), N07 vivo (27/27), S06 vivo (27/27), S06+Q23 vivo (27/27), Q23 morto (6 falham): **todas iguais às do `@sm`**. Com o stub com lote e sem os testes novos: N02 morto (9 falham), Q23 morto (9 falham), N04a vivo (27/27, coerente com "cai por `(i)`, `(j)`"). Não refeito pelo `@po`: autoteste, casos `(h)` a `(j)` e as contagens da coluna "Com o protótipo" que dependem deles (12, 1, 14 etc.); `lint`, `typecheck` e `npm test` pelo runner.
+
+**D5. Nada mais muda.** ACs, mutantes exigidos, File List e estimativa do `@sm` ficam. Acrescentada a seção "Dev Agent Record" para o `@dev` registrar os mutantes (Tarefa 4).
+
 ## Tarefas
 
 - [ ] 1. `stubs/react.mjs`: render agrupado por microtarefa e comentários do cabeçalho (AC1).
@@ -106,6 +120,7 @@ Nenhuma mudança agora. Quando a story for implementada e passar no gate, o `@qa
 | `web/tests/unit/support/componente/stubs/react.mjs` | render agrupado por microtarefa, cabeçalho |
 | `web/tests/unit/support-componente-react-simulado.test.ts` | novo: autoteste do stub |
 | `web/tests/unit/lab-export-download-links-comportamento.test.ts` | `Chamada.rejeitar` e casos `(h)`, `(i)`, `(j)` |
+| `web/tests/unit/support/componente/componente.ts` | opcional: só o comentário que descreve o stub (AC1, D2) |
 | `docs/stories/REL-FIX-067.react-simulado-e-exportacao-na-ficha-do-paciente-sem-lote-sem-autoteste-e-sem-caso-de-rede.md` | esta story |
 
 ## Change Log
@@ -113,6 +128,7 @@ Nenhuma mudança agora. Quando a story for implementada e passar no gate, o `@qa
 | Data | Mudança | Autor |
 |---|---|---|
 | 2026-12-09 | Story criada em Draft a partir do B-90 e do gate da `LAB-FIX-016` | `@sm` |
+| 2026-12-09 | Validada GO (9/10), Status: Draft → Ready; Decisões do `@po` D1 a D5, AC1 com condição da flag e texto do cabeçalho, seção Dev Agent Record | `@po` |
 
 ## Checklist do `@sm` (story-draft-checklist)
 
@@ -124,6 +140,10 @@ Nenhuma mudança agora. Quando a story for implementada e passar no gate, o `@qa
 | Escopo limitado ao da linha B-90 | OK |
 | Riscos e o que não foi executado declarados | OK |
 | Dependências e sem PII | OK |
+
+## Dev Agent Record
+
+(a preencher pelo `@dev`: mutantes da tabela, um por vez, com contagens; `lint`, `typecheck`, `npm test`)
 
 ## QA Results
 

@@ -153,3 +153,17 @@ closure_proposals:
 next_steps:
   - '@devops: PR de local/b94 e COND-RF68-01 (E2E Public com 0 flaky, spec na primeira tentativa).'
   - 'Orquestrador: aplicar closure_proposals.b_94; Done depois do merge.'
+
+post_merge:
+  data: '2026-12-09'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 137
+  merge: '03b4da1'
+  ci_do_pr: >-
+    run `48388755075` (`pull_request`, cabeça `7970729`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2264 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped, os 8 testes de `weight-history-safety.spec.ts` na primeira tentativa; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48390546008` (`push`, `03b4da1`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2264 testes, "Piso de cobertura: OK.", "E2E Public" 224 passed e 4 skipped; Vercel: deployment de Production `8420983468` success (19:50 UTC) no commit.
+  achados: >-
+    Gate PASS. COND-RF68-01 cumprida: os 8 testes do spec passaram na primeira tentativa no E2E Public do PR e do main, 0 flaky. TEST-RF68-01 e 02 (low) ficam registrados no gate; o 02 só se o dono quiser.
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.

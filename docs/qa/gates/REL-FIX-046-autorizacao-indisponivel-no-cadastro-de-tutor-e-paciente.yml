@@ -326,3 +326,22 @@ post_merge:
     PR #111 mesclado no sha conferido (c34ff22). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_063:
+  data: '2026-12-09'
+  pr: '#128'
+  merge: '4de1224'
+  fecha: >-
+    D2 da REL-FIX-046 (B-101): isMutationRefusedBeforeWrite vale para AUTHORIZATION_UNAVAILABLE e
+    RATE_LIMIT_UNAVAILABLE por igualdade exata e ok falso; getMutationErrorCopy dá à cota o título "Verificação do
+    limite indisponível" e a mensagem do dono "O sistema não conseguiu verificar o limite de operações agora.
+    Tente novamente em instantes."; o texto da autorização não mudou. TutorForm, PacienteForm e o inativar de
+    TutorPetActions deixam de travar na cota sem edição (o predicado já estava na condição). As três rotas
+    recusam antes de gravar (sonda do @qa da REL-FIX-063). Sem o fecho "não será duplicado": as rotas não têm
+    idempotência. Gate REL-FIX-063 PASS.
+  resta: >-
+    Óbito que ainda trava num 503 de cota ou de autorização (B-116, decisão do dono); AC13 da REL-FIX-063 e AC12
+    da REL-FIX-046 no navegador com o dono (COND-RF63-02 e COND-RF46-02, junto da A-09); TEST-RF46-01 e
+    TEST-RF46-02 deste gate continuam abertos (TEST-RF46-02 agora também para a cota, TEST-RF63-02);
+    TEST-RF63-01 (contrato 503 das rotas sem teste permanente); idempotência de create_tutor e create_pet fora
+    do escopo.

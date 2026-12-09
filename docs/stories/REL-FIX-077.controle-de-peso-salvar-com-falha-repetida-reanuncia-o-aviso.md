@@ -1,6 +1,6 @@
 # REL-FIX-077 — Controle de peso: salvar com falha repetida reinsere o aviso `role="alert"` (contador `falhasDoHistorico` também no `catch` do salvar)
 
-**Status:** Ready (GO 9/10 do `@po`, 2026-12-09)
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-09; GO 9/10 do `@po`)
 **Tipo:** correção de código mínima + teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-91** de `docs/plano-conclusao-2026-12.md:146`; decisão D5 da `REL-FIX-037` (`docs/stories/REL-FIX-037.controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.md`, D5 do `@po`, linha 350) e a execução do `@qa` no gate dela (`docs/qa/gates/REL-FIX-037-controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.yml`, `closure_proposals.b_91`).
 **Base da medição:** `origin/main` em `6db0897` (Node do ambiente; `web/node_modules` do repositório): `npm test` **2275/2275**, "Piso de cobertura: OK." (medido hoje no worktree `/home/user/wt/b91`).
@@ -58,14 +58,14 @@ Nada mais: nem em `peso-controller.ts`, nem no JSX, nem nos textos, nem em `vali
 
 ## Critérios de Aceitação
 
-- [ ] **AC1 (código).** O `catch` de `handleSalvar` chama `setFalhasDoHistorico((n) => n + 1)` **uma vez, de forma incondicional**, como instrução direta do bloco do `catch` (não dentro do `try`, de `finally`, de `if` nem de função aninhada). A chamada `setErroStorage` com expressão condicional do `catch` fica **idêntica** (mesmo argumento, mesmo texto); `git diff` de `web/src` com **uma** linha acrescentada e nenhuma removida.
-- [ ] **AC2 (navegador: reanúncio).** Teste novo em `web/tests/e2e/weight-history-safety.spec.ts`, no padrão do `AC10` da `REL-FIX-037` (relógio falso, 30 registros semeados, `Storage.prototype.setItem` que lança depois da carga, `contarInsercoesDoAviso`): preenche o formulário (nome sintético, espécie, peso, ECC, data de hoje) e clica "Salvar Registro" duas vezes; depois da 1ª falha há **1** inserção do aviso e depois da 2ª, **2** (`expect.poll`), sem aumentar depois de `page.clock.runFor(1_000)`. Em cada falha, `esperarAvisoLegivel(page, TEXTO_GRAVACAO)` passa (o aviso segue legível e na árvore de acessibilidade, como a `REL-FIX-068` exige), o histórico gravado é o mesmo de antes (`gravado(page)`), o formulário continua aberto com os valores digitados e `errosDaPagina` é `[]`. **Vermelho na base** (medido: 1 em vez de 2), verde com a correção.
-- [ ] **AC3 (navegador: formas legítimas).** Teste novo no mesmo spec, em sequência: depois das duas falhas do salvar, guardar a contagem de inserções `k` (com a correção, `k` = 2; na base, 1); (a) esvaziar "Nome do paciente" e clicar "Salvar Registro" mostra o erro de validação do campo, o aviso continua na tela e a contagem **continua `k`** (validar não é falha de armazenamento); (b) preencher o nome de novo, `liberarStorage(page, 'setItem')` e salvar: o registro aparece (31 linhas), o `gravado(page)` tem 31 registros, o aviso some (`toHaveCount(0)`), o formulário fecha e a contagem **continua `k`**; `errosDaPagina` é `[]`. As asserções são relativas a `k` (D4 do `@po`): o AC3 passa na base e na correção e mata S4; o "2" absoluto é do AC2.
-- [ ] **AC4 (forma por AST).** Arquivo novo `web/tests/unit/controle-peso-salvar-componente.test.ts`, no padrão de `controle-peso-limpar-componente.test.ts` (lê `ControlePesoTool.tsx` como texto, sem importar `src/`): em `handleSalvar`, (a) existe **exatamente um** `catch`; (b) as chamadas a `setFalhasDoHistorico` dentro de `handleSalvar` são exatamente uma, `flat` igual a `setFalhasDoHistorico((n)=>n+1)`, e é **filha direta** do bloco do `catch` (nem `try`, nem `finally`, nem condicional); (c) a chamada `setErroStorage` do `catch` é uma só e seu argumento é a mesma expressão condicional que o AC13 da `REL-FIX-027` trava (o teste novo **não** duplica o texto: confere só que existe uma chamada `setErroStorage` no `catch` e que `handleSalvar` não tem outra); (d) `setFalhasDoHistorico` é chamado em **exatamente três** pontos do arquivo, nas funções `handleSalvar`, `handleDeletar` e `handleLimpar` (nenhum em `carregarRegistros`, `validar`, efeito nem JSX). Cada asserção diz o motivo e onde ampliar.
-- [ ] **AC5 (edição mínima do teste da `REL-FIX-037`).** No teste `REL-FIX-037 AC6: setFalhasDoHistorico é chamado exatamente duas vezes ...` (`controle-peso-limpar-componente.test.ts:186-196`): o título e a lista esperada passam a três chamadas (`['setFalhasDoHistorico((n)=>n+1)', ...]` três vezes, funções `['handleSalvar', 'handleDeletar', 'handleLimpar']`); o laço que exige o `if (resultado.aviso)` passa a valer só para as chamadas de `handleDeletar` e `handleLimpar` (por exemplo `chamadas.slice(1)`, já que a ordem das três está presa pela lista de funções); o comentário de cabeçalho do arquivo (`:8-9`, "o contador sobe nos dois ramos de falha (excluir e limpar)") passa a citar também o `catch` do salvar. **Só mudam** o título desse teste, as duas listas `deepEqual`, a linha do laço e as linhas 8-9 do comentário (D2 do `@po`); nenhuma outra linha do arquivo muda. O `@dev` mostra o `git diff` desse arquivo no Dev Agent Record e confirma que não afrouxou (a contagem exata e o formato `(n)=>n+1` continuam exigidos).
-- [ ] **AC6 (guardrails).** `web/tests/unit/guardrails/erros-nos-componentes.test.ts` **verde sem edição** (AC13 da `REL-FIX-027` incluído); `controle-peso-exclusao-componente.test.ts` verde sem edição; os 8 testes de hoje do spec de navegador verdes sem edição e sem repetição.
-- [ ] **AC7 (escopo).** `git diff origin/main --stat`: só os arquivos da File List. Nenhuma mudança em `peso-controller.ts`, em texto visível ao usuário, em `validar`, em cálculo, em `ClinicalReviewNotice`, em `docs/plano-conclusao-2026-12.md` nem em `docs/STATUS.md`. Sem PII (nomes sintéticos).
-- [ ] **AC8 (gate).** Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes ("Piso de cobertura: OK."); a contagem do `npm test` sobe só pelos testes novos de unidade (base 2275). O spec novo roda verde no Chromium (comando na seção "Como rodar o E2E aqui"); se não rodar, o `@dev` diz exatamente o que falhou.
+- [x] **AC1 (código).** O `catch` de `handleSalvar` chama `setFalhasDoHistorico((n) => n + 1)` **uma vez, de forma incondicional**, como instrução direta do bloco do `catch` (não dentro do `try`, de `finally`, de `if` nem de função aninhada). A chamada `setErroStorage` com expressão condicional do `catch` fica **idêntica** (mesmo argumento, mesmo texto); `git diff` de `web/src` com **uma** linha acrescentada e nenhuma removida.
+- [x] **AC2 (navegador: reanúncio).** Teste novo em `web/tests/e2e/weight-history-safety.spec.ts`, no padrão do `AC10` da `REL-FIX-037` (relógio falso, 30 registros semeados, `Storage.prototype.setItem` que lança depois da carga, `contarInsercoesDoAviso`): preenche o formulário (nome sintético, espécie, peso, ECC, data de hoje) e clica "Salvar Registro" duas vezes; depois da 1ª falha há **1** inserção do aviso e depois da 2ª, **2** (`expect.poll`), sem aumentar depois de `page.clock.runFor(1_000)`. Em cada falha, `esperarAvisoLegivel(page, TEXTO_GRAVACAO)` passa (o aviso segue legível e na árvore de acessibilidade, como a `REL-FIX-068` exige), o histórico gravado é o mesmo de antes (`gravado(page)`), o formulário continua aberto com os valores digitados e `errosDaPagina` é `[]`. **Vermelho na base** (medido: 1 em vez de 2), verde com a correção.
+- [x] **AC3 (navegador: formas legítimas).** Teste novo no mesmo spec, em sequência: depois das duas falhas do salvar, guardar a contagem de inserções `k` (com a correção, `k` = 2; na base, 1); (a) esvaziar "Nome do paciente" e clicar "Salvar Registro" mostra o erro de validação do campo, o aviso continua na tela e a contagem **continua `k`** (validar não é falha de armazenamento); (b) preencher o nome de novo, `liberarStorage(page, 'setItem')` e salvar: o registro aparece (31 linhas), o `gravado(page)` tem 31 registros, o aviso some (`toHaveCount(0)`), o formulário fecha e a contagem **continua `k`**; `errosDaPagina` é `[]`. As asserções são relativas a `k` (D4 do `@po`): o AC3 passa na base e na correção e mata S4; o "2" absoluto é do AC2.
+- [x] **AC4 (forma por AST).** Arquivo novo `web/tests/unit/controle-peso-salvar-componente.test.ts`, no padrão de `controle-peso-limpar-componente.test.ts` (lê `ControlePesoTool.tsx` como texto, sem importar `src/`): em `handleSalvar`, (a) existe **exatamente um** `catch`; (b) as chamadas a `setFalhasDoHistorico` dentro de `handleSalvar` são exatamente uma, `flat` igual a `setFalhasDoHistorico((n)=>n+1)`, e é **filha direta** do bloco do `catch` (nem `try`, nem `finally`, nem condicional); (c) a chamada `setErroStorage` do `catch` é uma só e seu argumento é a mesma expressão condicional que o AC13 da `REL-FIX-027` trava (o teste novo **não** duplica o texto: confere só que existe uma chamada `setErroStorage` no `catch` e que `handleSalvar` não tem outra); (d) `setFalhasDoHistorico` é chamado em **exatamente três** pontos do arquivo, nas funções `handleSalvar`, `handleDeletar` e `handleLimpar` (nenhum em `carregarRegistros`, `validar`, efeito nem JSX). Cada asserção diz o motivo e onde ampliar.
+- [x] **AC5 (edição mínima do teste da `REL-FIX-037`).** No teste `REL-FIX-037 AC6: setFalhasDoHistorico é chamado exatamente duas vezes ...` (`controle-peso-limpar-componente.test.ts:186-196`): o título e a lista esperada passam a três chamadas (`['setFalhasDoHistorico((n)=>n+1)', ...]` três vezes, funções `['handleSalvar', 'handleDeletar', 'handleLimpar']`); o laço que exige o `if (resultado.aviso)` passa a valer só para as chamadas de `handleDeletar` e `handleLimpar` (por exemplo `chamadas.slice(1)`, já que a ordem das três está presa pela lista de funções); o comentário de cabeçalho do arquivo (`:8-9`, "o contador sobe nos dois ramos de falha (excluir e limpar)") passa a citar também o `catch` do salvar. **Só mudam** o título desse teste, as duas listas `deepEqual`, a linha do laço e as linhas 8-9 do comentário (D2 do `@po`); nenhuma outra linha do arquivo muda. O `@dev` mostra o `git diff` desse arquivo no Dev Agent Record e confirma que não afrouxou (a contagem exata e o formato `(n)=>n+1` continuam exigidos).
+- [x] **AC6 (guardrails).** `web/tests/unit/guardrails/erros-nos-componentes.test.ts` **verde sem edição** (AC13 da `REL-FIX-027` incluído); `controle-peso-exclusao-componente.test.ts` verde sem edição; os 8 testes de hoje do spec de navegador verdes sem edição e sem repetição.
+- [x] **AC7 (escopo).** `git diff origin/main --stat`: só os arquivos da File List. Nenhuma mudança em `peso-controller.ts`, em texto visível ao usuário, em `validar`, em cálculo, em `ClinicalReviewNotice`, em `docs/plano-conclusao-2026-12.md` nem em `docs/STATUS.md`. Sem PII (nomes sintéticos).
+- [x] **AC8 (gate).** Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes ("Piso de cobertura: OK."); a contagem do `npm test` sobe só pelos testes novos de unidade (base 2275). O spec novo roda verde no Chromium (comando na seção "Como rodar o E2E aqui"); se não rodar, o `@dev` diz exatamente o que falhou.
 
 ## Mutantes que os testes devem matar
 
@@ -97,9 +97,9 @@ Equivalentes na tela (S3, S6, S7, S8, S11): morrem só pela forma; declaradas aq
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1 (vermelho).** Escrever o teste do AC2 e, com ele, o do AC3; escrever `controle-peso-salvar-componente.test.ts` (AC4). Rodar contra o código de hoje: AC2 vermelho por "1 em vez de 2"; AC4 (b) e (d) vermelhos; AC3 (asserções relativas a `k`) passa hoje e vale como guarda da correção (confirmar).
-- [ ] **T2 (verde).** Acrescentar a linha única do AC1; editar o teste do AC6 da `REL-FIX-037` (AC5); rodar os arquivos isolados e `npm test`.
-- [ ] **T3 (mutantes).** S1 a S11 em cópia fora da árvore (`git archive HEAD`, `web/node_modules` por `cp -al`, build de produção, ver "Como rodar o E2E aqui"); apagar a cópia. Marcar checkboxes, File List, Dev Agent Record, Change Log. `lint`, `typecheck`, `test` da raiz.
+- [x] **T1 (vermelho).** Escrever o teste do AC2 e, com ele, o do AC3; escrever `controle-peso-salvar-componente.test.ts` (AC4). Rodar contra o código de hoje: AC2 vermelho por "1 em vez de 2"; AC4 (b) e (d) vermelhos; AC3 (asserções relativas a `k`) passa hoje e vale como guarda da correção (confirmar).
+- [x] **T2 (verde).** Acrescentar a linha única do AC1; editar o teste do AC6 da `REL-FIX-037` (AC5); rodar os arquivos isolados e `npm test`.
+- [x] **T3 (mutantes).** S1 a S11 em cópia fora da árvore (`git archive HEAD`, `web/node_modules` por `cp -al`, build de produção, ver "Como rodar o E2E aqui"); apagar a cópia. Marcar checkboxes, File List, Dev Agent Record, Change Log. `lint`, `typecheck`, `test` da raiz.
 
 ## Como rodar o E2E aqui (medido hoje)
 
@@ -207,9 +207,98 @@ Não executado pelo `@po`: E2E (S1 no navegador é do `@sm`), `npm test` complet
 `[AUTO-DECISION]` Teste de forma novo em arquivo separado → não mexer mais no arquivo da `REL-FIX-037` do que o necessário (motivo: diff mínimo e leitura clara).
 `[AUTO-DECISION]` Estimativa 0,1 d → palpite, D1.
 
+## File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/components/ferramentas/ControlePesoTool.tsx` | `+1` linha: `setFalhasDoHistorico((n) => n + 1)` no fim do `catch` de `handleSalvar`, depois do `setErroStorage(...)` (intacto) |
+| `web/tests/unit/controle-peso-salvar-componente.test.ts` | novo: 4 testes de forma por AST (AC4 a, b, c, d) |
+| `web/tests/unit/controle-peso-limpar-componente.test.ts` | edição D2: comentário das linhas 8-9, título do teste `REL-FIX-037 AC6 ... exatamente três vezes`, as duas listas `deepEqual` e o laço em `chamadas.slice(1)` (6 linhas trocadas, nenhuma outra) |
+| `web/tests/e2e/weight-history-safety.spec.ts` | `+101` linhas, `0` removidas: bloco `REL-FIX-077` com AC2 e AC3 e os auxiliares `preencherRegistro` e `esperarFormularioPreenchido`; os 8 testes de antes intactos |
+| `docs/stories/REL-FIX-077.controle-de-peso-salvar-com-falha-repetida-reanuncia-o-aviso.md` | Status, checkboxes, File List, Dev Agent Record, Change Log |
+
+`git diff 6db0897 --stat` (antes do commit da story): só os cinco arquivos acima (AC7). Nada em `peso-controller.ts`, texto visível, `validar`, cálculo, `ClinicalReviewNotice`, plano ou `docs/STATUS.md`.
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-09, worktree `/home/user/wt/b91`, branch `local/b91`. Commit do código e testes: `f515ee5`.
+
+### TDD (tudo executado)
+
+1. **Vermelho, unidade (base sem a linha):** `controle-peso-salvar-componente.test.ts` deu 2 de 4: AC4 (b) e (d) vermelhos, (a) e (c) verdes (a forma de hoje já tem um `catch` e um `setErroStorage`).
+2. **Vermelho, navegador (base sem a linha, build de produção na cópia):** spec inteiro `9 passed, 1 failed`; o vermelho é o AC2 em `expect.poll(...).toBe(2)` depois da 2ª falha, `Expected: 2, Received: 1`. O AC3 passou na base, como a D4 prevê. Os 8 testes de antes passaram.
+3. **Verde:** linha única do AC1 e edição D2. Os 4 arquivos de unidade (`controle-peso-salvar-componente`, `controle-peso-limpar-componente`, `controle-peso-exclusao-componente`, `guardrails/erros-nos-componentes`): **50/50**. O spec inteiro: **10 passed**, depois **50 passed** com `--repeat-each=5 --retries=0 --workers=1` (1,9 min) e **30 passed** com `--repeat-each=3 --workers=3 --retries=0`. Nenhum teste instável.
+
+### Diff do teste da `REL-FIX-037` (AC5)
+
+```diff
+-// AC6: o bloco role="alert" tem `key={falhasDoHistorico}` e o contador sobe nos dois
+-// ramos de falha (excluir e limpar), para o aviso ser inserido de novo a cada falha.
++// AC6: o bloco role="alert" tem `key={falhasDoHistorico}` e o contador sobe nos ramos de
++// falha (excluir, limpar e o catch do salvar, REL-FIX-077), para o aviso voltar a cada falha.
+@@
+-test('REL-FIX-037 AC6: setFalhasDoHistorico é chamado exatamente duas vezes, como (n)=>n+1, no ramo de falha de handleDeletar e de handleLimpar', () => {
++test('REL-FIX-037 AC6: setFalhasDoHistorico é chamado exatamente três vezes, como (n)=>n+1, no catch de handleSalvar (REL-FIX-077) e no ramo de falha de handleDeletar e de handleLimpar', () => {
+-  assert.deepEqual(chamadas.map(flat), ['setFalhasDoHistorico((n)=>n+1)', 'setFalhasDoHistorico((n)=>n+1)'])
+-  assert.deepEqual(chamadas.map(funcaoQueContem), ['handleDeletar', 'handleLimpar'])
+-  for (const chamada of chamadas) {
++  assert.deepEqual(chamadas.map(flat), ['setFalhasDoHistorico((n)=>n+1)', 'setFalhasDoHistorico((n)=>n+1)', 'setFalhasDoHistorico((n)=>n+1)'])
++  assert.deepEqual(chamadas.map(funcaoQueContem), ['handleSalvar', 'handleDeletar', 'handleLimpar'])
++  for (const chamada of chamadas.slice(1)) {
+```
+
+Não afrouxa: a contagem continua exata (três), o formato `(n)=>n+1` é exigido nas três e as chamadas de `handleDeletar` e `handleLimpar` continuam presas ao `if (resultado.aviso)`. A de `handleSalvar` é presa pelo AC4 (b). A ordem é presa pela lista de funções.
+
+### Mutantes (executados, um por vez, na cópia; resultado real)
+
+Unidade = os 4 arquivos acima (50 testes no código corrigido). Navegador = spec inteiro, build de produção, `--retries=0`.
+
+| Id | Mutação aplicada | Unidade | Navegador |
+|---|---|---|---|
+| S1 | linha removida (código da base) | **morto**: `REL-FIX-037 AC6`, AC4 (b), AC4 (d) | **morto**: AC2 `Expected: 2, Received: 1` (passo 2 do TDD) |
+| S2 | contador no `try`, depois de `salvarPeso(...)`, fora do `catch` | **morto**: AC4 (b) | **morto**: AC2 `Expected: 2, Received: 1` |
+| S3 | `if (erroStorage) setFalhasDoHistorico((n) => n + 1)` no `catch` | **morto**: AC4 (b) | não executado (equivalente na tela, segundo a story) |
+| S4 | contador também no `return` da validação reprovada | **morto**: `REL-FIX-037 AC6`, AC4 (b), AC4 (d) | **morto**: AC3 (a) `Expected: 2, Received: 3` (k + 1) |
+| S5 | contador também em `carregarRegistros` | **morto**: `REL-FIX-037 AC6`, AC4 (d) | não executado |
+| S6 | (a) `(n) => n + 2`; (b) `falhasDoHistorico + 1` | **mortos** os dois: `REL-FIX-037 AC6`, AC4 (b), AC4 (d) | não executado (equivalente na tela) |
+| S7 | duas chamadas do contador no `catch` | **morto**: `REL-FIX-037 AC6`, AC4 (b), AC4 (d) | não executado (equivalente na tela) |
+| S8 | contador num `finally`, fora do `catch` | **morto**: AC4 (b) | não executado (equivalente na tela) |
+| S9 | `key={falhasDoHistorico}` removida do bloco `role="alert"` | **morto**: `REL-FIX-037 AC6` (teste da `key`) | **morto**: AC10 x2 (`REL-FIX-037`) e AC2, os três `Expected: 2, Received: 1` |
+| S10 | segunda chamada `setErroStorage('Falha ao salvar.')` no `catch` | **morto**: AC4 (c) (o AC13 da `REL-FIX-027` fica verde, como a D3 previu) | não executado |
+| S11 | contador também no sucesso do `try` | **morto**: `REL-FIX-037 AC6`, AC4 (b), AC4 (d) | **vivo**: 10 passed. Equivalente na tela, como a story declara |
+
+### Defeito achado e corrigido no meu teste (antes do commit)
+
+Na primeira rodada dos mutantes, S2, S3 e S8 derrubaram o arquivo inteiro e o kernel matou um processo por falta de memória. A causa era o AC4 (b) com `assert.equal(instrucao.parent, clausula.block)`: quando falha, o `assert` tenta montar o diff de dois nós do AST, que formam um grafo enorme ligado por `parent`. Troquei por `assert.equal(instrucao.parent === clausula.block, true, ...)`. Refeitos S1 a S11, sem estouro de memória. O resultado está na tabela.
+
+### Gate (da raiz do worktree, com a correção)
+
+- `npm run lint`: saída 0.
+- `npm run typecheck`: saída 0.
+- `npm test`: **2279/2279** (`fail 0`, `cancelled 0`, `skipped 0`), "Piso de cobertura: OK.". São 2275 da base mais os 4 testes novos do AC4.
+
+### Como o E2E rodou aqui
+
+Cópia em `/tmp/claude-0/s/745113839148/scratchpad/b91-dev/` (`git archive HEAD` + arquivos alterados; `web/node_modules` por `cp -al`; **apagada no fim**). `npm run build`, depois `PLAYWRIGHT_BROWSERS_PATH=<links chromium-1228 e chromium_headless_shell-1228 para os 1243> PORT=<livre> PLAYWRIGHT_HOST=127.0.0.1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 PLAYWRIGHT_CHANNEL=chromium npx playwright test tests/e2e/weight-history-safety.spec.ts --project=chromium --workers=1 --trace off --retries=0`. O log do servidor mostra os erros já conhecidos `NEXT_PUBLIC_SUPABASE_URL is not configured`, sem efeito no spec.
+
+### Decisões de implementação
+
+- O ECC é escolhido pelo botão cujo nome começa com `ECC 5 — Ideal ` (o rótulo do 5 em `ECC_DESCRICOES`, lido em `src/lib/dieta-renal-calculator.ts:420`; com o espaço final não pega `ECC 4 — Abaixo do ideal`) (R3). A data fica no valor padrão (hoje). O seletor do botão do ECC é `/^Escore de Condição Corporal \(ECC\)/`.
+- Sem espera fixa: contagens por `expect.poll`, `page.clock.runFor(1_000)` só no relógio falso (o mesmo padrão do AC10), e asserções com nova tentativa do Playwright.
+- AC3 em teste próprio, que repete as duas falhas e guarda `k`. Não depende da ordem nem do estado do AC2 (`fullyParallel`).
+- `[AUTO-DECISION]` Trailer `Co-Authored-By` dos commits → `Claude Opus 5.5` (motivo: o lembrete de atribuição do sistema substitui o texto do briefing; o briefing indicava outro nome de modelo).
+
+### Não executado
+
+- Mutantes S3, S5, S6, S7, S8 e S10 no navegador (equivalentes na tela ou fora do alcance do spec; mortos pela forma).
+- Firefox e WebKit, `npm run dev` / Turbopack do CI, leitor de tela real (R4).
+- `npm run check:predeploy` e CodeRabbit (o CLI só roda no WSL do dono).
+- O CI do PR: a estabilidade "na primeira tentativa" foi medida só aqui (50/50 com `--workers=1` e 30/30 com `--workers=3`, sempre com `--retries=0`).
+
 ## Change Log
 
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Draft. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 9/10; Status Ready; AC3 com asserções relativas (D4), AC5 com a edição permitida fechada (D2), T1 coerente; D1 a D3 decididas; "Decisões do `@po`", "Validação do `@po`" e status no texto do plano. |
+| 2026-12-09 | `@dev` (Dex) | Implementada em TDD (`f515ee5`): linha única no `catch` de `handleSalvar`, teste de forma novo (AC4), edição D2 do AC6 da `REL-FIX-037`, AC2 e AC3 no spec de navegador; mutantes S1 a S11 executados; `npm test` 2279/2279; Status Ready for Review. |

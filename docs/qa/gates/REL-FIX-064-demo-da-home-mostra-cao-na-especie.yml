@@ -87,3 +87,17 @@ closure_proposals:
 next_steps:
   - '@devops: PR de local/b115 e COND-RF64-01.'
   - 'Orquestrador: acrescentar a linha B-115 ao plano; Done depois do merge.'
+
+post_merge:
+  data: '2026-12-09'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 132
+  merge: '5d6cf7c'
+  ci_do_pr: >-
+    run `48358664968` (`pull_request`, cabeça `880fe42`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2248 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48360605268` (`push`, `5d6cf7c`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2248 testes, "Piso de cobertura: OK."; Vercel: deployment de Production `8417236084` success (17:22 UTC) no commit.
+  achados: >-
+    Gate PASS. TEST-RF64-01 (low: comentário do teste diz "acento só por escape" e o teste usa acento literal) fica para quando o arquivo for tocado. COND-RF64-01 cumprida: CI do PR verde na cabeça mesclada 880fe42 e CI do main verde em 5d6cf7c.
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.

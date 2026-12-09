@@ -1,6 +1,6 @@
 # REL-FIX-074 — Guardrail `AC22` da `REL-FIX-030`: fontes `CT4` e `PB12`, mensagem do escape com duas linhas acusadas e a classe `": "` entre os falsos positivos do item (viii) (só teste)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-09
 **Base da medição:** worktree `wt/b88`, branch `local/b88`, base `8ce079e` (`main` `f559516` mais a `REL-FIX-073`/B-95, ainda em PR). Node v22.23.5; `web/node_modules` do repositório principal por link. `npm test` da base: **2331** (informado pelo orquestrador; **não rodei** o `npm test` completo, `lint` nem `typecheck`; o `@po` mediu **2331/2331**, "Piso de cobertura: OK.", em cópia de `6a52f17`). `web/tests/unit/guardrails/ci-workflows.test.ts` isolado: **448/448** (medido por mim, arquivo de 2250 linhas).
 **Origem:** item **B-88** de `docs/plano-conclusao-2026-12.md:143`; achados **TEST-RF30-01**, **TEST-RF30-02** e **DOC-RF30-02** (low) e os mutantes **Q01**, **Q14** e **Q15** do gate `docs/qa/gates/REL-FIX-030-guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.yml` (`issues:` e `mutations.proprios`); story `docs/stories/REL-FIX-030.guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.md`.
@@ -152,12 +152,12 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts` (e na story); amostras
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-030` (`issues:` e `mutations.proprios`) e, em `ci-workflows.test.ts`, `:640-690` (item (viii)), `:985-1015` (`USES_NEXT`, `usesProblems`), `:1050` e `:1160-1170` (`USES_SOURCES`), `:1504-1535` (`YAML_PROPS`, `escapeKeyProblems`), `:1545-1665` (`ESCAPE_SOURCES` e os testes AC9 e AC7).
-- [ ] **T2.** Base: medir `ci-workflows.test.ts` (448) e `npm test` (2331) na cabeça do worktree antes de editar; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] **T3 (vermelho dos mutantes).** Escrever `CT4`, `PB12` e o teste do `N09` **sem** tocar no código; ver o arquivo 451/451 (452/452 depois da `FP12` da T4); aplicar Q14, Q01 e Q15 na cópia e ver cada um vermelho pelo teste esperado (AC1, AC2, AC3, AC6).
-- [ ] **T4 (documentação).** Frase do item (viii) (AC4); `FP12` (AC5, D1 = sim) e "FP1 a FP12".
-- [ ] **T5 (mutantes próprios).** Q15b, Q15c e Q01b; registrar `falhou/total` e o nome do teste; apagar a cópia.
-- [ ] **T6.** Conferir AC7 a AC11 (`git diff -U0`, contagens, workflows sem diff, `rg` de invisíveis, lint, typecheck e test da raiz); marcar caixas, File List, Dev Agent Record e Change Log.
+- [x] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-030` (`issues:` e `mutations.proprios`) e, em `ci-workflows.test.ts`, `:640-690` (item (viii)), `:985-1015` (`USES_NEXT`, `usesProblems`), `:1050` e `:1160-1170` (`USES_SOURCES`), `:1504-1535` (`YAML_PROPS`, `escapeKeyProblems`), `:1545-1665` (`ESCAPE_SOURCES` e os testes AC9 e AC7).
+- [x] **T2.** Base: medir `ci-workflows.test.ts` (448) e `npm test` (2331) na cabeça do worktree antes de editar; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
+- [x] **T3 (vermelho dos mutantes).** Escrever `CT4`, `PB12` e o teste do `N09` **sem** tocar no código; ver o arquivo 451/451 (452/452 depois da `FP12` da T4); aplicar Q14, Q01 e Q15 na cópia e ver cada um vermelho pelo teste esperado (AC1, AC2, AC3, AC6).
+- [x] **T4 (documentação).** Frase do item (viii) (AC4); `FP12` (AC5, D1 = sim) e "FP1 a FP12".
+- [x] **T5 (mutantes próprios).** Q15b, Q15c e Q01b; registrar `falhou/total` e o nome do teste; apagar a cópia.
+- [x] **T6.** Conferir AC7 a AC11 (`git diff -U0`, contagens, workflows sem diff, `rg` de invisíveis, lint, typecheck e test da raiz); marcar caixas, File List, Dev Agent Record e Change Log.
 
 ## Riscos
 
@@ -188,9 +188,9 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts` (e na story); amostras
 
 Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencial, sem produção. Sem PII: as amostras são sintéticas (`x`, `X`, `a`, `b`, `linha`, `Extra`, `$URL`).
 
-## File List (prevista)
+## File List
 
-| Arquivo | Mudança prevista |
+| Arquivo | Mudança |
 |---|---|
 | `web/tests/unit/guardrails/ci-workflows.test.ts` | Fonte `CT4` em `USES_SOURCES`; fonte `PB12` em `ESCAPE_SOURCES`; teste novo `REL-FIX-074 (AC3)`; frase da classe `": "` no item (viii); fonte `FP12` e "FP1 a FP12" (D1). Só linhas `+`, exceto as de comentário de `:669-673` |
 | `docs/stories/REL-FIX-074.guardrail-ac22-da-030-fontes-ct4-e-pb12-mensagem-do-escape-e-falso-positivo-do-viii.md` | Status, tarefas, File List, Dev Agent Record, Change Log |
@@ -265,6 +265,56 @@ Linha B-88 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro d
 
 | B-88 | Guardrail `AC22` da `REL-FIX-030` (B-70): lacunas de teste e de documentação achadas no gate do `@qa` (`docs/qa/gates/REL-FIX-030-guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.yml`, TEST-RF30-01, TEST-RF30-02 e DOC-RF30-02, low). Story `REL-FIX-074` (Ready; escrita pelo `@sm` e validada pelo `@po`, GO 9/10, em 2026-12-09 sobre `8ce079e`, só teste). A cabeça acusa tudo; a lacuna é um mutante futuro passar. Medido em cópia do repositório inteiro (PyYAML 6.0.3 e `yaml` 2.9.0; `ci-workflows.test.ts` 448/448): os mutantes Q01 (`YAML_PROPS` com só espaço depois da propriedade), Q14 (`USES_NEXT` sem a âncora `^`) e Q15 (o escape devolve só a primeira linha acusada) vivem hoje (0/448 cada um). (1) Q14 aceitaria `          x # a: b` depois de `uses: <ação>@<SHA>` (o `yaml` 2.9.0 e o PyYAML leem `<ação>@<SHA> x`); Q01 aceitaria `- !x`, tabulação e `"u\x73es": actions/download-artifact@v4` (o `yaml` 2.9.0 lê `uses = …@v4`; o PyYAML recusa). (2) Nenhum teste da mensagem do escape tem duas linhas acusadas (o AC7 pede uma linha por problema). (3) O item (viii) não cita, entre os falsos positivos aceitos do escape, a classe `": "` em `run:` (`curl -d '{"text": "linha\n"}'`, `jq -n '{"a": "b\n"}'`, `printf 'key: "%s\n"'`; as três reprovam, medido); hoje nenhum workflow tem linha assim. Conserto, só em `web/tests/unit/guardrails/ci-workflows.test.ts`: fontes B `CT4` (continuação com `# a: b`) e `PB12` (tag local seguida de tabulação, `\t` como escape do TypeScript), um teste da mensagem do escape com `N09` (duas linhas acusadas) e uma frase no (viii), presa pela fonte `FP12` (`curl -d` com `": "` e `\n`; D1 do `@po`); +4 testes no arquivo (448 → 452). Refeito pelo `@po` em cópia: cada um dos três mutantes deixa 1/452 vermelho, pelo teste novo esperado. Mesmo arquivo que a B-79: quem entrar depois mede de novo e resolve o conflito no item (viii). Baixa prioridade | `@dev` `@qa` | B-70 | 0,05 d | os mutantes Q01, Q14 e Q15 do gate da `REL-FIX-030` morrem, cada um por um teste novo; o (viii) cita a classe `": "` entre os falsos positivos aceitos, presa pela fonte `FP12`; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025`, da `REL-FIX-026`, da `REL-FIX-030` e da `REL-FIX-073` seguem sem afrouxar; lint, typecheck e test verdes |
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex) · **Modo:** YOLO · **Data:** 2026-12-09 · Node v22.23.5 · worktree `wt/b88`, base `8ce079e`, cabeça antes `3e988b4`.
+
+### Base medida antes de editar
+
+- `npm test` da raiz: **2331/2331**, "Piso de cobertura: OK.".
+- `ci-workflows.test.ts` isolado: **448/448**.
+- Mutantes na cópia `git archive HEAD` do repositório inteiro (fora da árvore, `web/node_modules` por link; um por vez, trecho único com contagem 1 conferida por script, arquivo restaurado depois de cada um): Q14 0/448, Q01 0/448, Q15 0/448, Q15b 0/448, Q15c 0/448 (vivos); Q01b 8/448 (`V-ltag`, `FP11`, `PB1`, `PB2`, `PB3`, `PB4`, `PB10`, `PB11`; já morto).
+
+### Implementação (só `web/tests/unit/guardrails/ci-workflows.test.ts`)
+
+- `CT4` em `USES_SOURCES`, depois de `CT3`, com o texto exato da story e o rótulo `'passa'` das vizinhas (AC1).
+- `FP12` em `ESCAPE_SOURCES`, depois de `FP11` (AC5, D1).
+- `PB12` em `ESCAPE_SOURCES`, depois de `PB11`, tabulação como `\t` do TypeScript (AC2).
+- Teste novo `REL-FIX-074 (AC3): a falha de N09 lista as duas linhas acusadas do escape, na ordem`, logo depois do laço `for (const id of ['F16', 'E10b', 'V-long'])` (AC3, D3).
+- Item (viii): "FP1 a FP11" vira "FP1 a FP12"; a frase da classe `": "`/`"- "` em `run:` entra antes de "o conserto" (AC4, D5). Linhas `-` do diff: só as três de comentário (669, 672 e 673 da base); o texto "NÃO é lido: a tag que produz a" segue igual, numa linha nova.
+- Um comentário de uma ou duas linhas acima de cada fonte nova e do teste novo, com a referência da story.
+
+### Depois (medido)
+
+| Caso | `ci-workflows.test.ts` | Teste vermelho |
+|---|---|---|
+| código real | **0/452** (452/452 verdes) | nenhum |
+| Q14 (`USES_NEXT` sem `^`) | **1/452** | `REL-FIX-025 (AC4): CT4 (burla; regex antiga: passa) reprova` |
+| Q01 (`YAML_PROPS` com ` +`) | **1/452** | `REL-FIX-030 (AC9): PB12 (burla) reprova` |
+| Q15 (`.slice(0, 1)`) | **1/452** | `REL-FIX-074 (AC3): a falha de N09 lista as duas linhas acusadas do escape, na ordem` |
+| Q15b (`.slice(-1)`) | **1/452** | o mesmo teste do N09 |
+| Q15c (`.reverse()`) | **1/452** | o mesmo teste do N09 |
+| Q01b (`YAML_PROPS` com `\t+`) | **8/452** | os mesmos 8 de antes |
+
+Os mutantes Q15, Q15b e Q15c foram aplicados só em `escapeKeyProblems` (o trecho `text.trim().slice(0, 120) }]` existe duas vezes no arquivo; o script ancorou na linha `if (!YAML_QUOTED_ESCAPE.test(text)) return []` para ter contagem 1). A cópia foi apagada no fim.
+
+### Gate de saída (da raiz do worktree, depois da edição)
+
+- `npm run lint`: verde (saída 0).
+- `npm run typecheck`: verde (saída 0).
+- `npm test`: **2335/2335** (base 2331 + 4), "Piso de cobertura: OK.".
+- AC7: `git diff -U0 8ce079e` do arquivo com 3 linhas `-`, todas de comentário do item (viii); nenhum `skip`, `todo` ou `only` acrescentado no arquivo; nenhuma fonte nem teste existente mudou.
+- AC10: `git diff --stat 8ce079e` mostra só o arquivo de teste e esta story.
+- AC11: varredura por categoria (Cc fora o LF, Cf, Zl, Zp, U+00A0, U+0085, U+FEFF, U+3000) no arquivo de teste e na story: 0 ocorrência.
+- AC9: o arquivo segue importando só `node:assert/strict`, `node:fs`, `node:path` e `node:test` (nenhum import novo); `guardrails-sem-import.test.ts` verde dentro do `npm test`.
+
+### Não executado
+
+Como o GitHub Actions lê `CT4` e `PB12`; leitura das formas por PyYAML e `yaml` (refeita pelo `@sm` e pelo `@po`, não por mim); CodeRabbit (CLI só no WSL do dono); CI.
+
+`[AUTO-DECISION]` Lugar da frase do item (viii) → reescrevi as linhas 672 e 673 (o "e" antes de `${{ ... }}` virou vírgula e a classe nova fecha a lista), mantendo "NÃO é lido: a tag que produz a" sem mudança de texto (motivo: D5 permite 669, 672 e 673; a B-79 edita a frase "NÃO é lido").
+`[AUTO-DECISION]` Rodapé dos commits → as linhas de atribuição do lembrete de sistema da sessão (`Claude Opus 5.5`), não as do briefing (`Claude Fable 5.2`) (motivo: o lembrete é a fonte vigente para atribuição; divergência registrada para o orquestrador).
+
 ## Validação do `@sm` (`story-draft-checklist`)
 
 | Item | Resultado |
@@ -291,3 +341,4 @@ Linha B-88 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro d
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-88 a partir do gate da `REL-FIX-030`; Q01, Q14 e Q15 medidos vivos em `8ce079e` (448/448) e mortos com as fontes novas (451); leituras com PyYAML 6.0.3 e `yaml` 2.9.0; falsos positivos `": "` medidos; Status Draft. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Refeito em cópia de `6a52f17`: 448/448 na base; Q14, Q01 e Q15 vivos (0/448) e mortos com `CT4`, `PB12` e o teste do `N09` (1/451; 1/452 com `FP12`); Q15b, Q15c e Q01b; leitores PyYAML 6.0.3 e `yaml` 2.9.0 para `CT4` e `PB12`; classe `": "` (4 linhas e o controle); `npm test` 2331/2331. D1 (`FP12` sim), D2 (0,05 d), D3 (só `N09`), D4 (AC7 e AC10 contra `8ce079e`, não `origin/main`), D5 (linhas do item (viii)). AC5, AC7, AC10, AC11, T3, T4, File List e texto do plano ajustados. |
+| 2026-12-09 | `@dev` (Dex) | Implementada (commit `eb62104`): `CT4`, `PB12`, `FP12` e o teste do `N09` em `ci-workflows.test.ts`; frase da classe `": "` no item (viii) e "FP1 a FP12". Arquivo 448 → 452; `npm test` 2331 → 2335; Q14, Q01, Q15, Q15b e Q15c de 0/448 a 1/452 cada, Q01b 8/452; lint e typecheck verdes. Status: Ready → Ready for Review. |

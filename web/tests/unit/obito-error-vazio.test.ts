@@ -58,6 +58,10 @@ const VALIDACAO = { title: 'Revise os dados informados', message: 'Um ou mais da
 const PROIBIDO = { title: 'Acesso não autorizado', message: 'Sua conta não tem permissão para cadastrar este paciente. Se o problema persistir, contate o suporte.' }
 const SESSAO = { title: 'Sessão expirada', message: 'Entre novamente e repita o cadastro. Os dados preenchidos continuam no formulário.' }
 const PENDENTE = { title: 'Confirmação pendente', message: 'Não foi possível confirmar se o cadastro foi concluído. Confira a lista de pacientes antes de iniciar outra tentativa.' }
+// REL-FIX-063 (B-101): `RATE_LIMIT_UNAVAILABLE` passou a ser recusa antes de
+// gravar e tem texto próprio em `getMutationErrorCopy` (D3 do `@po`). Só o texto
+// muda aqui; a condição de trava do óbito continua a mesma (AC4 (c)).
+const COTA_INDISPONIVEL = { title: 'Verificação do limite indisponível', message: 'O sistema não conseguiu verificar o limite de operações agora. Tente novamente em instantes.' }
 
 const PONTAS = '  texto com espaços nas pontas  '
 
@@ -168,7 +172,7 @@ const RECUSA_POR_CODIGO: ReadonlyArray<readonly [number, string | typeof SEM_COD
   [403, 'FORBIDDEN', PROIBIDO],
   [401, 'UNAUTHENTICATED', SESSAO],
   [500, 'DATABASE', PENDENTE],
-  [503, 'RATE_LIMIT_UNAVAILABLE', PENDENTE],
+  [503, 'RATE_LIMIT_UNAVAILABLE', COTA_INDISPONIVEL],
 ]
 
 test('REL-FIX-035 AC2: recusa comum do óbito com error vazio ou em branco usa os avisos gerais por código', async () => {

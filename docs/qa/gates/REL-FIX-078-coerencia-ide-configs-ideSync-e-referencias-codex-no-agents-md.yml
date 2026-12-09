@@ -1,0 +1,228 @@
+schema: 1
+storyId: REL-FIX-078
+story: 'REL-FIX-078'
+title: 'core-config.yaml: ide.configs e ideSync.targets coerentes (gemini e github-copilot desligados no ideSync); AGENTS.md sem .codex; guardrail textual (item D-05)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC7 cumpridos e conferidos pelo @qa por execução: comando de conferência do AC1 com "divergencias: 0"
+  (pacote yaml 2.9.0); grep -c '\.codex' AGENTS.md = 0; o diff contra origin/main (9c5814d) toca só
+  .aiox-core/core-config.yaml (um hunk dentro de ideSync.targets), AGENTS.md (um hunk em :51-55), o teste novo e a
+  story; nada em .aiox-core/core, constitution.md, .github, .claude, web/src ou supabase. YAML válido nos dois
+  leitores (yaml 2.9.0 sem erro nem aviso com uniqueKeys; js-yaml 4.3.2, o leitor do ide-sync, carrega). Gate local
+  refeito na raiz do worktree: lint 0, typecheck 0, npm test 2364/2364 (2362 + 2), "Piso de cobertura: OK.". M1 a
+  M4 refeitos em cópia (git archive) e todos vermelhos; 22 formas próprias contra o leitor por texto: 2 burlas
+  baixas (chave com aspas, RF78-01; chave enabled duplicada, RF78-02) e falsos positivos só do lado seguro (RF78-03).
+  Desvio do AC7 (texto em vez do pacote yaml) justificado e verificado (RF78-05). Nenhum bloqueante.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T23:59:00Z'
+base: 9c5814d
+head: bed41cf
+branch: 'local/d05 (worktree wt/d05, sobre origin/main 9c5814d; sem push, sem PR)'
+commits_reviewed: >-
+  8869dfa (story do @sm), 4beae72 (validação do @po, GO 9/10), a277754 (config, AGENTS.md e teste do @dev),
+  bed41cf (story do @dev).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): o @qa só edita QA Results (motivo: instrução da missão).
+  O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça bed41cf (Node v22.23.5).'
+  copia: >-
+    git archive HEAD (bed41cf) do repositório inteiro em diretório de rascunho, web/node_modules por link para o
+    clone principal; script próprio em Node (fora da cópia) que aplica cada mutante por troca de trecho exato (falha
+    se o trecho não existir), roda node --test do arquivo novo e restaura o original no fim. Controle sem mutante:
+    2/2 verdes. Cópia apagada no fim.
+  oraculos: >-
+    Para cada mutante, além do teste: (1) o comando de conferência do AC1 com o pacote yaml 2.9.0 (divergência
+    semântica); (2) js-yaml 4.3.2 (o mesmo yaml.load do ide-sync/index.js:115), listando os alvos que o ide-sync
+    trataria como ligados; se o js-yaml lança, o catch de index.js:121-123 devolve o padrão do script (todos os alvos
+    ligados).
+
+diff_scope: >-
+  git diff --name-only origin/main: .aiox-core/core-config.yaml, AGENTS.md,
+  docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md,
+  web/tests/unit/guardrails/ide-config-e-agents-md.test.ts. git diff --stat origin/main -- .github supabase web/src
+  .claude .aiox-core/core .aiox-core/constitution.md .aiox-core/infrastructure: vazio. core-config.yaml: um hunk
+  (@@ -320,11 +320,12 @@ ideSync:): gemini.enabled e github-copilot.enabled true para false, 1 comentário acima de
+  github-copilot:; ide: (:45-59) sem diff. AGENTS.md: um hunk, :51-53 viram uma linha e :55 perde só
+  "(fallback: .codex/agents/)", texto igual ao da P3 do @po; título :1/:3 e demais blocos AIOX-MANAGED intactos.
+  0 caractere invisível (Cf, Zl, Zp, Co, Cc fora LF, Zs fora espaço) no teste, no AGENTS.md e no core-config.yaml.
+  git status limpo antes deste gate.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/).'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: '2364/2364 (fail 0), "Piso de cobertura: OK.". Base 2362 (do @dev; não refeita pelo @qa) + 2.'
+  ac1_conferencia: 'divergencias: 0 (yaml 2.9.0).'
+  ac2_grep: "grep -c '\\.codex' AGENTS.md = 0; grep -n -i codex AGENTS.md: só :1, :3 e :51 (\"Codex CLI\", sem pasta; P2)."
+  yaml_valido: 'yaml 2.9.0 parseDocument com uniqueKeys: 0 erros, 0 avisos; js-yaml 4.3.2 load: ok.'
+
+consumers:
+  ide_sync: >-
+    .aiox-core/infrastructure/scripts/ide-sync/index.js lê com js-yaml e faz merge raso { ...defaultConfig,
+    ...config.ideSync } (:117-118): o targets do arquivo substitui o padrão; gemini e github-copilot seguem presentes
+    com enabled false, e syncIde (:180), o validate (:319) e a seleção de alvos (:424) pulam alvo com enabled falso.
+    Com o arquivo de hoje o js-yaml dá só claude-code ligado. Nenhum consumidor quebra.
+  agents_md: >-
+    Caminhos citados no texto novo existem: .aiox-core/development/agents/ (diretório) e os 12 arquivos da lista de
+    atalhos; generate-greeting.js em .aiox-core/development/scripts/generate-greeting.js (git ls-files). Nenhum caminho
+    ou script inexistente.
+
+mutations:
+  exigidos:
+    M0_controle: 'verde/verde; oráculo 0; ide-sync liga só claude-code.'
+    M1_gemini_true: 'VERMELHO (a). Oráculo: gemini diverge; ide-sync ligaria gemini.'
+    M2_copilot_true: 'VERMELHO (a). Oráculo: github-copilot diverge.'
+    M3_codex_skills_no_AGENTS: 'VERMELHO (b).'
+    M4_sem_ide_configs: 'VERMELHO (a), mensagem "core-config.yaml sem ide.configs".'
+  proprios_do_qa:
+    Q1_enabled_True: 'VERMELHO (não é true/false). Divergência real (bool True). Morto.'
+    Q2_enabled_aspas_true: 'VERMELHO. Divergência real (string "true", o ide-sync liga). Morto.'
+    Q3_enabled_yes: 'VERMELHO. Divergência real (string, o ide-sync liga). Morto.'
+    Q4_enabled_true_com_comentario: 'VERMELHO (a). Morto.'
+    Q5a_enabled_duplicado_false_depois_true: 'VERMELHO (a). YAML inválido; morto por acaso da ordem.'
+    Q5b_enabled_duplicado_true_depois_false: 'VERDE/VERDE. YAML inválido (yaml: Map keys must be unique; js-yaml lança); o ide-sync cai no padrão com todos os alvos ligados. BURLA (RF78-02).'
+    Q6_alvo_gemini_duplicado: 'VERMELHO (chave repetida no recuo). Morto.'
+    Q7_alvo_em_fluxo: 'VERMELHO ("sem corpo"). Morto.'
+    Q8_chave_gemini_com_aspas_duplas: 'VERDE/VERDE com divergência real (yaml e js-yaml ligam gemini). BURLA (RF78-01).'
+    Q9_chave_github_copilot_com_aspas_simples: 'VERDE/VERDE com divergência real. BURLA (RF78-01).'
+    Q10_alias_gemini_igual_claude_code: 'VERMELHO (o cabeçalho claude-code: &cc não casa; "sem corpo"). Morto pelo lado seguro.'
+    Q11_merge_key_sem_enabled: 'VERMELHO (idem Q10). Morto pelo lado seguro.'
+    Q12_enabled_til: 'VERMELHO. Morto.'
+    Q13_gemini_removido_de_ide_configs_e_ideSync_true: 'VERDE/VERDE. O oráculo do AC1 também dá 0 (alvo sem chave nos dois não é comparado): fora da definição do AC (RF78-04).'
+    Q14_ide_configs_em_fluxo: 'VERMELHO sem divergência real. Falso positivo do lado seguro (RF78-03).'
+    Q15_ide_configs_gemini_aspas_false: 'VERMELHO. Divergência real pela comparação estrita do AC1. Morto.'
+    Q16_ideSync_reindentado_com_4: 'VERDE/VERDE, sem divergência. Sem falso positivo.'
+    Q17_CRLF_nos_dois_arquivos: 'VERDE/VERDE. Sem falso positivo.'
+    Q18_enabled_depois_de_path_comentarios_e_linha_em_branco: 'VERDE/VERDE. Sem falso positivo.'
+    Q19_False_nos_dois_blocos: 'VERMELHO sem divergência real. Falso positivo do lado seguro (RF78-03).'
+    Q20_enabled_valor_na_linha_seguinte: 'VERMELHO. Morto.'
+    Q21_codex_ligado_e_AGENTS_com_codex: '(b) verde por desenho (AC7 b só vale com codex desligado); (a) VERMELHO porque ide.configs.codex é false. Coberto.'
+    Q22_tab_depois_de_enabled: 'VERMELHO (a). Morto.'
+  balanco: >-
+    M1 a M4 mortos. 22 formas próprias: 3 sem falso positivo (Q16 a Q18), 2 falsos positivos do lado seguro (Q14,
+    Q19), 1 fora da definição do AC (Q13), 3 burlas (Q5b, Q8, Q9), o resto morto.
+
+ac_trace:
+  AC1: 'CUMPRIDO. divergencias: 0 (antes 2, medido pelo @sm e pelo @po).'
+  AC2: 'CUMPRIDO. grep -c = 0; o texto que fica aponta .aiox-core/development/agents/, que existe.'
+  AC3: 'CUMPRIDO. Diff só dentro de ideSync.targets (:320-331); ide: sem diff.'
+  AC4: 'CUMPRIDO. Diff só em :51-55; título e blocos core, quality, codebase, commands e ADAPTACAO LOCAL iguais.'
+  AC5: 'CUMPRIDO. .github, supabase e web/src sem diff. ide-sync validate não executado (RF78-06).'
+  AC6: 'CUMPRIDO. lint 0, typecheck 0, 2364/2364, piso OK.'
+  AC7: 'CUMPRIDO com desvio aceito (RF78-05): 2 testes, controle de vacuidade com claude-code, M1 a M4 vermelhos; leitura por texto em vez do pacote yaml.'
+
+seven_checks:
+  1_codigo: 'OK. Config: 2 valores e 1 comentário; AGENTS.md: texto exato da P3.'
+  2_testes: 'OK com ressalva baixa. M1 a M4 mortos; 2 burlas por formas não usadas no arquivo (RF78-01, RF78-02).'
+  3_acs: 'OK. AC1 a AC7.'
+  4_regressao: 'OK. Suíte inteira verde; YAML válido; o ide-sync passa a ligar só claude-code.'
+  5_desempenho: 'N/A.'
+  6_seguranca: 'OK. Sem PII, sem rota, sem credencial; .github/agents intocado.'
+  7_documentacao: 'OK. Story com Dev Agent Record, desvio do AC7 registrado e File List certa.'
+
+issues:
+  - id: RF78-01
+    severity: low
+    category: tests
+    owner: '@dev (linha nova D-07)'
+    blocking: false
+    status: open
+    finding: >-
+      O leitor por texto só reconhece chave sem aspas (directChildren, regex ^\s*([A-Za-z0-9_-]+):). Trocar
+      "gemini:" por "\"gemini\":" (ou 'github-copilot':) com enabled: true tira o alvo da comparação: os dois
+      testes ficam verdes, mas o yaml 2.9.0 acusa a divergência e o js-yaml (ide-sync) liga o alvo. Hoje nenhuma chave
+      do arquivo usa aspas; burla só por forma incomum.
+    recommendation: >-
+      Dentro dos blocos ide.configs e ideSync.targets (e no corpo de cada alvo), reprovar toda linha não ignorável no
+      recuo dos filhos que não case a forma chave: valor sem aspas (fecha também formas que o leitor não entende).
+  - id: RF78-02
+    severity: low
+    category: tests
+    owner: '@dev (linha nova D-07)'
+    blocking: false
+    status: open
+    finding: >-
+      Chave enabled duplicada no mesmo alvo (enabled: true e depois enabled: false): o Map do leitor fica com o último
+      (false) e o teste passa; o arquivo é YAML inválido (yaml 2.9.0: "Map keys must be unique"; js-yaml 4.3.2 lança) e
+      o ide-sync, pelo catch de index.js:121-123, usa o padrão do script, com todos os alvos ligados (recria .gemini,
+      .codex, .cursor etc.). Na ordem inversa o teste reprova (Q5a).
+    recommendation: 'Em directChildren, reprovar chave repetida no mesmo bloco (como childBlock já faz para o cabeçalho).'
+  - id: RF78-03
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Falsos positivos do lado seguro: enabled: False/True (bool válido) e ide.configs em fluxo ({...}) reprovam sem
+      divergência real, com mensagem clara ("não é true/false", "sem ide.configs"). O arquivo usa só true/false e
+      bloco; aceitável para um guardrail.
+    recommendation: 'Nenhuma ação.'
+  - id: RF78-04
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Apagar a chave do alvo em ide.configs (ex.: gemini) e ligar o alvo no ideSync deixa o teste verde; o oráculo do
+      AC1 também dá 0, porque a definição do AC compara só alvo com chave nos dois (kimi já está assim). Limite da
+      definição, não do teste.
+    recommendation: 'Nenhuma ação nesta story; se o dono quiser, exigir chave em ide.configs para todo alvo ligado.'
+  - id: RF78-05
+    severity: low
+    category: documentation
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      O AC7 diz "Usa o pacote yaml"; o teste lê o YAML por indentação. Motivo conferido: guardrails-sem-import.test.ts:14
+      (ALLOWED_RUNTIME_MODULE só node:* e typescript) reprovaria o import; nenhum teste em web/tests/unit importa
+      yaml. Desvio registrado no Dev Agent Record como [AUTO-DECISION], AC não editado. A troca custou RF78-01 e RF78-02.
+    recommendation: 'Aceito. A D-07 endurece o leitor sem mudar a regra de imports.'
+  - id: RF78-06
+    severity: info
+    category: process
+    owner: '@devops (ambiente do dono)'
+    blocking: false
+    status: open
+    finding: >-
+      ide-sync validate não rodou (sem fs-extra em .aiox-core): o estado de .github/agents frente a
+      .aiox-core/development/agents segue desconhecido, agora sem sync (decisão P1 do @po; destino do Copilot é do dono).
+    recommendation: 'Se o dono quiser saber, rodar no ambiente dele; não editar .github/agents nesta story.'
+
+conditions:
+  - id: COND-RF78-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total da base do main mais 2 e "Piso de cobertura: OK.";
+      os 2 testes REL-FIX-078 ok; .github/ e web/src sem diff no PR.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF78-01).'
+  - 'npm test da base 9c5814d: não refeito pelo @qa (2362 do @dev; confere com 2364 - 2).'
+  - 'ide-sync validate e sync: não executados (sem fs-extra; nada instalado) (RF78-06).'
+  - 'Vermelho do TDD contra 9c5814d: não refeito (M1, M2 e M3 cobrem as mesmas linhas).'
+  - 'Suíte inteira, tsc e eslint por mutante: só o arquivo do teste isolado.'
+  - 'E2E, build e check:predeploy: não rodados (sem web/src).'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR da D-05 e conferir COND-RF78-01.'
+  - 'Orquestrador: linha D-05 com closure_proposals.linha_implementada e, se quiser, linha_nova D-07 (RF78-01, RF78-02).'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador; o @qa NÃO editou o plano. Cada linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula (conferido por
+    script). D-07 é o próximo número livre (grep -n '^| D-' docs/plano-conclusao-2026-12.md: D-01 a D-06).
+  linha_implementada: |-
+    | D-05 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-078`, GO 9/10 do `@po`; gate do `@qa` PASS, `docs/qa/gates/REL-FIX-078-coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.yml`: AC1 a AC7 cumpridos; `ideSync.targets.gemini.enabled` e `ideSync.targets.github-copilot.enabled` para `false` com 1 comentário (`.github/agents` segue versionado e sem sync até o dono decidir o Copilot), `ide.configs` sem mudança; `AGENTS.md:51-55` sem `.codex` (título "Codex CLI" fica); guardrail `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` com leitura do YAML por texto (o pacote `yaml` é proibido na pasta); só esses 3 arquivos e a story mudam, `.aiox-core/core`, `.github`, `.claude`, `web/src` e `supabase` sem diff; `npm test` 2364/2364 no worktree (base 2362, +2), "Piso de cobertura: OK.", lint e typecheck 0; M1 a M4 vermelhos; 22 formas próprias do `@qa`: 2 burlas baixas do leitor por texto, chave com aspas e chave `enabled` duplicada, que vão para a D-07). Pendências do `@dev` da ITER-006: coerência `ide.configs` × `ideSync` no `core-config.yaml` (em `9c5814d`: 2 alvos divergiam, `gemini` e `github-copilot`); referências a `.codex/` no `AGENTS.md` (`:52` e `:55`, pasta removida). `ide-sync validate` não rodou (sem `fs-extra`): estado de `.github/agents` desconhecido | `@devops` | — | 0,25 d | `grep -c '\.codex' AGENTS.md` = 0 e 0 divergências no comando de conferência da story; no CI do PR, o total do "Quality Gates" é o da base do main mais 2 e "Piso de cobertura: OK."; lint, typecheck e test verdes |
+  linha_nova: |-
+    | D-07 | Guardrail `ide-config-e-agents-md.test.ts` (REL-FIX-078): o leitor por texto do `core-config.yaml` aceita duas formas que o gate do `@qa` mostrou como burla (RF78-01 e RF78-02): chave de alvo com aspas (`"gemini":` com `enabled: true`) sai da comparação e o teste fica verde com divergência real; chave `enabled` duplicada no mesmo alvo (true e depois false) passa, o arquivo vira YAML inválido e o `ide-sync` cai no padrão do script com todos os alvos ligados. Conserto só no teste, sem importar `yaml` (proibido na pasta): reprovar linha não ignorável que não case `chave: valor` sem aspas e chave repetida no mesmo bloco. Baixa prioridade | `@dev` `@qa` | D-05 | 0,1 d | As duas formas reprovam com mensagem que diz o bloco e a chave; M1 a M4 da REL-FIX-078 seguem vermelhos; o `core-config.yaml` de hoje segue verde; lint, typecheck e test verdes |

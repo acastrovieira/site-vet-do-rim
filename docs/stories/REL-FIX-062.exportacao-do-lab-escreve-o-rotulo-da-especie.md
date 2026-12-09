@@ -1,10 +1,10 @@
 # REL-FIX-062 — Exportação do `/lab` (CSV e XLSX) escreve o rótulo da espécie ("Cão", "Gato", "Suíno"), não o valor cru do banco
 
-**Status:** Draft (2026-12-09)
+**Status:** Ready (2026-12-09; validada pelo `@po`, GO 9/10; as "Decisões do `@po`" prevalecem sobre o desenho do `@sm`)
 **Tipo:** mudança de comportamento do arquivo exportado, um ponto na rota, mais testes (SDC) · **Data:** 2026-12-09
 **Base da medição:** `main` em `e450a74` (Node 22.23.5, `typescript` 5.9.3, `web/node_modules` da árvore): `npm test` **2211/2211**, "Piso de cobertura: OK." (33 s, cópia de `git archive HEAD` fora da árvore).
 **Origem:** item **B-105** de `docs/plano-conclusao-2026-12.md:157` (origem: `REL-FIX-050`, D6 do `@po`).
-**Executor:** `@dev` (rota e testes) e `@qa` (mutantes e gate) · **Estimativa:** **0,25 d** (a da linha B-105, mantida; palpite, não medido).
+**Executor:** `@dev` (rota e testes) e `@qa` (mutantes e gate) · **Estimativa:** **0,25 d** (a da linha B-105, mantida pelo `@po` na D6; palpite, não medido).
 **Dependência:** B-47 (`REL-FIX-050`) e B-110 (`REL-FIX-054`), ambas mescladas no `main` (`e450a74`). Nenhuma outra.
 **Numeração:** `REL-FIX-062` indicada pelo orquestrador. Sem linha nova no plano.
 **CodeRabbit:** o CLI roda só no WSL do dono; não exigido aqui (mesma prática das stories anteriores). Sem banco, sem migration, sem rota nova, sem texto novo na tela.
@@ -97,10 +97,10 @@ Todos testáveis por unidade (`node:test`), sem navegador. Esperados escritos à
 1. **AC1 — CSV com os nove valores.** Para cada um dos nove valores do enum (`canino`, `felino`, `equino`, `bovino`, `suino`, `ave`, `roedor`, `reptil`, `outro`), a coluna "Espécie" do CSV é, nesta ordem, `Cão`, `Gato`, `Equino`, `Bovino`, `Suíno`, `Ave`, `Roedor`, `Réptil`, `Outro` (esperado escrito à mão, não derivado de `ESPECIE_PACIENTE_ROTULOS`). O cabeçalho da coluna segue "Espécie". Em **todas** as linhas de dados, não só na primeira.
 2. **AC2 — XLSX com os nove valores.** O mesmo, na célula da coluna "Espécie" (a `I`) de cada linha de dados, lida pela string compartilhada.
 3. **AC3 — fora do enum e ausente.** `Canino` sai `Canino`; `cao` sai `Cao`; vazio e só espaços saem `—`; `constructor` sai `Constructor` (sem 500, sem membro herdado), nos dois formatos. (Decisão D2.)
-4. **AC4 — só a coluna muda.** Cabeçalho, BOM do CSV, demais colunas, ordem das linhas, nome do arquivo, cabeçalhos HTTP e aviso de arquivo parcial iguais aos de hoje. Os hashes de `lab-export-output.test.ts` são **recapturados** (`csv`, `csvTruncated`, `xl/sharedStrings.xml` de `xlsx` e de `xlsxTruncated`; as outras cinco entradas do XLSX, inclusive `sheet1.xml`, ficam com o mesmo hash). O `@dev` prova no Dev Agent Record que a recaptura difere do hash antigo **só** na coluna "Espécie" (por exemplo, `buildCsv` e `buildXlsx` com os mesmos itens e `especie: 'Gato'` produzem os bytes novos, e com `'felino'` os antigos).
+4. **AC4 — só a coluna muda.** Cabeçalho, BOM do CSV, demais colunas, ordem das linhas, nome do arquivo, cabeçalhos HTTP e aviso de arquivo parcial iguais aos de hoje. Os hashes **da rota** em `lab-export-output.test.ts` passam a ser os medidos pelo `@po` (C2): `csv` `7ea23c29f6cab24082de2424e067c239c148120aa9b3e5c5dae9964264df7bb9`, `csvTruncated` `2f7cf8d27c6b69e0f045727710f501c88af65c2cfeb161708ffcb92ca2507c64`, `xl/sharedStrings.xml` de `xlsx` `a8599642cd89d55fc17161f8f2b443e5d3799c8f64b425f860d40040004648a1` e de `xlsxTruncated` `4a9a922c6f68cb3fc90df2b982dd4fcee5bd06744885b274be672edac9f3d96d`; as outras cinco entradas do XLSX, inclusive `sheet1.xml`, ficam com o hash de hoje (nesta fixture; com espécie vazia o `sheet1.xml` também muda, ver C2). Os testes diretos dos construtores seguem com `'felino'` e os hashes de hoje (`CAPTURED` sem mudança); os da rota ficam numa constante própria, sem `export`. O `@dev` prova no Dev Agent Record que a recaptura difere do hash antigo **só** na coluna "Espécie" (por exemplo, `buildCsv` e `buildXlsx` com os mesmos itens e `especie: 'Gato'` produzem os bytes novos, e com `'felino'` os antigos).
 5. **AC5 — os construtores não mapeiam.** `buildCsv` e `buildXlsx`, chamados direto com `especie: 'felino'`, escrevem `felino` (repassam o valor recebido); `export-csv.ts`, `export-xlsx.ts` e `export-format.ts` não importam `especie-paciente` (mapeamento duplicado é idempotente e esconderia o erro). O guardrail do AC7 também prende isso.
 6. **AC6 — o valor gravado e a referência não mudam.** `results-local` e `exames-manuais` seguem com `species: pet.especie,` (uma ocorrência cada); `reference-values.ts` e `web/src/app/api/pets/**` sem diff e sem import do módulo; a consulta da rota segue `select('nome, especie')`. `git diff --stat` fora da File List: zero.
-7. **AC7 — o guardrail reconhece o novo uso, sem afrouxar o resto.** Os três ajustes da seção 3 da "Reprodução" (itens 1 a 3), com o item 4 (varredura do `/lab`) sem mudança; em especial: M10 a M14 seguem vermelhos com o guardrail novo.
+7. **AC7 — o guardrail reconhece o novo uso, sem afrouxar o resto.** Os três ajustes da seção 3 da "Reprodução" (itens 1 a 3), **com o item 2 trocado pela C1 do `@po`** (a rota **fica** na varredura "fora de escopo"; só o import exato e a linha `especie: especieLabel(pet.especie),` são descontados, uma vez cada), e o item 4 (varredura do `/lab`) sem mudança; em especial: M10 a M14 e M19 a M21 seguem vermelhos com o guardrail novo.
 8. **AC8 — testes de hoje reescritos sem perder força.** Os seis vermelhos do protótipo são reescritos por mudança de **esperado** (valor cru vira rótulo), não por afrouxamento: cada um continua comparando texto exato (hash ou linha inteira), nunca `includes` de trecho solto. O `@dev` aponta no Dev Agent Record cada asserção reescrita, com antes e depois. As fixtures de entrada (`pets.especie: 'felino'`, `'canino'`) **não** mudam: o valor cru entra, o rótulo sai.
 9. **AC9 — comentários.** O cabeçalho de `especie-paciente.ts` não diz mais que o módulo não serve para a exportação, e cita a exportação como único uso fora do `/lab`; o comentário de `ExamItem.especie` diz que é rótulo.
 10. **AC10 — verde e higiene.** Com o código novo: `npm test` = **2211 + testes novos** (o `@dev` registra o número real), "Piso de cobertura: OK."; `npm run lint` e `npm run typecheck` verdes; nenhum não ASCII literal fora de comentário nos arquivos de teste novos e editados (acentos por escape; se `support/laudo-items-nao-lista.ts` já tem literal, seguir o estilo dele); sem emoji; sem PII (só valores sintéticos); `guardrails-sem-import.test.ts` verde.
@@ -128,6 +128,9 @@ Todos testáveis por unidade (`node:test`), sem navegador. Esperados escritos à
 | M15 | Valor vazio sai vazio no lugar de `—` | AC3 | dedução |
 | M16 | Rótulo só na primeira linha de dados (ou só no primeiro laudo) | AC1, AC2 (todas as linhas; fixture com dois laudos) | dedução |
 | M17 | Consulta da rota passa a `select('nome')` sem `especie`, ou o rótulo é calculado de outro campo | AC1, AC2 | dedução |
+| M19 | Rota ganha um segundo import, `import { ESPECIE_PACIENTE_ROTULOS } from '@/lib/lab/especie-paciente'`, e usa o mapa (por exemplo `.completo` no nome do arquivo) | guardrail (C1: a rota segue na varredura; o resto do arquivo não pode citar o módulo) | medido pelo `@po` só no guardrail: **vivo** com o item 2 do `@sm` (0 vermelhos), vermelho com a C1 (1) |
+| M20 | Idem com `ESPECIES_PACIENTE` | idem | medido pelo `@po`: vivo com o item 2 do `@sm`, vermelho com a C1 (1) |
+| M21 | Rota chama `especieLabel` uma segunda vez (por exemplo no nome do arquivo) | guardrail (contagem exata 1 na rota) | medido pelo `@po`: vermelho com o item 2 do `@sm` (1) e com a C1 (2) |
 | M18 | Recaptura "cega" dos hashes: colar o hash novo sem a prova de que só a coluna mudou | AC4 (o Dev Agent Record mostra a prova) | revisão do `@qa`, não é teste automático |
 
 **Reduções do próprio teste** que o `@qa` deve refazer: trocar um esperado dos nove (por exemplo `Réptil` por `Reptil`) deve deixar o teste vermelho; remover o laço dos nove valores deixando só `felino` deve ser pego pela revisão (M2 e M4 sobrevivem com `felino` só).
@@ -137,11 +140,11 @@ Todos testáveis por unidade (`node:test`), sem navegador. Esperados escritos à
 - [ ] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` (2211/2211 em `e450a74`), `lint` e `typecheck` verdes como linha de base. Registrar `main` e a contagem.
 - [ ] **T1 Vermelho (testes novos).** Escrever o teste novo (sugestão: `web/tests/unit/lab-export-especie.test.ts`, com o harness de `lab-export-output.test.ts`: `register('./support/route-module-hooks.mjs', import.meta.url)`, `setupClinical`, `getRequest`, e a injeção de `require` do `adm-zip` para o XLSX) com AC1, AC2, AC3 e AC5, e ver os testes de rota vermelhos contra o código de hoje, **pelo motivo certo** (a coluna sai `canino`, não erro de harness). O de AC5 (construtor repassa) passa hoje e continua passando.
 - [ ] **T2 Rota.** Em `route.ts`: import de `especieLabel` e `especie: especieLabel(pet.especie),`. Comentário de uma linha em `ExamItem.especie`. Verde nos testes novos.
-- [ ] **T3 Reescrever os testes que fixavam o cru (AC4, AC8).** `lab-export-output.test.ts`: as cinco linhas de leitura humana (`felino,` vira `Gato,`) e os hashes `csv`, `csvTruncated` e `sharedStrings` de `xlsx` e de `xlsxTruncated`, com a prova da coluna única no Dev Agent Record; os testes diretos dos construtores seguem com `'felino'` e os hashes antigos (a fixture `ROUTE_ITEMS` deixa de ser "os itens que a rota monta": ajustar o comentário ou separar as constantes). `support/laudo-items-nao-lista.ts`: `LINHA_CSV_COM_UNIDADES` e `LINHA_CSV_SEM_UNIDADES` com `Cão` no lugar de `canino` (o paciente da fixture segue `canino`).
-- [ ] **T4 Guardrail (AC7).** Os três ajustes da seção 3 da "Reprodução" (itens 1 a 3) em `especie-paciente.test.ts`, com autoteste do que for lógica nova (por exemplo, a tabela própria da rota). Conferir que M10 a M14 seguem vermelhos.
+- [ ] **T3 Reescrever os testes que fixavam o cru (AC4, AC8).** `lab-export-output.test.ts`: as cinco linhas de leitura humana (`felino,` vira `Gato,`) e os hashes **da rota** (`csv`, `csvTruncated` e `sharedStrings` de `xlsx` e de `xlsxTruncated`, os do AC4) numa constante própria sem `export`, com a prova da coluna única no Dev Agent Record; os testes diretos dos construtores seguem com `'felino'` e `CAPTURED` sem mudança (a fixture `ROUTE_ITEMS` deixa de ser "os itens que a rota monta": ajustar o comentário e o do cabeçalho do arquivo, que diz que os mesmos hashes valem para a rota e para os construtores). `support/laudo-items-nao-lista.ts`: `LINHA_CSV_COM_UNIDADES` e `LINHA_CSV_SEM_UNIDADES` com `Cão` no lugar de `canino` (o paciente da fixture segue `canino`).
+- [ ] **T4 Guardrail (AC7).** Os ajustes 1 e 3 da seção 3 da "Reprodução" e a C1 do `@po` no lugar do ajuste 2, em `especie-paciente.test.ts`, com autoteste do que for lógica nova (o desconto do texto permitido: some uma vez, e um segundo import ou uma segunda chamada sobram). Conferir que M10 a M14 e M19 a M21 seguem vermelhos.
 - [ ] **T5 Comentários (AC9).** Cabeçalho de `especie-paciente.ts`; comentário de `ExamItem.especie`. Só comentário (`git diff` sem linha de código no módulo).
 - [ ] **T6 Verde.** `npm test` (2211 + novos), piso OK; `lint` e `typecheck` verdes; `git diff --stat` só nos arquivos da File List.
-- [ ] **T7 Vermelho contra mutantes (AC6).** M1 a M17, um por vez em cópia, `npm test` completo; registrar quantos casos falham em cada; restaurar e conferir com `cmp`.
+- [ ] **T7 Vermelho contra mutantes (AC6, AC7).** M1 a M17 e M19 a M21, um por vez em cópia, `npm test` completo; registrar quantos casos falham em cada; restaurar e conferir com `cmp`.
 - [ ] **T8 Higiene (AC10).** Sem não ASCII literal fora de comentário nos testes; sem `export` novo em teste; `guardrails-sem-import.test.ts` verde.
 - [ ] **T9** (parte do `@dev`; o gate é do `@qa`) `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
 
@@ -167,7 +170,7 @@ Todos testáveis por unidade (`node:test`), sem navegador. Esperados escritos à
 ## Não conferido (registro do `@sm`)
 
 - **Mutantes só com sonda substituta:** M1 a M8 e M10 a M14 rodaram no arquivo da sonda ou no arquivo do guardrail (`node --test`), não em `npm test` completo; M9 e M15 a M17 são dedução.
-- **Hashes truncados:** `csvTruncated` e `xlsxTruncated` novos não medidos.
+- **Hashes truncados:** `csvTruncated` e `xlsxTruncated` novos não medidos pelo `@sm`; **medidos pelo `@po`** (AC4, C2).
 - **`lint` e `typecheck` do protótipo:** só da rota (`eslint` 0, `tsc --noEmit` 0 sobre a cópia inteira); os arquivos de teste novos não existem ainda.
 - **Dados reais:** não se leu `pets.especie` em produção (nenhuma credencial de produção); linhas legadas fora do enum são possibilidade, não fato.
 - **Abertura do arquivo no Excel e no LibreOffice** (acentuação do XLSX e do CSV com BOM): não aberto; o CSV já leva BOM (`U+FEFF`) e o XLSX é UTF-8, sem mudança de mecanismo, mas "Cão" e "Réptil" são os primeiros não ASCII nessa coluna.
@@ -195,9 +198,9 @@ Todos testáveis por unidade (`node:test`), sem navegador. Esperados escritos à
 | `web/src/lib/lab/export-format.ts` | só comentário no campo `especie` de `ExamItem` |
 | `web/src/lib/lab/especie-paciente.ts` | só comentário do cabeçalho (AC9) |
 | `web/tests/unit/lab-export-especie.test.ts` | **novo**: AC1, AC2, AC3 e AC5 |
-| `web/tests/unit/lab-export-output.test.ts` | linhas de leitura humana e hashes `csv`, `csvTruncated` e `sharedStrings` (AC4, AC8) |
+| `web/tests/unit/lab-export-output.test.ts` | linhas de leitura humana; constante nova (sem `export`) com os hashes da rota; `CAPTURED` e os testes diretos dos construtores sem mudança; comentários (AC4, AC8) |
 | `web/tests/unit/support/laudo-items-nao-lista.ts` | `LINHA_CSV_COM_UNIDADES` e `LINHA_CSV_SEM_UNIDADES` com `Cão` (AC8) |
-| `web/tests/unit/guardrails/especie-paciente.test.ts` | os três ajustes do AC7 |
+| `web/tests/unit/guardrails/especie-paciente.test.ts` | ajustes 1 e 3 do `@sm` e a C1 do `@po` (AC7) |
 | `docs/stories/REL-FIX-062.exportacao-do-lab-escreve-o-rotulo-da-especie.md` | esta story (File List, caixas, Dev Agent Record) |
 | `docs/plano-conclusao-2026-12.md` | só a linha B-105 (quem edita é o orquestrador; ver "Texto proposto para o plano") |
 
@@ -219,11 +222,43 @@ Todos testáveis por unidade (`node:test`), sem navegador. Esperados escritos à
 - **D5. Comentário em `ExamItem.especie` e no cabeçalho do módulo.** Recomendado: ambos (AC9). Alternativa: só o do módulo; o campo seguiria com nome enganoso.
 - **D6. Estimativa.** Recomendado: manter **0,25 d**. Alternativa: 0,4 d se o `@po` quiser M1 a M17 refeitos com `npm test` completo pelo `@dev`.
 
-## Texto proposto para o plano (do `@sm`)
+## Decisões do `@po` (2026-12-09; prevalecem sobre o desenho, os ACs e as tarefas do `@sm`)
 
-Só a linha B-105 muda; nenhuma linha nova. Seis colunas, sete barras, nenhuma barra dentro de célula (conferido por script). Substitui a linha atual (`docs/plano-conclusao-2026-12.md:157`):
+Conferido por execução pelo `@po` em cópia de `git archive HEAD` (`26de57a`, com `web/` e `supabase/` iguais ao `main` `e450a74`), fora da árvore, `web/node_modules` por ligação simbólica, Node 22.23.5; cópia apagada ao fim. Sonda própria, não a do `@sm`.
 
-| B-105 | Exportação do `/lab` (CSV e XLSX) escreve a espécie crua do banco (`canino`, `suino`, `reptil`), sem acento nem inicial maiúscula (`web/src/app/api/lab/export/route.ts:189`, `web/src/lib/lab/export-csv.ts:45`, `web/src/lib/lab/export-xlsx.ts:60`; reproduzido em cópia nos nove valores e nos dois formatos, `main` `e450a74`). **Decisão do dono, 2026-12-08, "105 pode ser assim":** nenhuma planilha dele depende do valor cru; a exportação sai com o rótulo do `/lab` ("Cão", "Gato", "Equino", "Bovino", "Suíno", "Ave", "Roedor", "Réptil", "Outro"), o `especieLabel` de `web/src/lib/lab/especie-paciente.ts`. Story `REL-FIX-062` (Draft, do `@sm` em 2026-12-09). Desenho: um ponto, na rota (`especie: especieLabel(pet.especie)`); `buildCsv` e `buildXlsx` seguem repassando o valor; vazio sai "—". Protótipo em cópia: `npm test` 2205/2211, 6 vermelhos legítimos (`lab-export-output` CSV e XLSX, `api-handlers-lab` não-lista por `LINHA_CSV_*`, três do guardrail `especie-paciente.test.ts`), `eslint` e `tsc` verdes; só a coluna "Espécie" muda (`sheet1.xml` do XLSX com o mesmo hash). O guardrail precisa reconhecer o uso (AC10 da `REL-FIX-050` fixava o valor cru; o conjunto de importadores e a varredura "fora de escopo" ganham só a rota). **Não** mudam: o texto gravado no resultado do laudo (`results-local`, `exames-manuais`), `reference-values.ts`, o enum, as rotas de `pets` e a função SQL (origem: `REL-FIX-050`, D6 do `@po`; `REL-FIX-054`, que deixou a exportação para esta linha) | `@po` `@sm` `@dev` `@qa` | B-47 | 0,25 d | Decisão do dono escrita; teste de rota do CSV e do XLSX com os nove valores e esperado à mão (e vazio, fora do enum e `constructor`); construtores repassam o valor; hashes recapturados com a prova de que só a coluna mudou; guardrail com o uso da rota e M10 a M14 ainda vermelhos; `lint`, `typecheck` e `test` verdes |
+**O que o `@po` conferiu**
+
+- **Base:** `npm test` **2211/2211**, "Piso de cobertura: OK.".
+- **Hoje e com o desenho, nos 14 valores** (os nove do enum, `Canino`, `cao`, vazio, só espaços e `constructor`), CSV e XLSX, **dois laudos e quatro linhas de dados** por valor: hoje a coluna sai com o valor cru em todas as linhas; com o desenho (import e uma linha na rota) sai o `especieLabel` em todas as linhas e nos dois formatos (tabela da seção 1 da "Reprodução" confirmada, inclusive `Cão`, `Gato`, `Suíno`, `Réptil`, `Cao`, `—` e `Constructor`). Comparação célula a célula com leitor de CSV que respeita aspas: **nenhuma outra célula muda**, cabeçalho da planilha e BOM iguais, cabeçalhos HTTP iguais nos dois formatos; no XLSX só `xl/sharedStrings.xml` muda nos valores que trocam de texto (em `Canino`, nada muda).
+- **Achado:** com espécie vazia ou só espaços, o `xl/worksheets/sheet1.xml` **também** muda (o "—" já existe como string compartilhada da coluna Status e passa a ser reaproveitado). Não é defeito; só limita o "sheet1.xml fica igual" à fixture de `lab-export-output.test.ts` (C2).
+- **Protótipo + `npm test` completo:** **2205/2211**, os mesmos 6 vermelhos que o `@sm` listou; `tsc --noEmit` 0; `eslint` da rota 0.
+- **Hashes da rota com o rótulo** (fixture de `lab-export-output.test.ts`): `csv` `7ea23c29...` (o do `@sm`), `csvTruncated` `2f7cf8d2...`, `sharedStrings.xml` `a8599642...` (o do `@sm`) e truncado `4a9a922c...`; `sheet1.xml` e as outras quatro entradas iguais às de hoje nos dois. Os quatro conjuntos são **idênticos** aos de `buildCsv` e `buildXlsx` chamados com os mesmos itens e `especie: 'Gato'`: prova de que só a coluna muda (o modelo da prova do AC4).
+- **Guardrail, dois ajustes comparados** (protótipo na rota, só o arquivo do guardrail, cada mutante sozinho): com os ajustes 1 a 3 do `@sm`, 44/44 e M10 a M14 vermelhos, mas **M19 e M20 vivos** (um segundo import de `ESPECIE_PACIENTE_ROTULOS` ou `ESPECIES_PACIENTE` na rota passa: a rota saiu da varredura e o teste de importadores só olha o arquivo, não os nomes). Com a C1, 44/44 e M10 a M14, M19, M20 e M21 vermelhos. Protótipo + C1 + `npm test` completo: **2208/2211**, os 3 vermelhos que restam são os de esperado (`lab-export-output` CSV e XLSX e `api-handlers-lab` não-lista), reescritos na T3; `eslint` do guardrail 0.
+
+**Decisões**
+
+- **D1. Onde mapear → na rota, um ponto** (proposta do `@sm`). Motivo: é o desenho proporcional; a medição mostra que a rota com o rótulo produz exatamente o que os construtores produzem com o rótulo, então mapear nos construtores só duplicaria pontos e recaptura.
+- **D2. Ausente ou fora do enum → o que o `especieLabel` devolve** (`—`, primeira letra maiúscula), sem exceção na rota. Motivo: a decisão do dono manda o rótulo do `/lab`, e é o que a tela mostra para os mesmos valores; medido nos dois formatos, sem 500.
+- **D3. Coluna com o valor cru → não.** Motivo: o dono disse que nada depende dele; mudaria o formato do arquivo.
+- **D4. Aviso → nenhum texto novo na tela; uma frase no corpo do PR** (o `@devops` a escreve): "a coluna Espécie da exportação do `/lab` passa a sair com o rótulo da tela ("Cão", "Gato"...), não com o valor gravado; filtros ou fórmulas sobre `canino`/`felino` precisam ser refeitos". Motivo: R1 (o dono respondeu por si; terceiros podem ter planilha), sem abrir escopo de UI.
+- **D5. Comentários → os dois** (cabeçalho do módulo e `ExamItem.especie`), AC9. Motivo: o campo passa a carregar rótulo e o cabeçalho do módulo hoje diz o contrário.
+- **D6. Estimativa → 0,25 d, mantida.** Motivo: os quatro hashes da rota estão medidos (sem recaptura às cegas), o protótipo e o ajuste do guardrail estão conferidos; o resto é o teste novo e os mutantes. Palpite, não medido.
+
+**Correções do `@po`**
+
+- **C1. Guardrail: o mínimo que libera só a exportação** (substitui o item 2 da seção 3 da "Reprodução"). A rota **continua** na varredura de "AC10: rotas, exportação, referência e leitura local não usam o rótulo"; para `EXPORTACAO`, o teste desconta do texto lido, exigindo que cada um apareça **exatamente uma vez**, a linha `import { especieLabel } from '@/lib/lab/especie-paciente'` e o trecho `especie: especieLabel(pet.especie),`; o que sobra não pode casar com `especie-paciente|especieLabel|ESPECIE_PACIENTE_ROTULOS|ESPECIES_PACIENTE`. A guarda `foraDeEscopo.length > 20` fica, e o teste afirma que `EXPORTACAO` está na lista varrida. Os itens 1 e 3 do `@sm` ficam (no item 1: zero `especie: pet.especie,`, uma `especie: especieLabel(pet.especie),` e uma `especieLabel(` na rota). Nada mais do guardrail muda. Medido: mata M19 e M20, que o item 2 do `@sm` deixava vivos.
+- **C2. Hashes e constantes.** Os hashes da rota no AC4 são os medidos acima (os truncados deixam de estar em "Não conferido"). Como `CAPTURED` hoje serve à rota **e** aos construtores, a rota passa a ter constante própria (sem `export`; `CAPTURED` já é `export` e fica como está); `sheet1.xml` igual vale para a fixture com `felino`, não para todo valor: o teste novo (AC2, AC3) lê a célula `I` pela string compartilhada e não compara `sheet1.xml`.
+- **C3. Mutantes:** entram M19 a M21 (medidos pelo `@po` só no guardrail); M1 a M8, M10 a M14 seguem como o `@sm` mediu (sonda e guardrail, não `npm test` completo) e o `@qa` os refaz com `npm test` completo.
+- **C4. Plano:** nenhuma linha nova (B-116 não é necessária); a linha B-105 muda como abaixo.
+
+`[AUTO-DECISION]` Item 2 do guardrail → C1 (motivo: medido que tirar a rota da varredura deixa vivos dois mutantes; o desconto exato libera só o uso decidido pelo dono).
+`[AUTO-DECISION]` Estimativa → 0,25 d (motivo: hashes e guardrail já medidos; orientação de desenho proporcional).
+
+## Texto proposto para o plano
+
+Substitui a linha B-105 (`docs/plano-conclusao-2026-12.md:157`); nenhuma linha nova. Seis colunas, sete barras, nenhuma barra dentro de célula (conferido por script). Quem edita o plano é o orquestrador.
+
+| B-105 | Exportação do `/lab` (CSV e XLSX) escreve a espécie crua do banco (`canino`, `suino`, `reptil`), sem acento nem inicial maiúscula (`web/src/app/api/lab/export/route.ts:189`, `web/src/lib/lab/export-csv.ts:45`, `web/src/lib/lab/export-xlsx.ts:60`; reproduzido em cópia nos nove valores e nos dois formatos, `main` `e450a74`). **Decisão do dono, 2026-12-08, "105 pode ser assim":** nenhuma planilha dele depende do valor cru; a exportação sai com o rótulo do `/lab` ("Cão", "Gato", "Equino", "Bovino", "Suíno", "Ave", "Roedor", "Réptil", "Outro"), o `especieLabel` de `web/src/lib/lab/especie-paciente.ts` (mapa da `REL-FIX-054`). Story `REL-FIX-062` (Ready; validada pelo `@po` em 2026-12-09, GO 9/10). Desenho: um ponto, na rota (`especie: especieLabel(pet.especie)`); `buildCsv` e `buildXlsx` seguem repassando o valor; vazio sai "—". Medido em cópia: só a coluna "Espécie" muda, nas quatro linhas de dados, em 14 valores e nos dois formatos; hashes novos da rota (inclusive os truncados) iguais aos dos construtores com `especie: 'Gato'`; `npm test` 2205/2211 com o protótipo (6 vermelhos de esperado e de guardrail, todos previstos). Guardrail `especie-paciente.test.ts`: a rota entra nos importadores e segue na varredura "fora de escopo", descontados só o import exato e a linha `especie: especieLabel(pet.especie),` (tirar a rota da varredura deixava vivo um segundo import do mapa). Aviso da mudança só no corpo do PR. **Não** mudam: o texto gravado no resultado do laudo (`results-local`, `exames-manuais`), `reference-values.ts`, o enum, as rotas de `pets` e a função SQL (origem: `REL-FIX-050`, D6 do `@po`; `REL-FIX-054`, que deixou a exportação para esta linha) | `@po` `@sm` `@dev` `@qa` | B-47, B-110 | 0,25 d | Decisão do dono escrita; teste de rota do CSV e do XLSX com os nove valores e esperado à mão, em todas as linhas (e vazio, fora do enum e `constructor`); construtores repassam o valor; hashes da rota com a prova de que só a coluna mudou; guardrail com o uso da rota e M10 a M14 e M19 a M21 vermelhos; `lint`, `typecheck` e `test` verdes |
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -247,8 +282,32 @@ Só a linha B-105 muda; nenhuma linha nova. Seis colunas, sete barras, nenhuma b
 `[AUTO-DECISION]` Manter 0,25 d → coerência com a linha e protótipo pronto (motivo: palpite; R6).
 `[AUTO-DECISION]` Guardrail: tirar só `EXPORTACAO` da varredura "fora de escopo" → o resto continua proibido (motivo: M10 a M14 medidos vivos se a varredura for ampliada).
 
+## Validação do `@po` (checklist de 10 pontos, `validate-next-story`)
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Título claro e objetivo | OK |
+| 2 | Descrição completa (linguagem simples e código, arquivo:linha conferidos) | OK |
+| 3 | ACs testáveis (esperado à mão, entrada e saída explícitas; não em Given/When/Then, prática do projeto) | OK |
+| 4 | Escopo (dentro e fora listados; decisão do dono respeitada: `results-local`, `exames-manuais` e `reference-values.ts` fora) | OK |
+| 5 | Dependências (B-47 e B-110 concluídas no plano; `web/` e `supabase/` iguais ao `main` `e450a74`) | OK |
+| 6 | Estimativa (0,25 d, palpite declarado) | OK |
+| 7 | Valor | OK |
+| 8 | Riscos (R1 a R6) | OK |
+| 9 | Critério de pronto (AC10, T6, gate do `@qa`) | OK |
+| 10 | Alinhamento com a linha B-105 e a decisão do dono (divergências declaradas) | Parcial: o ajuste 2 do guardrail era mais largo que o necessário (M19 e M20 vivos, medido) e os hashes truncados não estavam medidos; corrigido nas C1 e C2 |
+
+**Nota: 9/10. GO.** Status: Draft → Ready. Confiança alta: o ponto de mudança é uma linha, a saída foi medida célula a célula e os hashes novos estão provados contra os construtores.
+
+- Executor e gate: `@dev` executa, `@qa` faz o gate (prática do projeto; os campos `executor`/`quality_gate` do template não são usados nas stories `REL-FIX`).
+- CodeRabbit: habilitado em `core-config.yaml` (`installation_mode: wsl`), CLI só no WSL do dono; não exigido aqui, como nas stories anteriores.
+- Segurança: a story não toca autorização, `clinic_id`, service role, cron nem migration; o rótulo da espécie não é dado pessoal; testes com valores sintéticos.
+- `.aiox/accumulated-context.md` não existe no repositório; coerência conferida com a `REL-FIX-050` (guardrail AC10) e a `REL-FIX-054` (mapa "Cão"/"Gato").
+- Não conferido pelo `@po`: M1 a M8 com o teste da entrega (o teste não existe; o `@qa` refaz), `npm run lint` completo do protótipo, Node 22.18.0 da CI, abertura do arquivo no Excel ou no LibreOffice.
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-09 | 0.1 | Rascunho (Draft): decisão do dono de 2026-12-08 registrada; exportação reproduzida nos nove valores e nos dois formatos (valor cru); protótipo de um ponto na rota medido (`npm test` 2205/2211, 6 vermelhos legítimos); guardrail precisa reconhecer o uso (três ajustes); 18 mutantes; D1 a D6 para o `@po`; texto da linha B-105 proposto | River (`@sm`) |
+| 2026-12-09 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Decisões D1 a D6 e correções C1 a C4 do `@po`: guardrail com a rota na varredura e desconto exato do uso (mata M19 e M20, medidos vivos no ajuste do `@sm`); hashes da rota medidos, inclusive os truncados, em constante própria; M19 a M21; texto da linha B-105 corrigido | Pax (`@po`) |

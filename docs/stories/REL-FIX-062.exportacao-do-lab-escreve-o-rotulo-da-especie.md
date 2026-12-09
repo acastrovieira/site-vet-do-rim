@@ -393,3 +393,21 @@ Todos mortos no `npm test`. Variante da M17 só com `select('nome')`: **viva no 
 | 2026-12-09 | 0.1 | Rascunho (Draft): decisão do dono de 2026-12-08 registrada; exportação reproduzida nos nove valores e nos dois formatos (valor cru); protótipo de um ponto na rota medido (`npm test` 2205/2211, 6 vermelhos legítimos); guardrail precisa reconhecer o uso (três ajustes); 18 mutantes; D1 a D6 para o `@po`; texto da linha B-105 proposto | River (`@sm`) |
 | 2026-12-09 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Decisões D1 a D6 e correções C1 a C4 do `@po`: guardrail com a rota na varredura e desconto exato do uso (mata M19 e M20, medidos vivos no ajuste do `@sm`); hashes da rota medidos, inclusive os truncados, em constante própria; M19 a M21; texto da linha B-105 corrigido | Pax (`@po`) |
 | 2026-12-09 | 0.3 | Implementada (TDD): um ponto na rota; teste novo; recaptura dos hashes da rota com prova; guardrail (C1); `npm test` 2211 → 2218, piso OK; M1 a M17 e M19 a M21 mortos. Status: Ready → Ready for Review | Dex (`@dev`) |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-09, iteração 1. **Veredito: PASS (APPROVED).** Gate: `docs/qa/gates/REL-FIX-062-exportacao-do-lab-escreve-o-rotulo-da-especie.yml`. Revisados `6983e4e` (código e testes) e `6238a21` (story) contra `95d4dd6`. Status não alterado (o `@qa` só escreve esta seção; o orquestrador põe Done depois do merge).
+
+**Escopo.** `git diff 95d4dd6..HEAD`: em `web/src` só a rota de exportação (import, uma linha de código e um comentário) e comentários em `export-format.ts` e `especie-paciente.ts`; `.github/`, `supabase/`, `.aiox-core/`, `coverage-floor.json`, `results-local`, `exames-manuais`, `reference-values.ts`, `pets` e os construtores sem diff. Nenhum `only`, `skip` ou `todo`; nenhum caractere invisível, combinante ou emoji (varredura por ponto de código). Cada linha removida dos testes foi trocada por esperado novo exato (hash ou linha inteira) ou por asserção mais estrita; nenhuma afrouxa.
+
+**Comportamento.** Sonda própria em cópia, pela rota real: a rota de `95d4dd6` contra a entregue, 14 valores (nove do enum, `Canino`, `cao`, vazio, só espaços, `constructor`), CSV e XLSX, seis linhas de dados: só a coluna "Espécie" muda, com os rótulos da story em todas as linhas; cabeçalhos HTTP, BOM, cabeçalho da planilha, demais células e entradas do XLSX iguais. Hashes de `CAPTURED_ROTA` iguais aos do AC4; a prova automática (construtores com `'Gato'`) está verde. O guardrail segue proibindo o rótulo nas gravações (M10 e Q7 morrem).
+
+**Mutantes** (cópia `git archive`, um por vez, `npm test` completo, restaurados e conferidos com `cmp`). Da story: M1, M2, M4, M6, M7, M9, M10, M12, M14, M15, M16, M19, M20 e M21 morrem; M17 com `select('nome')` vive no `npm test` e morre no `typecheck` (gate), como o `@dev` declarou. Próprios: Q1 (`in` no lugar de `Object.hasOwn`), Q2 (sem `trim`), Q3 (rótulo só no CSV), Q4 (`toLowerCase` antes do rótulo), Q5 (`buildXlsx` em minúsculas), Q6 (redução do teste: `Reptil`), Q7 (reexportação por outro módulo em `results-local`), Q8 (rótulo cortado) e Q9 (segundo import por namespace na rota): 9 de 9 mortos.
+
+**Gate local** (raiz do worktree): `lint` 0, `typecheck` 0, `npm test` 2218/2218 (2211 + 7), "Piso de cobertura: OK.", `check:migrations` PASS.
+
+**Achados (nenhum bloqueante).** INFO-RF62-01: literais acentuados nas cinco linhas editadas de `lab-export-output.test.ts` já existiam nessas linhas (aceito). INFO-RF62-02: M17b só cai no `typecheck` (aceito; sem teste novo, pela orientação do dono). INFO-RF62-03: frase da D4 no corpo do PR. DOC-RF62-01: a linha do plano mantém a dependência "B-47" da linha atual.
+
+**Condições.** COND-RF62-01: CI do PR verde na cabeça mesclada. COND-RF62-02: o dono abre um arquivo exportado no Excel ou no LibreOffice (não executável aqui).
+
+**Não executado.** Excel e LibreOffice; CI e Node 22.18.0; `build`, `check:predeploy` e E2E; M3, M5, M8, M11, M13 e M17 (`pet.nome`) refeitos só pelo `@dev`; CodeRabbit, diagnóstico SYNAPSE e `checklist-runner` (fora da missão).

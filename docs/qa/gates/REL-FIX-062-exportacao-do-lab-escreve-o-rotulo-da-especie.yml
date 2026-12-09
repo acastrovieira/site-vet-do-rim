@@ -1,0 +1,284 @@
+schema: 1
+storyId: REL-FIX-062
+story: 'REL-FIX-062'
+title: 'Exportação do /lab (CSV e XLSX) escreve o rótulo da espécie ("Cão", "Gato", "Suíno"), não o valor cru do banco (item B-105)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS (APPROVED). AC1 a AC10 cumpridos e conferidos por execução. Em web/src só a rota de exportação (um import e
+  uma linha de código, mais um comentário) e dois comentários (export-format.ts e especie-paciente.ts); .github,
+  supabase, .aiox-core e coverage-floor.json intocados; results-local, exames-manuais, reference-values.ts, pets e
+  os construtores sem diff. Sonda própria do @qa pela rota real, rota de antes (95d4dd6) contra a entregue: nos 14
+  valores (os nove do enum, Canino, cao, vazio, só espaços e constructor), CSV e XLSX, seis linhas de dados por
+  arquivo, só a coluna "Espécie" muda; cabeçalhos HTTP, BOM, cabeçalho da planilha, demais células e lista de
+  entradas do XLSX iguais. Dos 15 mutantes da story refeitos em cópia com npm test completo, 14 morrem no npm test e
+  a variante M17 com select('nome') morre só no typecheck (que é gate), como o @dev declarou; os 9 próprios do @qa
+  (inclusive a redução Réptil -> Reptil do teste e um segundo import por namespace) morrem. Gate local verde: lint 0,
+  typecheck 0, npm test 2218/2218 (base 2211 + 7), "Piso de cobertura: OK.", check:migrations PASS. Achados só
+  informativos (INFO-RF62-01 a 03) e um de texto (DOC-RF62-01), nenhum bloqueante.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T12:00:00Z'
+base: 95d4dd6
+head: 6238a21
+main: e450a74
+branch: 'local/b105 (worktree wt-b105, sobre o main e450a74, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  6983e4e (código e testes) e 6238a21 (story do @dev), sobre 95d4dd6 (story validada pelo @po, GO 9/10).
+  e450a74..95d4dd6 não toca web/, supabase/ nem .github/ (conferido).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  maquina: '4 núcleos, Node 22.23.5, web/node_modules do worktree (hardlinks; nada editado dentro dele)'
+  copias: >-
+    Mutantes: uma cópia git archive HEAD (6238a21) em /tmp/claude-0/s/933048846366/scratchpad/qa-b105-copy, com
+    web/node_modules por ligação simbólica; um mutante por vez, npm test completo (typecheck e npm test para M17b),
+    arquivo restaurado do worktree e conferido com cmp a cada um; no fim, src e tests da cópia iguais aos do worktree
+    (diff -rq) e cópia apagada por caminho literal. Sonda: outra cópia (qa-b105-probe) com a rota de 95d4dd6 ao lado
+    da entregue, apagada no fim. O worktree não recebeu mutação nem sonda.
+  evidencias: >-
+    /tmp/claude-0/s/933048846366/scratchpad/qa-b105/: lint.txt, tc.txt, test.txt, mig.txt (gate local), probe.txt
+    (sonda), mut.py, mut-run.log, mut-run2.log, mutants.txt e mut-<id>.txt (saída completa de cada mutante).
+    Fora do repositório, não versionadas.
+
+diff_scope:
+  comando: 'git diff 95d4dd6..HEAD --name-only'
+  arquivos:
+    - 'web/src/app/api/lab/export/route.ts (+3, -1: import de especieLabel, comentário de uma linha, especie: especieLabel(pet.especie),)'
+    - 'web/src/lib/lab/especie-paciente.ts (só comentário do cabeçalho)'
+    - 'web/src/lib/lab/export-format.ts (só comentário em ExamItem.especie)'
+    - 'web/tests/unit/lab-export-especie.test.ts (novo, 5 testes)'
+    - 'web/tests/unit/lab-export-output.test.ts (CAPTURED_ROTA sem export, cinco linhas de leitura humana, teste da prova do AC4, comentários)'
+    - 'web/tests/unit/support/laudo-items-nao-lista.ts (duas linhas esperadas com Cão)'
+    - 'web/tests/unit/guardrails/especie-paciente.test.ts (ajustes 1 e 3 do @sm, C1 do @po, autoteste do desconto)'
+    - 'docs/stories/REL-FIX-062.exportacao-do-lab-escreve-o-rotulo-da-especie.md'
+  protegidos: >-
+    git diff --stat 95d4dd6..HEAD -- .github supabase .aiox-core web/tests/coverage-floor.json
+    web/src/lib/lab/reference-values.ts web/src/app/api/laudos web/src/app/api/lab/pacientes web/src/app/api/pets
+    web/src/lib/lab/export-csv.ts web/src/lib/lab/export-xlsx.ts: vazio. species: pet.especie, segue uma vez em
+    results-local e em exames-manuais; a rota segue com select('nome, especie').
+  only_skip: 'Nenhum only, skip ou todo nas linhas acrescentadas; npm test: skipped 0, todo 0, cancelled 0.'
+  caracteres: >-
+    Varredura por ponto de código das linhas acrescentadas: só letras latinas acentuadas, travessão (U+2014) e seta
+    (U+2192, na story); nenhum caractere invisível, de controle, combinante, de uso privado nem emoji.
+  linhas_removidas: >-
+    Todas justificadas, nenhuma afrouxa. Guardrail: três nomes de teste trocados (a exportação passa a escrever o
+    rótulo); a lista de importadores ganha só EXPORTACAO; usamFuncao passa a USOS mais USOS_FORA_DO_LAB, com contagem
+    exata 1 e o import exato na rota; 'especie: pet.especie,' = 1 vira = 0 mais duas asserções novas (a linha
+    'especie: especieLabel(pet.especie),' = 1 e 'especieLabel(' = 1); a regex inline vira CITA_O_MODULO (mesma
+    regex), aplicada ao texto da rota depois de descontar uma vez cada o import exato e a linha permitida, com
+    asserção nova de que EXPORTACAO está na varredura; um comentário de seção. lab-export-output: CAPTURED.csv,
+    .csvTruncated, .xlsx e .xlsxTruncated nos dois testes da rota viram CAPTURED_ROTA.* (CAPTURED segue exigido dos
+    construtores com felino); as cinco linhas de leitura humana trocam só felino por Gato (mesma forma: startsWith
+    até a coluna e igualdade da última linha); três linhas de comentário reescritas. laudo-items-nao-lista: as duas
+    linhas esperadas trocam canino por Cão (comparadas com deepEqual da linha inteira).
+
+red_green:
+  vermelho_do_dev: 'Não refeito pelo @qa sobre o código de antes; a sonda do @qa mostra a rota de antes escrevendo o valor cru nas seis linhas, nos 14 valores e nos dois formatos, e M1 (rota crua) derruba os 9 testes esperados.'
+  verde: 'npm test 2218/2218 (2211 + 5 do arquivo novo + 1 prova do AC4 + 1 autoteste do guardrail), "Piso de cobertura: OK.".'
+
+sonda_da_rota:
+  arquivo: '/tmp/claude-0/s/933048846366/scratchpad/qa-b105/probe.txt'
+  como: >-
+    Teste temporário na cópia, harness de rota (route-test-harness, route-module-hooks), um paciente por valor, dois
+    laudos com três parâmetros cada (seis linhas de dados), laboratório com aspas e vírgula no nome; GET pela rota de
+    95d4dd6 e pela entregue, CSV e XLSX. CSV lido com aspas (RFC 4180), célula a célula; XLSX célula a célula pela
+    string compartilhada, mais a lista de entradas; cabeçalhos HTTP comparados por igualdade.
+  resultado: >-
+    Os 14 valores saem como a story manda (Cão, Gato, Equino, Bovino, Suíno, Ave, Roedor, Réptil, Outro; Canino,
+    Cao, travessão para vazio e só espaços, Constructor), nas seis linhas e nos dois formatos; nenhuma outra célula
+    muda; BOM e cabeçalho "Espécie" na 9ª coluna; cabeçalhos HTTP iguais; mesmas entradas no XLSX; status 200 em
+    todos.
+
+hashes_ac4:
+  conferido: >-
+    CAPTURED_ROTA tem exatamente os quatro hashes do AC4 (csv 7ea23c29..., csvTruncated 2f7cf8d2..., sharedStrings de
+    xlsx a8599642... e de xlsxTruncated 4a9a922c...), e as outras cinco entradas por espalhamento de CAPTURED.xlsx. O
+    teste novo da prova (construtores com ROUTE_ITEMS e só especie: 'Gato' dão CAPTURED_ROTA; com felino, CAPTURED)
+    está verde, e a sonda do @qa mostra, pela rota, que só a coluna muda. M18 (recaptura cega) descartado na revisão.
+
+mutations:
+  regra: 'Morto = pelo menos 1 teste vermelho no npm test completo (exceto M17b, medido também no typecheck).'
+  da_story:
+    - {id: M1, aplicacao: 'rota volta a especie: pet.especie, (sem o import)', resultado: 'morto, 9 vermelhos (AC1, AC2, AC3, os dois capturados, não-lista, três do guardrail)'}
+    - {id: M2, aplicacao: 'especieLabel devolve .completo', resultado: 'morto, 5 (AC1, AC2 e três do teste do módulo)'}
+    - {id: M4, aplicacao: 'curto de suino e reptil sem acento no mapa', resultado: 'morto, 5'}
+    - {id: M6, aplicacao: "curto de canino 'Canino'", resultado: 'morto, 6'}
+    - {id: M7, aplicacao: 'rota crua e só buildCsv rotula', resultado: 'morto, 10 (inclui AC2, AC3 e os dois de AC5)'}
+    - {id: M9, aplicacao: 'rota rotula e buildCsv rotula de novo', resultado: 'morto, 6 (AC5 e guardrail)'}
+    - {id: M10, aplicacao: 'results-local grava especieLabel(pet.especie)', resultado: 'morto, 7'}
+    - {id: M12, aplicacao: 'reference-values.ts importa o módulo', resultado: 'morto, 8 (os 2 do guardrail e 6 arquivos que deixam de carregar)'}
+    - {id: M14, aplicacao: 'pets/route.ts importa o módulo', resultado: 'morto, 2 (guardrail)'}
+    - {id: M15, aplicacao: 'vazio e só espaços saem crus', resultado: 'morto, 3'}
+    - {id: M16, aplicacao: 'rótulo só no primeiro item', resultado: 'morto, 7'}
+    - {id: M17b, aplicacao: "select('nome') sem especie", resultado: 'vivo no npm test (2218/2218: o banco falso devolve a linha inteira); morto no typecheck (TS2339), que é gate. INFO-RF62-02'}
+    - {id: M19, aplicacao: 'segundo import de ESPECIE_PACIENTE_ROTULOS usado no nome do arquivo', resultado: 'morto, 1 (C1)'}
+    - {id: M20, aplicacao: 'segundo import de ESPECIES_PACIENTE', resultado: 'morto, 1 (C1)'}
+    - {id: M21, aplicacao: 'segunda chamada de especieLabel no nome do arquivo', resultado: 'morto, 6'}
+  nao_refeitos: 'M3, M5, M8, M11, M13 e M17 (pet.nome): medidos pelo @dev com npm test completo; equivalentes a M1, M7, M10 e M9 na forma.'
+  proprios_do_qa:
+    - {id: Q1, aplicacao: 'especieLabel com "valor in" no lugar de Object.hasOwn', resultado: 'morto, 3 (constructor; AC3 e teste do módulo)'}
+    - {id: Q2, aplicacao: "especieLabel sem trim (só espaços sai crus)", resultado: 'morto, 2'}
+    - {id: Q3, aplicacao: "rota rotula só quando format === 'csv'", resultado: 'morto, 5 (AC2, AC3, XLSX capturado e guardrail)'}
+    - {id: Q4, aplicacao: 'rota chama especieLabel(pet.especie.toLowerCase())', resultado: 'morto, 3 (Canino sairia Cão; AC3 e guardrail)'}
+    - {id: Q5, aplicacao: 'buildXlsx escreve item.especie em minúsculas', resultado: 'morto, 4 (AC2, AC3, prova do AC4, XLSX capturado)'}
+    - {id: Q6, aplicacao: "redução do teste: esperado de reptil 'Reptil'", resultado: 'morto, 2 (AC1 e AC2)'}
+    - {id: Q7, aplicacao: 'módulo novo reexporta especieLabel e results-local grava species: rotuloEspecie(pet.especie)', resultado: 'morto, 5 (importadores, contagem de species, especificador)'}
+    - {id: Q8, aplicacao: 'rota corta o rótulo em 4 caracteres', resultado: 'morto, 5'}
+    - {id: Q9, aplicacao: "rota ganha import * as esp from '@/lib/lab/especie-paciente'", resultado: 'morto, 1 (C1)'}
+  reducao_do_laco: 'Revisão: AC1 e AC2 percorrem os nove valores (NOVE) e ainda comparam a lista obtida com os nove esperados escritos à mão; não há atalho só com felino.'
+  restauro: 'Cada arquivo restaurado do worktree e conferido com cmp; Q7 apaga o módulo criado; no fim, diff -rq de src e tests da cópia contra o worktree vazio.'
+
+desvios_do_dev:
+  - 'Comentário de uma linha acima de especie: especieLabel(pet.especie), na rota: aceito (só comentário; o guardrail desconta só a linha de código, e o comentário não cita o módulo nem a função).'
+  - 'Teste extra da prova do AC4 e autoteste do guardrail: aceitos; fortalecem (a T4 pede o autoteste; a prova vira permanente). Q5 mostra que a prova do AC4 pega mudança nos construtores.'
+  - 'Literais não ASCII nas linhas editadas de lab-export-output.test.ts e Cão em laudo-items-nao-lista.ts: INFO-RF62-01.'
+  - 'Cópia dos mutantes do @dev anterior à troca dos literais do teste novo por escapes: irrelevante para o veredito; o @qa refez com o arquivo final.'
+  - 'M17 na forma select(nome) morre só no typecheck: confirmado (INFO-RF62-02).'
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0'
+  typecheck: 'npm run typecheck: exit 0'
+  test: 'npm test: 2218 tests, 2218 pass, 0 fail, 0 skipped, 0 todo; "Piso de cobertura: OK."'
+  check_migrations: 'npm run check:migrations: PASS, 45 arquivos ativos'
+  arvore: 'git status --short vazio antes e depois (fora o gate e a QA Results deste commit).'
+
+ac_trace:
+  AC1: 'Cumprido. lab-export-especie AC1 (nove valores, quatro linhas, esperado à mão por escape); sonda do @qa (seis linhas); M1, M2, M4, M6, M16, Q6 e Q8 morrem.'
+  AC2: 'Cumprido. lab-export-especie AC2 (coluna I pela string compartilhada); sonda; M7, Q3 e Q5 morrem.'
+  AC3: 'Cumprido. lab-export-especie AC3 (Canino, cao, vazio, só espaços, constructor, nos dois formatos); sonda; M15, Q1, Q2 e Q4 morrem.'
+  AC4: 'Cumprido. CAPTURED_ROTA com os quatro hashes do @po, sem export; CAPTURED e os testes diretos com felino intactos; prova automática dos construtores com Gato; sonda de antes contra depois: só a coluna muda, cabeçalhos HTTP, BOM, cabeçalho e entradas iguais.'
+  AC5: 'Cumprido. Dois testes de AC5 (repasse de felino, reptil, canino em CSV e XLSX; export-*.ts sem o módulo); M7 e M9 morrem.'
+  AC6: 'Cumprido. Sem diff em results-local, exames-manuais, reference-values.ts e pets; species: pet.especie, uma vez em cada; select inalterado; M10, M12 e Q7 morrem.'
+  AC7: 'Cumprido. Ajustes 1 e 3 e C1 conferidos no diff; item 4 (varredura do /lab) sem mudança; M10, M12, M14, M19, M20, M21, Q7 e Q9 vermelhos; autoteste do desconto verde.'
+  AC8: 'Cumprido. Os seis vermelhos do protótipo reescritos por troca de esperado, com hash ou linha inteira; fixtures de entrada (felino, canino) intactas; linhas removidas listadas em diff_scope.'
+  AC9: 'Cumprido. Cabeçalho do módulo cita a exportação como único uso fora do /lab; comentário de ExamItem.especie diz rótulo.'
+  AC10: 'Cumprido, com INFO-RF62-01. 2218 testes, piso OK, lint e typecheck verdes, guardrails-sem-import verde, sem emoji, sem caractere invisível, valores sintéticos. O arquivo novo usa escapes; nas linhas editadas de lab-export-output os acentos literais já existiam.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC10 rastreados acima; decisão do dono (2026-12-08) e D1 a D6, C1 a C4 do @po seguidas.'
+  '2_padroes_de_codigo': 'PASS. Um import e uma linha na rota, no estilo do arquivo; construtores sem mudança; lint 0, typecheck 0.'
+  '3_testes': 'PASS. Teste novo pela rota com esperado à mão e todas as linhas; 14 de 15 mutantes da story mortos no npm test e M17b no typecheck; 9 de 9 próprios mortos.'
+  '4_seguranca': 'PASS. Sem mudança de autorização, clinic_id, select, RLS, service role, cron ou migration; o rótulo não é dado pessoal; CSV segue por escapeCsvCell (rótulos e travessão não começam por caractere de fórmula); testes com dados sintéticos.'
+  '5_desempenho': 'PASS. Uma consulta a um objeto de nove chaves por linha exportada; sem consulta nova.'
+  '6_documentacao': 'PASS com DOC-RF62-01 (low). Story, Dev Agent Record, File List e Change Log completos e conferidos; desvios declarados.'
+  '7_regressao': 'PASS. Nenhum teste afrouxado; CAPTURED e os testes dos construtores intactos; npm test completo verde.'
+
+issues:
+  - id: INFO-RF62-01
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      AC10 pede acentos por escape nos testes novos e editados. O arquivo novo cumpre. Nas cinco linhas editadas de
+      lab-export-output.test.ts ficam literais (Bioquímica, Potássio, Série, Hematócrito, Uréia, Fósforo, travessão)
+      que já estavam nessas linhas antes; só felino virou Gato. Em laudo-items-nao-lista.ts, Cão segue o estilo
+      literal do arquivo, como o AC10 permite. Nenhum caractere invisível nem combinante (varredura por ponto de
+      código).
+    recommendation: 'Aceito como está (desvio declarado pelo @dev, sem efeito no teste). Sem ação.'
+  - id: INFO-RF62-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    description: >-
+      M17b: select('nome') sem especie passa o npm test (2218/2218; o banco falso do harness ignora as colunas do
+      select) e cai no typecheck (TS2339), que é gate local e de CI. Medido também pelo @dev.
+    recommendation: 'Aceito: o typecheck basta e o dono pediu não ampliar além dos ACs. Sem linha nova.'
+  - id: INFO-RF62-03
+    severity: info
+    category: process
+    owner: '@devops'
+    blocking: false
+    status: open
+    description: >-
+      R1 da story: quem já tem filtro ou fórmula sobre canino/felino numa planilha montada com arquivos antigos
+      precisa refazer. A D4 do @po manda a frase no corpo do PR.
+    recommendation: '@devops inclui no corpo do PR a frase da D4 do @po.'
+  - id: DOC-RF62-01
+    severity: low
+    category: documentation
+    owner: 'orquestrador'
+    blocking: false
+    status: open
+    description: >-
+      O "Texto proposto para o plano" da story põe a dependência "B-47, B-110"; a linha atual do plano tem "B-47". Por
+      instrução, closure_proposals.b_105_implementada mantém as colunas de responsáveis, dependência e estimativa da
+      linha atual (B-110 citada no texto da descrição). O texto proposto da story também dizia "Ready" e "protótipo";
+      a linha abaixo traz o estado implementado e o gate.
+    recommendation: 'Usar a linha de closure_proposals; nada a corrigir na story.'
+
+conditions:
+  - id: COND-RF62-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main de então): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Quality Gates" com a contagem do main de então mais 7 e "Piso de cobertura:
+      OK.".
+  - id: COND-RF62-02
+    status: pending
+    owner: 'dono'
+    description: >-
+      O dono abre um arquivo exportado do /lab (CSV e XLSX) no Excel ou no LibreOffice e confere a coluna "Espécie"
+      com acento ("Cão", "Suíno", "Réptil"). Não executável aqui; não bloqueia o merge.
+
+not_executed:
+  - 'Abrir o CSV e o XLSX no Excel ou no LibreOffice: não executável aqui (COND-RF62-02).'
+  - 'CI do PR e Node 22.18.0 da CI: sem push nem PR (COND-RF62-01).'
+  - 'npm run build, check:predeploy e E2E: não exigidos; não executados.'
+  - 'Vermelho dos testes novos sobre o código de antes: não refeito com o arquivo do @dev (coberto por M1 e pela sonda).'
+  - 'M3, M5, M8, M11, M13 e M17 (pet.nome): não refeitos pelo @qa (medidos pelo @dev).'
+  - 'lint e typecheck de cada mutante: não rodados (só npm test; typecheck só para M17b).'
+  - 'Dados de produção (linhas legadas fora do enum): não lidos; nenhuma credencial.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: 'Sim: a coluna "Espécie" do arquivo exportado do /lab passa de canino para Cão etc. Nada muda na tela nem no que se grava.'
+  conferencia: 'Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK."); COND-RF62-02 com o dono. Sem runbook novo, sem migration, sem passo manual.'
+
+next_steps:
+  - '@devops: push, PR (com a frase da D4 do @po no corpo) e CI (COND-RF62-01).'
+  - 'Depois do merge: orquestrador marca o Status da story, troca a linha B-105 do plano por closure_proposals.b_105_implementada, atualiza o STATUS.md e cola closure_proposals.closure_rel_fix_050.bloco no fim do gate da REL-FIX-050 (preenchendo data, PR e sha).'
+  - 'Dono: COND-RF62-02.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. Os trechos entre < > (data, PR e sha do merge) são preenchidos no merge. O @qa NÃO
+    editou o plano nem o gate da REL-FIX-050. A linha tem 6 colunas (id, descrição, responsáveis, dependência,
+    estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por script); responsáveis, dependência e
+    estimativa são os da linha atual do plano. Sem linha nova.
+  b_105_implementada: |-
+    | B-105 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-062`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC10 cumpridos; em `web/src` só a rota de exportação (um import e uma linha) e dois comentários; `npm test` 2218 de 2218 (base 2211 + 7), "Piso de cobertura: OK.", `lint` e `typecheck` verdes, `check:migrations` PASS; sonda do `@qa` pela rota, a de antes contra a entregue, em 14 valores, CSV e XLSX, seis linhas de dados: só a coluna "Espécie" muda, cabeçalhos HTTP, BOM e entradas do XLSX iguais; refeitos em cópia com `npm test` completo, 14 de 15 mutantes da story morrem e o 15º (`select('nome')`) morre no `typecheck`; os 9 próprios do `@qa` morrem, inclusive a redução `Réptil` para `Reptil` do teste e um segundo import por namespace; abrir um arquivo exportado no Excel ou no LibreOffice fica com o dono). Exportação do `/lab` (CSV e XLSX) escrevia a espécie crua do banco (`canino`, `suino`, `reptil`), sem acento nem inicial maiúscula (`web/src/app/api/lab/export/route.ts:189`, `web/src/lib/lab/export-csv.ts:45`, `web/src/lib/lab/export-xlsx.ts:60`; reproduzido em cópia nos nove valores e nos dois formatos, `main` `e450a74`). **Decisão do dono, 2026-12-08, "105 pode ser assim":** nenhuma planilha dele depende do valor cru; a exportação sai com o rótulo do `/lab` ("Cão", "Gato", "Equino", "Bovino", "Suíno", "Ave", "Roedor", "Réptil", "Outro"), o `especieLabel` de `web/src/lib/lab/especie-paciente.ts` (mapa da `REL-FIX-054`, B-110). Entregue: um ponto, na rota (`especie: especieLabel(pet.especie)`); `buildCsv` e `buildXlsx` seguem repassando o valor; vazio e só espaços saem "—", fora do enum com a inicial maiúscula. Hashes novos da rota (inclusive os truncados) em constante própria, provados iguais aos dos construtores com `especie: 'Gato'`. Guardrail `especie-paciente.test.ts`: a rota entra nos importadores e segue na varredura "fora de escopo", descontados só o import exato e a linha `especie: especieLabel(pet.especie),`. Aviso da mudança só no corpo do PR. **Não** mudam: o texto gravado no resultado do laudo (`results-local`, `exames-manuais`), `reference-values.ts`, o enum, as rotas de `pets` e a função SQL (origem: `REL-FIX-050`, D6 do `@po`; `REL-FIX-054`, que deixou a exportação para esta linha) | `@po` `@sm` `@dev` `@qa` | B-47 | 0,25 d | Decisão do dono escrita; teste de rota do CSV e do XLSX com os nove valores e esperado à mão, em todas as linhas (e vazio, fora do enum e `constructor`); construtores repassam o valor; hashes da rota com a prova de que só a coluna mudou; guardrail com o uso da rota e M10 a M14 e M19 a M21 vermelhos; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_050:
+    arquivo: 'docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml (bloco novo no fim do arquivo, depois de closure_rel_fix_058)'
+    item: 'D6 do @po da REL-FIX-050 (exportação CSV e XLSX com a espécie crua, deixada fora e aberta na linha B-105)'
+    bloco: |
+      closure_rel_fix_062:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-062 (escrito pelo @qa)'
+        itens: 'D6 do @po (exportação fora desta story; linha B-105); a trava "especie: pet.especie na exportação" do AC10 deste gate'
+        how: >-
+          B-105, story REL-FIX-062, decisão do dono de 2026-12-08 ("105 pode ser assim"). A rota
+          web/src/app/api/lab/export/route.ts monta especie: especieLabel(pet.especie); buildCsv e buildXlsx seguem
+          repassando o valor; CSV e XLSX saem com o rótulo curto do /lab (Cão, Gato, Suíno, Réptil...), vazio vira
+          travessão. O guardrail especie-paciente.test.ts troca a trava do AC10 deste gate: a exportação passa a ter
+          zero "especie: pet.especie," e exatamente uma "especie: especieLabel(pet.especie),", entra nos importadores
+          com uma chamada e segue na varredura "fora de escopo", descontados só o import exato e essa linha. Gate:
+          docs/qa/gates/REL-FIX-062-exportacao-do-lab-escreve-o-rotulo-da-especie.yml (PASS).
+        status: >-
+          D6 fechada: a exportação escreve o rótulo nos nove valores, nos dois formatos e em todas as linhas (teste
+          de rota com esperado à mão; sonda do @qa de antes contra depois: só a coluna muda). M10 a M14 e M19 a M21
+          seguem vermelhos com o guardrail novo.
+        residual: >-
+          Continuam com o valor cru, por decisão: o texto gravado no resultado do laudo (results-local,
+          exames-manuais), reference-values.ts, o enum, as rotas de pets e a função SQL. Pendentes com o dono:
+          COND-RF62-02 (abrir um arquivo exportado no Excel ou no LibreOffice) e COND-RF50-02 com a COND-RF54-02
+          (navegador e leitor de tela). Planilhas de terceiros com filtro sobre canino/felino precisam ser refeitas
+          (R1 da REL-FIX-062, aviso no corpo do PR).

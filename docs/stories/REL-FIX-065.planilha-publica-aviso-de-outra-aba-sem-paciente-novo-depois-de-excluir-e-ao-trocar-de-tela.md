@@ -1,6 +1,6 @@
 # REL-FIX-065 — Planilha pública: testes do aviso verdadeiro "Dados atualizados em outra aba" para gravação sem paciente novo, depois de excluir na lista e ao trocar de tela
 
-**Status:** Ready (2026-12-09; validada pelo `@po`, GO 9/10; ver "Decisões do `@po`", que prevalecem sobre o resto da story)
+**Status:** Ready for Review (2026-12-09; implementada pelo `@dev`, ver "Dev Agent Record"; validada pelo `@po`, GO 9/10; ver "Decisões do `@po`", que prevalecem sobre o resto da story). **Atenção ao `@qa`:** uma rodada do AC4 (b) teve 2 falhas no código de hoje (registro e investigação no Dev Agent Record, "Achado DEV-RF65-01").
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-09
 **Origem:** item **B-113** de `docs/plano-conclusao-2026-12.md:163` (achados **TEST-RF59-01**, **TEST-RF59-02** e **TEST-RF59-03**, low, do gate `docs/qa/gates/REL-FIX-059-aviso-verdadeiro-de-outra-aba-e-segundo-retorno-a-aba.yml`).
 **Executor:** `@dev` (os três casos) e `@qa` (mutantes próprios, gate) · **Estimativa:** **0,1 d** (a da linha B-113; os três roteiros já foram escritos e medidos em cópia pelo `@sm`, ver "Reprodução por execução").
@@ -200,13 +200,13 @@ Os três primeiros são as três reescritas da linha B-113 (Q1, Q6 e Q5 do gate 
 
 ## Tarefas (TDD; o "vermelho" é contra mutantes, porque o código de hoje já está certo)
 
-- [ ] T1 (verde de partida). Escrever o bloco `REL-FIX-065` (AC1 a AC3) e rodá-lo contra o código de hoje: verde (`--repeat-each=3` primeiro). Registrar.
-- [ ] T2 (régua). Em cópia, aplicar Q1, Q6 e Q5 um por vez e confirmar `lint`, `typecheck` e `npm test` verdes **sem** os casos novos (a premissa do achado).
-- [ ] T3 (vermelho). Com os casos novos, Q1, Q6, Q5, Q5a e Q5b (`--repeat-each=3 --retries=0`): cada um cai só no caso da tabela, em todas as repetições, com o servidor subido **depois** da edição (protocolo do AC5, D5 do `@po`).
-- [ ] T4 (estabilidade, AC4 (a) a (c)). Build de produção com 1 worker e `next dev` com 2 workers, `--repeat-each=10 --retries=0` cada (60 execuções no total); depois `-g "REL-FIX-0(15|47|52|57|59|65)"` junto. Tolerância zero.
-- [ ] T5 (regressão, AC4 (d) e (e)). `tools-functional.spec.ts` inteiro no modo do CI (com e sem o bloco, tempos), o smoke das duas abas e `git diff -U0` (0 linhas removidas).
-- [ ] T6 (gate local). `lint`, `typecheck`, `npm test` (mesma contagem), na raiz.
-- [ ] T7. File List e Dev Agent Record (inclusive o `executablePath` do Chromium só por variável de ambiente numa cópia, nunca em arquivo commitado).
+- [x] T1 (verde de partida). Escrever o bloco `REL-FIX-065` (AC1 a AC3) e rodá-lo contra o código de hoje: verde (`--repeat-each=3` primeiro). Registrar. **Feito direto com `--repeat-each=10` no build de produção (AC4 (a), 30/30).**
+- [x] T2 (régua). Em cópia, aplicar Q1, Q6 e Q5 um por vez e confirmar `lint`, `typecheck` e `npm test` verdes **sem** os casos novos (a premissa do achado).
+- [x] T3 (vermelho). Com os casos novos, Q1, Q6, Q5, Q5a e Q5b (`--repeat-each=3 --retries=0`): cada um cai só no caso da tabela, em todas as repetições, com o servidor subido **depois** da edição (protocolo do AC5, D5 do `@po`).
+- [x] T4 (estabilidade, AC4 (a) a (c)). Build de produção com 1 worker e `next dev` com 2 workers, `--repeat-each=10 --retries=0` cada (60 execuções no total); depois `-g "REL-FIX-0(15|47|52|57|59|65)"` junto. Tolerância zero. **Feito; a 1ª rodada de (b) teve 2 falhas (achado DEV-RF65-01, Dev Agent Record).**
+- [x] T5 (regressão, AC4 (d) e (e)). `tools-functional.spec.ts` inteiro no modo do CI (com e sem o bloco, tempos), o smoke das duas abas e `git diff -U0` (0 linhas removidas).
+- [x] T6 (gate local). `lint`, `typecheck`, `npm test` (mesma contagem), na raiz.
+- [x] T7. File List e Dev Agent Record (inclusive o `executablePath` do Chromium só por variável de ambiente numa cópia, nunca em arquivo commitado).
 - [ ] T8 (`@qa`). Mutantes próprios (por exemplo: aviso apagado também depois de `storage` posterior, token aplicado limpo depois de excluir exame, aviso só com a lista na tela), gate, CI (AC9).
 
 ## Riscos
@@ -235,7 +235,14 @@ Qualquer arquivo de `web/src` (o código está certo), inclusive extrair a regra
 
 Sem migration e sem manifesto; sem service role e sem `NEXT_PUBLIC_*`; sem cron; calculadoras não homologadas continuam contidas; nada em produção e nada contra produção (tudo em `localhost`, cópia local); **sem PII** (dados fictícios "Rex E2E", "Tutor E2E", "Pet Sonda", "Tutor Sonda"); nenhum arquivo de `.aiox-core/` tocado; `executablePath` do Chromium só em `playwright.config.ts` **de cópia** fora da árvore; nenhum arquivo de `web/src`, do plano, de gate ou de teste editado pelo `@sm`.
 
-## File List (prevista)
+## File List
+
+Real (`@dev`, 2026-12-09):
+
+- `web/tests/e2e/tools-functional.spec.ts` (acréscimo no fim: comentário e o `describe` `REL-FIX-065` com 3 casos; 97 linhas acrescentadas, 0 removidas; nenhum auxiliar novo, nenhum `import` alterado)
+- `docs/stories/REL-FIX-065.planilha-publica-aviso-de-outra-aba-sem-paciente-novo-depois-de-excluir-e-ao-trocar-de-tela.md` (esta story)
+
+Prevista (`@sm`):
 
 - `web/tests/e2e/tools-functional.spec.ts` (acréscimo no fim: comentário e o `describe` `REL-FIX-065` com 3 casos; cerca de 90 linhas; 0 linhas removidas; nenhum auxiliar novo)
 - `docs/stories/REL-FIX-065.planilha-publica-aviso-de-outra-aba-sem-paciente-novo-depois-de-excluir-e-ao-trocar-de-tela.md` (esta story)
@@ -305,6 +312,77 @@ Alterar a linha **B-113** (`docs/plano-conclusao-2026-12.md:163`) **só** no in�
 
 Pendências do `@sm`: nenhuma bloqueante. D1 a D3 são do `@po`.
 
+## Dev Agent Record (`@dev`, 2026-12-09)
+
+### Implementação
+
+- Bloco `REL-FIX-065` anexado ao fim de `web/tests/e2e/tools-functional.spec.ts` (linhas 1300 a 1396), com o texto do "Desenho" e dois ajustes: (1) as pré-condições de revisão usam `expect.poll` (sugestão do `@po`, como o AC1 da `REL-FIX-059`); (2) o AC3 confere também `expectNoOtherTabNotice(pageA)` antes de B gravar (mesma pré-condição do AC1 e do AC2). Nenhum auxiliar novo, nenhuma linha de `import` alterada, nenhum arquivo de `web/src`.
+- IDS: REUSE dos auxiliares do arquivo (`openFreeLab`, `fillSondaPatient`, `fillUreiaExam`, `storedRevision`, `declineAnalyticsConsent`, `expectOtherTabNotice`, `expectNoOtherTabNotice`, `collectPageErrors`) e de `createFreePatient`; CREATE só do `describe` novo (pedido pela story).
+- `git diff -U0` de `tools-functional.spec.ts`: um único trecho `@@ -1299,0 +1300,97 @@`; **0 linhas removidas** (AC6).
+
+### Ambiente de medição
+
+- Cópias fora do worktree em `/tmp/claude-0/s/745113839148/scratchpad/b113-dev/` (`git archive HEAD` de `c48aa45` mais o spec do worktree; apagadas ao fim). `web/node_modules` por link simbólico para a instalação do repositório principal.
+- Só nas cópias: `playwright.config.ts` com `launchOptions.executablePath` lido de variável de ambiente (o Playwright 1.61.1 espera o Chromium 1228; a máquina tem o 1243 em `/opt/pw-browsers`) e `PLAYWRIGHT_CHANNEL=` vazio; `package.json` com `next dev --webpack`; build com `next build --webpack` e as duas variáveis públicas fictícias do CI. Nada disso está em arquivo commitado (AC8).
+- Porta própria 3113 (`PORT`, `PLAYWRIGHT_HOST=127.0.0.1`, `PLAYWRIGHT_REUSE_EXISTING_SERVER=0`): cada rodada sobe servidor novo. Todas as rodadas com `--project=chromium --retries=0 --trace off`.
+- Máquina de 4 CPUs, carga de 5 a 9, com E2E de outros agentes rodando em paralelo em outras portas.
+
+### AC4 (código de hoje)
+
+| Rodada | Modo | Resultado | Tempo |
+|---|---|---|---|
+| (a) bloco, `--repeat-each=10 --workers=1` | build de produção | **30/30** | 3,9 min (236 s com servidor); por caso: AC1 5,9 a 8,2 s, AC2 6,3 a 8,1 s, AC3 6,3 a 10,2 s (nenhum acima de 15 s: sem `test.slow()`) |
+| (b) 1ª rodada, bloco, `--repeat-each=10 --workers=2` | `next dev --webpack`, frio | **28/30: 2 falhas** (achado DEV-RF65-01) | 3,6 min |
+| (b) 2ª rodada, mesma linha de comando, servidor novo e `.next/dev` apagado | `next dev --webpack`, frio | **30/30** | 3,2 min; primeiros casos 19,8 s (compilação a frio), depois 7,8 a 11,6 s |
+| (c) `-g "REL-FIX-0(15\|47\|52\|57\|59\|65)" --repeat-each=2 --workers=2` | `next dev --webpack`, frio | **82/82** | 5,9 min |
+| (d) `tools-functional.spec.ts` inteiro, `--workers=1` | build de produção | **64/64** | 3,3 min (197 s com servidor) |
+| (d) o mesmo com `--grep-invert "REL-FIX-065"`, em seguida, mesma cópia | build de produção | **61/61** | 3,2 min (195 s); o bloco novo custa cerca de 25 s no CI (7,7 + 7,3 + 9,3 s nesta rodada) |
+| (e) `cross-browser-smoke.spec.ts`, `--project=chromium-tablet-smoke --workers=1` | build de produção | **3/3** (inclui "free lab prevents silent loss when two tabs save the same revision") | 11,3 s |
+
+### Achado DEV-RF65-01 (tolerância zero do AC4; registro, não resolvido)
+
+- **Rodada:** AC4 (b), 1ª rodada (`next dev --webpack` recém-subido, 2 workers). **Falharam os dois primeiros casos**, que rodaram em paralelo enquanto o servidor compilava a rota pela primeira vez: `AC2` (`#1`, 30,3 s) e `AC1` (`#2`, 30,4 s). Os 28 seguintes passaram.
+- **Mensagem (as duas iguais na forma):** `locator.click: Test timeout of 30000ms exceeded.`, com `element is not stable` repetido; no AC1, em `fillUreiaExam` (`:505`, botão "Adicionar Exame" da aba B); no AC2, em `fillSondaPatient` (`:493`, botão "Novo Paciente" da aba B). Nenhuma falha em asserção do aviso nem em pré-condição de revisão.
+- **Evidência:** a captura de tela da aba B mostra o painel parado no meio da animação `animate-fade-up` (opacidade parcial, 0,65 s de duração) no fim dos 30 s: a aba B não produziu quadros por vários segundos. A aba A estava normal.
+- **Investigação:**
+  1. Controle com blocos existentes: `-g "REL-FIX-059 .*(AC1|AC2)" --repeat-each=2 --workers=2`, `next dev` frio: **4/4**, primeiro AC2 em 17,8 s (contra 7,6 s aquecido).
+  2. Mesma linha de comando da rodada que falhou, servidor novo e `.next/dev` apagado (o cache do webpack de desenvolvimento não persiste; o de `.next/cache/webpack` só tem `*-production`): **30/30**; os dois primeiros casos levaram 19,8 s, com `GET /ferramentas/planilha-laboratorial 200 in 9.9s (next.js: 9.6s)` no log do servidor. Na rodada (c), a mesma compilação levou 15,4 s.
+  3. No build de produção (modo do CI), nenhuma falha de código de hoje: 30/30 em (a), 64/64 e 61/61 em (d), 3/3 em (e); nas rodadas de mutantes (também em produção) só caíram os casos da tabela.
+- **Causa provável (não provada):** compilação a frio do `next dev` (10 a 15 s na primeira requisição) mais carga da máquina (E2E de outro agente em paralelo, carga 7 a 8) consumiu a maior parte do limite de 30 s dos dois primeiros casos, e o renderizador da aba B ficou sem quadros até estourar o limite. O mesmo roteiro de abertura da aba B existe nos blocos `REL-FIX-059` AC2 e AC4. Não reproduzido nas rodadas seguintes; o log do servidor da rodada que falhou não foi capturado (o `DEBUG=pw:webserver` só foi ligado a partir do controle).
+- **Leitura para o `@qa`:** pela letra do AC4 (tolerância zero), esta falha **para a entrega** até decisão do `@qa`/`@po`. Não houve "repetir até ficar verde": a 2ª rodada é parte da investigação e está registrada junto. O modo do CI ("E2E Public": build de produção, 1 worker) não falhou em nenhuma rodada. Possível mitigação (não aplicada, fora do pedido da story): `test.slow()` nos três casos só para `next dev`, ou aquecer a rota antes; decisão do `@po`.
+
+### AC5 (mutantes; protocolo da D5)
+
+Uma cópia por mutante, `FreeLabApp.tsx` editado **antes** de `next build --webpack`; cada rodada sobe `next start` novo (produção). Bloco `REL-FIX-065`, `--repeat-each=3 --workers=1 --retries=0`.
+
+| Mutante | Resultado | Onde cai |
+|---|---|---|
+| Q1 | **só AC1 cai, 3/3**; AC2 e AC3 6/6 verdes | `:1330` (`expectOtherTabNotice(pageA)`), `Expected: visible`, `element(s) not found` |
+| Q6 | **só AC2 cai, 3/3**; AC1 e AC3 6/6 | `:1360`, mesma mensagem |
+| Q5 | **só AC3 cai, 3/3**; AC1 e AC2 6/6 | `:1388` (2ª conferência, depois de abrir o paciente), mesma mensagem |
+| Q5a (só `handleBack`) | **só AC3 cai, 3/3**; AC1 e AC2 6/6 | `:1392` (3ª conferência, depois de voltar para a lista) |
+| Q5b (só `handleSelectPatient`) | **só AC3 cai, 3/3**; AC1 e AC2 6/6 | `:1388` (2ª conferência) |
+
+Nenhuma falha fora do caso da tabela. Régua (T2): nas cópias Q1, Q6 e Q5, `eslint src/ scripts/ tests/` exit 0, `tsc --noEmit` exit 0 e `npm test` **2245/2245**, "Piso de cobertura: OK." (as reescritas passam tudo sem os casos E2E).
+
+### Gate local (AC7, da raiz do worktree, com o bloco novo)
+
+- `npm run lint`: exit 0.
+- `npm run typecheck`: exit 0.
+- `npm test`: **2245/2245**, 0 falhas, "Piso de cobertura: OK." (igual à base `b80bd70`; nenhum caso unitário novo).
+
+### Não executado
+
+- CI do PR e resumo "0 flaky" (AC9): depende do PR (`@devops`).
+- Firefox e WebKit (fora de escopo).
+- CodeRabbit: a CLI só existe no WSL do dono; não disponível aqui.
+- Turbopack nas cópias (não sobe com `node_modules` por link simbólico); usado `--webpack` só nas cópias. O CI usa `npm run build` (Turbopack), não medido aqui.
+
+### Debug Log
+
+- `[AUTO-DECISION]` Chromium da máquina (1243) diferente do esperado pelo Playwright (1228) → `executablePath` por variável de ambiente só no `playwright.config.ts` da cópia (razão: não tocar `playwright.config.ts` commitado, AC8; não rodar `playwright install`, briefing).
+- `[AUTO-DECISION]` Falha da 1ª rodada do AC4 (b) → investigar, registrar como DEV-RF65-01 e entregar para o gate com o registro, sem mexer no teste (razão: a falha está em auxiliar existente na abertura da aba B, durante a compilação a frio do `next dev`, e não se repetiu em 3 rodadas de `next dev` frio nem em nenhuma rodada no modo do CI; a decisão de aceitar ou mitigar é do `@qa`/`@po`).
+
 ## QA Results
 
 _(a preencher pelo `@qa`)_
@@ -315,3 +393,4 @@ _(a preencher pelo `@qa`)_
 |---|---|---|---|
 | 2026-12-09 | 0.1 | Story criada (Draft) a partir da linha B-113: três casos E2E escritos e medidos em cópia (9/9 verdes no código de hoje; Q1 cai só no AC1, Q6 só no AC2, Q5, Q5a e Q5b só no AC3). | `@sm` |
 | 2026-12-09 | 0.2 | Validada pelo `@po`: GO 9/10, Status Ready. D1 a D3 aceitas; D4 (AC4 com estabilidade no modo do CI, 1 worker, `--repeat-each=10`, tolerância zero; AC9 "0 flaky"), D5 (protocolo dos mutantes); Risco 7 corrigido para 2245. Amostra executada: código de hoje 15/15, Q1 e Q5b no build de produção. | `@po` |
+| 2026-12-09 | 0.3 | Implementada pelo `@dev`: bloco `REL-FIX-065` (AC1 a AC3) no fim de `tools-functional.spec.ts`; AC4 (a) 30/30, (b) 1ª rodada 28/30 (achado DEV-RF65-01, `next dev` frio) e 2ª rodada 30/30, (c) 82/82, (d) 64/64 e 61/61, (e) 3/3; mutantes Q1, Q6, Q5, Q5a e Q5b caem só no caso da tabela, 3/3 cada; `npm test` 2245/2245. Status Ready for Review. | `@dev` |

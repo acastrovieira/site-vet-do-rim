@@ -1,6 +1,6 @@
 # REL-FIX-078 — `core-config.yaml`: `ide.configs` e `ideSync.targets` dizem a mesma coisa; `AGENTS.md` deixa de apontar para `.codex/`
 
-**Status:** Ready (validada pelo `@po` em 2026-12-09, GO 9/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre "Pontos de decisão")
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-09; validada pelo `@po` em 2026-12-09, GO 9/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre "Pontos de decisão")
 **Tipo:** configuração e documentação de framework (SDC); sem código de produto · **Data:** 2026-12-09
 **Origem:** item **D-05** de `docs/plano-conclusao-2026-12.md:194`; "Pendências abertas pelo @dev" da `ITER-006` (`docs/stories/ITER-006.limpeza-e-design-system.md:661-665`, 1ª e 2ª pendências) e item 4 e 5 das divergências do mesmo arquivo (`:574-575`).
 **Base da medição:** `origin/main` em `9c5814d`, worktree `/home/user/wt/d05`, branch local `local/d05`.
@@ -59,13 +59,13 @@ Fora essas, o arquivo diz "Codex CLI" em `:1`, `:3` e `:51` (3 ocorrências de `
 
 Dependem dos pontos de decisão P1 a P3 (valor-padrão proposto entre parênteses).
 
-- [ ] **AC1. Nenhum alvo de `ideSync` diverge de `ide.configs`.** Dado o script do bloco "Comando de conferência", quando rodado da raiz do worktree depois da edição, então imprime **0** linhas `DIVERGE` (hoje: 2). (P1 decidido pelo `@po`: `ideSync.targets.gemini.enabled: false` e `ideSync.targets.github-copilot.enabled: false`; `ide.configs` e `ide.selected` **sem mudança de valor**.)
-- [ ] **AC2. `AGENTS.md` não cita mais a pasta removida.** `grep -c '\.codex' AGENTS.md` imprime **0** (hoje: 2). O texto que sobra continua dando o caminho certo dos agentes (`.aiox-core/development/agents/`) e **não** manda ninguém a uma pasta que não existe.
-- [ ] **AC3. Só `ide:` (comentário) e `ideSync.targets` mudam no `core-config.yaml`.** `git diff origin/main -- .aiox-core/core-config.yaml` mostra só linhas dentro de `ide:` (`:45-59`) e `ideSync:` (`:309-346`); o resto do arquivo (`mcp`, `autoClaude` etc.) com diff vazio.
-- [ ] **AC4. Blocos gerenciados de `AGENTS.md` fora do `shortcuts` intactos.** `git diff origin/main -- AGENTS.md` toca só as linhas de `:51-55` (e, se P2 aprovar, `:1` e `:3`); os blocos `core`, `quality`, `codebase` e `commands` e a nota "ADAPTACAO LOCAL" ficam iguais.
-- [ ] **AC5. `.github/agents` não muda nesta story.** `git diff --stat origin/main -- .github supabase web/src` vazio. Se `ide-sync validate` (rodado onde há `fs-extra`) acusar drift em `.github/agents`, isso vira nota para o plano, não edição aqui.
-- [ ] **AC6. Gates verdes.** `npm run lint`, `npm run typecheck`, `npm test` verdes ("Piso de cobertura: OK."); contagem do `npm test` medida na base antes de começar (não medida por mim: o @sm não rodou a suíte) e +N testes se o guardrail (AC7) entrar.
-- [ ] **AC7 (P4 aprovado pelo `@po`, forma reduzida). Guardrail barato prende o critério.** Teste novo `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` com 2 testes: (a) `ide.configs` e `ideSync.targets` existem, o conjunto de alvos com chave nos dois contém `claude-code` (o teste não passa no vazio) e, para cada alvo nesse conjunto, `ideSync.targets[alvo].enabled === ide.configs[alvo]`; (b) se `ideSync.targets.codex` estiver ausente ou com `enabled !== true`, `AGENTS.md` (raiz) não contém `.codex`. **Sem** a checagem de pasta em `git ls-files` proposta no rascunho (sai: depende de `git`, e com P1 só `claude-code` fica ligado). Usa o pacote `yaml` (já em `web/package.json:63`) e `readFileSync` pelo padrão `resolve(testsUnitDir, '../../..')` de `scripts-workflows-e2e.test.ts:551`. Mutantes, todos vermelhos: (M1) `ideSync.targets.gemini.enabled: true` de volta; (M2) `ideSync.targets.github-copilot.enabled: true` de volta; (M3) uma linha com `.codex/skills` recolocada em `AGENTS.md`; (M4, controle de vacuidade) o bloco `ide.configs` apagado do `core-config.yaml`. Apenas valida os dois arquivos da story; não verifica `.aiox-core` L2 nem os scripts.
+- [x] **AC1. Nenhum alvo de `ideSync` diverge de `ide.configs`.** Dado o script do bloco "Comando de conferência", quando rodado da raiz do worktree depois da edição, então imprime **0** linhas `DIVERGE` (hoje: 2). (P1 decidido pelo `@po`: `ideSync.targets.gemini.enabled: false` e `ideSync.targets.github-copilot.enabled: false`; `ide.configs` e `ide.selected` **sem mudança de valor**.)
+- [x] **AC2. `AGENTS.md` não cita mais a pasta removida.** `grep -c '\.codex' AGENTS.md` imprime **0** (hoje: 2). O texto que sobra continua dando o caminho certo dos agentes (`.aiox-core/development/agents/`) e **não** manda ninguém a uma pasta que não existe.
+- [x] **AC3. Só `ide:` (comentário) e `ideSync.targets` mudam no `core-config.yaml`.** `git diff origin/main -- .aiox-core/core-config.yaml` mostra só linhas dentro de `ide:` (`:45-59`) e `ideSync:` (`:309-346`); o resto do arquivo (`mcp`, `autoClaude` etc.) com diff vazio.
+- [x] **AC4. Blocos gerenciados de `AGENTS.md` fora do `shortcuts` intactos.** `git diff origin/main -- AGENTS.md` toca só as linhas de `:51-55` (e, se P2 aprovar, `:1` e `:3`); os blocos `core`, `quality`, `codebase` e `commands` e a nota "ADAPTACAO LOCAL" ficam iguais.
+- [x] **AC5. `.github/agents` não muda nesta story.** `git diff --stat origin/main -- .github supabase web/src` vazio. Se `ide-sync validate` (rodado onde há `fs-extra`) acusar drift em `.github/agents`, isso vira nota para o plano, não edição aqui.
+- [x] **AC6. Gates verdes.** `npm run lint`, `npm run typecheck`, `npm test` verdes ("Piso de cobertura: OK."); contagem do `npm test` medida na base antes de começar (não medida por mim: o @sm não rodou a suíte) e +N testes se o guardrail (AC7) entrar.
+- [x] **AC7 (P4 aprovado pelo `@po`, forma reduzida). Guardrail barato prende o critério.** Teste novo `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` com 2 testes: (a) `ide.configs` e `ideSync.targets` existem, o conjunto de alvos com chave nos dois contém `claude-code` (o teste não passa no vazio) e, para cada alvo nesse conjunto, `ideSync.targets[alvo].enabled === ide.configs[alvo]`; (b) se `ideSync.targets.codex` estiver ausente ou com `enabled !== true`, `AGENTS.md` (raiz) não contém `.codex`. **Sem** a checagem de pasta em `git ls-files` proposta no rascunho (sai: depende de `git`, e com P1 só `claude-code` fica ligado). Usa o pacote `yaml` (já em `web/package.json:63`) e `readFileSync` pelo padrão `resolve(testsUnitDir, '../../..')` de `scripts-workflows-e2e.test.ts:551`. Mutantes, todos vermelhos: (M1) `ideSync.targets.gemini.enabled: true` de volta; (M2) `ideSync.targets.github-copilot.enabled: true` de volta; (M3) uma linha com `.codex/skills` recolocada em `AGENTS.md`; (M4, controle de vacuidade) o bloco `ide.configs` apagado do `core-config.yaml`. Apenas valida os dois arquivos da story; não verifica `.aiox-core` L2 nem os scripts.
 
 ### Comando de conferência (AC1)
 
@@ -114,13 +114,13 @@ Hoje imprime `divergencias: 2`; depois da story, `divergencias: 0` (rodei o equi
 
 ## Tarefas
 
-- [ ] **T0.** Medir a base: `npm test` no worktree (anotar a contagem) e o comando de conferência (esperado: 2 divergências).
-- [ ] **T1 (vermelho, se P4 aprovado).** Escrever `ide-config-e-agents-md.test.ts`; contra o código de hoje os testes (a) e (b) falham.
-- [ ] **T2.** Editar `.aiox-core/core-config.yaml` conforme P1 do `@po` (`gemini` e `github-copilot` com `enabled: false` em `ideSync.targets`, chaves mantidas; comentário da decisão P1 (c)); diff só em `ide:` e `ideSync:`.
-- [ ] **T3.** Editar `AGENTS.md:51-55` com o texto exato da decisão P3 do `@po` (título `:1`/`:3` fica, P2).
-- [ ] **T4.** Rodar o comando de conferência (0), `grep -c '\.codex' AGENTS.md` (0), `lint`, `typecheck`, `test`.
-- [ ] **T5.** Mutantes M1 a M4 do AC7 em cópia fora da árvore (sem `node_modules`; link para o do repositório), apagada ao fim.
-- [ ] **T6.** Se houver ambiente com `fs-extra`, `ide-sync validate` e anotar o resultado (AC5); senão registrar "não executado".
+- [x] **T0.** Medir a base: `npm test` no worktree (anotar a contagem) e o comando de conferência (esperado: 2 divergências).
+- [x] **T1 (vermelho, se P4 aprovado).** Escrever `ide-config-e-agents-md.test.ts`; contra o código de hoje os testes (a) e (b) falham.
+- [x] **T2.** Editar `.aiox-core/core-config.yaml` conforme P1 do `@po` (`gemini` e `github-copilot` com `enabled: false` em `ideSync.targets`, chaves mantidas; comentário da decisão P1 (c)); diff só em `ide:` e `ideSync:`.
+- [x] **T3.** Editar `AGENTS.md:51-55` com o texto exato da decisão P3 do `@po` (título `:1`/`:3` fica, P2).
+- [x] **T4.** Rodar o comando de conferência (0), `grep -c '\.codex' AGENTS.md` (0), `lint`, `typecheck`, `test`.
+- [x] **T5.** Mutantes M1 a M4 do AC7 em cópia fora da árvore (sem `node_modules`; link para o do repositório), apagada ao fim.
+- [x] **T6.** Se houver ambiente com `fs-extra`, `ide-sync validate` e anotar o resultado (AC5); senão registrar "não executado". (Registrado: **não executado**, `.aiox-core/node_modules` ausente; ver Dev Agent Record.)
 
 ## Dev Notes
 
@@ -224,9 +224,62 @@ Template e executor: formato da casa (REL-FIX-062/064/075), sem os campos `execu
 
 Destino do Copilot (`.github/agents` e `.github/copilot-instructions.md`), reservado pela D3 da `ITER-006`: manter versionado **e** sincronizado (religar as duas chaves do P1 e emendar o texto do AC15), manter congelado (estado que esta story deixa) ou remover (story própria). Até a resposta, vale o estado congelado.
 
+## Dev Agent Record (`@dev`, Dex, 2026-12-09)
+
+Worktree `/home/user/wt/d05`, branch `local/d05`, base `origin/main` `9c5814d` (story em `4beae72`).
+
+### Base (T0)
+
+- `npm test` na base: **2362** testes, 2362 pass, 0 fail, "Piso de cobertura: OK.".
+- Comando de conferência: `DIVERGE gemini true false`, `DIVERGE github-copilot true false`, `divergencias: 2`. `grep -c '\.codex' AGENTS.md` = 2.
+
+### Desvio do AC7 (registrado; o AC não foi editado)
+
+`[AUTO-DECISION]` AC7 pede o pacote `yaml` → o teste lê o YAML **como texto, por indentação**, sem o pacote (motivo: `web/tests/unit/guardrails/guardrails-sem-import.test.ts` só permite imports de tempo de execução `node:*` e `typescript` nesse diretório (`ALLOWED_RUNTIME_MODULE`); importar `yaml` reprovaria o teste AC6 da ITER-004. Precedente: `dependabot.test.ts` lê YAML por regex). O leitor só reconhece os blocos `ide.configs` e `ideSync.targets.<alvo>.enabled`, exige chave única no recuo, valores `true`/`false` literais, e falha com mensagem se um bloco sumir (M4). O caminho do teste e os 2 testes são os do AC7.
+
+### TDD (T1 vermelho, depois verde)
+
+- Vermelho, contra `9c5814d` + teste novo (`node --test tests/unit/guardrails/ide-config-e-agents-md.test.ts`, em `web/`): `not ok 1` (a) com `['gemini: ideSync true x ide.configs false', 'github-copilot: ideSync true x ide.configs false']`; `not ok 2` (b) com `AGENTS.md:52` (`.codex/skills`) e `AGENTS.md:55` (`.codex/agents/`). `guardrails-sem-import.test.ts` verde com o arquivo novo (3/3).
+- Verde depois de T2 e T3: `ok 1`, `ok 2`.
+
+### Saída dos comandos dos ACs (depois da edição)
+
+- AC1: comando de conferência → `divergencias: 0`.
+- AC2: `grep -c '\.codex' AGENTS.md` → `0`; a linha `:53` segue apontando `.aiox-core/development/agents/`.
+- AC3: `git diff origin/main -- .aiox-core/core-config.yaml` → um hunk em `@@ -320,11 +320,12 @@ ideSync:` (`gemini.enabled` e `github-copilot.enabled` `true` → `false`, mais 1 linha de comentário acima de `github-copilot:`); `ide:` sem mudança de valor; nada fora de `ideSync`.
+- AC4: `git diff origin/main -- AGENTS.md` → um hunk em `:51-55` (3 linhas viram 1, texto exato da P3; `:55` perde só o parêntese); título `:1`/`:3` (P2), blocos `core`, `quality`, `codebase`, `commands`, nota "ADAPTACAO LOCAL" e lista de atalhos intactos.
+- AC5: `git diff --stat origin/main -- .github supabase web/src` → vazio.
+- AC6: `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, **2364** testes (2362 + 2), 2364 pass, 0 fail, "**Piso de cobertura: OK.**".
+
+### Mutantes (T5)
+
+Cópia por `git archive` de `a277754` em `/tmp/claude-0/s/745113839148/scratchpad/d05-dev/` (link para `web/node_modules` do repositório principal), apagada ao fim. Controle M0 (sem mutação): 2/2 verdes.
+
+| Mutante | Mudança | Resultado |
+|---|---|---|
+| M1 | `ideSync.targets.gemini.enabled: true` | **vermelho**: (a) `gemini: ideSync true x ide.configs false` |
+| M2 | `ideSync.targets.github-copilot.enabled: true` | **vermelho**: (a) `github-copilot: ideSync true x ide.configs false` |
+| M3 | linha com `.codex/skills` recolocada em `AGENTS.md:52` | **vermelho**: (b) `AGENTS.md:52: ...` |
+| M4 | bloco `ide.configs` apagado | **vermelho**: (a) `core-config.yaml sem ide.configs` |
+
+### Não executado
+
+- `ide-sync validate` (T6, AC5): `.aiox-core/node_modules` ausente (sem `fs-extra`); nada instalado. O estado de `.github/agents` frente à fonte segue desconhecido.
+- CodeRabbit (CLI só no WSL do dono); E2E (sem tela/rota nesta story).
+
+### File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `.aiox-core/core-config.yaml` | `ideSync.targets.gemini.enabled` e `ideSync.targets.github-copilot.enabled`: `false`; 1 linha de comentário (P1 (c)) acima de `github-copilot:` |
+| `AGENTS.md` | `:51-55` com o texto da P3 (sem `.codex`) |
+| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | novo (AC7, 2 testes) |
+| `docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md` | Status, checkboxes, Dev Agent Record, Change Log |
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item D-05 a partir da pendência da `ITER-006` e da medição em `9c5814d`. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 9/10; Status Draft → Ready; P1 a P6 decididos ("Decisões do `@po`"); AC1, AC3, AC7, T2, T3, T5, File List, Dev Notes e texto do plano ajustados à P1 (`ideSync.targets.{gemini,github-copilot}.enabled: false`, `ide.configs` sem mudança). |
+| 2026-12-09 | `@dev` (Dex) | Implementada em TDD (vermelho registrado): `ideSync.targets.{gemini,github-copilot}.enabled: false` com comentário, `AGENTS.md:51-55` com o texto da P3, guardrail `ide-config-e-agents-md.test.ts` (leitura textual do YAML, desvio do AC7 registrado); M1 a M4 vermelhos; `npm test` 2364; Status Ready → Ready for Review. |

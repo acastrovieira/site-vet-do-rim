@@ -1,0 +1,215 @@
+schema: 1
+storyId: REL-FIX-075
+story: 'REL-FIX-075'
+title: 'Guardrail AC22: a chave uses fabricada por tag de YAML (!!binary, !<...>, !!%62inary, %TAG) reprova (detector de tag e diretiva tagProblems, só teste, item B-79)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC13 cumpridos e conferidos pelo @qa por execução: o diff 024319f..HEAD toca só
+  web/tests/unit/guardrails/ci-workflows.test.ts (+138, -12) e a story; .github/, web/src, supabase/ e .aiox-core/ sem
+  diff; as 12 linhas "-" são todas comentário dos itens (vii), (viii) e (ix). Gate local refeito na raiz do worktree:
+  lint 0, typecheck 0, npm test 2362/2362 (2335 + 27), "Piso de cobertura: OK.". Arquivo isolado 479/479; com
+  tagProblems devolvendo [] o vermelho é 20/479 (T1 a T14, FP1 a FP5 e a mensagem). 10 mutantes da story refeitos com
+  script próprio batem com a tabela; 15 mutantes próprios: 11 mortos, 4 vivos sem burla (INFO-RF75-01). 16 formas
+  novas tentadas contra o detector e os dois leitores (recuo por tabulação, U+000B, U+000C, NBSP, U+200B e NUL antes
+  de %TAG, verbatim com espaço, ! !binary, !%21binary, !tag:..., BOM no meio do arquivo): nenhuma fabrica a chave uses
+  e passa, menos uma. A única forma que fabrica a chave e o detector não vê é o arquivo inteiro em UTF-16 (PyYAML lê b'uses'); a
+  suíte reprova por acaso, em outros testes (INFO-RF75-02). 0 falso positivo nos 7 workflows reais. Um achado de
+  documentação baixo (DOC-RF75-01: ids FP1 a FP5 repetidos no mesmo item (viii)). Nenhum bloqueante.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T23:59:00Z'
+base: 024319f
+head: ecc3fa8
+branch: 'local/b79 (worktree wt/b79, sobre 024319f; origin/main 112b9eb tem a mesma árvore de 024319f, diff vazio; sem push, sem PR)'
+commits_reviewed: >-
+  56096c4 (story do @sm), d6549e9 (validação do @po, GO 9/10), 349ab83 (teste do @dev), ecc3fa8 (story do @dev).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results
+  (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça ecc3fa8 (Node v22.23.5).'
+  base: 'git archive 024319f em diretório de rascunho, web/node_modules por link: ci-workflows.test.ts 452/452; usado para comparar nomes de teste. npm test da base não refeito pelo @qa (o @dev mediu 2335; 2362 - 27 = 2335 confere).'
+  copia: >-
+    git archive HEAD (ecc3fa8) do repositório inteiro em diretório de rascunho fora da árvore, web/node_modules por
+    link. Script próprio em Python (não o do @dev): cada trecho tem de casar exatamente uma vez no arquivo; os escapes
+    U+2028 e afins montados por chr(92) (nenhum caractere invisível literal no script); node --test do arquivo inteiro
+    por mutante; restauração conferida por igualdade de texto e por cmp contra o worktree no fim. Sem mutante: 479/479
+    (cerca de 0,7 s). Cópias apagadas no fim.
+  leitores: 'PyYAML 6.0.3 (yaml.safe_load, python3 -I) e pacote yaml 2.9.0 de web/node_modules (parseDocument, errors, warnings e toJS).'
+
+diff_scope: >-
+  git diff --stat 024319f..HEAD: web/tests/unit/guardrails/ci-workflows.test.ts (+138, -12) e a story (+479). Nada
+  em .github/, web/src, supabase/, .aiox-core/, outros testes, plano, STATUS ou docs/qa/gates (antes deste gate).
+  git diff -U0 do arquivo: 4 hunks (:644, :677, :711 e o bloco novo depois de :2282); as 12 linhas "-" começam todas
+  por "//" e ficam em :644-646, :677-684 e :711 (dentro de :640-715). Nenhuma linha "+" com skip, only, todo, import
+  ou console. Imports seguem node:assert/strict, node:fs, node:path e node:test. tagProblems, TAG_SOURCES e assertNoTags
+  só aparecem no comentário (:645, :681) e no bloco novo (:2303 em diante): nenhum laço antigo chama o detector novo
+  (AC7). Nomes de teste: os 452 da base estão todos na cabeça (comm, 0 sumidos), 27 novos, 0 nome repetido. Varredura
+  por categoria (Cc fora o LF, Cf, Zl, Zp, Co, Zs fora o espaço, U+00A0, U+0085, U+FEFF, U+3000) no teste e na story:
+  0. Amostras sintéticas, sem PII. git status limpo antes deste gate.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/).'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: '2362/2362 (fail 0, cancelled 0, skipped 0, todo 0), "Piso de cobertura: OK.". Base 2335 + 27.'
+  arquivo_isolado: '479/479 na cópia (base 452/452).'
+  vermelho_do_tdd: 'corpo de tagProblems trocado por return []: 20/479 (T1 a T14, FP1 a FP5 e REL-FIX-075 (AC3)); bate com a story.'
+
+mutations:
+  exigidos:
+    resumo: 'Amostra de 10 dos 27 mutantes da story refeita pelo @qa; todas as contagens e todos os testes batem com o Dev Agent Record.'
+    M1_sem_bangbang: '10/479: T1, T2, T3, T5, T8, T13, FP1, FP2, FP3, AC3.'
+    M2_sem_bang_menor: '3/479: T4, FP4, AC3.'
+    M3_sem_diretiva: '8/479: T6, T7, T9, T10, T11, T12, T14, FP5.'
+    M3b_so_comeco_do_texto: '5/479: T9, T10, T11, T12, T14.'
+    M4c_classe_sem_U2028: '1/479: T11.'
+    M4e_classe_sem_UFEFF: '1/479: T14.'
+    M6_diretiva_depois_de_recuo: '1/479: C5.'
+    M8_comentario_pulado: '5/479: T9, T10, T11, T12, FP3.'
+    M13_so_ci_yml: '1/479: T13.'
+    M17_sem_split: '12/479: T1 a T5, T8, T13, FP1 a FP4, AC3.'
+    nao_refeitos: 'M4a, M4b, M4d, M5, M7, M7b, M9a a M9c, M10, M11a, M11b, M12, M14, M15, M16 (aceitos do Dev Agent Record; QA2, QA3, QA9 e QA10 abaixo cobrem a mesma montagem da mensagem).'
+  proprios_do_qa:
+    QA1_regex_com_flag_g: '1/479: AC3 (lastIndex do test() pula a segunda linha acusada). Morto.'
+    QA2_corte_em_119: '1/479: AC3. Morto.'
+    QA3_corte_em_121: '1/479: AC3. Morto.'
+    QA4_diretiva_so_com_T: '1/479: FP5 (%YAML). Morto.'
+    QA5_bangbang_seguido_de_nao_espaco: '1/479: FP3 (nota!! importante). Morto.'
+    QA6_bang_menor_seguido_de_nao_espaco: 'VIVO (0/479). Sem burla: !< seguido de espaço ou tabulação é ScannerError no PyYAML e TAG_RESOLVE_FAILED no yaml 2.9.0, sem chave uses. INFO-RF75-01.'
+    QA7_split_por_CR_LF: 'VIVO (0/479). Equivalente: o CR que sobra no fim da linha não muda o casamento, e CR no meio da linha segue na classe. INFO-RF75-01.'
+    QA8_split_por_todas_as_quebras: '4/479: T9, T10, T11, T12 (a diretiva sai da linha 1). Morto.'
+    QA9_mensagem_join_com_espaco: '1/479: AC3. Morto.'
+    QA10_mensagem_sem_conserto: '1/479: AC3. Morto.'
+    QA11_ignora_o_leitor_passado: '20/479: T1 a T14, FP1 a FP5, AC3. Morto.'
+    QA12_diretiva_so_com_letra_depois: 'VIVO (0/479). Sem burla: % seguido de não letra é diretiva reservada (ignorada) ou erro; não redefine tag. INFO-RF75-01.'
+    QA13_texto_so_com_trimStart: 'VIVO (0/479). Só cosmético (espaço no fim do texto acusado); a linha e o número continuam certos. INFO-RF75-01.'
+    QA14_teste_sobre_trimStart: '1/479: C5. Morto.'
+    QA15_ignora_texto_depois_de_cerquilha: '5/479: T9, T10, T11, T12, FP3. Morto.'
+  balanco: '15 próprios: 11 mortos, 4 vivos sem burla (QA6, QA7, QA12, QA13).'
+
+bypass_attempts:
+  nota: 'Formas que a story não lista, lidas pelos dois leitores e pela regra do detector (a mesma regex, montada por fromCharCode na sonda). "Fabrica" = chave uses (texto ou bytes) no objeto.'
+  diretiva_depois_de_tabulacao: 'PyYAML ScannerError; yaml 2.9.0 TAB_AS_INDENT e MULTIPLE_DOCS, sem uses. Não fabrica (o @sm não tinha medido).'
+  diretiva_depois_de_U000B_U000C_NUL: 'PyYAML ReaderError; yaml 2.9.0 lê como texto, sem uses. Não fabrica.'
+  diretiva_depois_de_NBSP_e_U200B: 'PyYAML ComposerError; yaml 2.9.0 lê como texto, sem uses. Não fabrica.'
+  diretiva_com_BOM_no_meio_do_arquivo: 'PyYAML ComposerError; yaml 2.9.0 MULTIPLE_DOCS, sem uses; o detector acusa assim mesmo.'
+  tag_local_bang_percent21_binary: 'PyYAML ConstructorError; yaml 2.9.0 TAG_RESOLVE_FAILED, sem uses.'
+  bang_espaco_bang_binary: 'PyYAML ParserError; yaml 2.9.0 MULTIPLE_TAGS, sem uses.'
+  tag_local_binary_sem_diretiva: 'PyYAML ConstructorError; yaml 2.9.0 TAG_RESOLVE_FAILED, sem uses (confere C4).'
+  bang_tag_yaml_org_sem_menor: 'PyYAML ConstructorError; yaml 2.9.0 MISSING_CHAR, sem uses.'
+  verbatim_e_bangbang_com_espaco: '!< tag:...>, !<TAB tag:...> e !! binary: PyYAML ScannerError; yaml 2.9.0 TAG_RESOLVE_FAILED, sem uses; o detector acusa assim mesmo.'
+  arquivo_em_UTF16: >-
+    FABRICA e o detector NÃO vê: staging.yml (ou um arquivo novo) gravado em UTF-16 com BOM e a linha do T2: o
+    PyYAML lê b'uses'; lido em utf8 pelo teste, "!!" vira "!", NUL, "!" e nada casa. A suíte reprova por acaso: no
+    staging.yml, 3 testes (AC22 permissions, AC15/AC17/AC18 e REL-FIX-007 AC4); num arquivo novo, 3 testes (AC12
+    workflow único, AC22 permissions, REL-FIX-007 AC4); nenhum deles é o tagProblems nem o usesProblems. O yaml 2.9.0
+    recebe texto, não bytes (não medido em UTF-16). Se o GitHub Actions aceita workflow em UTF-16 NÃO foi conferido.
+    Limite de todos os detectores de texto do arquivo, anterior a esta story e fora do escopo da B-79. INFO-RF75-02.
+  formas_da_story_confirmadas: 'T1, T4, T5, T6, T9, T11 e T14: PyYAML b''uses''; yaml 2.9.0 uses em T1, T4, T5, T6 e T14 e não lê T9 e T11 (TAG_RESOLVE_FAILED); C5 recusada pelos dois. Confere com a story.'
+
+false_positive_check:
+  workflows_reais: >-
+    7 workflows varridos com a regra: 0 linha acusada; 0 CR, U+0085, U+2028, U+2029 e U+FEFF. 38 linhas com "!" ou
+    "%" recuado conferidas uma a uma: ${{ !cancelled() }}, ${{ !inputs.dry_run }}, "${!1:-}", "${!name:-}", [!_]*,
+    !web/test-results/**, !=, if ! printf '%s', "sucesso! ==="; nenhuma tem "!!", "!<" nem "%" no começo da linha.
+
+ac_trace:
+  AC1: 'CUMPRIDO. tagProblems com split por LF, linha de 1, texto aparado a 120; regex !! ou !< ou % no começo ou depois de CR, U+0085, U+2028, U+2029, U+FEFF (escape, sem literal); nenhuma linha pulada; M1, M2, M3, M3b, M6, M8 e M17 refeitos e mortos.'
+  AC2: 'CUMPRIDO. T1 a T14 reprovam dentro da fonte e no arquivo certo; vermelho 20/479 sem o detector; leitores conferidos em 7 delas.'
+  AC3: 'CUMPRIDO. Teste da mensagem com duas linhas acusadas, ordem, corte a 120, conserto depois e frase da exceção; QA1, QA2, QA3, QA9 e QA10 mortos por ele.'
+  AC4: 'CUMPRIDO. AC22 (REL-FIX-075) verde sobre os 7; C1 a C6 passam; M6 mata C5.'
+  AC5: 'CUMPRIDO. FP1 a FP5 reprovam; nenhum aparece nos workflows de hoje.'
+  AC6: 'CUMPRIDO. Ver mutations.'
+  AC7: 'CUMPRIDO. Nenhuma fonte, laço ou teste existente editado; o detector só é chamado no bloco novo.'
+  AC8: 'CUMPRIDO. (vii), (viii) e (ix) dizem o que o AC pede, conferido no diff; ressalva DOC-RF75-01.'
+  AC9: 'CUMPRIDO. 12 linhas "-", todas comentário em :640-715; 452 nomes da base presentes; 479 verdes; sem skip, todo ou only.'
+  AC10: 'CUMPRIDO. .github/ sem diff; os testes AC22 de hoje verdes no npm test.'
+  AC11: 'CUMPRIDO. Imports inalterados; sem console. nem escrita em disco; guardrails-sem-import.test.ts verde no npm test.'
+  AC12: 'CUMPRIDO. Ver diff_scope.'
+  AC13: 'CUMPRIDO. lint 0, typecheck 0, 2362/2362, piso OK; 0 invisível no teste e na story; sem PII; git status limpo antes do gate.'
+
+seven_checks:
+  1_codigo: 'OK. Detector de uma regex, formato igual ao dos detectores vizinhos; caracteres de quebra só por escape.'
+  2_testes: 'OK. 10 mutantes da story refeitos; 11 de 15 próprios mortos; os 4 vivos não abrem burla.'
+  3_acs: 'OK. AC1 a AC13.'
+  4_regressao: 'OK. Suíte inteira verde; nenhum teste antigo editado; 452 nomes preservados.'
+  5_desempenho: 'N/A. Só teste; arquivo em menos de 1 s.'
+  6_seguranca: 'OK. Fecha a burla INFO-RF30-02; workflows intocados; sem PII; nenhum invisível literal. Limite de encoding registrado (INFO-RF75-02).'
+  7_documentacao: 'OK com ressalva baixa (DOC-RF75-01). Story com Dev Agent Record e File List certos.'
+
+issues:
+  - id: INFO-RF75-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Quatro mutantes próprios ficam vivos sem abrir burla: QA6 (!< só seguido de não espaço; as formas com espaço
+      são erro nos dois leitores), QA7 (split por CR LF; equivalente), QA12 (% só seguido de letra; diretiva
+      reservada não redefine tag) e QA13 (texto acusado só com trimStart; cosmético).
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-RF75-02
+    severity: info
+    category: security
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Um workflow gravado em UTF-16 com BOM e a linha do T2 é lido pelo PyYAML com a chave b'uses' e não é acusado
+      por tagProblems nem por nenhum detector de texto (o teste lê em utf8). A suíte reprova por acaso (3 testes de
+      conteúdo, como AC22 permissions e AC12 workflow único). Se o GitHub Actions aceita UTF-16 não foi conferido.
+      Limite anterior a esta story, de todos os detectores de texto, fora do escopo da B-79.
+    recommendation: >-
+      Sem linha nova agora (a suíte já falha alto e a forma exige reescrever o arquivo inteiro). Se alguém quiser fechar
+      por intenção, e não por acaso: um teste que leia cada workflow como bytes e reprove o que não for UTF-8 válido ou
+      tiver NUL.
+  - id: DOC-RF75-01
+    severity: low
+    category: documentation
+    owner: '@dev (quando mexer no item (viii))'
+    blocking: false
+    status: open
+    finding: >-
+      O item (viii) do comentário cita "FP1 a FP12 fixados" (fontes do escape, REL-FIX-030 e 074) e, poucas linhas
+      abaixo, "FP1 a FP5 fixados" (fontes do tagProblems, REL-FIX-075): os mesmos ids em tabelas diferentes, no mesmo
+      item. A frase nova diz "no AC22 da REL-FIX-075 (tagProblems, B-79)" antes, e os nomes de teste são únicos
+      (prefixo REL-FIX-075 (AC5)), então não há erro, só leitura ambígua.
+    recommendation: 'Na próxima edição do item (viii), dizer "FP1 a FP5 de TAG_SOURCES". Não bloqueia; sem linha nova.'
+
+conditions:
+  - id: COND-RF75-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável; no "Quality Gates", o total da base do main mais
+      27 e "Piso de cobertura: OK."; o teste AC22 (REL-FIX-075) e os 26 testes REL-FIX-075 ok; .github/ e web/src sem
+      diff no PR. Depois de rebase sobre um main que tenha mexido no item (viii), medir de novo as contagens.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF75-01).'
+  - 'npm test da base 024319f na raiz: não refeito pelo @qa (2335 do @dev; confere com 2362 - 27).'
+  - 'Mutantes M4a, M4b, M4d, M5, M7, M7b, M9a a M9c, M10, M11a, M11b, M12, M14, M15 e M16 da story: não refeitos (amostra).'
+  - 'Como o GitHub Actions lê a chave em bytes e se aceita workflow em UTF-16: não conferido.'
+  - 'Leitura das formas T2, T3, T7, T8, T10, T12 e T13 pelos leitores: não refeita (só T1, T4, T5, T6, T9, T11, T14 e C5).'
+  - 'Suíte inteira, tsc e eslint por mutante: só o arquivo ci-workflows.test.ts isolado (os mutantes mudam só ele).'
+  - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main, refazer o gate local, abrir o PR da B-79 e conferir COND-RF75-01.'
+  - 'Orquestrador: linha B-79 com closure_proposals.linha_implementada. Sem linha nova (achados info e low).'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador. O @qa NÃO editou o plano. A linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula (conferido por
+    script). Parte do texto proposto na story (seção "Texto proposto para o plano"), com o começo trocado pelo estado e
+    pelo gate; responsáveis, dependência, estimativa e critério iguais aos da story, com o critério do CI acrescentado.
+    Sem linha_nova (INFO-RF75-02 e DOC-RF75-01 ficam registrados neste gate).
+  linha_implementada: |-
+    | B-79 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-075`, GO 9/10 do `@po`; gate do `@qa` PASS, `docs/qa/gates/REL-FIX-075-guardrail-ac22-reprova-tag-de-yaml-e-diretiva-que-fabricam-a-chave-uses.yml`: AC1 a AC13 cumpridos; só `web/tests/unit/guardrails/ci-workflows.test.ts` (+138, -12 contra `024319f`; as 12 linhas removidas são comentário dos itens (vii), (viii) e (ix)) e a story mudam, `.github/` e `web/src` sem diff; `npm test` 2362/2362 no worktree (base 2335, +27), "Piso de cobertura: OK.", lint e typecheck 0; vermelho sem o detector 20/479; 10 mutantes da story refeitos pelo `@qa` batem com a tabela, 11 de 15 mutantes próprios morrem e os 4 vivos não abrem burla; de 16 formas novas tentadas pelo `@qa`, só uma fabrica a chave e passa no detector, anterior e fora do escopo: workflow inteiro em UTF-16, que a suíte reprova por acaso em outros testes, INFO-RF75-02). Guardrail `AC22`: a chave `uses` fabricada por tag de YAML (achado do `@po` na validação da `REL-FIX-030`, B-70, D5; INFO-RF30-02 do gate da `REL-FIX-030`: a única burla em 6710 casos gerados). Medido em cópia do repositório inteiro (PyYAML 6.0.3 e `yaml` 2.9.0): `? !!binary dXNlcw==` com `: actions/download-artifact@v4` na linha seguinte (também em bloco e em fluxo, `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` que redefine `!`) passava nos cinco detectores de texto e é lida como chave `uses` pelo `yaml` 2.9.0 e como bytes pelo PyYAML; a diretiva depois de CR, U+0085, U+2028 e U+2029 só o PyYAML lê; com BOM os dois leem. Como o GitHub Actions trata a chave em bytes não foi conferido. Conserto, só em `web/tests/unit/guardrails/ci-workflows.test.ts`: detector novo `tagProblems` que reprova, em toda linha, `!!` ou `!<` em qualquer lugar e `%` no começo da linha (também depois de CR, U+0085, U+2028, U+2029 e U+FEFF); a tag local `!x` sem diretiva não é lida (não fabrica a chave); falsos positivos aceitos e fixados (`FP1` a `FP5`): `!!` ou `!<` em texto (`${{ !!inputs.x }}`) e `%YAML 1.2`; hoje 0 achado nos 7 workflows; +27 testes no arquivo (452 para 479). Mesmo arquivo e mesmo item (viii) que a B-88: quem entrar depois mede de novo e resolve no rebase. Baixa prioridade | `@po` `@dev` `@qa` | B-70 | 0,1 d | `!!binary dXNlcw==` como chave (bloco, fluxo e `? `), `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` reprovam com mensagem que diz o arquivo, a linha e o conserto; os 7 workflows de hoje com 0 achado; as fontes que o arquivo já tem e os testes das `REL-FIX-025`, `026`, `030`, `073` e `074` seguem sem afrouxar; os mutantes do detector morrem, cada um por um teste novo; o (viii) declara a regra, os falsos positivos aceitos e o limite da tag local; no CI do PR, o total do "Quality Gates" é o da base do main mais 27 e "Piso de cobertura: OK."; lint, typecheck e test verdes |

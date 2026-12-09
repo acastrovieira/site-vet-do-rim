@@ -641,9 +641,10 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22: depois da REL-FIX-025,
 //     a chave `uses` legível em qualquer grafia (fluxo, `uses :`, chave entre aspas, outra caixa) reprova no
 //     AC22, inclusive escondida em linha que parece comentário ou atrás de CR; depois da REL-FIX-030, a chave
-//     escrita com escape em aspas duplas também reprova, no detector de escape (`escapeKeyProblems`), e só a
-//     chave fabricada por tag (`!!binary`) não é lida (limite (viii)); o alias do passo inteiro (`- *nome`)
-//     agora reprova no AC22 da REL-FIX-026 (item (ix)). A defesa é a revisão do PR e o AC7 da REL-FIX-007;
+//     escrita com escape em aspas duplas também reprova, no detector de escape (`escapeKeyProblems`), e a
+//     chave fabricada por tag (`!!binary`) também reprova, no detector de tag (`tagProblems`, REL-FIX-075);
+//     o alias do passo inteiro (`- *nome`) agora reprova no AC22 da REL-FIX-026 (item (ix)). A defesa é a
+//     revisão do PR e o AC7 da REL-FIX-007;
 // (viii) o AC22 da REL-FIX-025 (`usesProblems`) lê TODA linha com a palavra `uses` (sem diferenciar caixa,
 //     como palavra inteira), INCLUSIVE comentário de linha inteira e corpo de `run:` (nenhuma linha é
 //     pulada: uma linha que parece comentário pode continuar um texto entre aspas, e CR, U+2028 e U+0085
@@ -674,14 +675,18 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     `run:` (`curl -d '{"text": "linha\n"}'`, `jq -n '{"a": "b\n"}'`, `printf 'key: "%s\n"'`,
 //     `sed 's/a: "b"/a: "c\/"/'`, `- "\\server\share"` num heredoc), a classe mais plausível (a regra é
 //     "onde um nó de YAML começa", e `": "` e `"- "` o começam; FP12), hoje 0 linha assim nos workflows;
-//     o conserto é aspas simples ou texto sem barra. NÃO é lido: a tag que produz a
-//     chave sem a palavra e sem barra, `!!binary` (`!!binary dXNlcw==`), também `!<tag:yaml.org,2002:binary>`,
-//     `!!%62inary` e `%TAG` que redefine `!` (o pacote `yaml` 2.9.0 dá a chave `uses` no objeto, o PyYAML
-//     a chave em bytes; pendência B-79 do plano); as posições de nó que o item (ix) não lê (o passo inteiro
-//     repetido por alias reprova no AC22 da REL-FIX-026, item (ix)). A defesa de
-//     fundo é o `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada
-//     (chave com escape, `<SHA> @v4`, chave em bytes) NÃO foi verificado (a regra reprova todas, menos a
-//     tag, então não depende da resposta).
+//     o conserto é aspas simples ou texto sem barra. A tag que produz a chave sem a palavra e sem barra,
+//     `!!binary` (`!!binary dXNlcw==`), também `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` que
+//     redefine `!` (o pacote `yaml` 2.9.0 dá a chave `uses` no objeto, o PyYAML a chave em bytes), reprova
+//     no AC22 da REL-FIX-075 (`tagProblems`, B-79): `!!` ou `!<` em qualquer lugar da linha e `%` no começo
+//     da linha (diretiva; também depois de CR, U+0085, U+2028, U+2029 e U+FEFF), em TODA linha, inclusive
+//     comentário e `run:`, sem ler a tag; falsos positivos aceitos (falha alto; FP1 a FP5 fixados, hoje 0):
+//     `!!` ou `!<` em texto (`echo "pronto!!"`, `${{ !!inputs.x }}`, comentário com `!!`, `echo "ok!<br>"`)
+//     e a diretiva `%YAML 1.2`; o conserto é reescrever a linha. NÃO é lido: a tag local sem diretiva
+//     (`!x`), que não fabrica a chave; as posições de nó que o item (ix) não lê (o passo inteiro repetido
+//     por alias reprova no AC22 da REL-FIX-026, item (ix)). A defesa de fundo é o `permissions` sem escrita
+//     e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada (chave com escape, `<SHA> @v4`,
+//     chave em bytes) NÃO foi verificado (a regra reprova todas, então não depende da resposta).
 // (ix) o AC22 da REL-FIX-026 (`yamlRefProblems`) reprova `&nome` (âncora), `*nome` (alias) e `<<` seguido de
 //     `:` (chave de merge, mesmo sem alias) onde um nó de YAML começa, em TODA linha, INCLUSIVE comentário de
 //     linha inteira e corpo de `run:`, de `path:` e de fluxo (nenhuma linha é pulada e não há recorte de
@@ -708,7 +713,9 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     tag e âncora de nome `&`, também inerte); chave de merge escrita sem `<<` seguido de `:` em posição de
 //     nó (`? <<` na linha de cima, `!!merge x:`, `!<tag:yaml.org,2002:merge>`, `%TAG` com `!merge`; D5
 //     revista), inerte sem alias, porque só traz um mapa escrito na própria linha, e com alias o alias
-//     reprova; qualquer YAML fora de `.github/workflows/*.yml` e `.yaml` (`.github/actions/`, subpasta de
+//     reprova (`!!merge x:`, `!<tag:yaml.org,2002:merge>` e `%TAG` com `!merge` agora reprovam no AC22 da
+//     REL-FIX-075, e continuam inertes como chave de merge); qualquer YAML fora de `.github/workflows/*.yml`
+//     e `.yaml` (`.github/actions/`, subpasta de
 //     workflows, `dependabot.yml`, ruleset). Se o GitHub Actions aceita cada forma (`<<`, tags, tabulação,
 //     nomes com espaço Unicode ou `)`, `?` colado, CR, U+0085, U+2028 ou U+2029 no meio da linha) NÃO foi
 //     verificado (a documentação lida só trata de âncora e alias; a regra não depende da resposta). A defesa
@@ -2276,6 +2283,125 @@ test('REL-FIX-073 (AC7): a falha diz arquivo, linha, texto, motivo e conserto, s
       assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
       assert.equal(error.message, expected)
       for (const part of ['inteira na mesma linha', '"? chave"', '"chave:"', 'tire o U+FEFF']) assert.ok(FOLDED_FIX.includes(part), `conserto sem "${part}"`)
+      return true
+    },
+  )
+})
+
+// REL-FIX-075 (B-79; INFO-RF30-02 do gate da REL-FIX-030): a chave `uses` fabricada por tag de YAML. `!!binary
+// dXNlcw==` como chave (bloco, fluxo, `? `), `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` que redefine `!`
+// dão a chave `uses` ao pacote `yaml` 2.9.0 e a chave em bytes ao PyYAML, sem a palavra `uses` e sem barra
+// invertida: nenhum detector de texto acima as vê. Detector por acréscimo que REPROVA a tag e a diretiva, sem
+// lê-las: `!!` e `!<` em qualquer lugar da linha e `%` no começo da linha (diretiva; também depois de CR, U+0085,
+// U+2028 e U+2029, que o PyYAML conta como quebra, e de U+FEFF, o BOM). Nenhuma linha é pulada (nem comentário,
+// nem `run:`). A tag local (`!x`) sem diretiva não fabrica chave e não é lida. Limites no item (viii) acima.
+type TagProblem = { file: string, line: number, text: string }
+
+const YAML_TAG_BREAK = String.raw`[\r\u0085\u2028\u2029\uFEFF]`
+const YAML_FABRICATED_TAG = new RegExp(`!!|!<|(?:^|${YAML_TAG_BREAK})%`)
+
+function tagProblems(file: string, source: string): TagProblem[] {
+  return source.split('\n').flatMap((text, index) => {
+    if (!YAML_FABRICATED_TAG.test(text)) return []
+    return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
+  })
+}
+
+const TAG_FIX = 'tag de YAML (!! ou !<) ou diretiva (% no começo da linha) em workflow (AC22, REL-FIX-075, B-79). Uma tag pode fabricar a chave '
+  + '"uses" sem a palavra e sem barra invertida (por exemplo !!binary dXNlcw==: o pacote yaml dá a chave "uses" e o PyYAML dá a chave em bytes), '
+  + 'e o detector de uses não a vê. Conserto: escreva a chave em texto puro, como o resto do arquivo, e apague a tag e a diretiva; se a linha é '
+  + 'só texto (run:, name:, comentário, expressão), reescreva para que "!!" e "!<" não apareçam e nenhuma linha comece com "%". '
+  + 'Nenhuma linha é pulada, nem comentário. Para usar tag de propósito, abra uma story que crie a exceção.'
+
+const workflowTagProblems = (readFile: (file: string) => string) => workflowFiles.flatMap((file) => tagProblems(file, readFile(file)))
+
+function assertNoTags(problems: TagProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text}`).join('\n')}\n${TAG_FIX}`,
+  )
+}
+
+test('AC22 (REL-FIX-075): nenhum workflow tem tag de YAML (!!, !<) nem diretiva (%)', () => {
+  assertNoTags(workflowTagProblems(readWorkflow))
+})
+
+// [id, grupo (B burla: reprova; FP falso positivo fixado: reprova; C controle: passa), arquivo, linhas ao fim, linhas no começo]
+type TagSource = [id: string, group: 'B' | 'FP' | 'C', file: string, lines: string[], head?: string[]]
+const TAG_KEY = `        !binary dXNlcw==: ${X}`
+const TAG_SOURCES: TagSource[] = [
+  ['T1', 'B', 'ci.yml', ['      - name: X', '        ? !!binary dXNlcw==', `        : ${X}`]],
+  ['T2', 'B', 'ci.yml', ['      - name: X', `        !!binary dXNlcw==: ${X}`]],
+  ['T3', 'B', 'ci.yml', [`      - { name: X, !!binary dXNlcw==: ${X} }`]],
+  ['T4', 'B', 'ci.yml', ['      - name: X', `        !<tag:yaml.org,2002:binary> dXNlcw==: ${X}`]],
+  ['T5', 'B', 'ci.yml', ['      - name: X', `        !!%62inary dXNlcw==: ${X}`]],
+  ['T6', 'B', 'ci.yml', ['      - name: X', TAG_KEY], ['%TAG ! tag:yaml.org,2002:', '---']],
+  ['T7', 'B', 'ci.yml', ['      - name: X', `        !e!binary dXNlcw==: ${X}`], ['%TAG !e! tag:yaml.org,2002:', '---']],
+  ['T8', 'B', 'ci.yml', [`      - !!binary dXNlcw==: ${X}`]],
+  ['T9', 'B', 'ci.yml', ['      - name: X', TAG_KEY], ['# x\r%TAG ! tag:yaml.org,2002:', '---']],
+  ['T10', 'B', 'ci.yml', ['      - name: X', TAG_KEY], ['# x\u0085%TAG ! tag:yaml.org,2002:', '---']],
+  ['T11', 'B', 'ci.yml', ['      - name: X', TAG_KEY], ['# x\u2028%TAG ! tag:yaml.org,2002:', '---']],
+  ['T12', 'B', 'ci.yml', ['      - name: X', TAG_KEY], ['# x\u2029%TAG ! tag:yaml.org,2002:', '---']],
+  ['T13', 'B', 'staging.yml', ['      - name: X', `        !!binary dXNlcw==: ${X}`]],
+  ['T14', 'B', 'ci.yml', ['      - name: X', TAG_KEY], ['\uFEFF%TAG ! tag:yaml.org,2002:', '---']],
+  ['FP1', 'FP', 'ci.yml', ['        run: echo "pronto!!"']],
+  ['FP2', 'FP', 'ci.yml', ['        if: ${{ !!inputs.x }}']],
+  ['FP3', 'FP', 'ci.yml', ['      # nota!! importante']],
+  ['FP4', 'FP', 'ci.yml', ['        run: echo "ok!<br>"']],
+  ['FP5', 'FP', 'ci.yml', ['      - name: X'], ['%YAML 1.2', '---']],
+  ['C1', 'C', 'ci.yml', ['        if: ${{ !cancelled() }}', '        run: echo ok']],
+  ['C2', 'C', 'ci.yml', ['        run: |', '          if [ -z "${!name:-}" ]; then echo x; fi', '          f=(a/[!_]*/b.json)']],
+  ['C3', 'C', 'ci.yml', ['        run: printf \'%s\\n\' "$x" && [ "$a" != "$b" ]']],
+  ['C4', 'C', 'ci.yml', ['      - name: X', '        !x run: echo ok']],
+  ['C5', 'C', 'ci.yml', ['      - name: X'], [' %TAG ! tag:yaml.org,2002:', '---']],
+  ['C6', 'C', 'ci.yml', ['      - name: X', `        run: echo "50%"`]],
+]
+
+const tagSourceText = (file: string, lines: string[], head: string[] = []) => (name: string) => {
+  const text = readWorkflow(name)
+  if (name !== file) return text
+  return `${head.map((line) => `${line}\n`).join('')}${text}${text.endsWith('\n') ? '' : '\n'}${lines.join('\n')}\n`
+}
+
+for (const [id, group, file, lines, head = []] of TAG_SOURCES) {
+  const label = { B: 'burla', FP: 'falso positivo fixado', C: 'controle' }[group]
+  test(`REL-FIX-075 (${group === 'C' ? 'AC4' : group === 'FP' ? 'AC5' : 'AC2'}): ${id} (${label}, ${file}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = workflowTagProblems(tagSourceText(file, lines, head))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    const start = workflowLineCount(file) + head.length
+    for (const problem of problems) {
+      assert.equal(problem.file, file, `${id}: problema acusado em ${problem.file}, fora do arquivo da fonte`)
+      assert.ok(
+        (problem.line <= head.length) || (problem.line > start && problem.line <= start + lines.length),
+        `${id}: linha ${problem.line} acusada fora da fonte (começo: 1 a ${head.length}; fim: ${start + 1} a ${start + lines.length}): ${problem.text}`,
+      )
+    }
+    if (head.length > 0 && head[0].includes('%TAG')) assert.equal(problems[0].line, 1, `${id}: diretiva da linha 1 não acusada`)
+  })
+}
+
+test('REL-FIX-075 (AC3): a falha lista arquivo, linha, texto aparado e conserto, uma linha por problema, na ordem', () => {
+  const lines = ['      - name: X', `        !!binary dXNlcw==: ${X}`, `        !<tag:yaml.org,2002:binary> dXNlcw==: ${X} # ${'y'.repeat(120)}`]
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoTags(workflowTagProblems(tagSourceText('ci.yml', lines))),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const message = error.message
+      const first = `.github/workflows/ci.yml:${start + 2}: ${lines[1].trim()}\n`
+      const second = `.github/workflows/ci.yml:${start + 3}: ${lines[2].trim().slice(0, 120)}\n`
+      assert.ok(message.includes(first), `mensagem sem a primeira linha: ${message}`)
+      assert.ok(message.includes(second), `mensagem sem a segunda linha: ${message}`)
+      assert.ok(lines[2].trim().length > 120, 'a segunda linha acusada deveria ter mais de 120 caracteres sem os espaços das pontas')
+      assert.ok(!message.includes('y'.repeat(120)), `mensagem sem aparar a 120 caracteres: ${message}`)
+      assert.ok(message.indexOf(first) < message.indexOf(second), `linhas fora de ordem: ${message}`)
+      assert.ok(message.indexOf(second) < message.indexOf('Conserto: escreva'), `conserto antes das linhas: ${message}`)
+      assert.ok(!message.includes(`ci.yml:${start + 1}: `), `a linha 1 da fonte não é problema: ${message}`)
+      assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
       return true
     },
   )

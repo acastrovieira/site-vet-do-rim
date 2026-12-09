@@ -320,11 +320,12 @@ ideSync:
       path: .codex/agents
       format: full-markdown-yaml
     gemini:
-      enabled: true
+      enabled: false
       path: .gemini/rules/AIOX/agents
       format: full-markdown-yaml
+    # REL-FIX-078 (D3 da ITER-006): .github/agents segue versionado, sem sync, ate o dono decidir o Copilot.
     github-copilot:
-      enabled: true
+      enabled: false
       path: .github/agents
       format: github-copilot
     cursor:

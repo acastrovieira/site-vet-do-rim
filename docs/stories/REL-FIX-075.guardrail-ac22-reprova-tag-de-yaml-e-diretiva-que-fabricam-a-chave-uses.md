@@ -1,6 +1,6 @@
 # REL-FIX-075 — Guardrail `AC22`: a chave `uses` fabricada por tag de YAML (`!!binary`, `!<…>`, `!!%62inary`, `%TAG`) reprova (detector de tag e diretiva, só teste)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-09
 **Base da medição:** worktree `wt/b79`, branch `local/b79`, base `024319f` (`main` `de373dc` mais a `REL-FIX-074`/B-88, ainda em PR). Node v22.23.5; `web/node_modules` do repositório principal por link. `ci-workflows.test.ts` isolado: **452/452** (medido por mim; arquivo de 2282 linhas). `npm test` da base: **2335** (informado pelo orquestrador; **não rodei** o `npm test` da base). Com o protótipo desta story aplicado na cópia: **2362/2362**, "Piso de cobertura: OK." (2335 + 27).
 **Origem:** item **B-79** de `docs/plano-conclusao-2026-12.md:137`; achado do `@po` na validação da `REL-FIX-030` (B-70, D5) e **INFO-RF30-02** do gate `docs/qa/gates/REL-FIX-030-guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.yml` (a única burla em 6710 casos gerados); story `docs/stories/REL-FIX-030.guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.md` (D5 e a tabela do `!!binary`).
@@ -268,13 +268,13 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts` (e na story); amostras
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-030` (INFO-RF30-02) e a `REL-FIX-030` (D5 e a tabela do `!!binary`), a `REL-FIX-073` (`foldedFormProblems`, fontes com `!!str`) e a `REL-FIX-074` (item (viii), frase da classe `": "`); e, em `ci-workflows.test.ts`, `:640-715` (itens (vii) a (ix)), `:1250-1265` (`YAML_NODE`), `:1510-1545` (`escapeKeyProblems`), `:1770-1800` (`readWorkflow`, `workflowLineCount`, `withWorkflowSource`) e o fim do arquivo.
-- [ ] **T2.** Base: medir `ci-workflows.test.ts` (452) e `npm test` na cabeça do worktree antes de editar; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] **T3 (vermelho).** Escrever o bloco do arquivo (fontes, laços e teste da mensagem) com `tagProblems` devolvendo `[]`; ver **20 vermelhos de 479** (`T1` a `T14`, `FP1` a `FP5`, mensagem) (AC2, AC3, AC5).
-- [ ] **T4 (verde).** Implementar `YAML_FABRICATED_TAG` e `tagProblems` (AC1); arquivo 479/479; os 7 workflows com 0 achado (AC4, AC10).
-- [ ] **T5 (comentário).** Itens (vii), (viii) e (ix) (AC8); registrar o número de linhas `-` (AC9).
-- [ ] **T6 (mutantes).** Aplicar M1 a M17 (um por vez, cópia do repositório inteiro, contagem 1 por script); registrar `falhou/total` e o nome do teste; apagar a cópia (AC6).
-- [ ] **T7.** Conferir AC7 a AC13 (`git diff -U0`, contagens, workflows sem diff, varredura de invisíveis, lint, typecheck e test da raiz); marcar caixas, File List, Dev Agent Record e Change Log.
+- [x] **T1.** (parcial: ver Dev Agent Record) Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-030` (INFO-RF30-02) e a `REL-FIX-030` (D5 e a tabela do `!!binary`), a `REL-FIX-073` (`foldedFormProblems`, fontes com `!!str`) e a `REL-FIX-074` (item (viii), frase da classe `": "`); e, em `ci-workflows.test.ts`, `:640-715` (itens (vii) a (ix)), `:1250-1265` (`YAML_NODE`), `:1510-1545` (`escapeKeyProblems`), `:1770-1800` (`readWorkflow`, `workflowLineCount`, `withWorkflowSource`) e o fim do arquivo.
+- [x] **T2.** Base: medir `ci-workflows.test.ts` (452) e `npm test` na cabeça do worktree antes de editar; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
+- [x] **T3 (vermelho).** Escrever o bloco do arquivo (fontes, laços e teste da mensagem) com `tagProblems` devolvendo `[]`; ver **20 vermelhos de 479** (`T1` a `T14`, `FP1` a `FP5`, mensagem) (AC2, AC3, AC5).
+- [x] **T4 (verde).** Implementar `YAML_FABRICATED_TAG` e `tagProblems` (AC1); arquivo 479/479; os 7 workflows com 0 achado (AC4, AC10).
+- [x] **T5 (comentário).** Itens (vii), (viii) e (ix) (AC8); registrar o número de linhas `-` (AC9).
+- [x] **T6 (mutantes).** Aplicar M1 a M17 (um por vez, cópia do repositório inteiro, contagem 1 por script); registrar `falhou/total` e o nome do teste; apagar a cópia (AC6).
+- [x] **T7.** Conferir AC7 a AC13 (`git diff -U0`, contagens, workflows sem diff, varredura de invisíveis, lint, typecheck e test da raiz); marcar caixas, File List, Dev Agent Record e Change Log.
 
 ## Riscos
 
@@ -311,8 +311,8 @@ Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencia
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/ci-workflows.test.ts` | Bloco no fim: `YAML_TAG_BREAK`, `YAML_FABRICATED_TAG`, `tagProblems`, `TAG_FIX`, `workflowTagProblems`, `assertNoTags`, teste `AC22 (REL-FIX-075)`, tabela `TAG_SOURCES` (`T1` a `T14`, `FP1` a `FP5`, `C1` a `C6`), laço das fontes e teste da mensagem; itens (vii), (viii) e (ix) do comentário (só linhas de comentário). Só linhas `+`, exceto as de comentário |
-| `docs/stories/REL-FIX-075.guardrail-ac22-reprova-tag-de-yaml-e-diretiva-que-fabricam-a-chave-uses.md` | Status, tarefas, File List, Dev Agent Record, Change Log |
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | (commit `349ab83`; +138 linhas, -12, todas as `-` de comentário em `:644-646`, `:677-684` e `:711`) Bloco no fim: `YAML_TAG_BREAK`, `YAML_FABRICATED_TAG`, `tagProblems`, `TAG_FIX`, `workflowTagProblems`, `assertNoTags`, teste `AC22 (REL-FIX-075)`, tabela `TAG_SOURCES` (`T1` a `T14`, `FP1` a `FP5`, `C1` a `C6`), laço das fontes e teste da mensagem; itens (vii), (viii) e (ix) do comentário (só linhas de comentário). Só linhas `+`, exceto as de comentário |
+| `docs/stories/REL-FIX-075.guardrail-ac22-reprova-tag-de-yaml-e-diretiva-que-fabricam-a-chave-uses.md` | Status (Ready for Review), tarefas, File List, Dev Agent Record, Change Log |
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
 
@@ -409,9 +409,71 @@ Linha B-79 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro d
 
 | B-79 | Guardrail `AC22`: a chave `uses` fabricada por tag de YAML (achado do `@po` na validação da `REL-FIX-030`, B-70, D5; INFO-RF30-02 do gate da `REL-FIX-030`: a única burla em 6710 casos gerados). Story `REL-FIX-075` (Draft; escrita pelo `@sm` em 2026-12-09 sobre `024319f`, só teste). Medido em cópia do repositório inteiro (PyYAML 6.0.3 e `yaml` 2.9.0; `ci-workflows.test.ts` 452/452): `? !!binary dXNlcw==` com `: actions/download-artifact@v4` na linha seguinte (também em bloco e em fluxo, `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` que redefine `!`) passa nos cinco detectores de texto e é lida como chave `uses` pelo `yaml` 2.9.0 (texto no objeto padrão, bytes com `mapAsMap`) e como bytes pelo PyYAML; a diretiva depois de CR, U+0085, U+2028 e U+2029 só o PyYAML lê; com BOM os dois leem (a `REL-FIX-073` já a barra). Como o GitHub Actions trata a chave em bytes não foi conferido. Hoje nenhum dos 7 workflows tem `!!`, `!<` nem `%` no começo da linha (0 achado). Conserto, só em `web/tests/unit/guardrails/ci-workflows.test.ts`: detector novo `tagProblems` que reprova, em toda linha, `!!` ou `!<` em qualquer lugar e `%` no começo da linha (também depois de CR, U+0085, U+2028, U+2029 e U+FEFF); a tag local `!x` sem diretiva não é lida (não fabrica a chave: o PyYAML recusa e o `yaml` só avisa); falsos positivos aceitos e fixados: `!!` ou `!<` em texto (`${{ !!inputs.x }}`) e `%YAML 1.2`. Protótipo: +27 testes no arquivo (452 → 479; `npm test` 2362), 17 mutantes medidos. Mesmo arquivo e mesmo item (viii) que a B-88: quem entrar depois mede de novo e resolve no rebase. Baixa prioridade | `@po` `@dev` `@qa` | B-70 | 0,1 d | `!!binary dXNlcw==` como chave (bloco, fluxo e `? `), `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` reprovam com mensagem que diz o arquivo, a linha e o conserto; os 7 workflows de hoje com 0 achado; as fontes que o arquivo já tem e os testes das `REL-FIX-025`, `026`, `030`, `073` e `074` seguem sem afrouxar; os mutantes do detector morrem, cada um por um teste novo; o (viii) declara a regra, os falsos positivos aceitos e o limite da tag local; lint, typecheck e test verdes |
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-09, worktree `wt/b79`, branch `local/b79`, base `024319f`, cabeça antes de editar `d6549e9`. Node v22.23.5; `web/node_modules` por link.
+
+### Base medida antes de editar
+
+- `ci-workflows.test.ts` isolado (`node --experimental-strip-types --test`): **452/452**; arquivo de 2282 linhas.
+- `npm test` da raiz: **2335/2335**, "Piso de cobertura: OK." (a base informada pelo orquestrador confere).
+
+### TDD
+
+- **Vermelho (T3):** bloco `ts` da story copiado **por script** da própria story (conferido: 0 CR, U+0085, U+2028, U+2029 e U+FEFF literal no bloco) e acrescentado ao fim do arquivo, com o corpo de `tagProblems` trocado por `return []`: **20 de 479 vermelhos** (`T1` a `T14`, `FP1` a `FP5` e `REL-FIX-075 (AC3)`), 459 verdes.
+- **Verde (T4):** corpo real de `tagProblems`; o fim do arquivo é, byte a byte, o bloco da story (conferido por script); **479/479**. O `lint` não pediu ajuste.
+
+### Comentário (T5, AC8, AC9)
+
+- (vii): "e só a chave fabricada por tag (`!!binary`) não é lida (limite (viii))" virou "e a chave fabricada por tag (`!!binary`) também reprova, no detector de tag (`tagProblems`, REL-FIX-075)"; reembrulho das duas linhas vizinhas do mesmo item.
+- (viii): o trecho "NÃO é lido: a tag … pendência B-79 do plano" virou a regra nova (`!!` ou `!<` em qualquer lugar, `%` no começo da linha, também depois de CR, U+0085, U+2028, U+2029 e U+FEFF, em toda linha, inclusive comentário e `run:`), os falsos positivos aceitos (`FP1` a `FP5`, hoje 0; conserto: reescrever a linha) e o que segue não lido (tag local `!x` sem diretiva; posições de nó do item (ix)); "a regra reprova todas, menos a tag, então" virou "a regra reprova todas, então".
+- (ix): acrescentado que `!!merge x:`, `!<tag:yaml.org,2002:merge>` e `%TAG` com `!merge` agora reprovam no AC22 da REL-FIX-075 e continuam inertes como chave de merge.
+- `git diff -U0 024319f` do arquivo: **12 linhas `-`, todas de comentário** (`-//`), nos trechos `:644-646` (vii), `:677-684` (viii) e `:711` (ix), dentro de `:640-715`; 0 linha `-` fora de comentário. Linhas `+`: **138** (19 de comentário nos itens: 4, 12 e 3; e o bloco de 119 linhas no fim, com a linha em branco que o separa).
+
+### Mutantes (T6, AC6)
+
+Cópia `git archive HEAD` do repositório inteiro fora da árvore, com o arquivo de teste novo por cima e `web/node_modules` por link; cada mutante por script, trecho com contagem 1 conferida (`assert`), arquivo inteiro rodado e restaurado depois. Código real antes e depois: **0/479**. Cópia apagada no fim.
+
+| # | Vermelhos | Testes que caíram |
+|---|---|---|
+| M1 (sem `!!`) | 10/479 | T1, T2, T3, T5, T8, T13, FP1, FP2, FP3, AC3 (mensagem) |
+| M2 (sem `!<`) | 3/479 | T4, FP4, AC3 |
+| M3 (sem `%`) | 8/479 | T6, T7, T9, T10, T11, T12, T14, FP5 |
+| M3b (`^%` só) | 5/479 | T9, T10, T11, T12, T14 |
+| M4a a M4e (classe sem CR, U+0085, U+2028, U+2029, U+FEFF) | 1/479 cada | T9, T10, T11, T12, T14, respectivamente |
+| M5 (`%` em qualquer lugar) | 26/479 | `AC22 (REL-FIX-075)` dos 7 workflows e todas as 25 fontes |
+| M6 (`^[ \t]*%`) | 1/479 | C5 |
+| M7 (qualquer `!`) | 26/479 | `AC22 (REL-FIX-075)` e as 25 fontes |
+| M7b (`!` + letra) | 26/479 | `AC22 (REL-FIX-075)` e as 25 fontes |
+| M8 (comentário de linha inteira pulado) | 5/479 | T9, T10, T11, T12, FP3 |
+| M9a, M9b, M9c (só a primeira, só a última, ordem inversa) | 1/479 cada | AC3 |
+| M10 (linha contada de 0) | 14/479 | T3, T6 a T12, T14, FP1 a FP4, AC3 |
+| M11a (sem `trim()`), M11b (sem o corte de 120) | 1/479 cada | AC3 |
+| M12 (mensagem sem o conserto) | 1/479 | AC3 |
+| M13 (só `ci.yml`), M14 (arquivo sempre `ci.yml`) | 1/479 cada | T13 |
+| M15 (`!!` + letra) | 3/479 | T5, FP1, FP3 |
+| M16 (`!<tag:`) | 1/479 | FP4 |
+| M17 (sem `split`) | 12/479 | T1 a T5, T8, T13, FP1 a FP4, AC3 |
+
+Todas as contagens e todos os testes batem com a tabela da story. Nos trechos de M9a a M11b e M17 a âncora inclui a linha do `YAML_FABRICATED_TAG` (a linha do `return` se repete em outros detectores do arquivo).
+
+### Conferências (T7)
+
+- AC7: nenhum laço existente chama `tagProblems` (o detector só aparece no bloco novo); nenhuma fonte nem teste existente mudou (só linhas `-` de comentário).
+- AC9: sem `skip`, `todo` nem `only`; os 452 testes de antes seguem com os mesmos nomes (nenhuma linha `-` fora de comentário); arquivo **479/479**.
+- AC10 e AC12: `git diff --stat 024319f -- .github web/src supabase .aiox-core` vazio; diff só no arquivo de teste e nesta story.
+- AC11: imports seguem `node:assert/strict`, `node:fs`, `node:path` e `node:test`; sem `console.` nem escrita em disco; `guardrails-sem-import.test.ts` verde no `npm test`, sem edição.
+- AC13: da raiz, `npm run lint` (exit 0), `npm run typecheck` (exit 0) e `npm test`: **2362/2362** (2335 + 27), 0 skipped, 0 todo, "Piso de cobertura: OK.". Varredura por categoria (Cc fora o LF, Cf, Zl, Zp, U+00A0, U+0085, U+FEFF, U+3000) no arquivo de teste e nesta story: **0** caractere.
+
+### Não executado pelo `@dev`
+
+- Leitura de `web/AGENTS.md`, do gate e da story da `REL-FIX-030` e das stories `REL-FIX-073` e `REL-FIX-074` (T1 parcial): li esta story inteira, os itens (vii) a (ix) do comentário e o fim do arquivo; o bloco veio pronto e medido da story.
+- Leitura das formas pelo PyYAML e pelo `yaml` 2.9.0 (aceita como medida pelo `@sm`); como o GitHub Actions lê a chave em bytes; E2E (não se aplica); CodeRabbit (CLI só no WSL do dono); CI.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-79 a partir da linha do plano, do gate da `REL-FIX-030` (INFO-RF30-02) e da D5 da `REL-FIX-030`; formas lidas por PyYAML 6.0.3 e `yaml` 2.9.0; regra medida contra os 7 workflows e as 351 fontes existentes; protótipo na cópia (452 → 479; `npm test` 2362/2362); 17 mutantes medidos; Status Draft. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Refeito em cópia de `56096c4`: bloco da story 479/479; vermelho do TDD 20/479; M4e (T14), M6 (C5) e M7b mortos; 0 linha com `!!`, `!<`, `%` no começo e 0 caractere invisível nos 7 workflows; 0 caractere invisível literal no bloco. D1 (reprovar), D2 (U+FEFF sim), D3 (tag local não lida), D4 (FP1 a FP5 sim), D5 (0,1 d), D6 (fim do arquivo, detector e tabela próprios), D7 (AC9 sem teto de 10 linhas `-`, confinado a `:640-715`; B-88 já no `origin/main` do clone). |
+| 2026-12-09 | `@dev` (Dex) | Implementada (commit `349ab83`): bloco da story no fim de `ci-workflows.test.ts` e itens (vii), (viii) e (ix) do comentário (12 linhas `-`, todas de comentário). Vermelho do TDD 20/479; verde 479/479; M1 a M17 (27 mutantes) refeitos, todos batem com a tabela; `npm test` 2335 → 2362, "Piso de cobertura: OK."; lint e typecheck verdes; 0 caractere invisível. Status: Ready → Ready for Review. |

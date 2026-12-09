@@ -215,6 +215,7 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts`; amostras sintéticas;
 - [x] **T4 (verde).** Escrever o detector (R1 a R4, D1), a mensagem (AC7) e o parágrafo do item (x) com a frase trocada (D5); rodar o arquivo isolado e o `npm test`.
 - [x] **T5 (mutantes).** Refazer os mutantes do AC12 na cópia, um por vez (trecho único, contagem 1 conferida); registrar `falhou/total` e o teste; apagar a cópia.
 - [x] **T6.** Conferir AC11 a AC15 (`git diff -U0`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto, lint, typecheck e test da raiz); marcar as caixas, File List, Dev Agent Record e Change Log.
+- [x] **T7 (pós-gate FAIL, iteração 2).** TEST-RF73-01 em TDD (fontes W vermelhas contra `8012762`, depois o conserto e a frase do item (x)); fontes de TEST-RF73-02; amarração de TEST-RF73-03; mutantes refeitos; lint, typecheck e test. Ver "Correção pós-gate FAIL" no Dev Agent Record.
 
 ## Riscos
 
@@ -255,7 +256,7 @@ Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencia
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/ci-workflows.test.ts` | +307 / -2 linhas: `foldedFormProblems` (R1 a R4) e auxiliares, `FOLDED_FIX`, `FOLDED_SOURCES` (22 burlas e 8 controles), cópia de G2/G3/`dupKeyProblems` para a D4 (`foldedGuardAccepts`), testes `REL-FIX-073` (AC1, D4, AC7 e um por fonte), `QM4-FONTE` no fim de `DUP_KEY_SOURCES`, parágrafo novo no item (x) e a frase de `:723-724` trocada (as 2 linhas `-`) |
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | Iteração 2 (correção pós-gate FAIL, `cb7fe16`): +104 / -9 contra `8012762` (as 9 linhas `-` são do próprio acréscimo da iteração 1: a frase do item (x) e o comentário e o recorte do bloco em `foldedScan`/`foldedFormProblems`); contra `03b4da1` fica +402 / -2 (as 2 linhas `-` seguem sendo só a frase original do item (x)). `foldedScan` devolve a posição do nó que contém o cabeçalho de bloco; 13 fontes novas (7 W de TEST-RF73-01, 5 de TEST-RF73-02, o controle `C-COMPACTO`); 2 asserções novas no teste D4 e o teste novo `REL-FIX-073 (D4, TEST-RF73-03)`. Iteração 1: +307 / -2 linhas: `foldedFormProblems` (R1 a R4) e auxiliares, `FOLDED_FIX`, `FOLDED_SOURCES` (22 burlas e 8 controles), cópia de G2/G3/`dupKeyProblems` para a D4 (`foldedGuardAccepts`), testes `REL-FIX-073` (AC1, D4, AC7 e um por fonte), `QM4-FONTE` no fim de `DUP_KEY_SOURCES`, parágrafo novo no item (x) e a frase de `:723-724` trocada (as 2 linhas `-`) |
 | `docs/stories/REL-FIX-073.guardrails-de-workflow-formas-que-o-texto-mostra-e-o-yaml-le-diferente.md` | Status, tarefas, File List, Dev Agent Record, Change Log |
 
 ## Dev Agent Record (`@dev`, Dex, 2026-12-09)
@@ -327,6 +328,70 @@ A1 `with` = `fetch-depth: 0`, `it's: 'web persist-credentials: false a'`; A2 `x}
 ### Não executado
 
 Como o GitHub Actions lê cada forma; E2E (não se aplica); CodeRabbit (CLI só no WSL do dono); `npm test` da base pelo `@dev`; PyYAML nas formas F1 a F5; as formas nos outros workflows além do `ci.yml`.
+
+### Correção pós-gate FAIL (iteração 2, `@dev` Dex, 2026-12-09)
+
+**Árvore:** `local/b95` sobre `9902967` (gate FAIL); commit do teste `cb7fe16`. Node v22.23.5, PyYAML 6.0.3 (`yaml.__version__`). Só `web/tests/unit/guardrails/ci-workflows.test.ts` mudou; `.github/`, `web/src`, G2, G3 e `dupKeyProblems` sem edição.
+
+**TEST-RF73-01 (média, bloqueante), em TDD.**
+
+1. **Vermelho.** Fontes B novas com D4, escritas antes do conserto: `W1-pc` (`? k` / `: a: |` / `b: 'web` na coluna 12 / `persist-credentials: false` / `c'`), `W5-pc` (`>-`), `W7-pc` (`|-` e `ref: main` depois), `W4-pc` (`b: [` e `c ]`), `W6-pc` (`: - |` e `- 'web`), `W6s-pc` (`: - |-` e `- [`, acréscimo do `@dev`) e `W3b-nv` (setup-node com `node-version: 22.18.0` sem aspas). Contra o detector de `8012762`: **7 vermelhas** (440/447), todas com "nenhuma linha acusada", e a D4 verde em todas (a cópia de G2 ou G3 e o `dupKeyProblems` de hoje aceitam cada uma).
+2. **PyYAML 6.0.3** (`yaml.safe_load`, forma no lugar do `with` do primeiro checkout, linhas 40 a 42 do `ci.yml`, e do primeiro setup-node, 46 a 49, em memória): W1, W5 e W7 `with = {fetch-depth: 0, k: {a: '', b: 'web persist-credentials: false c'}}` (W7 com `ref: main`); W4 `k: {a: '', b: [{persist-credentials: 'false c'}]}`; W6 `k: ['', 'web persist-credentials: false c']`; W3b `with = {k: {a: '', b: 'web node-version: 22.18.0 c'}, cache: npm}`. Sem `persist-credentials` e sem `node-version` no `with`, como o gate mediu.
+3. **Conserto.** `[AUTO-DECISION]` Coluna do nó que contém o cabeçalho (opção 1 do gate) ou reprovar `? `/`: `/`- ` seguidos de nó compacto (opção 2) → **opção 1**. Motivo: as duas dão 0 achado nos 7 workflows reais (nenhuma linha deles começa, depois do recuo, por `? ` ou `: `; conferido por `grep`) e nos controles; a opção 1 é a que o item (x) já prometia, fecha a classe em qualquer aninhamento (`? - a: |`, `: - |`) sem regra nova além de R1 a R4, e é monotônica: a coluna usada é a de antes mais um deslocamento maior ou igual a 0, então o detector nunca pula mais do que pulava, e o deslocamento nunca fica à esquerda da coluna do nó para o YAML (com `- |` e com propriedade antes da chave compacta fica à direita: lê linhas a mais, falso positivo possível, nunca burla). `foldedScan` guarda o começo do nó de bloco atual (indicador `- `, `? `, `: ` em posição de nó, ou o primeiro escalar, aspa ou `{`/`[` depois deles) e devolve essa posição em `block` (-1 sem cabeçalho); `foldedFormProblems` pula as linhas de recuo maior que `coluna da linha + "- " tirados + block`. Verde: **447/447**; com TEST-RF73-02 e 03, **448/448**.
+4. **Controle novo `C-COMPACTO`** (AC8): `? k` / `: a: |` com corpo na coluna 14 (`it's: 'x`, `y: [`) e `b: 1` na 12, e `? k2` / `: - >-` com `'` na 14 e `- c` na 12; 0 achado (PyYAML: `env = {k: {a: "it's: 'x\ny: [\n", b: 1}, k2: ["'", c]}`). Mata o mutante que mede pela coluna do próprio cabeçalho.
+5. **Item (x).** A frase "recuo maior que o da chave do cabeçalho, como no detector acima" saiu; entrou a regra que o código faz: coluna da chave (`run: |`), do indicador quando o cabeçalho vem logo depois de `? ` ou `: `, do texto depois do `- ` do começo da linha, e da chave ou do `-` compacto depois de `? `/`: `/`- ` com nó compacto (TEST-RF73-01); que com `- |` e propriedade a coluna fica à direita da do YAML (lê a mais, nunca a menos); e que isso difere do `dupKeyProblems`, que segue pelo recuo da linha. O comentário de `foldedFormProblems` também deixou de dizer "mesmo critério de `dupKeyProblems`".
+
+**TEST-RF73-02 (low), feito.** Fontes B: `ESC-pc` (`x: 'it''s` aberta, Q5), `CRLF` (a F1-pc com `\r\n` por escape), `CR-COMENT` (`fetch-depth: 0 # c` + CR + `sparse-checkout: 'web` na mesma linha física, Q7: sem dividir no CR o `#` esconde o resto), `Q-ASPA-pc` (`? 'k` aberto, Q8) e `RECUO-pc` (`run: |` no passo do checkout e `with:` na mesma coluna 8 logo depois, Q11). PyYAML 6.0.3: ESC `x: "it's persist-credentials: false "`; CRLF e CR-COMENT `sparse-checkout: 'web persist-credentials: false '`; Q-ASPA chave `'k persist-credentials: false '`; RECUO `sparse-checkout: 'web persist-credentials: false '`. `CRLF` e `CR-COMENT` sem D4: o G2 de hoje **já reprova** as duas (o recorte `with:\n` não casa com `with:\r\n`, e o `.` de `stepWith` não passa do CR); elas prendem a divisão da linha no detector (comentário na fonte).
+
+**TEST-RF73-03 (low), feito sem editar G2, G3 nem `stepsUsing`.** O G2, o G3 e o `stepsUsing` leem o disco, então não dá para rodá-los sobre a amostra; a comparação de resultado pedida não cabe sem editá-los. Em vez disso: (a) o teste novo `REL-FIX-073 (D4, TEST-RF73-03)` lê o próprio arquivo, recorta o corpo do G2, do G3, do `stepsUsing` e de `foldedGuardAccepts` (marcador no começo de linha, uma vez só) e exige as mesmas expressões nos dois lados (regex do `persist-credentials`, `match` do `node-version`, a limpeza de comentário e aspas, `stepWith(step.text)`, o filtro de passos e a contagem de menções), as que a cópia faz por outro caminho (`stepsUsing(...)`, `nodeVersionFloor()`, `assert.equal(version, floor,`) e o número de `assert.`, `if (`, `return`, `continue`/`catch` em cada original (2/1/0/0, 4/1/0/0, 1/0/1/0); (b) duas asserções no teste D4: passo de checkout e de setup-node em fluxo (`- { name: Fluxo, uses: ... }`, menção sem passo reconhecido) reprovam na cópia (Q4). Limite: o teste confere texto, não comportamento; uma mudança no G2/G3 que mantenha as expressões, as contagens e não use `continue`/`catch` passaria (ex.: trocar `floor` por outra variável antes do `assert.equal`). Fica registrado; não vira linha nova (B-121) porque Q1, Q1b e Q4 morrem.
+
+**Mutantes** (cópia `git archive` de `git stash create` do worktree inteiro, igual a `cb7fe16`, em `/tmp/claude-0/s/745113839148/scratchpad/b95-dev/copia`, `web/node_modules` por link; um por vez, trecho com contagem 1 conferida, arquivo `ci-workflows.test.ts` inteiro, restaurado e comparado byte a byte; cópia apagada). Total do arquivo: **448**. Os mutantes são do `@dev` (script próprio, não o do `@qa`); M12 é por paridade na linha inteira, mais grosseiro que o da iteração 1, por isso derruba também o AC1.
+
+| Mutante | Vermelhos | Testes que caem |
+|---|---|---|
+| detector vazio | 35/448 | as 34 fontes B e o AC7 |
+| M1 sem R1 | 17/448 | F1-pc, F1-nv, A1, A4, F3a-pc, F3a-nv, W1, W5, W7, W6, W3b, ESC, CRLF, CR-COMENT, Q-ASPA, RECUO, AC7 |
+| M2 sem R2 | 11/448 | F2-pc, F2-nv, F2s-pc, A2, A3, F3b-pc, F3b-nv, W4, W6s, ITEM-FLUXO, AC7 |
+| M3 sem R3 | 6/448 | F4a-pc, F4b-pc, F4c-pc, F4d, A5, ITEM-Q |
+| M4 sem R4 | 2/448 | F5, F5-MEIO |
+| M5 R4 só na linha 1 | 1/448 | F5-MEIO |
+| M6 não pula comentário | 1/448 | C-COMENT |
+| M7 não pula corpo de bloco | 45/448 | AC1, todas as fontes B e C, AC7 |
+| M8 R1 só com `at > 0` | 9/448 | F1-pc, F1-nv, W6, ESC, CRLF, CR-COMENT, Q-ASPA, RECUO, AC7 |
+| M8b sem o fecho `}`/`]` | 5/448 | F2-pc, F2-nv, F2s-pc, A2, A3 |
+| M9 `- ?` sem tirar o `- ` | 1/448 | ITEM-Q |
+| M10 R3 acusa `? k` | 2/448 | C-EXPL, C-COMPACTO |
+| M11a / M11b / M11c / M11d | 1/448 cada | AC7 |
+| M12 R1 por paridade | 45/448 | AC1 (comentários do `ci.yml` com `'Accept:`), todas as fontes, AC7 |
+| M13 R2 por contagem | 4/448 | A2, A3, C-COMENT, C-MEIO |
+| M14 comentário cortado antes das aspas | 1/448 | C-MEIO |
+| M15 R3 sem `?` com comentário | 1/448 | A5 |
+| QM4 | 1/448 | `REL-FIX-039 (AC3): QM4-FONTE` |
+| K1 volta ao recuo da linha (o defeito do gate) | 7/448 | W1, W5, W7, W4, W6, W6s, W3b |
+| K2 `- `/`? ` não marcam o nó | 2/448 | W6, W6s |
+| K4 a chave não marca o nó | 5/448 | W1, W5, W7, W4, W3b |
+| K5 coluna do próprio cabeçalho | 45/448 | AC1, todas as fontes, AC7 |
+| K6 `fresh` nunca cai | 45/448 | AC1, todas as fontes, AC7 |
+| **K3 `: ` não marca o nó** | **0/448 (vivo)** | equivalente na prática: só muda `? :` e `: :` seguidos de cabeçalho de bloco, que o PyYAML 6.0.3 recusa (ParserError, conferido) |
+| Q1 G2 original aceita `true` | 1/448 | TEST-RF73-03 |
+| Q1b G3 original com `if (version !== '18.0.0')` | 1/448 | TEST-RF73-03 |
+| Q1c G3 original com `version === '18.0.0' ? floor : version` | 1/448 | TEST-RF73-03 |
+| Q2 cópia de G2 aceita `true` | 2/448 | D4, TEST-RF73-03 |
+| Q3 cópia de G3 aceita qualquer versão | 1/448 | D4 |
+| Q4 cópia sem a contagem de menções | 2/448 | D4 (passo em fluxo), TEST-RF73-03 |
+| Q5 sem a aspa escapada | 1/448 | ESC-pc |
+| Q7 sem dividir no CR | 1/448 | CR-COMENT |
+| Q8 `?` não abre nó | 1/448 | Q-ASPA-pc |
+| Q11 bloco pula o mesmo recuo | 8/448 | W1, W5, W7, W4, W6, W6s, W3b, RECUO |
+| Q12 fecho só com `}` | 2/448 | F2s-pc, A3 |
+| Q14 vírgula de fluxo não abre nó | 45/448 | AC1, todas as fontes, AC7 |
+| Q6, Q9, Q10, Q13, Q15 | 0/448 (vivos) | os equivalentes na prática do gate (INFO-RF73-01); sem ação |
+
+**Falso positivo.** Os 7 workflows reais com 0 achado em LF e em CRLF (teste temporário só na cópia: `foldedFormProblems` sobre cada arquivo e sobre ele com `\n` trocado por `\r\n`); os 9 controles C verdes no detector, no `dupKeyProblems` e na cópia de G2/G3. Linhas acusadas por fonte nova (linha dentro da fonte): W1, W5, W7, W4, W6, W6s: 7; W3b: 6; ESC, CRLF, CR-COMENT, Q-ASPA: 4 e 6; RECUO: 6 e 8; C-COMPACTO: nenhuma.
+
+**Gate de saída (raiz do worktree, cabeça `cb7fe16`).** `npm run lint` verde; `npm run typecheck` verde; `npm test` **2312/2312** (fail 0, cancelled 0, skipped 0, todo 0), "Piso de cobertura: OK." (antes 2298; +14 = 448 - 434 do arquivo: 13 fontes e 1 `test(`); `tests/unit/guardrails/*.test.ts` na cópia 799/799; `grep -c "^test("` 47 (46 antes); nenhum `skip`/`only`/`todo`/`console.` novo; imports iguais; 0 caractere invisível literal no teste e na story (script por categoria Unicode).
+
+**Não executado (iteração 2).** Como o GitHub Actions lê as formas W e as de TEST-RF73-02; pacote `yaml` 2.9.0 nas fontes novas (só PyYAML); `npm test` da base; CI do PR (sem push); E2E (não se aplica); CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora da missão; não rodados).
 
 ## File List (prevista)
 
@@ -453,6 +518,7 @@ Linha B-95 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro d
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-95 a partir do gate da `REL-FIX-039` e das formas medidas em `03b4da1`. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (8/10) — Status: Draft → Ready. Amostra refeita em cópia (F1-pc, F1-nv, F2-pc, F2s-pc, F3a-pc, F3b-nv, F4a-pc, F4c-pc, F4d, F5, QM4 e as duas varreduras); R1 e R2 corrigidas para posição de começo de nó; burlas A1 a A5, controles e mutantes M8b, M12 a M15 acrescentados; AC2 a AC5 e AC8 corrigidos; referências de linha corrigidas; estimativa 0,2 d; D1 a D7 decididas; linha do plano revista. |
 | 2026-12-09 | `@dev` (Dex) | Implementada em TDD (vermelho 410/433 com o detector vazio, verde 434/434): `foldedFormProblems` (R1 a R4), 30 fontes, D4, AC7, `QM4-FONTE`, item (x); mutantes M1 a M15, M8b, M11d e QM4 mortos; lint, typecheck e `npm test` 2298/2298. Status: Ready → Ready for Review. |
+| 2026-12-09 | `@dev` (Dex) | Correção pós-gate FAIL (iteração 2): TEST-RF73-01 fechada em TDD (7 fontes W vermelhas contra `8012762`; corpo de bloco medido pela coluna do nó que contém o cabeçalho; controle `C-COMPACTO`; frase do item (x) corrigida); TEST-RF73-02 (5 fontes: Q5, Q7, Q8 e Q11 morrem) e TEST-RF73-03 (cópia presa a G2, G3 e `stepsUsing` por leitura do arquivo; Q1, Q1b e Q4 morrem); G2, G3 e `dupKeyProblems` sem edição; mutantes refeitos (K3, mutante do conserto, vivo e equivalente; Q6, Q9, Q10, Q13, Q15 seguem equivalentes); lint, typecheck e `npm test` 2312/2312. Status: Ready for Review (re-gate do `@qa`). |
 
 ## QA Results
 

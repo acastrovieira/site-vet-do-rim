@@ -69,6 +69,29 @@ test('OPS-002: dump na ordem e com as flags da documentação oficial; CLI fixad
   assert.match(restoreScript, /\*127\.0\.0\.1\*\|\*localhost\*/, 'o teste de restauração só aceita banco local')
 })
 
+test('OPS-002: age 1.4.0 fixado com SHA-256; nenhum workflow instala age pelo apt', () => {
+  assert.match(backup, /name: Instalar age e rclone \(SHA-256 conferido\)/)
+  assert.doesNotMatch(backup, /rclone com SHA-256 conferido/)
+  assert.match(backup, /AGE_VERSION=v1\.4\.0/)
+  assert.match(backup, /AGE_SHA256=63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd/)
+  assert.match(
+    backup,
+    /curl -fsSL --retry 3 -o "\$RUNNER_TEMP\/age\.tar\.gz" "https:\/\/github\.com\/FiloSottile\/age\/releases\/download\/\$\{AGE_VERSION\}\/age-\$\{AGE_VERSION\}-linux-amd64\.tar\.gz"/,
+  )
+  assert.match(backup, /echo "\$\{AGE_SHA256\}  \$RUNNER_TEMP\/age\.tar\.gz" \| sha256sum --check --status/)
+  assert.match(backup, /tar -xzf "\$RUNNER_TEMP\/age\.tar\.gz" -C "\$RUNNER_TEMP"/)
+  assert.match(
+    backup,
+    /sudo install -m 0755 "\$RUNNER_TEMP\/age\/age" "\$RUNNER_TEMP\/age\/age-keygen" "\$RUNNER_TEMP\/age\/age-plugin-pq" \/usr\/local\/bin\//,
+  )
+  assert.match(backup, /^ {10}age --version$/m)
+  assert.doesNotMatch(backup, /apt-get/, 'apt não instala age')
+  assert.doesNotMatch(restore, /apt-get|AGE_VERSION|FiloSottile\/age/, 'o teste de restauração não instala age')
+  assert.match(packScript, /age1\[a-z0-9\]\*/)
+  assert.match(packScript, /AGE-SECRET-KEY-\*/)
+  assert.doesNotMatch(packScript, /\$\{#AGE_RECIPIENT\} -gt |\$\{AGE_RECIPIENT:0,/)
+})
+
 test('OPS-002: Drive só com escopo drive.file, sem lixeira, com conferência por hash', () => {
   assert.match(backup, /RCLONE_CONFIG_GDRIVE_SCOPE: drive\.file/)
   assert.match(backup, /RCLONE_CONFIG_GDRIVE_USE_TRASH: 'false'/)

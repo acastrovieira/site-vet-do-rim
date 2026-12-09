@@ -279,3 +279,17 @@ closure_proposals:
     por: 'Fica fora da B-93 (a `REL-FIX-069` não toca no stub nem neste autoteste).'
   linha_nova_proposta: |-
     | B-<n> | Revisão local do laudo, o que sobra do gate da `REL-FIX-069` (B-93), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: (1) TEST-RF69-01 (low): `jsxPathUpToReturn` para no `return` mais próximo; com o bloco do botão ou do alerta num ajudante de render ou numa IIFE com corpo em bloco e `<fieldset disabled>` ou `<div hidden>` em volta da chamada, os verificadores novos devolvem vazio e a suíte só cai porque a montagem dos mutantes do teste quebra; aceitar só o `return` do próprio componente; (2) TEST-RF69-02 (low): `<style>` irmão com `[role=alert]{display:none}` passa na suíte inteira, `lint` e `typecheck`; reprovar `<style>` e `dangerouslySetInnerHTML` no componente ou declarar junto da classe CSS; (3) TEST-RF69-03 (low): `!length` ou `!status` somados por OU à prop no `disabled` (globais do DOM) trava o botão e cai só por âncora; sobre o fonte real aceitar só o nome `disabled` ou declarar; (4) MNT-RF69-01 (low): os consertos de `(l)`, `(k)` e `(r)` passam a dizer que a lista fica em `PATH_ATTRIBUTES`, `ANCESTOR_TAGS` e `PHASE_PLACES` e pode ser ampliada na mesma mudança legítima, e `phase` no caminho do alerta ganha conserto próprio. Baixa prioridade | `@dev` `@qa` | B-93 | 0,1 d | Teste que falha com o ajudante de render e com a IIFE em volta do botão e do alerta, com o `<style>` irmão e com `!length` no `disabled`, aplicados ao fonte real pela AST, por problema do verificador e não pela montagem do mutante, e passa no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-09'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 135
+  merge: 'f0d4a9c'
+  ci_do_pr: >-
+    run `48383179739` (`pull_request`, cabeça `6a1694e`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2264 testes, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48385099358` (`push`, `f0d4a9c`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2264 testes, "Piso de cobertura: OK.", "E2E Public" 221 passed e 4 skipped; Vercel: deployment de Production `8420300081` success (19:22 UTC) no commit.
+  achados: >-
+    Gate CONCERNS, não bloqueante. TEST-RF69-01 a TEST-RF69-03 e MNT-RF69-01 (low) viraram a linha B-118 do plano. CI do PR verde na cabeça mesclada 6a1694e e CI do main verde em f0d4a9c.
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.

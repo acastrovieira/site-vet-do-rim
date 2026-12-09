@@ -1,6 +1,6 @@
 # REL-FIX-069 — Revisão local do laudo: o guardrail do aviso e do botão passa a ver os elementos acima da condição, os atributos fora da lista, o valor do `disabled` e o `setPhase` (só testes)
 
-**Status:** Ready for Review (2026-12-09; escrita pelo `@sm`, validada pelo `@po`: GO 9/10, implementada pelo `@dev`; ver "Decisões do `@po`", que prevalecem sobre o resto do texto, e "Dev Agent Record")
+**Status:** Done (2026-12-09; mesclada pelo PR #135, merge `f0d4a9c`; gate do `@qa` PASS; CI do PR: run `48383179739` (`pull_request`, cabeça `6a1694e`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2264 testes, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-93** de `docs/plano-conclusao-2026-12.md:147` (o que sobra do gate da `REL-FIX-038`, B-86): achados `TEST-RF38-01` (medium), `TEST-RF38-02`, `TEST-RF38-03`, `TEST-RF38-04` e `DOC-RF38-01` (low) de `docs/qa/gates/REL-FIX-038-revisao-local-guardrail-do-aviso-de-erro-reforcado.yml` (`issues:` em `:179-253`; mutantes próprios do `@qa` em `mutations.qa_proprias`, `:87-125`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,2 d** (a da linha). Baixa prioridade.
@@ -317,6 +317,7 @@ Nenhum arquivo de `web/src`, `supabase/` nem `.aiox-core/`.
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-93 a partir do gate da `REL-FIX-038`, com os mutantes medidos em `62dffd3`. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 9/10, Draft para Ready. Cinco decisões aceitas; correções PO-1 a PO-5 (AC3, AC4, AC5, AC7 com `!emUso`, D2.1, D4, tarefa do AC7); mutantes Q22 a Q25, Q09 e um legítimo medidos na suíte inteira. |
 | 2026-12-09 | `@dev` (Dex) | Implementada em TDD (`deaf0b2`): quatro verificadores novos por acréscimo e cinco testes `REL-FIX-069`; AC7 com `!emUso`; mutantes medidos (AC13); lint, typecheck e `npm test` 2261/2261 verdes. Ready for Review. |
+| 2026-12-09 | orquestrador (`@devops`) | PR #135 mesclado (`f0d4a9c`); CI do PR: run `48383179739` (`pull_request`, cabeça `6a1694e`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2264 testes, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48385099358` (`push`, `f0d4a9c`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2264 testes, "Piso de cobertura: OK.", "E2E Public" 221 passed e 4 skipped; Vercel: deployment de Production `8420300081` success (19:22 UTC) no commit. Plano atualizado (B-93 concluída); Status: Ready for Review → Done |
 
 ## QA Results
 

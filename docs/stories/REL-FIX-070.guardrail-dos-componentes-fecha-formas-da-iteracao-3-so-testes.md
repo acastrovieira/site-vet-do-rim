@@ -338,6 +338,20 @@ Não tocam o diff: `web/src/**`, `web/package.json`, `supabase/`, E2E, `docs/pla
 - **Não executado:** CI do PR, rebase, E2E/navegador, Turbopack, CodeRabbit (indisponível aqui), plantio das formas 1a a 4e da story.
 - `[AUTO-DECISION]` Status não alterado (Ready for Review) → a missão limita o `@qa` ao gate e à QA Results (motivo: instrução explícita).
 
+### Re-revisão pós-correção (iteração 2)
+
+**Revisor:** Quinn (`@qa`), 2026-12-09. **Delta revisado:** `f0c83bd..d6d1d07` (`f43c153` teste, `d6d1d07` story), sem confiar no relato do `@dev`. Cópia `git archive` de `d6d1d07` fora da árvore (`node_modules` por link), apagada no fim.
+
+- **Escopo:** o teste (+50, -5) e esta story; `web/src` sem diff. As 5 linhas removidas são L5, L9 e os três `scopes.push` das fronteiras (ganham `wholeFunction`); nenhuma asserção mexida. `test(` de topo 29 para 30. Teste e story: 0 caractere invisível, NFC.
+- **TEST-RF70-02, resolvido:** `typeOnly` (tipo menos `ExpressionWithTypeArguments`) só nos escopos com `wholeFunction`. Desvio do conserto sugerido aceito: o mutante T2 (`ts.isTypeNode` puro) é morto pelo teste novo. R-L11 a R-L14 `[]`; R-L12 a R-L14 plantados como arquivo real: `tsc` 0 erro, `eslint` 0 erro (1 aviso `no-unused-vars` no `error` só de tipo do R-L14; o lint do projeto não usa `--max-warnings`).
+- **TEST-RF70-03, resolvido:** Q2 morto pelos casos 1n e 1o (AC1); Q4 morto pelo 4f (AC4).
+- **Mutantes refeitos:** Q2, Q4, T1, T2, T4 mortos; R1, R5, R8, R10, R11, R12, R14 mortos; próprios T5, T7, T8 (tirar `wholeFunction` de cada fronteira) mortos. T3 vivo, equivalente quanto a burla: só deixa de acusar o falso positivo de tipo fora das fronteiras, declarado no L5 (medido). T6 (`typeOnly` sem pular `typeof X`) vivo: reprovaria `getDerivedStateFromError(error: unknown, _x?: typeof error)`, que nenhum caso fixa (TEST-RF70-05, low, só falso positivo).
+- **Filtro de tipo contra burla:** 12 formas adversárias com `error` dentro de nó de tipo. Acusadas as que executam (`extends (error as any)<string>`, instanciação `(error as any)<never>`, `implements error`, `as typeof error`, `satisfies (typeof error ...)`, inicializador dentro de tipo literal de parâmetro, `<T = typeof error>` com `g(error)`, JSX no inicializador do Next, entre outras). Passam só `{ [error.message]: string }` em tipo literal e `(x?: string = String(error)) => void` como tipo: o JS emitido pelo `typescript` do projeto não contém o `error` (o segundo ainda dá TS1015/TS2371). Sem burla nova.
+- **Gate local (worktree, `d6d1d07`):** `lint` 0, `typecheck` 0, `npm test` **2266/2266** (2259 + 7), "Piso de cobertura: OK.".
+- **Seguem abertos:** TEST-RF70-01 e TEST-RF70-04 (reconferidos por sonda em `d6d1d07`; o L9 (4) ainda diz "nada a ampliar") e TEST-RF70-05, low, propostos na linha nova B-119.
+- **Veredito:** CONCERNS, não bloqueante. COND-RF70-01: CI do PR verde, base do main + 7.
+- **Não executado:** R2 a R4, R6, R7, R9, R13, R15, R16 (amostragem); suíte inteira por mutante; CI, rebase, E2E, CodeRabbit.
+
 ### Gate Status
 
-Gate: CONCERNS → docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml
+Gate: CONCERNS (iteração 2, cabeça `d6d1d07`) → docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml

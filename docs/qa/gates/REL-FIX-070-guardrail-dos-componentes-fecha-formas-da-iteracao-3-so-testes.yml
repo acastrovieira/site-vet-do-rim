@@ -5,26 +5,47 @@ title: 'Guardrail dos componentes fecha as formas da iteração 3: literal embru
 verdict: CONCERNS
 gate: CONCERNS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
-  CONCERNS, não bloqueante. AC1 a AC13 cumpridos e conferidos pelo @qa: só o arquivo de teste e a story mudam; as
-  11 linhas removidas são do verificador e de um comentário, nenhuma asserção antiga mexida; 23 testes antigos do
-  arquivo seguem, mais 6 novos; vermelho contra o verificador de ec99ebd em AC1 a AC5 (AC6 verde, como previsto);
-  R1 a R16 mortos, refeitos um a um (R16 também); 0 problema nos 119 arquivos .ts/.tsx reais; gate local verde
-  (npm test 2265/2265, "Piso de cobertura: OK."). Quatro achados low: uma burla nova da regra (4) por chave
-  computada embrulhada (TEST-RF70-01), um falso positivo novo da regra (3) em anotação de tipo (TEST-RF70-02), dois
-  mutantes vivos por falta de autoteste (TEST-RF70-03) e o carregador de módulo por apelido (TEST-RF70-04). Nenhum
-  existe no código de hoje e nenhum afrouxa o que já valia.
+  Re-revisão do delta f0c83bd..d6d1d07 (correção pós-gate do @dev): CONCERNS, não bloqueante. TEST-RF70-02 e
+  TEST-RF70-03 RESOLVIDOS e conferidos pelo @qa: o delta toca só o arquivo de teste (+50, -5) e a story, nada em
+  web/src; as 5 linhas removidas são o L5, o L9 e os três scopes.push que ganham wholeFunction (nenhuma asserção);
+  R-L11 a R-L14 limpos, também plantados como arquivo real (tsc 0 erro, eslint 0 erro); Q2, Q4, T1, T2, T4 e
+  R1/R5/R8/R10/R11/R12/R14 mortos, refeitos pelo @qa; T3 vivo e equivalente quanto a burla (medido); 12 formas
+  adversárias de uso do erro dentro de nó de tipo: as que executam são acusadas, as que passam não geram código
+  (tsc emite JS sem elas). Gate local verde: npm test 2266/2266, "Piso de cobertura: OK.". Segue CONCERNS porque
+  continuam abertos, low e sem ocorrência hoje, TEST-RF70-01 (o L9 (4) ainda diz "nada a ampliar") e TEST-RF70-04,
+  mais um achado novo low (TEST-RF70-05, mutante T6 vivo, só falso positivo), todos propostos na linha nova B-119.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-09T18:00:00Z'
+updated: '2026-12-09T20:00:00Z'
 base: ec99ebd
-head: f0c83bd
+head: d6d1d07
 branch: 'local/b96 (worktree wt/b96, sobre o main ec99ebd; sem push, sem PR; o origin/main já andou, rebase a cargo do orquestrador)'
 commits_reviewed: >-
-  767230a (story do @sm), b0ab806 (validação do @po, GO 9/10), 9c6c677 (teste do @dev), f0c83bd (story do @dev).
+  Iteração 1: 767230a (story do @sm), b0ab806 (validação do @po, GO 9/10), 9c6c677 (teste do @dev), f0c83bd
+  (story do @dev). Iteração 2 (só o delta f0c83bd..d6d1d07, fora o próprio gate 95c7531): f43c153 (teste),
+  d6d1d07 (story).
 story_status_transition: >-
   [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results
   (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+revision_history:
+  - iteration: 1
+    head: f0c83bd
+    commit_do_gate: 95c7531
+    verdict: CONCERNS
+    status_reason: >-
+      CONCERNS, não bloqueante. AC1 a AC13 cumpridos e conferidos pelo @qa: só o arquivo de teste e a story mudam; as
+      11 linhas removidas são do verificador e de um comentário, nenhuma asserção antiga mexida; 23 testes antigos do
+      arquivo seguem, mais 6 novos; vermelho contra o verificador de ec99ebd em AC1 a AC5 (AC6 verde, como previsto);
+      R1 a R16 mortos, refeitos um a um (R16 também); 0 problema nos 119 arquivos .ts/.tsx reais; gate local verde
+      (npm test 2265/2265, "Piso de cobertura: OK."). Quatro achados low: uma burla nova da regra (4) por chave
+      computada embrulhada (TEST-RF70-01), um falso positivo novo da regra (3) em anotação de tipo (TEST-RF70-02), dois
+      mutantes vivos por falta de autoteste (TEST-RF70-03) e o carregador de módulo por apelido (TEST-RF70-04). Nenhum
+      existe no código de hoje e nenhum afrouxa o que já valia.
+    nota: >-
+      As seções environment a next_steps abaixo são o registro da iteração 1 (cabeça f0c83bd), preservado;
+      a iteração 2 está em rereview_iteration_2. Issues e closure_proposals estão atualizados para a cabeça d6d1d07.
 
 environment:
   worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça f0c83bd (Node v22.23.5).'
@@ -171,6 +192,97 @@ seven_checks:
   6_seguranca: 'CONCERNS leve. Fecha as quatro formas pedidas; sobra TEST-RF70-01 (mesma família da regra 4) e TEST-RF70-04, ambos deliberados e sem ocorrência.'
   7_documentacao: 'OK com ressalva: L9 diz "nada a ampliar" em (3) e (4), o que não vale para TEST-RF70-01 e TEST-RF70-02.'
 
+rereview_iteration_2:
+  pedido: >-
+    Orquestrador: re-revisão só do delta f0c83bd..d6d1d07 (correção do @dev para TEST-RF70-02 e TEST-RF70-03),
+    sem confiar no relato do @dev.
+  diff_scope: >-
+    git diff --numstat f0c83bd..d6d1d07: web/tests/unit/guardrails/erros-nos-componentes.test.ts (+50, -5), a story
+    (+38, -1) e o próprio gate 95c7531 (+284). git diff --name-only f0c83bd..d6d1d07 -- web/src: vazio. As 5 linhas
+    removidas do teste: L5 e L9 do comentário de limites (texto ampliado) e os três scopes.push das fronteiras
+    (1º parâmetro e info da classe, elementos error do Next), que ganham wholeFunction: true; nenhuma asserção
+    removida nem mudada. test( de topo: 29 para 30 (+1, REL-FIX-070 TEST-RF70-02); os casos 1n, 1o (AC1) e 4f (AC4,
+    .ts e .tsx) entram em testes existentes. Teste e story: 0 caractere invisível (Cf, Co, Cs, NBSP, U+2028, U+2029,
+    BOM) e em NFC (script do @qa). Amostras sintéticas, sem PII.
+  conserto_conferido: >-
+    typeOnly = ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node) (:129) e campo wholeFunction no
+    ErrorScope, posto só nos três escopos das fronteiras; na visita (:489) o escopo com wholeFunction não desce em
+    nó de tipo. Desvio do conserto sugerido pelo @qa (ts.isTypeNode puro) aceito: o mutante T2 (ts.isTypeNode puro)
+    é morto pelo teste novo, ou seja, sem a exclusão de ExpressionWithTypeArguments o error de class X extends
+    (error as ErrorConstructor) e de error<never> deixaria de ser lido. Campo explícito em vez de
+    ts.isFunctionLike(scope.body): catch e .catch( seguem lendo tipo (D-PO3 mantida; medido pelo @qa na sonda
+    catch (e) { const h: (e: string) => void } acusada na cabeça).
+  environment: >-
+    Worktree na cabeça d6d1d07: npm run lint, npm run typecheck e npm test da raiz. Cópia git archive de d6d1d07 em
+    diretório de rascunho fora da árvore, web/node_modules por link, apagada no fim. Mutantes por troca de trecho
+    único (contagem conferida = 1 por script), arquivo restaurado depois de cada um; roda o guardrail mais
+    guardrails-sem-import (node --test --experimental-strip-types). Sem mutante: 32/33, cai só REL-FIX-027 AC24 (b)
+    porque a cópia não tem docs/ (artefato da cópia, verde no worktree); "morto" = cai algum teste além desse.
+  gates_run_by_qa:
+    lint: 'exit 0'
+    typecheck: 'exit 0'
+    test: '2266/2266 (fail 0, cancelled 0, skipped 0, todo 0), "Piso de cobertura: OK." Iteração 1: 2265; +1 (o teste REL-FIX-070 TEST-RF70-02). Base do worktree 2259; +7 no total.'
+  mutations:
+    Q2_unwrap_um_nivel_so: 'MORTO (31/33): REL-FIX-070 AC1 (casos 1n e 1o). Era VIVO na iteração 1.'
+    Q4_sem_falha_fechada_do_padrao_misto: 'MORTO (31/33): REL-FIX-070 AC4 (caso 4f). Era VIVO na iteração 1.'
+    T1_sem_pular_tipo: 'morto (30/33): REL-FIX-070 AC5 e TEST-RF70-02 (é também o vermelho do conserto: o verificador volta a ler tipo como em f0c83bd).'
+    T2_typeOnly_sem_excluir_ExpressionWithTypeArguments: 'morto (31/33): REL-FIX-070 TEST-RF70-02.'
+    T3_pular_tipo_em_todo_escopo: >-
+      vivo (32/33). Equivalente quanto a burla: nó de tipo não gera código (ver probes_tipo). Única diferença
+      medida: fora das fronteiras, catch (e) { const h: (e: string) => void } e catch (e) { (k: typeof e) => k }
+      deixam de ser acusados; é o falso positivo aceito e declarado no L5 (falha fechado). Sem ação.
+    T4_pular_tambem_as_satisfies: 'morto (30/33): REL-FIX-027 AC11 e REL-FIX-070 TEST-RF70-02.'
+    T5_wholeFunction_fora_do_1o_parametro_da_classe: 'morto (30/33): REL-FIX-070 AC5 e TEST-RF70-02 (próprio do @qa).'
+    T7_wholeFunction_fora_do_info: 'morto (30/33): REL-FIX-070 AC5 e TEST-RF70-02 (próprio do @qa).'
+    T8_wholeFunction_fora_do_Next: 'morto (30/33): REL-FIX-070 AC5 e TEST-RF70-02 (próprio do @qa).'
+    T6_typeOnly_sem_TypeQuery: >-
+      VIVO (32/33), próprio do @qa: typeOnly deixa de pular typeof X. Mais estrito, não abre burla; mas reprova a
+      forma legítima getDerivedStateFromError(error: unknown, _x?: typeof error) (sonda: acusada sob T6, [] na
+      cabeça), em que a anotação é o próprio typeof sem tipo em volta; R-L14 não pega porque o typeof está dentro
+      de um tipo literal, que é pulado antes. TEST-RF70-05.
+    R1_unwrap_sem_parenteses: 'morto (31/33): AC1'
+    R5_unwrap_sem_non_null: 'morto (31/33): AC1'
+    R8_primeiro_parametro_sem_tirar_this: 'morto (31/33): AC2'
+    R10_primeiro_parametro_so_corpo: 'morto (31/33): AC3'
+    R11_info_so_corpo: 'morto (29/33): AC3, AC5, TEST-RF70-02'
+    R12_next_so_corpo: 'morto (30/33): AC3, TEST-RF70-02'
+    R14_next_por_name_nao_propertyName: 'morto (30/33): AC4, AC5'
+    nao_refeitos: 'R2 a R4, R6, R7, R9, R13, R15, R16 (amostragem pedida: Q2, Q4, T1, T2, T4 e parte de R1 a R16, em especial R10 a R12).'
+  probes_tipo:
+    nota: >-
+      Formas adversárias em que o error aparece dentro de nó que ts.isTypeNode considera tipo, numa fronteira.
+      PASSA = errorUseProblems devolve []. Fontes sintéticas.
+    acusadas: >-
+      A1 class X extends (error as any)<string>; A2 const f = (error as any)<never> (instanciação); A3 class X
+      implements error (falha fechado, não é uso em execução); A6 typeof error no retorno com msg: error no corpo
+      (o typeof é pulado, o uso no corpo acusado); A7 Next { error, m = error as typeof error }; A8 error satisfies
+      (typeof error extends string ? 1 : 2) | unknown; A9 componentDidCatch com cb: { f(x?: unknown): void } =
+      { f: () => console.error('t', info) } (o tipo literal é pulado, o inicializador lido); A10 interface I extends
+      error local (falha fechado); A11 <T = typeof error>(x: T) => x com g(error); A12 Next { error, m = <p
+      title={String(error)}>x</p> }.
+    passam: >-
+      A4 let t: { [error.message]: string } (chave computada em tipo literal) e A5 let f: (x?: string =
+      String(error)) => void (inicializador em tipo de função). Nenhuma é burla: compiladas com o typescript do
+      projeto, o JS emitido não contém o error (let t = null; let f = null). A4 com error de tipo literal compila
+      sem diagnóstico; A4 com unknown dá TS18046; A5 dá TS1015 e TS2371 (o typecheck barra).
+    conclusao: 'O filtro de tipo não abre burla nova: ExpressionWithTypeArguments (extends, implements, f<T>) segue lido; o resto do que é pulado não existe em execução.'
+  legitimas_plantadas: >-
+    R-L13 como src/app/<seg>/error.ts e R-L12 mais R-L14 numa classe em src/components/<seg>/ da cópia: tsc --noEmit
+    0 erro nesses arquivos (os 28 erros da cópia são de testes que importam supabase/, ausente na cópia), eslint 0
+    erro e 1 aviso (no-unused-vars: o error de R-L14 só usado como tipo; o lint do projeto não usa --max-warnings),
+    varredura real do guardrail (REL-FIX-027 AC8/AC10) verde com os plantados. R-L11 plantado na iteração 1.
+  issues_abertos_reconferidos: >-
+    TEST-RF70-01 ({ error, [('error')]: e } com e.message: []) e TEST-RF70-04 (createRequire(import.meta.url)(pkg):
+    []) seguem passando na cabeça d6d1d07 (sonda); o L9 (4) ainda diz "nada a ampliar".
+  seven_checks:
+    1_codigo: 'OK. typeOnly e wholeFunction pequenos e nomeados; desvio do conserto sugerido justificado e coberto por mutante (T2).'
+    2_testes: 'OK. TEST-RF70-03 fechado (Q2, Q4 mortos); TEST-RF70-02 com teste próprio; um mutante próprio vivo de falso positivo (TEST-RF70-05).'
+    3_acs: 'OK. AC1 a AC13 seguem cumpridos (AC5 com R-L11 a R-L14).'
+    4_regressao: 'OK. Suíte inteira verde; nenhuma asserção antiga mexida; o que deixa de reprovar é só nó de tipo nas fronteiras.'
+    5_desempenho: 'N/A. Só teste.'
+    6_seguranca: 'CONCERNS leve. Filtro sem burla nova (probes_tipo); seguem TEST-RF70-01 e TEST-RF70-04.'
+    7_documentacao: 'OK com ressalva: L5 e L9 (3) declaram o caso de tipo; o L9 (4) segue dizendo "nada a ampliar" (TEST-RF70-01).'
+
 issues:
   - id: TEST-RF70-01
     severity: low
@@ -192,9 +304,9 @@ issues:
   - id: TEST-RF70-02
     severity: low
     category: tests
-    owner: 'orquestrador (plano, linha nova)'
+    owner: '@dev (correção pós-gate)'
     blocking: false
-    status: open
+    status: resolved
     finding: >-
       Falso positivo novo da regra (3): a leitura da função inteira inclui as anotações de tipo dos parâmetros, e um
       parâmetro de tipo de função com o mesmo nome da variável de erro é acusado. Plantado em src/app/<seg>/error.tsx
@@ -208,18 +320,26 @@ issues:
       Na visita dos escopos das fronteiras, não descer em nó de tipo (ts.isTypeNode): tipo não existe em execução,
       então não abre burla; legítimo novo R-L11 com reset: (error?: Error) => void. Ou, no mínimo, declarar no L5 ou
       no L9 (3).
+    resolution: >-
+      RESOLVIDO em f43c153 (iteração 2, conferido pelo @qa na cabeça d6d1d07): typeOnly mais wholeFunction só nas
+      fronteiras; R-L11 a R-L14 dão [] e passam em tsc e eslint plantados; teste REL-FIX-070 TEST-RF70-02; T1, T2,
+      T4, T5, T7 e T8 mortos; 12 formas adversárias sem burla nova (rereview_iteration_2.probes_tipo); L5 e L9 (3)
+      declaram.
   - id: TEST-RF70-03
     severity: low
     category: tests
-    owner: 'orquestrador (plano, linha nova)'
+    owner: '@dev (correção pós-gate)'
     blocking: false
-    status: open
+    status: resolved
     finding: >-
       Dois mutantes próprios vivos (32/32): Q2, unwrap de um nível só (nenhum caso com embrulho aninhado, como
       import(('react-error-boundary' as string)), que o código acusa); Q4, sem a falha fechada quando algum elemento
       error não é identificador ({ error, error: { message } }: a base deixava passar, a cabeça falha fechado, sem
       autoteste que fixe).
     recommendation: 'Um caso de cada no AC1 e no AC4 da REL-FIX-070.'
+    resolution: >-
+      RESOLVIDO em f43c153 (iteração 2, conferido pelo @qa): casos 1n import((pkg as string)) e 1o require((pkg)!)
+      no AC1 matam Q2 (31/33); caso 4f { error, error: { message } } em .ts e .tsx no AC4 mata Q4 (31/33).
   - id: TEST-RF70-04
     severity: low
     category: tests
@@ -236,6 +356,19 @@ issues:
     recommendation: >-
       Falhar fechado em require como valor (identificador require fora de posição de chamada) e em import de
       createRequire no alcance; ou declarar no L9. Autotestes com as formas acima.
+  - id: TEST-RF70-05
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-119)'
+    blocking: false
+    status: open
+    finding: >-
+      Achado da iteração 2. Mutante próprio T6 vivo (32/33): typeOnly sem pular TypeQuery (typeof X) volta a reprovar
+      a forma legítima getDerivedStateFromError(error: unknown, _x?: typeof error), em que o typeof é a anotação
+      inteira (sonda: acusada sob T6 com "uso não permitido de error: typeof error"; [] na cabeça). R-L14 não fixa
+      porque ali o typeof está dentro de um tipo literal, pulado antes. Só falso positivo (falha fechado), não burla.
+      Hoje: 0 ocorrência.
+    recommendation: 'Legítimo R-L15 com typeof error direto como anotação de parâmetro (ou retorno : typeof error) na fronteira de classe e no Next.'
   - id: INFO-RF70-01
     severity: info
     category: tests
@@ -246,7 +379,8 @@ issues:
       Sem ação: mutantes Q1 (artificial), Q5 (mais estrito) e Q6 (equivalente) vivos; export default function
       E(this: void, { error }) na fronteira do Next falha fechado com o motivo "sem { error } desestruturado", que
       não cita o this (igual na base, forma improvável); reexport em src/lib/** fora da leitura pelo L7 (declarado;
-      um intermediário dentro do alcance é acusado).
+      um intermediário dentro do alcance é acusado). Iteração 2: mutante T3 (pular tipo em todo escopo) vivo e
+      equivalente quanto a burla; só deixaria de acusar o falso positivo declarado no L5 (sem ação).
 
 conditions:
   - id: COND-RF70-01
@@ -255,7 +389,8 @@ conditions:
     status: open
     condition: >-
       CI do PR verde na cabeça que for mesclada, sem teste instável; no "Quality Gates", os testes REL-FIX-070 AC1 a
-      AC6 ok, o total da base do main mais 6 e "Piso de cobertura: OK.".
+      AC6 e TEST-RF70-02 ok, o total da base do main mais 7 (iteração 2; era mais 6 em f0c83bd) e "Piso de
+      cobertura: OK.".
 
 not_executed:
   - 'CI do PR: sem push nem PR (COND-RF70-01).'
@@ -266,19 +401,22 @@ not_executed:
   - 'Comportamento do Turbopack e execução em navegador (Risco 5 da story): não medido.'
   - 'check:predeploy, build e E2E: não rodados (nada de web/src muda).'
   - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+  - 'Iteração 2: R2 a R4, R6, R7, R9, R13, R15 e R16 não refeitos (amostragem); suíte inteira, tsc e eslint por mutante não rodados; plantio só de R-L12 a R-L14 (R-L11 na iteração 1); A1 a A12 só como sonda, sem plantio (A4 e A5 compilados isolados com o typescript do projeto).'
 
 next_steps:
   - '@devops: rebasear sobre o main, refazer o gate local, abrir o PR da B-96 e conferir COND-RF70-01.'
-  - 'Orquestrador: linha B-96 com closure_proposals.b_96_implementada; linha nova com closure_proposals.linha_nova (TEST-RF70-01 a 04), se o dono quiser a iteração 4.'
+  - 'Orquestrador: linha B-96 com closure_proposals.b_96_implementada; linha nova B-119 com closure_proposals.linha_nova (TEST-RF70-01, 04 e 05), se o dono quiser a iteração 4.'
 
 closure_proposals:
   nota: >-
-    Textos para o orquestrador. O @qa NÃO editou o plano. Cada linha tem 6 colunas (id, descrição, responsáveis,
-    dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por script). A B-96 parte do
-    texto atual da linha (docs/plano-conclusao-2026-12.md:150 em ec99ebd), com o começo trocado pelo estado e pelo
-    gate; responsáveis, dependência e estimativa iguais; critério com o ajuste do @po (D-PO2). O número da linha nova
-    fica com o orquestrador (B-<n>; no origin/main atual a última é B-118).
+    Textos para o orquestrador, atualizados na iteração 2 (cabeça d6d1d07). O @qa NÃO editou o plano. Cada linha tem
+    6 colunas (id, descrição, responsáveis, dependência, estimativa, critério) e exatamente 7 barras verticais, sem
+    barra dentro de célula (conferido por script). A B-96 parte do texto atual da linha
+    (docs/plano-conclusao-2026-12.md:150 em ec99ebd), com o começo trocado pelo estado e pelo gate; responsáveis,
+    dependência e estimativa iguais; critério com o ajuste do @po (D-PO2). A linha nova usa o número B-119, dado pelo
+    orquestrador, e fica reduzida a TEST-RF70-01 e TEST-RF70-04 (TEST-RF70-02 e 03 resolvidos) mais o achado novo
+    TEST-RF70-05.
   b_96_implementada: |-
-    | B-96 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-070`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: AC1 a AC13 cumpridos; as formas (1) a (4) reprovam com motivo próprio, inclusive `(require)(...)` e `(module.require)(...)` (D-PO1); R1 a R16 mortos, refeitos pelo `@qa`; vermelho contra o verificador de `ec99ebd` em AC1 a AC5; 0 problema nos 119 arquivos reais e R-L1 a R-L10 limpos; linha L9 no comentário de limites; nenhuma asserção antiga mexida; sobram TEST-RF70-01 a 04, low, propostos em linha nova; `npm test` 2265/2265 (base 2259 + 6), "Piso de cobertura: OK."), guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-041` (B-76), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml`). Medido em cópia de `facc1b0`, com o arquivo plantado de verdade: guardrail 26/26, `typecheck` 0, `lint` 0 e `npm test` 1966/1966 em cada forma, salvo indicação. (1) TEST-RF41-01: `react-error-boundary` por literal embrulhado no `import()` (entre parênteses, com `as string` ou `satisfies string`) e por `module.require('react-error-boundary')`; `require(('react-error-boundary'))` só o `lint` barra; o literal está inteiro no fonte, então a L8 não cobre, e sem TS2307 o `typecheck` também não barra. (2) TEST-RF41-02: parâmetro `this` desloca a leitura das fronteiras de classe (`static getDerivedStateFromError(this: void, error)` com `String(error)`; `componentDidCatch(this: F, _e, info)` com `info.componentStack` no `console.error`). (3) TEST-RF41-03: inicializador de parâmetro fica fora da leitura (`componentDidCatch(_e, info, pilha = info.componentStack)`, `getDerivedStateFromError(error, msg = String(error))` e a fronteira do Next com `{ error, m = error.message }`, em `error.ts` e `error.tsx`). (4) TEST-RF41-04: `{ error, error: e }` na fronteira do Next deixa `e` fora da leitura. (5) DOC-RF41-01: a frase do Dev Agent Record sobre `global-error.tsx` lido como `.ts` é mais forte do que o medido. Parte já passava antes da `REL-FIX-041` (regras da `REL-FIX-027`). Nenhum caso existe hoje. Feito: `unwrap` tira parênteses, `as`, `satisfies`, `<T>` e `!` do 1º argumento e da expressão chamada, `require` vale também como membro (`loaderCall`); `realParameters` descarta o parâmetro `this` nas fronteiras de classe; as fronteiras leem parâmetros e corpo da função (menos a declaração vigiada); todo elemento com propriedade `error` no padrão da fronteira do Next vira variável de erro; DOC-RF41-01 fechado por caso de teste e pelo comentário do teste `REL-FIX-041 AC1`, sem editar a story `REL-FIX-041`. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-76 | 0,15 d | As formas (1) a (4) reprovam com motivo próprio, com autoteste por forma e mutante que mata cada regra nova; zero ocorrências no código de hoje, sem exceção nova; os testes da `REL-FIX-027` e da `REL-FIX-041` seguem sem afrouxar; as refatorações legítimas R-L1 a R-L10 seguem passando e o comentário de limites (L9) diz onde ampliar, por regra; `lint`, `typecheck` e `test` verdes |
+    | B-96 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-070`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, re-revisado na cabeça `d6d1d07` depois da correção pós-gate: AC1 a AC13 cumpridos; as formas (1) a (4) reprovam com motivo próprio, inclusive `(require)(...)` e `(module.require)(...)` (D-PO1); R1 a R16 mortos, refeitos pelo `@qa`; vermelho contra o verificador de `ec99ebd` em AC1 a AC5; 0 problema nos 119 arquivos reais e R-L1 a R-L14 limpos; TEST-RF70-02 (falso positivo em nó de tipo nas fronteiras) e TEST-RF70-03 (mutantes Q2 e Q4) resolvidos e conferidos pelo `@qa`, sem burla nova pelo filtro de tipo; linha L9 no comentário de limites; nenhuma asserção antiga mexida; sobram TEST-RF70-01, 04 e 05, low, propostos na B-119; `npm test` 2266/2266 (base 2259 + 7), "Piso de cobertura: OK."), guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-041` (B-76), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml`). Medido em cópia de `facc1b0`, com o arquivo plantado de verdade: guardrail 26/26, `typecheck` 0, `lint` 0 e `npm test` 1966/1966 em cada forma, salvo indicação. (1) TEST-RF41-01: `react-error-boundary` por literal embrulhado no `import()` (entre parênteses, com `as string` ou `satisfies string`) e por `module.require('react-error-boundary')`; `require(('react-error-boundary'))` só o `lint` barra; o literal está inteiro no fonte, então a L8 não cobre, e sem TS2307 o `typecheck` também não barra. (2) TEST-RF41-02: parâmetro `this` desloca a leitura das fronteiras de classe (`static getDerivedStateFromError(this: void, error)` com `String(error)`; `componentDidCatch(this: F, _e, info)` com `info.componentStack` no `console.error`). (3) TEST-RF41-03: inicializador de parâmetro fica fora da leitura (`componentDidCatch(_e, info, pilha = info.componentStack)`, `getDerivedStateFromError(error, msg = String(error))` e a fronteira do Next com `{ error, m = error.message }`, em `error.ts` e `error.tsx`). (4) TEST-RF41-04: `{ error, error: e }` na fronteira do Next deixa `e` fora da leitura. (5) DOC-RF41-01: a frase do Dev Agent Record sobre `global-error.tsx` lido como `.ts` é mais forte do que o medido. Parte já passava antes da `REL-FIX-041` (regras da `REL-FIX-027`). Nenhum caso existe hoje. Feito: `unwrap` tira parênteses, `as`, `satisfies`, `<T>` e `!` do 1º argumento e da expressão chamada, `require` vale também como membro (`loaderCall`); `realParameters` descarta o parâmetro `this` nas fronteiras de classe; as fronteiras leem parâmetros e corpo da função (menos a declaração vigiada); todo elemento com propriedade `error` no padrão da fronteira do Next vira variável de erro; DOC-RF41-01 fechado por caso de teste e pelo comentário do teste `REL-FIX-041 AC1`, sem editar a story `REL-FIX-041`. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-76 | 0,15 d | As formas (1) a (4) reprovam com motivo próprio, com autoteste por forma e mutante que mata cada regra nova; zero ocorrências no código de hoje, sem exceção nova; os testes da `REL-FIX-027` e da `REL-FIX-041` seguem sem afrouxar; as refatorações legítimas R-L1 a R-L10 seguem passando e o comentário de limites (L9) diz onde ampliar, por regra; `lint`, `typecheck` e `test` verdes |
   linha_nova: |-
-    | B-<n> | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-070` (B-96), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml`). Medido em cópia de `f0c83bd`. (1) TEST-RF70-01: na fronteira do Next, `{ error, [('error')]: e }` e `{ error, ['error' as const]: e }` com `e.message` na tela passam no guardrail, no `typecheck` e no `lint` (plantados): a chave computada embrulhada não é lida como `error`; `{ error, ['err' + 'or']: e }` também passa; o L9 diz "nada a ampliar" na regra (4). (2) TEST-RF70-02: falso positivo novo da leitura da função inteira: parâmetro de tipo de função com o nome da variável de erro na anotação do parâmetro (`reset: (error?: Error) => void` em `error.tsx`; `cb: (info: unknown) => void` no `componentDidCatch`) reprova com "uso não permitido de error", e nem o L5 nem o L9 o declaram. (3) TEST-RF70-03: dois mutantes vivos por falta de caso: `unwrap` de um nível só (sem caso com embrulho aninhado) e sem a falha fechada de `{ error, error: { message } }` (que antes passava). (4) TEST-RF70-04: o pacote por apelido do carregador passa com o literal inteiro no fonte (`createRequire(import.meta.url)('react-error-boundary')`, `const req = require`, `require.call`, `Reflect.apply(require, ...)`, `require(...[...])`), com `typecheck` e `lint` verdes; `(0, require)(...)` o `typecheck` barra. Nenhum caso existe hoje. Conserto candidato: chave computada sem nome estático no padrão do Next falha fechado; não descer em nó de tipo na leitura das fronteiras; um caso por mutante vivo; `require` como valor e `createRequire` no alcance falham fechado (ou declarar no L9). Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-96 | 0,1 d | As formas (1) e (4) reprovam com motivo próprio ou ficam declaradas no comentário de limites; a forma (2) passa e entra nas refatorações legítimas; os mutantes do (3) morrem; zero ocorrências no código de hoje, sem exceção nova; os testes da `REL-FIX-027`, da `REL-FIX-041` e da `REL-FIX-070` seguem sem afrouxar; `lint`, `typecheck` e `test` verdes |
+    | B-119 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-070` (B-96), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml`). Medido em cópia de `f0c83bd` e reconferido em `d6d1d07`. (1) TEST-RF70-01: na fronteira do Next, `{ error, [('error')]: e }` e `{ error, ['error' as const]: e }` com `e.message` na tela passam no guardrail, no `typecheck` e no `lint` (plantados): a chave computada embrulhada não é lida como `error`; `{ error, ['err' + 'or']: e }` também passa; o L9 diz "nada a ampliar" na regra (4). (2) TEST-RF70-04: o pacote por apelido do carregador passa com o literal inteiro no fonte (`createRequire(import.meta.url)('react-error-boundary')`, `const req = require`, `require.call`, `Reflect.apply(require, ...)`, `require(...[...])`), com `typecheck` e `lint` verdes; `(0, require)(...)` o `typecheck` barra. (3) TEST-RF70-05: mutante vivo `typeOnly` sem pular `typeof X`: reprovaria a forma legítima `getDerivedStateFromError(error: unknown, _x?: typeof error)` (o `typeof` como anotação inteira), que nenhum caso fixa; só falso positivo. Nenhum caso existe hoje. Conserto candidato: chave computada sem nome estático no padrão do Next falha fechado; `require` como valor e `createRequire` no alcance falham fechado (ou declarar no L9); legítimo R-L15 com `typeof error` direto na anotação. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-96 | 0,1 d | As formas (1) e (2) reprovam com motivo próprio ou ficam declaradas no comentário de limites; a forma do (3) passa e entra nas refatorações legítimas, com o mutante morto; zero ocorrências no código de hoje, sem exceção nova; os testes da `REL-FIX-027`, da `REL-FIX-041` e da `REL-FIX-070` seguem sem afrouxar; `lint`, `typecheck` e `test` verdes |

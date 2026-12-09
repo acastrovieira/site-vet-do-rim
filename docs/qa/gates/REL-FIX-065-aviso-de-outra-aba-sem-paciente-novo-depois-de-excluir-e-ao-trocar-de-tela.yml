@@ -160,3 +160,17 @@ closure_proposals:
 next_steps:
   - '@devops: PR de local/b113 e COND-RF65-01 (0 instáveis no E2E Public).'
   - 'Orquestrador: aplicar a linha B-113; Done depois do merge com CI verde.'
+
+post_merge:
+  data: '2026-12-09'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 136
+  merge: 'a2d3ae5'
+  ci_do_pr: >-
+    run `48385477046` (`pull_request`, cabeça `f7b8465`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2264 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped (221 mais os 3 casos novos, todos na primeira tentativa); "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48388280832` (`push`, `a2d3ae5`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2264 testes, "Piso de cobertura: OK.", "E2E Public" 224 passed e 4 skipped; Vercel: deployment de Production `8420722679` success (19:39 UTC) no commit.
+  achados: >-
+    Gate PASS. AC9 cumprido: os três casos novos passaram na primeira tentativa no E2E Public do PR e do main, 0 flaky. DEV-RF65-01 fechado como ambiente.
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.

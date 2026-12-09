@@ -304,3 +304,23 @@ Não tocam o diff: `web/src/**`, `web/package.json`, `supabase/`, E2E, `docs/pla
 | 2026-12-09 | 0.1 | Rascunho (Draft) da story, com formas e mutantes medidos em `ec99ebd` | `@sm` (River) |
 | 2026-12-09 | 0.3.0 | Implementada (TDD): regras e 6 testes novos, L9, comentário do `REL-FIX-041 AC1`; R1 a R16 mortos (R16 medido agora); `npm test` 2265/2265; Status: Ready → Ready for Review | `@dev` (Dex) |
 | 2026-12-09 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D-PO1 (1l, 1m, R16), D-PO2 (AC5 sem `FIX_HINT` tautológico; L9 por regra), D-PO3 (função inteira só nas fronteiras), D-PO4 (comentário da `:1217`) | `@po` (Pax) |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-09. **Base:** `ec99ebd`; **cabeça revisada:** `f0c83bd` (`9c6c677` teste). Gate independente, em cópia `git archive` fora da árvore (`node_modules` por link), apagada no fim.
+
+- **Escopo:** só o arquivo de teste (+170, -11) e esta story contra `ec99ebd`; nada em `web/src`, `supabase/`, CI, plano ou STATUS; imports iguais; `test(` de topo 23 para 29; sem `skip`/`only`/`todo`; 0 caractere invisível no teste e na story.
+- **As 11 linhas removidas, uma a uma:** todas do verificador (parâmetros e escopo das fronteiras de classe, ramo `import()`/`require` de `moduleSpec`, elemento `error` e escopo da fronteira do Next) e o comentário do `REL-FIX-041 AC1` (D-PO4). Em todas, o que reprova cresce ou fica igual; nenhuma asserção mexida, nenhum teste antigo afrouxado.
+- **Vermelho e verde (AC12):** com o verificador de `ec99ebd`, caem AC1 a AC5 (27/32; AC6 verde, como previsto); na cabeça, 32/32.
+- **Mutantes:** R1 a R16 refeitos um a um, todos mortos (R16 também, por AC1); amostra de seis mutantes da `REL-FIX-027` e da `REL-FIX-041`, mortos pelos testes antigos; seis próprios: Q3 morto, Q2 e Q4 vivos (TEST-RF70-03), Q1, Q5 e Q6 vivos sem ação (INFO-RF70-01).
+- **Alcance real:** 123 arquivos, 119 `.ts`/`.tsx` lidos, 0 problema.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2265/2265 (2259 + 6), "Piso de cobertura: OK.".
+- **Burlas e legítimos do `@qa`:** fechadas também formas não pedidas (`this` com desestruturado, `e2 = error` no inicializador, `{ error, error: { message } }`). Sobram, low e sem ocorrência hoje: TEST-RF70-01 (`{ error, [('error')]: e }` e `['error' as const]` passam em guardrail, `tsc` e `eslint`, plantados; o L9 diz "nada a ampliar" na regra 4); TEST-RF70-02 (falso positivo novo: `reset: (error?: Error) => void` na anotação do parâmetro reprova com "uso não permitido de error", linha certa, motivo enganoso, não declarado no L5/L9); TEST-RF70-04 (`createRequire(...)('react-error-boundary')` e `const req = require` passam em tudo; `(0, require)` o `tsc` barra).
+- **Veredito:** CONCERNS, não bloqueante. Linha B-96 e linha nova (TEST-RF70-01 a 04) em `closure_proposals` do gate.
+- **Condição:** COND-RF70-01, CI do PR verde na cabeça mesclada (base do main + 6).
+- **Não executado:** CI do PR, rebase, E2E/navegador, Turbopack, CodeRabbit (indisponível aqui), plantio das formas 1a a 4e da story.
+- `[AUTO-DECISION]` Status não alterado (Ready for Review) → a missão limita o `@qa` ao gate e à QA Results (motivo: instrução explícita).
+
+### Gate Status
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml

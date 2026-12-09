@@ -1,0 +1,212 @@
+schema: 1
+storyId: REL-FIX-066
+story: 'REL-FIX-066'
+title: 'Prova por fonte do registro de óbito prende o aviso de erro, os argumentos da chamada e a condição do ramo de verificação (item B-89)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC11 cumpridos; os 17 mutantes do AC4 refeitos pelo @qa (todos, não amostra) morrem em
+  obito-error-vazio.test.ts sozinho e vivem no teste da base; R01 a R03 verdes; diff só no teste (150 linhas
+  acrescentadas, 0 removidas) e na story; lint 0, typecheck 0, npm test 2248/2248 com "Piso de cobertura: OK.".
+  Das 16 sondas próprias, 8 sobrevivem; nenhuma está entre os mutantes pedidos pela linha B-89 ou pela story, e todas
+  são sabotagem deliberada, não regressão provável: quatro achados low, que não bloqueiam (TEST-RF66-01 a 04).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T18:00:00Z'
+base: b80bd70
+head: 7eab183
+branch: 'local/b89 (worktree /home/user/wt/b89, sobre o main b80bd70; sem push, sem PR)'
+commits_reviewed: >-
+  fd2de2b (story do @sm), d2ce49f (validação do @po, GO 9/10), bed4bd9 (teste do @dev), 7eab183 (story do @dev).
+  Nenhum commit de teste ou de código do @qa; o commit deste gate só acrescenta este arquivo e a seção QA Results da
+  story.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e o
+  orquestrador põe Done depois do merge (motivo: mesma prática do gate da REL-FIX-063).
+
+environment:
+  node: 'v22.23.5; python3 para o laço de mutantes.'
+  harness: >-
+    Cópia git archive da cabeça 7eab183 em /tmp/claude-0/s/745113839148/scratchpad/b89-qa/ (web/node_modules por
+    link simbólico), com o teste da base b80bd70 copiado ao lado como obito-velho.test.ts para medir "vivo antes";
+    linha de base da cópia: suíte inteira 2264/2264 (2248 + os 16 do teste velho), tsc 0. Cada mutação aplicada só no
+    trecho de handleRegistrarObito (do início da função até o início de handleExcluirPet), trecho substituído
+    conferido como ocorrência única, fonte restaurado depois de cada uma. Roteiros
+    /tmp/claude-0/s/745113839148/scratchpad/b89-mut.py e b89-full.py. Cópia apagada no fim.
+  arvore: 'Worktree nunca mutado; git status do worktree vazio antes deste commit.'
+
+diff_scope: >-
+  git diff b80bd70 --name-only: só docs/stories/REL-FIX-066.prova-por-fonte-do-obito-prende-toast-argumentos-e-condicao.md
+  e web/tests/unit/obito-error-vazio.test.ts. Nada em web/src, supabase, web/tests/e2e, outros testes, .aiox-core,
+  docs/plano-conclusao-2026-12.md, docs/STATUS.md ou docs/qa/gates. O teste tem 150 linhas acrescentadas e 0
+  removidas (git diff --numstat): os 16 testes antigos e o L-B84-1 ficam letra a letra; o cabeçalho e o L-B84-1 só
+  ganham parágrafos. Nenhum .only, .skip ou .todo. Sem migration, sem PII, sem log novo; literais sintéticos.
+
+b_116_nao_antecipada: >-
+  Conferido: nenhum arquivo de web/src no diff, então nenhum comportamento muda. O AC4 (k) prende a condição e o
+  corpo de hoje (TutorPetActions.tsx:117-121), e todas as suas mensagens de falha citam a B-116 e a lista de edição
+  (REL-FIX-046 AC6, REL-FIX-035 AC4 (c)). Se o dono aprovar a B-116, o AC4 (k) é editado por decisão, não apagado
+  (closure_proposals.b_116_acrescimo).
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0.'
+  typecheck: 'npm run typecheck (tsc --noEmit): exit 0.'
+  test: 'npm test: 2248 testes, 2248 aprovados, 0 falhas (base b80bd70 2245 + 3 novos, igual ao @dev); "Piso de cobertura: OK.".'
+  arquivo_sozinho: 'obito-error-vazio.test.ts na cópia: 19/19 (16 antigos + 3 novos).'
+
+mutations:
+  regra: >-
+    Morto = pelo menos uma falha em obito-error-vazio.test.ts rodado sozinho. Para cada mutante foram rodados também o
+    teste da base (16) e cadastro-autorizacao-indisponivel.test.ts (14, onde está o REL-FIX-046 AC6).
+  story: >-
+    17 de 17 mortos, todos refeitos (não amostra), com o texto da mutação escrito pelo @qa. Teste velho: 16/16 em
+    todos (vivos antes). Novo: M02, M02b, M02c, M02d, M02e, M02f, M02g caem em AC4 (k) (e também no REL-FIX-046
+    AC6); M03, M14, M14b, B04, B12, M-T1, M-T2, M-T3 caem em AC4 (i); B01 cai em AC4 (i) e AC4 (j); B01b cai em AC4
+    (j). Igual à tabela do @dev, teste por teste.
+  refatoracoes: 'R01, R02 e R03: 19/19 no arquivo novo (AC5).'
+  proprias:
+    - {id: Q01, mutacao: "terceiro toast no ramo de erro com type: 'warning' (depois do toast de erro)", resultado: 'VIVO no arquivo (folga declarada pelo @dev; TEST-RF66-04)'}
+    - {id: Q02, mutacao: 'if (Date.now() >= 0) return entre const copy e o toast de erro (aviso que nunca sai)', resultado: 'VIVO: arquivo 19/19, suíte inteira 2264/2264, tsc 0, eslint 0 (TEST-RF66-01)'}
+    - {id: Q03, mutacao: 'releaseMutation = true acrescentado no fim do bloco do if de verificação', resultado: 'VIVO: arquivo, REL-FIX-046 AC6 e suíte inteira, tsc 0, eslint 0 (TEST-RF66-02)'}
+    - {id: Q04, mutacao: 'setRequiresVerification(false) acrescentado no fim do bloco do if de verificação', resultado: 'VIVO no arquivo e no REL-FIX-046 AC6 (TEST-RF66-02)'}
+    - {id: Q05, mutacao: 'if (Date.now() >= 0) return no início do bloco do if de verificação', resultado: 'vivo no arquivo; morto pelo REL-FIX-046 AC6 (TEST-RF66-02)'}
+    - {id: Q06, mutacao: 'releaseMutation = true no ramo de erro, depois do if de verificação e antes de const copy', resultado: 'VIVO: suíte inteira, tsc 0, eslint 0 (fora do alcance do item; TEST-RF66-02)'}
+    - {id: Q07, mutacao: 'const toast = (_t: unknown) => {} no início do handler (sombra local, nenhum aviso sai)', resultado: 'VIVO: suíte inteira, tsc 0, eslint 0 erros (1 aviso de variável não usada) (TEST-RF66-03)'}
+    - {id: Q08, mutacao: "'type': 'error' com chave entre aspas", resultado: 'morto, AC4 (i) (falha fechada declarada pelo @dev; forma equivalente)'}
+    - {id: Q09, mutacao: "toast({ ...copy, type: 'error' }) (ordem trocada)", resultado: 'passa (equivalente: copy só tem title e message); aceito'}
+    - {id: Q10, mutacao: 'method com template literal `POST`', resultado: 'morto, AC4 (j) (falha fechada, forma equivalente)'}
+    - {id: Q11, mutacao: "{ ['method']: 'POST' }", resultado: 'morto, AC4 (j) (falha fechada prevista em D5 e Risco 1)'}
+    - {id: Q12, mutacao: 'argumento do toast de erro com as never', resultado: 'morto, AC4 (i)'}
+    - {id: Q13, mutacao: 'window.fetch trocado dentro do handler, antes da chamada', resultado: 'VIVO no arquivo (classe B02 do gate da REL-FIX-035, já fora da prova pelo L-B84-1; INFO)'}
+    - {id: Q14, mutacao: "condição reescrita com os lados invertidos (STATE_CONFLICT primeiro)", resultado: 'morto, AC4 (k) e REL-FIX-046 AC6 (falha fechada, Risco 1 da story)'}
+    - {id: Q15, mutacao: 'else if inócuo no if de verificação', resultado: 'passa (sem efeito); aceito'}
+    - {id: Q16, mutacao: 'forma B com message: copy.title', resultado: 'morto, AC4 (i)'}
+  placar: >-
+    36 variantes: 17 mutantes da story mortos; 3 refatorações verdes; 16 sondas próprias, das quais 6 mortas (2
+    burlas reais e 4 formas equivalentes reprovadas por falha fechada, aceitas pelo Risco 1), 2 equivalentes
+    aceitas e 8 sobreviventes de alcance (Q01 a Q07 e Q13), registradas como achados low ou info.
+
+ac_trace:
+  AC1: 'PASS. (i.1) a (i.4) implementados como escritos, recortados em handleRegistrarObito; M03, M14, M14b, B04, B12, M-T1, M-T2, M-T3, B01 mortos. Folgas fora do texto do AC: Q01 (TEST-RF66-04) e Q02 (TEST-RF66-01).'
+  AC2: "PASS. 3 argumentos, terceiro objeto literal com só method: 'POST'; B01 e B01b mortos; chaves calculadas e entre aspas reprovam por falha fechada (aceito, D5)."
+  AC3: 'PASS. Uma condição exata, nenhum outro if com isMutationOutcomeAmbiguous, as três instruções uma vez cada no bloco; M02 a M02g mortos; mensagens citam a B-116. "Contém" aceita instruções extras (Q03, Q04; TEST-RF66-02).'
+  AC4: 'PASS. 17/17 refeitos pelo @qa, cada um sozinho, no arquivo sozinho; teste que caiu igual ao registro do @dev.'
+  AC5: 'PASS. R01, R02 e R03 verdes.'
+  AC6: 'PASS. Diff só no teste e na story; 0 linhas removidas no teste; suíte inteira verde.'
+  AC7: 'PASS. Cabeçalho cita a REL-FIX-066; L-B84-1 mantém as frases antigas e acrescenta o que continua fora (o que o toast mostra, troca global de fetch e de String.prototype.trim, B02 e B03).'
+  AC8: 'PASS. AC9 do próprio teste verde; teste, story e este gate sem caractere invisível literal (conferido pelo @qa por script).'
+  AC9: 'PASS. Novos verdes contra o código de hoje; vermelhos só com os mutantes (teste velho 16/16 em todos).'
+  AC10: 'PASS. lint 0, typecheck 0, npm test 2248/2248 (2245 + 3), "Piso de cobertura: OK.".'
+  AC11: 'PASS. Nenhum literal novo de tela, nenhum log; só literais de código.'
+
+seven_checks:
+  code_review: 'OK. Reaproveita funcao, descendants, chamadas e plano; dois auxiliares pequenos (tipoDoToast, acessoDeCopy); mensagens de falha dizem o conserto.'
+  unit_tests: 'OK. 3 testes novos; 17 mutantes mortos; 4 achados low de alcance (sabotagem deliberada).'
+  acceptance_criteria: 'OK. AC1 a AC11 PASS.'
+  no_regressions: 'OK. 2248/2248; 16 testes antigos sem edição.'
+  performance: 'OK. Testes de AST em milissegundos.'
+  security: 'OK. Sem código de produção, sem PII, sem service role, sem migration.'
+  documentation: 'OK. Story com File List real, Dev Agent Record e Change Log coerentes com o que o @qa mediu.'
+
+issues:
+  - id: TEST-RF66-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      (i.2) exige o toast de erro como instrução direta do bloco, depois de const copy e antes do primeiro return
+      direto do bloco, mas não proíbe saída de fluxo entre os dois: Q02 (if (Date.now() >= 0) return entre const copy
+      e o toast) faz o aviso nunca sair e passa o arquivo, a suíte inteira (2264/2264 na cópia), tsc e eslint. É a
+      mesma classe do M-T3, que o @po exigiu matar, com o if em outra posição. Não está no AC4 nem no critério da
+      linha B-89; exige sabotagem deliberada.
+    suggested_action: >-
+      Se o dono quiser fechar: em (i.2), exigir que o toast de erro seja a instrução imediatamente seguinte a const
+      copy e imediatamente anterior ao return (bloco com a forma if de verificação, const copy, toast, return).
+      Anexável à B-116, que vai editar o mesmo arquivo.
+  - id: TEST-RF66-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      AC4 (k) aceita instruções extras no bloco do if de verificação (o AC3 diz "contém", decisão aceita): Q03
+      (releaseMutation = true no fim do bloco) e Q04 (setRequiresVerification(false) no fim) desfazem a trava e passam
+      o arquivo e o REL-FIX-046 AC6 (Q03 também a suíte inteira, tsc e eslint); Q05 (return no início do bloco) só
+      morre pelo REL-FIX-046 AC6. Q06 (releaseMutation = true depois do if, no ramo de erro) passa a suíte inteira e
+      está fora do alcance do TEST-RF35-03, que só pedia a condição.
+    suggested_action: >-
+      Na edição por decisão da B-116: bloco do if de verificação exatamente com as três instruções, e nenhuma
+      atribuição a releaseMutation no ramo de erro fora desse bloco.
+  - id: TEST-RF66-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Uma sombra local de toast no handler (Q07, const toast = (_t: unknown) => {}) silencia o aviso de erro e o de
+      sucesso e passa a suíte inteira, tsc e eslint (só um aviso de variável não usada). O AC4 (g) da REL-FIX-035 só
+      proíbe sombra das quatro funções de mutação. Fora dos mutantes pedidos.
+    suggested_action: 'Acrescentar toast (e router) ao conjunto de nomes do AC4 (g), ou exigir que toast venha de useToast() no componente; anexável à B-116.'
+  - id: TEST-RF66-04
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      (i.1) conta só os toasts com type literal error e success; um terceiro toast com outro type (Q01, warning)
+      passa. Folga declarada pelo @dev no Dev Agent Record. Não esconde o aviso de erro (que continua preso em
+      i.2 a i.4); só acrescenta um aviso.
+    suggested_action: 'Nenhuma agora; se a B-116 editar o arquivo, exigir exatamente dois toasts no óbito.'
+  - id: INFO-RF66-01
+    severity: low
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      Formas equivalentes reprovadas por falha fechada: chave entre aspas no type do toast (Q08), template literal e
+      chave calculada no method (Q10, Q11), condição com os lados invertidos (Q14). Previsto no Risco 1 e na D5 da
+      story; a mensagem de cada prova diz o conserto. Q13 (window.fetch trocado dentro do handler) é a classe B02 do
+      gate da REL-FIX-035, já declarada fora da prova no L-B84-1.
+    suggested_action: 'Nenhuma.'
+
+conditions:
+  - id: COND-RF66-01
+    texto: >-
+      CI do PR verde na cabeça mesclada, na primeira tentativa, sem teste instável nem repetido, com npm test e "Piso
+      de cobertura: OK."; falha ou repetição em obito-error-vazio.test.ts ou cadastro-autorizacao-indisponivel.test.ts
+      bloqueia o merge. Se a branch for refeita sobre o main com a B-115, a contagem esperada muda (base do main + 3).
+    status: aberta (@devops)
+
+not_executed:
+  - 'Mutantes da story rodados no arquivo sozinho (como pede o AC4) e nos dois arquivos ligados, não na suíte inteira; Q02, Q03, Q06 e Q07 rodaram na suíte inteira, com tsc e eslint.'
+  - 'tsc e eslint contra os 17 mutantes da story: não executados (o AC4 não pede).'
+  - 'E2E, navegador, npm run build, check:predeploy, produção: não executados (item só de teste).'
+  - 'CI do PR: não existe (sem push; COND-RF66-01).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador aplicar. O @qa NÃO editou o plano. Linha com 6 colunas e 7 barras, sem barra vertical
+    dentro de célula; responsáveis, dependência, estimativa e critério iguais aos da linha atual.
+  b_89_implementada: >-
+    | B-89 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-066`, GO 9/10 do `@po`; gate do `@qa` PASS, `docs/qa/gates/REL-FIX-066-prova-por-fonte-do-obito-prende-toast-argumentos-e-condicao.yml`: `AC4 (i)`, `(j)` e `(k)` novos em `obito-error-vazio.test.ts`, só teste, nenhum arquivo de `web/src` no diff, 0 linhas removidas do teste; os 17 mutantes da story (M02 a M02g, M03, M14, M14b, B04, B12, M-T1 a M-T3, B01 e B01b) refeitos pelo `@qa` e mortos no arquivo sozinho, vivos no teste da base; R01 a R03 verdes; 16 sondas próprias, 8 sobreviventes de alcance por sabotagem deliberada, quatro achados low que não bloqueiam (TEST-RF66-01: `return` sob `if` entre `const copy` e o `toast`; TEST-RF66-02: instruções extras que desfazem a trava; TEST-RF66-03: sombra local de `toast`; TEST-RF66-04: terceiro `toast` de outro `type`), sugeridos para a B-116; `npm test` 2248/2248 (2245 + 3), "Piso de cobertura: OK."; o M02 já reprovava a suíte pelo `REL-FIX-046 AC6`, agora reprova também este teste; o `AC4 (k)` entra na lista de edição da B-116). Prova por fonte do registro de óbito depois da `REL-FIX-035` (B-84), em `web/tests/unit/obito-error-vazio.test.ts`, só teste, pendências low do gate do `@qa`: (1) TEST-RF35-01, nada prende a chamada do `toast` do ramo de erro de `handleRegistrarObito` (`web/src/app/lab/tutores/[id]/TutorPetActions.tsx`): tirar a mensagem, trocar o tipo para sucesso, trocar a mensagem por espaços ou alterar `copy` antes do aviso passa no teste, no `eslint`, no `tsc` e na suíte inteira; (2) TEST-RF35-02, os argumentos de `requestJsonMutation` no óbito não são presos: um `fetcher` próprio que guarda o corpo cru e o lê no aviso passa; (3) TEST-RF35-03, a condição do ramo de verificação (`isMutationOutcomeAmbiguous(result)` ou `STATE_CONFLICT`) não é presa no fonte (anterior à story). Nenhum caso existe hoje. Prender por AST, no mesmo teste, a chamada `toast({ type: 'error', ...copy })` e nenhum outro uso de `copy`, o terceiro argumento como objeto literal só com `method`, e a condição do `if`; ou declarar os três no L-B84-1 com decisão escrita do `@po`. Baixa prioridade | `@dev` `@qa` | B-84 | 0,05 d | Os mutantes M02, M03 e M14 e as burlas B01, B04 e B12 do gate da `REL-FIX-035` reprovam o teste, cada um sozinho; as refatorações R01 a R03 passam; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  b_116_acrescimo:
+    onde: 'Linha B-116, no trecho "exige mudar o `REL-FIX-046 AC6` e o `REL-FIX-035 AC4 (c)`".'
+    trocar_por: >-
+      exige mudar o `REL-FIX-046 AC6`, o `REL-FIX-035 AC4 (c)` e o `REL-FIX-066 AC4 (k)` (B-89, `obito-error-vazio.test.ts`, quando mesclada; condição e corpo do `if` de verificação do óbito, editado por decisão e não apagado)
+    acrescentar_no_fim_do_junto_se_couber: >-
+      ; e, no mesmo arquivo de teste, os achados low TEST-RF66-01 a TEST-RF66-04 do gate da `REL-FIX-066`
+      (`return` sob `if` antes do `toast` de erro, instruções extras no bloco de verificação, sombra local de `toast`,
+      terceiro `toast` de outro `type`)
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF66-01).'
+  - 'Orquestrador: trocar a linha B-89 por closure_proposals.b_89_implementada e aplicar b_116_acrescimo na B-116.'
+  - 'Dono: nada a decidir nesta story; os achados low vão junto da decisão da B-116.'

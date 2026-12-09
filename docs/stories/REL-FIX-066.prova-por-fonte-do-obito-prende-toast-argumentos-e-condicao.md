@@ -309,3 +309,25 @@ Resultado: **GO para o `@po`**, com D1 a D3 abertas. Olhar primeiro a D2 (duplic
 | 2026-12-09 | 0.1 | Rascunho (Draft) da story, com mutantes medidos no código de hoje | `@sm` (River) |
 | 2026-12-09 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 a D5 e C1 a C5 do `@po`: prova da condição duplicada neste arquivo (edição prevista pela B-116); formas A e B do `toast`; M-T1 e M-T2 mantidos; M02e a M02g, M-T3 e B01b medidos e exigidos; (i.2) como filho direto do bloco; base 2245 nesta árvore; frase sobre o corpo do `if` corrigida | Pax (`@po`) |
 | 2026-12-09 | 0.3 | Implementada: `AC4 (i)`, `(j)` e `(k)` em `obito-error-vazio.test.ts`, cabeçalho e L-B84-1; 17 mutantes mortos no arquivo sozinho (vivos no teste antigo), R01 a R03 verdes; lint, typecheck e test verdes (2245 → 2248). Status: Ready → Ready for Review | Dex (`@dev`) |
+| 2026-12-09 | 0.4 | Gate do `@qa` PASS (`docs/qa/gates/REL-FIX-066-prova-por-fonte-do-obito-prende-toast-argumentos-e-condicao.yml`); seção QA Results. Status mantido em Ready for Review (o orquestrador põe Done depois do merge) | Quinn (`@qa`) |
+
+## QA Results
+
+### Review Date: 2026-12-09
+
+### Reviewed By: Quinn (`@qa`)
+
+Gate independente na cabeça `7eab183` contra a base `b80bd70`. Mutantes em cópia `git archive` fora da árvore (`web/node_modules` por link), com o teste da base ao lado para medir "vivo antes"; cópia apagada no fim. O worktree não foi mutado.
+
+- **Escopo:** diff só no teste e nesta story; nada em `web/src`, `supabase/`, E2E, outros testes, `.aiox-core/`, plano ou STATUS. Teste com 150 linhas acrescentadas e 0 removidas: os 16 testes antigos ficam letra a letra. Nenhum `.only`/`.skip`/`.todo`; sem invisível literal no teste, na story e no gate.
+- **B-116 não antecipada:** nenhum comportamento muda (sem `web/src` no diff); o `AC4 (k)` prende a condição e o corpo de hoje e cita a B-116 em toda mensagem de falha.
+- **Gate local (raiz do worktree):** `lint` 0, `typecheck` 0, `npm test` 2248/2248 (2245 + 3), "Piso de cobertura: OK.".
+- **Mutantes:** os 17 do AC4 refeitos pelo `@qa` (todos, não amostra): vivos no teste da base (16/16), mortos no arquivo novo sozinho, no teste que o `@dev` registrou. R01 a R03 verdes.
+- **Sondas próprias (16):** 6 mortas (2 burlas e 4 formas equivalentes reprovadas por falha fechada, aceitas pelo Risco 1), 2 equivalentes que passam (aceitas) e 8 sobreviventes de alcance, todas por sabotagem deliberada e fora dos mutantes pedidos: `if (...) return` entre `const copy` e o `toast` de erro passa a suíte inteira, `tsc` e `eslint` (TEST-RF66-01); instruções extras que desfazem a trava no bloco de verificação ou logo depois (TEST-RF66-02); sombra local de `toast` (TEST-RF66-03); terceiro `toast` de outro `type`, folga já declarada pelo `@dev` (TEST-RF66-04); troca de `window.fetch` no handler (classe B02, já fora pelo L-B84-1). Nenhuma bloqueia: o AC e o critério da linha B-89 estão cumpridos; os quatro low vão sugeridos para a B-116, que edita o mesmo arquivo.
+- **Condição:** COND-RF66-01 (CI do PR verde na cabeça mesclada).
+- `[AUTO-DECISION]` Folgas de alcance bloqueiam? → não, PASS com quatro low (motivo: nenhuma está no AC4 nem no critério da linha; todas exigem sabotagem deliberada; mesma prática do gate da `REL-FIX-063`).
+- `[AUTO-DECISION]` Status não alterado (Ready for Review) → o orquestrador põe Done depois do merge (motivo: prática dos gates anteriores).
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-066-prova-por-fonte-do-obito-prende-toast-argumentos-e-condicao.yml

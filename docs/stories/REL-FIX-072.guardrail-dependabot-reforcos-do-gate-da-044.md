@@ -1,6 +1,6 @@
 # REL-FIX-072 — Guardrail do `dependabot.yml`: reforços do gate da `REL-FIX-044` (lista inteira na mensagem, número da junção no bloco certo, asserções 3 e 4 do G1, ligação à linha do `test(`, peças de `caseNote`) (só teste)
 
-**Status:** Ready for Review
+**Status:** Done (2026-12-09; mesclada pelo PR #139, merge `6db0897`; gate do `@qa` PASS; CI do PR: run `48393347762` (`pull_request`, cabeça `81644b3`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2275 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Base da medição:** `origin/main` em `f0d4a9c` (Node v22.23.5; `web/node_modules` do repositório): `npm test` **2264/2264**, "Piso de cobertura: OK." (1 min 4 s); `web/tests/unit/guardrails/dependabot.test.ts` **22/22** isolado (cerca de 0,36 s).
 **Origem:** item **B-99** de `docs/plano-conclusao-2026-12.md:152`; achados **TEST-RF44-01**, **TEST-RF44-02**, **INFO-RF44-01** e **INFO-RF44-02** do gate `docs/qa/gates/REL-FIX-044-guardrail-dependabot-mensagem-numero-e-motivo.yml` (`issues:`, linhas 218 a 268).
@@ -375,6 +375,7 @@ Requisitos (AC1 a AC13) atendidos e conferidos por execução; padrões do arqui
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-99 a partir do gate da `REL-FIX-044`; mutantes medidos em `f0d4a9c`; protótipo descartável em cópia; Status Draft. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. D1 a D5 e C1 a C4: região da junção pula comentário (O12f, MX13c; sem o pulo, linha 0, medido), nome do grupo renomeado fixado, MX27 não exigido, MX31 a MX36 exigidos, R4 em CRLF, estimativa 0,2 d; texto da linha B-99 corrigido. |
 | 2026-12-09 | `@dev` (Dex) | Implementada em TDD: 4 testes novos, asserção da linha do `test(` na ligação, `webGroupsRegion` (região da junção, pula comentário, queda no arquivo inteiro); 33 de 33 mutantes exigidos mortos; `npm test` 2268/2268, lint e typecheck verdes. Status: Ready → Ready for Review. |
+| 2026-12-09 | orquestrador (`@devops`) | PR #139 mesclado (`6db0897`); CI do PR: run `48393347762` (`pull_request`, cabeça `81644b3`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2275 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48395261898` (`push`, `6db0897`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2275 testes, "Piso de cobertura: OK.", "E2E Public" 224 passed e 4 skipped; Vercel: deployment de Production `8421581213` success (20:14 UTC) no commit. Plano atualizado (B-99 concluída); Status: Ready for Review → Done |
 
 ## QA Results
 

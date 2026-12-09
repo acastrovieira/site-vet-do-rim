@@ -1,6 +1,6 @@
 # REL-FIX-070: Guardrail dos componentes fecha as formas da iteração 3 (literal embrulhado, parâmetro `this`, inicializador de parâmetro, `error` repetido) (só testes)
 
-**Status:** Ready for Review (2026-12-09; implementada pelo `@dev`, aguardando gate do `@qa`; validada pelo `@po`, GO 9/10)
+**Status:** Done (2026-12-09; mesclada pelo PR #138, merge `0a0a6b4`; gate do `@qa` PASS; CI do PR: run `48391181495` (`pull_request`, cabeça `0d0df61`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2271 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-96** de `docs/plano-conclusao-2026-12.md:150` (pendências low `TEST-RF41-01` a `TEST-RF41-04` e `DOC-RF41-01` do gate do `@qa` da `REL-FIX-041`, `docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,15 d** (a da linha). Baixa prioridade.
@@ -321,6 +321,7 @@ Não tocam o diff: `web/src/**`, `web/package.json`, `supabase/`, E2E, `docs/pla
 | 2026-12-09 | 0.3.1 | Correção pós-gate do TEST-RF70-02 (fronteiras não leem nó de tipo; R-L11 a R-L14; L5 e L9 (3)) e do TEST-RF70-03 (casos 1n, 1o e 4f matam Q2 e Q4); R1 a R16 mortos de novo; `npm test` 2266/2266; TEST-RF70-01 e 04 não tratados (linha nova do plano); Status segue Ready for Review | `@dev` (Dex) |
 | 2026-12-09 | 0.3.0 | Implementada (TDD): regras e 6 testes novos, L9, comentário do `REL-FIX-041 AC1`; R1 a R16 mortos (R16 medido agora); `npm test` 2265/2265; Status: Ready → Ready for Review | `@dev` (Dex) |
 | 2026-12-09 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D-PO1 (1l, 1m, R16), D-PO2 (AC5 sem `FIX_HINT` tautológico; L9 por regra), D-PO3 (função inteira só nas fronteiras), D-PO4 (comentário da `:1217`) | `@po` (Pax) |
+| 2026-12-09 | 1.0 | PR #138 mesclado (`0a0a6b4`); CI do PR: run `48391181495` (`pull_request`, cabeça `0d0df61`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2271 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48393047630` (`push`, `0a0a6b4`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2271 testes, "Piso de cobertura: OK.", "E2E Public" 224 passed e 4 skipped; Vercel: deployment de Production `8421298358` success (20:03 UTC) no commit. Plano atualizado (B-96 concluída); Status: Ready for Review → Done | orquestrador (`@devops`) |
 
 ## QA Results
 

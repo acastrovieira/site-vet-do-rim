@@ -1,6 +1,6 @@
 # REL-FIX-067: React simulado dos testes de componente sem lote e sem autoteste, e `ExportDownloadLinks` sem caso de queda de conexão nem de segunda tentativa
 
-**Status:** Ready for Review (2026-12-09; escrita pelo `@sm`, validada pelo `@po` com GO 9/10, implementada pelo `@dev`)
+**Status:** Done (2026-12-09; mesclada pelo PR #133, merge `62dffd3`; gate do `@qa` PASS; CI do PR: run `48364047057` (`pull_request`, cabeça `150d24b`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2256 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-90** de `docs/plano-conclusao-2026-12.md:145` (achados `TEST-LF16-03` e `TEST-LF16-04`, severidade low, do gate da iteração 2 do `@qa` da `LAB-FIX-016`, `docs/qa/gates/LAB-FIX-016-exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido).
@@ -130,6 +130,7 @@ Nenhuma mudança agora. Quando a story for implementada e passar no gate, o `@qa
 | 2026-12-09 | Story criada em Draft a partir do B-90 e do gate da `LAB-FIX-016` | `@sm` |
 | 2026-12-09 | Validada GO (9/10), Status: Draft → Ready; Decisões do `@po` D1 a D5, AC1 com condição da flag e texto do cabeçalho, seção Dev Agent Record | `@po` |
 | 2026-12-09 | Implementada em TDD (commit `ad75b8a`): stub com lote, autoteste do stub, casos `(h)`, `(i)`, `(j)`; mutantes conferidos; Status: Ready → Ready for Review | `@dev` |
+| 2026-12-09 | orquestrador (`@devops`) | PR #133 mesclado (`62dffd3`); CI do PR: run `48364047057` (`pull_request`, cabeça `150d24b`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2256 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48365985068` (`push`, `62dffd3`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2256 testes, "Piso de cobertura: OK."; Vercel: deployment de Production `8417888511` success (17:48 UTC) no commit. Plano atualizado (B-90 concluída); Status: Ready for Review → Done |
 
 ## Checklist do `@sm` (story-draft-checklist)
 

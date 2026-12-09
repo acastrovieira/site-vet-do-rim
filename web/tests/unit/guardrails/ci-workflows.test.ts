@@ -720,12 +720,31 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     (`"k":` e `k:` são a mesma chave). NÃO é lido: chave repetida em fluxo (`{ a: 1, a: 2 }`; o G2 e o G3
 //     já reprovam a forma em fluxo), chave com espaço, `${{ }}`, chave complexa (mapa ou sequência como
 //     chave), chave entre aspas com escape (a aspa dupla com escape já reprova no AC22 da REL-FIX-030), linha
-//     que parece chave dentro de aspas simples ou de coleção em fluxo abertas e fechadas em outra linha
-//     (pendência B-95). O MS1 (`!!merge m: {` com a chave na linha de baixo) é pego pelo formato (duas
+//     de dentro de aspas simples ou de coleção em fluxo abertas e fechadas em outra linha, como parte do
+//     texto ou da coleção: ela É lida como chave (fecha o mapa ou entra nele) e a forma reprova pelo REL-FIX-073
+//     (parágrafo abaixo). O MS1 (`!!merge m: {` com a chave na linha de baixo) é pego pelo formato (duas
 //     linhas de chave no mesmo recuo), não por entender `!!merge`. Escalar de várias linhas entre aspas cuja
 //     continuação pareça `k: v` pode dar falso positivo (falha alto; conserto: reescrever). Como o GitHub
 //     Actions trata chave repetida NÃO foi conferido (a documentação lida não trata disso); a regra reprova
 //     nos dois casos, então não depende da resposta.
+//     REL-FIX-073 (B-95; DOC-RF39-01): o teste REL-FIX-073 (AC1) (`foldedFormProblems`) reprova, em todo
+//     `.github/workflows/*.yml` e `.yaml`, as formas que o texto mostra de um jeito e o YAML lê de outro: (R1)
+//     aspa simples que abre um nó e não fecha na linha (`''` é a aspa escapada); (R2) `{` ou `[` que abre um nó e
+//     não fecha na linha, e linha que, tirado o `- `, começa por `}` ou `]`; (R3) `?` sem a chave inteira na
+//     linha (sozinho, com tag ou âncora, com cabeçalho de escalar em bloco ou só com comentário; `? k` e
+//     `? k # c` seguem lidos pelo `DUP_KEY_EXPLICIT`); (R4) U+FEFF em qualquer lugar do arquivo, inclusive
+//     comentário e corpo de bloco. A aspa e o `{`/`[` só contam no começo de um nó (depois do recuo, de `- `,
+//     `? `, `: `, de propriedade `!x` ou `&a`, ou de `{`, `[` e `,` de fluxo aberto na própria linha): o
+//     apóstrofo e o colchete no meio de escalar simples (`name: Don't`, `run: echo [x`, `x}: {` até o `: `) não
+//     contam, e não é contagem por paridade (`it's: 'web` reprova). R1 a R3 pulam o comentário (`#` fora de
+//     aspas, no começo da linha ou depois de espaço) e o corpo de escalar em bloco (recuo maior que o da chave
+//     do cabeçalho, como no detector acima); CR, U+0085, U+2028 e U+2029 dividem a linha e a linha acusada é a
+//     física, contada por LF. Reprova a forma, não a lê (não é parser): G2, G3 e `dupKeyProblems` seguem como
+//     estão. Falso positivo aceito (falha alto; conserto: reescrever na mesma linha): continuação de escalar de
+//     várias linhas que comece por aspa simples sem fecho, por `{`, `[`, `}` ou `]`, ou que seja `?` sozinho.
+//     A aspa dupla aberta fica com o AC22 da REL-FIX-030 (aqui a linha termina nela). Como o GitHub Actions lê
+//     cada forma NÃO foi conferido (só o PyYAML 6.0.3 e o pacote `yaml` 2.9.0, na story); a regra reprova a
+//     forma de qualquer modo, então não depende da resposta.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -1790,6 +1809,8 @@ const DUP_KEY_SOURCES: Array<[string, 'B' | 'C', string, string, string[]]> = [
   ['C-TRACO', 'C', 'ci.yml', '', ['      -', '        name: a', '      -', '        name: b']],
   ['ITEM-TAB', 'B', 'ci.yml', 'id', ['      -\tid: a', '        id: b']],
   ['ESPACO', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          persist-credentials : true']],
+  // REL-FIX-073 (AC9, QM4 do gate da REL-FIX-039): chave explícita de uma linha com comentário no fim.
+  ['QM4-FONTE', 'B', 'ci.yml', 'persist-credentials', [...DUP_CO, '          ? persist-credentials # c', '          : true']],
 ]
 
 for (const [id, group, file, key, lines] of DUP_KEY_SOURCES) {
@@ -1847,4 +1868,288 @@ test('REL-FIX-039 (AC3): em toda burla, menos RAIZ, a primeira ocorrência tamb�
       assert.ok(problem.first > start && problem.first <= problem.line, `${id}: primeira na linha ${problem.first}, fora da fonte (linhas ${start + 1} a ${start + lines.length})`)
     }
   }
+})
+
+// REL-FIX-073 (B-95; TEST-RF39-01 a 03 e QM4 do gate da REL-FIX-039): formas que o texto mostra de um jeito e o
+// YAML lê de outro. G2, G3 e `dupKeyProblems` leem o arquivo linha a linha; aspa simples ou coleção em fluxo
+// abertas numa linha e fechadas em outra, `?` com a chave na linha de baixo e U+FEFF os enganam (o PyYAML lê a
+// chave dentro de um texto ou o `true` escrito depois). Detector por acréscimo que REPROVA a forma, sem lê-la
+// (D1/D2 do @po); limites no item (x) do comentário da REL-FIX-004.
+type FoldedFormProblem = { file: string, line: number, text: string, reason: string }
+
+const FOLDED_REASON = {
+  quote: 'aspa simples aberta sem fechar na linha',
+  flowOpen: 'coleção em fluxo ({ ou [) aberta sem fechar na linha',
+  flowClose: 'linha começa fechando coleção em fluxo (} ou ])',
+  explicit: 'chave explícita (?) sem a chave na mesma linha',
+  bom: 'caractere invisível U+FEFF na linha',
+}
+const FOLDED_BOM = /\uFEFF/
+// `?` sozinho, com propriedade (tag, âncora), com cabeçalho de escalar em bloco ou só com comentário (R3).
+const FOLDED_EXPLICIT = /^\?(?:[ \t]+(?:[!&]\S*|[|>][-+0-9]*))*(?:[ \t]+#.*)?[ \t]*$/
+// Cabeçalho de escalar em bloco na posição de nó (o corpo, de recuo maior que o da chave, é pulado).
+const FOLDED_BLOCK = /^[|>][-+0-9]*(?:[ \t]+#.*)?[ \t]*$/
+const FOLDED_FLOW_END = /[,\]}]/
+const foldedBlank = (char: string | undefined) => char === undefined || char === ' ' || char === '\t'
+
+// Fim de um escalar simples que começa em `at`: em bloco vai até `: ` (ou `:` no fim) e ` #`; em fluxo também
+// até `,`, `]`, `}` e o `:` antes deles. Aspa, `{` e `[` no meio dele são texto (`it's`, `echo [x`, `x}: {`).
+function foldedPlainEnd(rest: string, at: number, inFlow: boolean) {
+  for (let end = at + 1; end < rest.length; end++) {
+    const char = rest[end]
+    if (char === ':' && (foldedBlank(rest[end + 1]) || (inFlow && FOLDED_FLOW_END.test(rest[end + 1])))) return end
+    if (char === '#' && foldedBlank(rest[end - 1])) return end
+    if (inFlow && FOLDED_FLOW_END.test(char)) return end
+  }
+  return rest.length
+}
+
+// Uma linha já sem recuo e sem os `- ` da frente. Aspa simples e `{`/`[` só contam no começo de um nó (depois do
+// recuo, de `- `, `? `, `: `, de propriedade `!x`/`&a` ou de `{`, `[`, `,` de fluxo aberto na linha); `#` só abre
+// comentário fora de aspas e depois de espaço (ou no começo). Devolve os motivos e se a linha abre escalar em bloco.
+function foldedScan(rest: string) {
+  const reasons: string[] = []
+  if (/^[}\]]/.test(rest)) reasons.push(FOLDED_REASON.flowClose)
+  if (FOLDED_EXPLICIT.test(rest)) reasons.push(FOLDED_REASON.explicit)
+  const flow: string[] = []
+  let node = true
+  let block = false
+  let at = 0
+  while (at < rest.length) {
+    const char = rest[at]
+    const next = rest[at + 1]
+    if (foldedBlank(char)) {
+      at += 1
+    } else if (char === '#' && foldedBlank(rest[at - 1])) {
+      break
+    } else if (char === ':' && (foldedBlank(next) || (flow.length > 0 && FOLDED_FLOW_END.test(next)))) {
+      at += 1
+      node = true
+    } else if (flow.length > 0 && char === ',') {
+      at += 1
+      node = true
+    } else if (char === '}' || char === ']') {
+      flow.pop()
+      at += 1
+      node = false
+    } else if (!node) {
+      break
+    } else if ((char === '?' || char === '-') && foldedBlank(next)) {
+      at += 1
+    } else if (char === '!' || char === '&') {
+      at += /^(?:!<[^>\s]*>|[^\s,[\]{}]+)/.exec(rest.slice(at))?.[0].length ?? 1
+    } else if (char === "'") {
+      let end = at + 1
+      for (;;) {
+        const quote = rest.indexOf("'", end)
+        if (quote < 0) {
+          end = -1
+          break
+        }
+        end = quote + 1
+        if (rest[end] !== "'") break
+        end += 1
+      }
+      if (end < 0) {
+        reasons.push(FOLDED_REASON.quote)
+        break
+      }
+      at = end
+      node = false
+    } else if (char === '"') {
+      let end = at + 1
+      while (end < rest.length && rest[end] !== '"') end += rest[end] === '\\' ? 2 : 1
+      // Aspa dupla aberta: reprova no AC22 da REL-FIX-030; aqui a linha termina.
+      if (end >= rest.length) break
+      at = end + 1
+      node = false
+    } else if (char === '{' || char === '[') {
+      flow.push(char)
+      at += 1
+    } else if (flow.length === 0 && FOLDED_BLOCK.test(rest.slice(at))) {
+      block = true
+      break
+    } else {
+      at = foldedPlainEnd(rest, at, flow.length > 0)
+      node = false
+    }
+  }
+  if (flow.length > 0) reasons.push(FOLDED_REASON.flowOpen)
+  return { reasons, block }
+}
+
+// R1 a R4 em toda linha, fora de comentário e do corpo de escalar em bloco (mesmo critério de `dupKeyProblems`:
+// recuo maior que o da chave do cabeçalho); U+FEFF reprova em QUALQUER lugar, inclusive comentário e corpo de
+// bloco. CR, U+0085, U+2028 e U+2029 dividem a linha; a linha acusada é a física (LF), uma vez, com os motivos.
+function foldedFormProblems(file: string, source: string): FoldedFormProblem[] {
+  const problems: FoldedFormProblem[] = []
+  let block = -1
+  source.split('\n').forEach((physical, index) => {
+    const reasons: string[] = []
+    if (FOLDED_BOM.test(physical)) reasons.push(FOLDED_REASON.bom)
+    for (const text of physical.split(DUP_KEY_BREAK)) {
+      if (text.trim() === '') continue
+      const indent = /^ */.exec(text)?.[0].length ?? 0
+      if (block >= 0) {
+        if (indent > block) continue
+        block = -1
+      }
+      let rest = text.slice(indent)
+      let column = indent
+      for (let item = DUP_KEY_ITEM.exec(rest); item; item = DUP_KEY_ITEM.exec(rest)) {
+        column += item[0].length
+        rest = rest.slice(item[0].length)
+      }
+      const scan = foldedScan(rest)
+      reasons.push(...scan.reasons)
+      if (scan.block) block = column
+    }
+    if (reasons.length > 0) problems.push({ file, line: index + 1, text: physical.trim().slice(0, 120), reason: [...new Set(reasons)].join('; ') })
+  })
+  return problems
+}
+
+const FOLDED_FIX = 'forma que o texto mostra de um jeito e o YAML lê de outro (REL-FIX-073, B-95): os guardrails de texto (G2, G3, '
+  + 'chave repetida) leem a linha e o YAML lê outra coisa. Conserto: escreva a aspa simples ou a coleção em fluxo ({ } ou [ ]) '
+  + 'inteira na mesma linha, escreva a chave do "?" na mesma linha ("? chave") ou use "chave:", e tire o U+FEFF. Comentário e '
+  + 'corpo de escalar em bloco (run: |) não são lidos; se a linha é só texto, reescreva-a para a aspa, o { ou o [ não abrirem o valor.'
+
+const workflowFoldedProblems = (readFile: (file: string) => string) => workflowFiles.flatMap((file) => foldedFormProblems(file, readFile(file)))
+
+// A asserção única do AC7: uma linha por problema (arquivo, linha, texto aparado, motivo) e o conserto uma vez.
+function assertNoFoldedForms(problems: FoldedFormProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text}: ${problem.reason}`).join('\n')}\n${FOLDED_FIX}`,
+  )
+}
+
+test('REL-FIX-073 (AC1): nenhum workflow tem forma que o texto mostra de um jeito e o YAML lê de outro', () => {
+  assertNoFoldedForms(workflowFoldedProblems(readWorkflow))
+})
+
+// D4: a cópia de G2 (`:839`), de G3 (`:853`, com o controle de cobertura de `stepsUsing`) e o detector da
+// REL-FIX-039 sobre o ci.yml da amostra; os testes deles não mudam. Toda burla tem de enganar o de hoje.
+type FoldedGuard = 'G2' | 'G3' | 'DUP'
+function foldedGuardAccepts(guard: FoldedGuard, source: string) {
+  if (guard === 'DUP') return dupKeyProblems('ci.yml', source).length === 0
+  const action = guard === 'G2' ? 'actions/checkout' : 'actions/setup-node'
+  const steps = workflowSteps(source).filter((step) => usesAction(step.text, action))
+  if (steps.length !== withoutComments(source).split(`${action}@`).length - 1) return false
+  return steps.every((step) => {
+    const withText = stepWith(step.text)
+    if (guard === 'G2') return /^ {10}persist-credentials: false(?:\s+#.*)?$/m.test(withText)
+    const raw = withText.match(/^ {10}node-version:(.*)$/m)?.[1]
+    return raw?.replace(/\s+#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2') === nodeVersionFloor()
+  })
+}
+
+// Autoteste em memória: o ci.yml real com as linhas da fonte ao fim (`withWorkflowSource`); `bom` põe U+FEFF
+// (por escape) antes da linha 1. `must`: índices, dentro da fonte, das linhas que têm de ser acusadas; nenhuma
+// linha fora da fonte (nem a 1, salvo com `bom`) pode sair. Grupo B (burla: reprova) ou C (controle: passa).
+type FoldedSource = { id: string, ac: string, group: 'B' | 'C', guards: FoldedGuard[], lines: string[], must?: number[], bom?: true }
+const FOLDED_CO = DUP_CO.slice(0, 3)
+const FOLDED_NODE = DUP_NODE.slice(0, 3)
+const FOLDED_NV = '          node-version: 22.18.0'
+const FOLDED_SOURCES: FoldedSource[] = [
+  // B-95 (1): aspa simples aberta (F1 do @sm; A1 e A4 do @po, com apóstrofo no meio de escalar simples antes).
+  { id: 'F1-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, "          sparse-checkout: 'web", DUP_PC, "          '"], must: [3, 5] },
+  { id: 'F1-nv', ac: 'AC2', group: 'B', guards: ['G3', 'DUP'], lines: [...FOLDED_NODE, "          x: 'a", FOLDED_NV, "          '"], must: [3, 5] },
+  { id: 'A1', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, "          it's: 'web", DUP_PC, "          a' # b'"], must: [3] },
+  { id: 'A4', ac: 'AC2', group: 'B', guards: ['G3', 'DUP'], lines: [...FOLDED_NODE, "          it's: 'a", FOLDED_NV, "          b' # c'"], must: [3] },
+  // B-95 (2): coleção em fluxo aberta no fim da linha e fechada numa linha que começa por `}` ou `]`.
+  { id: 'F2-pc', ac: 'AC3', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          x: {', DUP_PC, '          }'], must: [3, 5] },
+  { id: 'F2-nv', ac: 'AC3', group: 'B', guards: ['G3', 'DUP'], lines: [...FOLDED_NODE, '          x: {', FOLDED_NV, '          }'], must: [3, 5] },
+  { id: 'F2s-pc', ac: 'AC3', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          x: [', DUP_PC, '          ]'], must: [3, 5] },
+  { id: 'A2', ac: 'AC3', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          x}: {', DUP_PC, '          }'], must: [3, 5] },
+  { id: 'A3', ac: 'AC3', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          x]: [', DUP_PC, '          ]'], must: [3, 5] },
+  // B-95 (3): as mesmas com a linha de dentro em recuo menor; o `true` (ou o 18.0.0) escrito depois vence.
+  { id: 'F3a-pc', ac: 'AC4', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, "          sparse-checkout: 'web", "        x: y'", '          persist-credentials: true'], must: [4] },
+  { id: 'F3b-pc', ac: 'AC4', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, '          x: [', '        y: 1 ]', '          persist-credentials: true'], must: [4] },
+  { id: 'F3a-nv', ac: 'AC4', group: 'B', guards: ['G3', 'DUP'], lines: [...DUP_NODE, "          x: 'a", "        y: z'", "          node-version: '18.0.0'"], must: [4] },
+  { id: 'F3b-nv', ac: 'AC4', group: 'B', guards: ['G3', 'DUP'], lines: [...DUP_NODE, '          x: [', '        y: 1 ]', "          node-version: '18.0.0'"], must: [4] },
+  // B-95 (4): `?` sem a chave na linha (sozinho, com cabeçalho de bloco com corte, com tag, com comentário) e o
+  // segundo `with` escrito assim. ITEM-Q (M9): o `- ` antes do `?` não muda nada.
+  { id: 'F4a-pc', ac: 'AC5', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, '          ?', '            persist-credentials', '          : true'], must: [4] },
+  { id: 'F4b-pc', ac: 'AC5', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, '          ? |-', '            persist-credentials', '          : true'], must: [4] },
+  { id: 'F4c-pc', ac: 'AC5', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, '          ? !!str', '            persist-credentials', '          : true'], must: [4] },
+  { id: 'F4d', ac: 'AC5', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, '        ?', '          with', '        :', '          ref: main'], must: [4] },
+  { id: 'A5', ac: 'AC5', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, '          ? # c', '            persist-credentials', '          : true'], must: [4] },
+  { id: 'ITEM-Q', ac: 'AC5', group: 'B', guards: [], lines: ['      - ?', '          name', '        : Extra', '        run: echo ok'], must: [0] },
+  // B-95 (5): U+FEFF no início do arquivo (esconde o `name:` da linha 1) e no começo de uma linha do meio.
+  { id: 'F5', ac: 'AC6', group: 'B', guards: ['DUP'], lines: ['name: outro nome'], bom: true },
+  { id: 'F5-MEIO', ac: 'AC6', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, '\uFEFF          persist-credentials: true'], must: [4] },
+  // AC8: o item `- ` na frente da regra; e as formas legítimas (grupo C).
+  { id: 'ITEM-FLUXO', ac: 'AC8', group: 'B', guards: [], lines: ['      - name: Item', '        env:', '          L:', '            - x: {', '              a: 1 }', '        run: echo ok'], must: [3] },
+  { id: 'C-ASPAS', ac: 'AC8', group: 'C', guards: [], lines: ["      - name: 'a: b'", "        run: echo 'x'", '        env:', "          W: 'it''s'", "          V: ''", '          Z: "a: b"'] },
+  { id: 'C-FLUXO', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Fluxo', '        with: { a: 1, b: [1, 2], c: { d: "}" } }', "        env: { E: 'x, y', F: [] }", '        run: echo ok'] },
+  { id: 'C-EXPR', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Expr', "        if: ${{ github.event_name == 'push' }}", "        run: echo ${{ format('{0}', 'x') }}"] },
+  { id: 'C-COMENT', ac: 'AC8', group: 'C', guards: [], lines: ["      # curl -H 'Accept:", "      # application/x'", "      # passo: 'aberto", '      # mapa: {', '      #}', '      # ?', "      - name: Coment # it's [x {y", "        if: x == 'a' # it's", "        run: echo ok # x: '", '        env: # { [', "          A: '1' # it's"] },
+  { id: 'C-MEIO', ac: 'AC8', group: 'C', guards: [], lines: ["      - name: Don't", '        run: echo [x', '      - name: Eco', '        run: echo {x', '      - name: Aspas', '        run: echo "it\'s"', '      - name: Hash', "        run: echo 'a # b'", "      - name: 'a # b'", '        run: echo ok'] },
+  { id: 'C-BLOCO', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Bloco', '        run: |', '          x: {', "          echo it's", "          '", '          arr=[', '          ]', '          ?', '          ? k', '', '          }', '        env:', '          A: >- # c', '            x: [', "            it's: 'a", '          B: |2', '              {'] },
+  { id: 'C-EXPL', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Explicita', '        env:', '          ? persist-credentials', '          : false', '          ? persist-credentials-b # c', '          : x', '        run: echo ok'] },
+  { id: 'C-ITEM', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Item', '        env:', '          L:', '            - x: { a: 1 }', "            - 'b'", '            - [c]', '        run: echo ok'] },
+]
+
+const foldedSourceText = (source: FoldedSource) => `${source.bom ? '\uFEFF' : ''}${withWorkflowSource('ci.yml', source.lines)('ci.yml')}`
+
+for (const source of FOLDED_SOURCES) {
+  const { id, ac, group, guards, lines, must = [], bom } = source
+  test(`REL-FIX-073 (${ac}): ${id} (${group === 'C' ? 'controle' : 'burla'}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const text = foldedSourceText(source)
+    const problems = workflowFoldedProblems((name) => (name === 'ci.yml' ? text : readWorkflow(name)))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      assert.deepEqual(dupKeyProblems('ci.yml', text), [], `${id}: controle reprovado pelo detector da REL-FIX-039`)
+      for (const guard of ['G2', 'G3'] as const) assert.ok(foldedGuardAccepts(guard, text), `${id}: controle reprovado pela cópia de ${guard}`)
+      return
+    }
+    for (const guard of guards) assert.ok(foldedGuardAccepts(guard, text), `${id}: ${guard} de hoje já reprova a amostra (D4: a burla tem de enganar o guardrail de hoje)`)
+    const start = workflowLineCount('ci.yml')
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    for (const problem of problems) {
+      assert.equal(problem.file, 'ci.yml', `${id}: problema acusado em ${problem.file}, fora do arquivo da fonte`)
+      assert.ok(
+        (problem.line > start && problem.line <= start + lines.length) || (bom && problem.line === 1),
+        `${id}: linha ${problem.line} acusada fora da fonte (linhas ${start + 1} a ${start + lines.length}): ${problem.text}`,
+      )
+    }
+    const accused = problems.map((problem) => problem.line)
+    for (const index of must) assert.ok(accused.includes(start + 1 + index), `${id}: linha ${index + 1} da fonte não acusada (acusadas: ${accused.join(', ')})`)
+    if (bom) assert.deepEqual(problems.map((problem) => [problem.line, problem.reason]), [[1, FOLDED_REASON.bom]], `${id}: U+FEFF da linha 1 não acusado`)
+    if (ac === 'AC6') assert.ok(problems.every((problem) => problem.reason.includes('U+FEFF')), `${id}: motivo sem U+FEFF`)
+  })
+}
+
+// D4 não é vazia: a cópia de G2, G3 e o detector da REL-FIX-039 reprovam a forma direta (sem a chave, outra
+// versão, chave repetida) e aceitam o ci.yml real.
+test('REL-FIX-073 (AC2 a AC6, D4): a cópia dos guardrails de hoje reprova a forma direta e aceita o ci.yml real', () => {
+  for (const guard of ['G2', 'G3', 'DUP'] as const) assert.ok(foldedGuardAccepts(guard, ci), `${guard}: ci.yml real reprovado`)
+  assert.equal(foldedGuardAccepts('G2', withWorkflowSource('ci.yml', FOLDED_CO)('ci.yml')), false, 'G2: checkout sem with aceito')
+  assert.equal(foldedGuardAccepts('G2', withWorkflowSource('ci.yml', [...FOLDED_CO, '          persist-credentials: true'])('ci.yml')), false, 'G2: true aceito')
+  assert.equal(foldedGuardAccepts('G3', withWorkflowSource('ci.yml', [...FOLDED_NODE, "          node-version: '18.0.0'"])('ci.yml')), false, 'G3: 18.0.0 aceito')
+  assert.equal(foldedGuardAccepts('DUP', withWorkflowSource('ci.yml', [...DUP_CO, '          persist-credentials: true'])('ci.yml')), false, 'DUP: chave repetida aceita')
+})
+
+// AC7: a mensagem diz arquivo, linha física, texto aparado a 120 caracteres e motivo, uma linha por problema, e o
+// conserto uma vez; nada do workflow além das linhas acusadas. F1-pc no ci.yml e uma linha longa no staging.yml.
+test('REL-FIX-073 (AC7): a falha diz arquivo, linha, texto, motivo e conserto, sem despejar o workflow', () => {
+  const f1 = FOLDED_SOURCES.find((source) => source.id === 'F1-pc')
+  assert.ok(f1, 'F1-pc fora de FOLDED_SOURCES')
+  const long = [`      - name: Longo`, `        with: { a: ${'x'.repeat(120)}`]
+  const readBoth = (name: string) => (name === 'ci.yml' ? withWorkflowSource('ci.yml', f1.lines) : withWorkflowSource('staging.yml', long))(name)
+  const ciAt = workflowLineCount('ci.yml')
+  const stagingAt = workflowLineCount('staging.yml') + 2
+  const expected = `.github/workflows/ci.yml:${ciAt + 4}: sparse-checkout: 'web: ${FOLDED_REASON.quote}\n`
+    + `.github/workflows/ci.yml:${ciAt + 6}: ': ${FOLDED_REASON.quote}\n`
+    + `.github/workflows/staging.yml:${stagingAt}: ${`with: { a: ${'x'.repeat(120)}`.slice(0, 120)}: ${FOLDED_REASON.flowOpen}\n${FOLDED_FIX}`
+  assert.throws(
+    () => assertNoFoldedForms(workflowFoldedProblems(readBoth)),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      assert.equal(error.message, expected)
+      for (const part of ['inteira na mesma linha', '"? chave"', '"chave:"', 'tire o U+FEFF']) assert.ok(FOLDED_FIX.includes(part), `conserto sem "${part}"`)
+      return true
+    },
+  )
 })

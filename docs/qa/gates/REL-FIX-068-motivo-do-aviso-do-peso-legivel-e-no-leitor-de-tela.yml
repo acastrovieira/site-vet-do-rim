@@ -1,0 +1,155 @@
+schema: 1
+storyId: REL-FIX-068
+story: 'REL-FIX-068'
+title: 'Controle de peso: o spec prova que o motivo do aviso é legível e chega ao leitor de tela (item B-94)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC9 cumpridos e conferidos pelo @qa por execução. O diff contra 5d6cf7c tem só 41 inserções em
+  esperarAvisoLegivel (nenhuma remoção) e a story; nada em web/src, docs/clinical, e2e-groups.json,
+  playwright.config.ts ou supabase. Em cópia fora da árvore, com build de produção novo: 80/80 no modo do CI
+  (--workers=1 --retries=0 --repeat-each=10) e quatro mutantes da story (M1a, M2a, M3, M6, um por verificação)
+  mortos, cada um pela verificação prevista. Das 12 burlas próprias, 6 morrem e 6 passam (texto recuado para fora
+  da caixa, cor igual à do fundo, sobreposição com pointer-events-none, filter opacity(0),
+  -webkit-text-fill-color transparente e alfa de 5%): formas deliberadas, fora dos seis mutantes que a linha B-94
+  pede; não bloqueiam (TEST-RF68-01 e 02, low). lint 0, typecheck 0, npm test 2248/2248, "Piso de cobertura: OK.".
+  O navegador do CI (headless shell do Playwright) e o build com Turbopack não foram medidos aqui (COND-RF68-01).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T19:25:00Z'
+base: 5d6cf7c
+head: a67fbd8
+branch: 'local/b94 (worktree wt/b94, sobre o main 5d6cf7c; sem push, sem PR)'
+commits_reviewed: >-
+  53565f4 (@sm), 621f935 (@po, GO 8/10), 0202098 (teste E2E, @dev), a67fbd8 (story, @dev).
+diff_scope: >-
+  git diff 5d6cf7c --stat: web/tests/e2e/weight-history-safety.spec.ts (+41, 0 linhas removidas) e
+  docs/stories/REL-FIX-068.motivo-do-aviso-do-peso-legivel-e-no-leitor-de-tela.md (nova). Sem diff em web/src,
+  docs/clinical, web/tests/e2e-groups.json, web/playwright.config.ts e supabase. O spec já está no grupo public
+  (e2e-groups.json:18). Sem skip, only, retry nem espera fixa nova; toBeVisible e a caixa de 50 por 10 px mantidos.
+  md5 do ControlePesoTool.tsx igual ao do worktree (ca4ae01e...) na cópia e depois de cada mutante.
+ac_trace:
+  AC1: 'OK. elementFromPoint no centro depois de scrollIntoView center/instant; M3 e as burlas clip-path e sobreposição opaca morrem por AC1.'
+  AC2: 'OK. Produto das opacidades até o role="alert" > 0,5; M2a morre por AC2.'
+  AC3: 'OK. Alfa por canvas 1 x 1 com sentinela; M6 morre por AC3 (cor rgba(0, 0, 0, 0)).'
+  AC4: 'OK. toMatchAriaSnapshot com alert, título e motivo; M1a e a burla aria-hidden só no parágrafo do motivo morrem por AC4.'
+  AC5: 'OK. Amostra de 4 dos 8 refeita pelo @qa com next build novo por mutante (tabela abaixo); os outros 4 só pela tabela do @dev e do @po.'
+  AC6: 'OK. 80/80 no build de produção, --retries=0, refeito pelo @qa. As 3 rodadas em next dev: não refeitas pelo @qa.'
+  AC7: 'OK. Sem código de aplicação, sem AST, docs/clinical sem diff.'
+  AC8: 'OK. lint 0, typecheck 0, npm test 2248/2248 refeitos na raiz do worktree; e2e-groups.json e playwright.config.ts sem diff.'
+  AC9: 'OK. Mensagens AC1: a AC4: no expect; tabela de isolamento no Dev Agent Record; cada verificação é a primeira a falhar em ao menos um mutante da amostra do @qa.'
+ambiente:
+  copia: 'git archive HEAD web supabase do worktree, node_modules por link, porta 3394, apagada ao fim.'
+  build: 'next build --webpack (Turbopack recusa a cópia com node_modules por link), .next apagado antes de cada build, com os placeholders NEXT_PUBLIC_SUPABASE_* do job E2E Public.'
+  servidor: 'PLAYWRIGHT_USE_PRODUCTION_SERVER=1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0, next start subido pelo webServer depois de cada build.'
+  playwright: '--project=chromium --workers=1 --retries=0 --trace off; canal chrome (/usr/bin/google-chrome), Playwright 1.61.1.'
+  carga: 'Máquina compartilhada, load average entre 14 e 17 durante as medidas.'
+stability:
+  build_producao_repeat_each_10: '80 passed, 0 failed, 0 flaky (2,2 min), --retries=0.'
+mutations:
+  M1a_aria_hidden_no_filho_so_excluir: 'morto: 1 vermelho (AC7 excluir), AC4.'
+  M2a_opacity_0_no_filho_so_limpar: 'morto: 1 vermelho (AC8 limpar), AC2.'
+  M3_max_h_0_overflow_hidden_no_filho: 'morto: 2 vermelhos (AC7 e AC8), AC1.'
+  M6_text_transparent_no_motivo_so_excluir: 'morto: 1 vermelho (AC7), AC3, cor rgba(0, 0, 0, 0).'
+  nao_refeitos: 'M1b, M2b, M4, M5 (variantes dos mesmos mecanismos; tabela do @dev e do @po).'
+burlas_proprias:
+  nota: 'Condição nos dois fluxos (confirmDeletar !== null ou confirmLimpar), build de produção novo para cada uma.'
+  B1_invisible_no_filho: 'morta: 2 vermelhos, pelo toBeVisible já existente.'
+  B2_clip_path_inset_100_no_filho: 'morta: 2 vermelhos, AC1.'
+  B3_aria_hidden_so_no_paragrafo_do_motivo: 'morta: 2 vermelhos, AC4.'
+  B4_texto_recuado_para_fora_da_caixa: 'VIVA (8/8): -indent-[9999px] overflow-hidden no parágrafo; a caixa continua no lugar e o centro é o parágrafo.'
+  B5_fonte_de_tamanho_zero: 'morta: 2 vermelhos, pelo toBeVisible já existente (caixa vazia).'
+  B6_cor_igual_a_do_fundo: 'VIVA (8/8): text-amber-50 no parágrafo, sobre bg-amber-50; alfa 255.'
+  B7_sobreposicao_pointer_events_none: 'VIVA (8/8): span absolute inset-0 bg-amber-50 pointer-events-none sobre o filho; elementFromPoint ignora elementos sem pointer-events.'
+  B8_filter_opacity_0_no_filho: 'VIVA (8/8): o AC2 lê só a propriedade opacity.'
+  B9_webkit_text_fill_color_transparent: 'VIVA (8/8): o AC3 lê color, não -webkit-text-fill-color.'
+  B10_sobreposicao_opaca: 'morta: 2 vermelhos, AC1.'
+  B11_sr_only_no_filho: 'morta: 2 vermelhos, pela caixa de 50 por 10 px já existente.'
+  B12_alfa_de_5_por_cento: 'VIVA (8/8): text-amber-900/5 sai color-mix com 5%; o AC3 só exige alfa > 0 (o AC2 exige > 0,5).'
+  julgamento: >-
+    Nenhuma das seis vivas bloqueia: a linha B-94 pede os seis mutantes do gate da REL-FIX-037 (todos mortos) e
+    "visível e legível" medido sem pixel; as vivas são esconderijos deliberados que nenhum caminho de código atual
+    produz, e B6 e B12 são, no fundo, contraste. O limite fica registrado (TEST-RF68-01 e 02).
+gates_run_by_qa:
+  lint: 'exit 0'
+  typecheck: 'exit 0'
+  test: '2248/2248 (fail 0, skipped 0, todo 0), "Piso de cobertura: OK." (igual à base 5d6cf7c)'
+seven_checks:
+  code_review: 'OK: uma chamada evaluate, sem espera fixa; sentinela no canvas fecha do lado seguro (cor recusada dá -1, falso vermelho, nunca falso verde).'
+  unit_tests: 'N/A: reforço só de E2E; npm test sem mudança de contagem.'
+  acceptance_criteria: 'OK: AC1 a AC9.'
+  no_regressions: 'OK: 8 testes do spec verdes 80 vezes; nenhuma linha antiga removida.'
+  performance: 'OK: spec de 8 testes em ~13 s por rodada no build de produção.'
+  security: 'N/A: só teste; textos constantes do spec, registros sintéticos, sem PII.'
+  documentation: 'OK: story com Dev Agent Record, tabela de isolamento, File List e Change Log.'
+ci_risk:
+  medido_aqui: 'Chrome for Testing 158 pelo canal chrome, build webpack, um spec só, máquina sob carga: 80/80 e zero repetição.'
+  nao_medido: >-
+    (1) o chromium-headless-shell da imagem mcr.microsoft.com/playwright:v1.61.1 que o CI usa (sem channel quando
+    CI=true; ~/.cache/ms-playwright não existe aqui): fontes, tamanho da caixa e posição depois da rolagem podem
+    mudar, e elementFromPoint depende da faixa de cookies não cobrir o centro; (2) o build com Turbopack do job Build
+    (a cópia exige --webpack); (3) o grupo public inteiro em sequência no mesmo worker; (4) o retries 2 do CI, que
+    esconderia uma falha intermitente como flaky com o job verde.
+  avaliacao: >-
+    Risco baixo: a medida roda depois de toBeVisible, sem animação no bloco (nenhum transition ou animate no aviso),
+    com rolagem instantânea e sem espera; canvas 2D e getImageData não dependem de GPU; oklch é aceito pelo canvas
+    da mesma versão do Blink. O ponto mais sensível é o AC1 (sobreposição pela faixa de cookies se a rolagem não
+    centralizar), que só o navegador do CI confirma.
+issues:
+  - id: TEST-RF68-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Quatro formas de esconder o motivo da vista passam na medida nova (medido, 8/8 cada): texto recuado para fora
+      da caixa (-indent-[9999px] overflow-hidden), sobreposição com pointer-events-none (elementFromPoint a ignora),
+      filter opacity(0) no filho e -webkit-text-fill-color transparente. A medida confere a caixa, o elemento no
+      centro, a propriedade opacity e a propriedade color, não os pixels do texto.
+    suggested_action: >-
+      Nenhuma agora. Se um dia a medida precisar ir além, comparar a captura do parágrafo com o fundo (pixel) ou
+      ler filter e -webkit-text-fill-color; nunca por AST. Não bloqueia o merge.
+  - id: TEST-RF68-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      O AC3 aceita qualquer alfa maior que zero, enquanto o AC2 exige opacidade maior que 0,5: a cor com 5% de alfa
+      (text-amber-900/5) e a cor igual à do fundo (text-amber-50 sobre bg-amber-50) passam (medido, 8/8 cada). As
+      duas são falta de contraste, que nem o spec nem a linha B-94 medem.
+    suggested_action: >-
+      Se o dono quiser, linha nova de baixa prioridade: contraste do aviso medido no navegador (por exemplo a regra
+      color-contrast do axe já usada em accessibility-axe.spec.ts, restrita ao bloco do aviso com a falha simulada)
+      ou limiar de alfa igual ao do AC2. Não bloqueia o merge.
+conditions:
+  - id: COND-RF68-01
+    texto: >-
+      CI do PR verde na cabeça mesclada, na primeira tentativa. No resumo "E2E Public" (e2e-report-summary.mjs),
+      a coluna flaky tem de ser 0 e os 8 testes de weight-history-safety.spec.ts aparecem como passed numa única
+      tentativa (nenhuma linha "tentativa 2" ou 3 para eles); um flaky ou falha nesse spec, inclusive com o job
+      verde pelo retries 2, bloqueia o merge e volta ao @dev (não se repete o job para passar).
+    status: aberta (@devops e orquestrador)
+not_executed:
+  - 'Chromium headless shell da imagem do CI (não instalado aqui): primeira medida no PR (COND-RF68-01).'
+  - 'next build com Turbopack (a cópia com node_modules por link exige --webpack).'
+  - 'Grupo public inteiro do E2E e outros projetos do Playwright (o spec só roda no chromium).'
+  - 'Mutantes M1b, M2b, M4 e M5 e as 3 rodadas em next dev do AC6 (ii): não refeitos pelo @qa.'
+  - 'Leitor de tela real: fora de escopo; a árvore de acessibilidade é o limite.'
+  - 'CodeRabbit: CLI só no WSL do dono.'
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador aplicar no plano. O @qa não editou o plano nem o STATUS. 6 colunas e 7 barras, sem
+    barra vertical dentro de célula.
+  b_94: >-
+    | B-94 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-068`, GO 8/10 do `@po`; gate do `@qa` PASS: AC1 a AC9 cumpridos; `esperarAvisoLegivel` de `web/tests/e2e/weight-history-safety.spec.ts` ganha 41 linhas, nenhuma removida: `elementFromPoint` no centro do motivo depois de rolagem centralizada e instantânea, opacidade acumulada até o `role="alert"` maior que 0,5, alfa da cor por `canvas` 1 x 1 e `toMatchAriaSnapshot` com o título e o motivo; os oito mutantes (Q03 e Q04 também na condição do gate) vivos no spec antigo e mortos no novo, com build de produção refeito a cada um, amostra de quatro refeita pelo `@qa`, cada verificação matando ao menos um; 80/80 no build de produção com `--workers=1 --retries=0 --repeat-each=10`; `npm test` 2248/2248, "Piso de cobertura: OK."; dois achados low, TEST-RF68-01 e 02: texto recuado para fora da caixa, sobreposição sem `pointer-events`, `filter: opacity(0)`, `-webkit-text-fill-color` transparente, cor igual à do fundo e alfa de 5% ainda passam; medido só no canal `chrome` com build webpack, o Chromium e o Turbopack do CI só no PR). Controle de peso, prova de que o motivo do aviso é legível e chega ao leitor de tela (origem: gate da `REL-FIX-037`, TEST-RF37-01 e TEST-RF37-02, low). A medida "visível e legível" de `web/tests/e2e/weight-history-safety.spec.ts` (`toBeVisible` do parágrafo do motivo e caixa maior que 50 por 10 px) não pegava formas de esconder o texto no filho do bloco `role="alert"`: `opacity-0` ou `max-h-0 overflow-hidden` no `div` filho, `text-transparent` no parágrafo do motivo, o filho fora da tela (`absolute -left-[9999px]`) e `aria-hidden` no filho. Nenhum existe no código; é a mesma família do TEST-RF34-04, agora no filho. Sem travas novas por AST. Sem mudar código de aplicação, cálculo, validação nem a homologação "Liberada". Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-85 | 0,05 d | Os seis mutantes do gate da `REL-FIX-037` (Q03, Q04, Q05, Q06, Q11 e Q16) mortos pelo spec, por exemplo com `document.elementFromPoint` no centro da caixa do motivo, opacidade e cor computadas e `toMatchAriaSnapshot` com o título e o motivo; os testes atuais do spec verdes sem afrouxar e sem repetição; `lint`, `typecheck` e `test` verdes; no CI do PR, "E2E Public" com 0 flaky e o spec na primeira tentativa |
+  linha_nova_opcional: >-
+    Só se o dono quiser (TEST-RF68-02): contraste do aviso de armazenamento do controle de peso medido no navegador
+    (regra color-contrast do axe restrita ao bloco, com a falha simulada), baixa prioridade, 0,05 d. Texto de linha
+    não redigido: decisão do dono.
+next_steps:
+  - '@devops: PR de local/b94 e COND-RF68-01 (E2E Public com 0 flaky, spec na primeira tentativa).'
+  - 'Orquestrador: aplicar closure_proposals.b_94; Done depois do merge.'

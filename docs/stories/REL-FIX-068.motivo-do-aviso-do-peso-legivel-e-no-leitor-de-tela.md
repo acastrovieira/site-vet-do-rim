@@ -237,3 +237,21 @@ Os oito mortos; cada uma das quatro verificações é a primeira a falhar em ao 
 ### Limpeza
 
 Servidores próprios (porta 3294) encerrados: os de produção pelo próprio Playwright, o `next dev` pelo grupo de processo; nenhum processo alheio tocado. Cópia `/tmp/claude-0/s/745113839148/scratchpad/b94-dev/` apagada.
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-09. **Base:** `5d6cf7c`; **cabeça revisada:** `a67fbd8` (`0202098` teste). Gate independente.
+
+- **Escopo:** diff contra `5d6cf7c` só no spec (+41, nenhuma linha removida) e nesta story; sem diff em `web/src`, `docs/clinical`, `e2e-groups.json`, `playwright.config.ts` e `supabase`. Sem `skip`/`only`/`retry`/espera fixa; `toBeVisible` e a caixa de 50 por 10 px mantidos.
+- **Gate local (refeito na raiz do worktree):** `lint` 0, `typecheck` 0, `npm test` 2248/2248, "Piso de cobertura: OK.".
+- **Estabilidade (cópia fora da árvore, `next build --webpack` novo, placeholders do job E2E Public, porta 3394, canal `chrome`):** `--workers=1 --retries=0 --repeat-each=10`: **80/80**, zero falha.
+- **Mutantes da story (build novo a cada um, md5 restaurado conferido):** M1a morto por AC4 (AC7 vermelho), M2a por AC2 (AC8), M3 por AC1 (AC7 e AC8), M6 por AC3 (AC7, cor `rgba(0, 0, 0, 0)`). Não refeitos: M1b, M2b, M4, M5.
+- **Burlas próprias (12, nos dois fluxos):** mortas `invisible` e fonte zero (pelo `toBeVisible` antigo), `sr-only` (pela caixa antiga), `clip-path` e sobreposição opaca (AC1), `aria-hidden` só no parágrafo (AC4). **Vivas (8/8):** texto recuado para fora da caixa, cor igual à do fundo, sobreposição com `pointer-events-none`, `filter: opacity(0)`, `-webkit-text-fill-color` transparente e alfa de 5%. Não bloqueiam: a linha B-94 pede os seis mutantes do gate da `REL-FIX-037`, todos mortos; as vivas são esconderijos deliberados ou falta de contraste (TEST-RF68-01 e 02, low).
+- **Risco de CI:** baixo; não medidos aqui o headless shell do Playwright da imagem do CI, o build com Turbopack, o grupo `public` inteiro e o efeito do `retries: 2`. Condição COND-RF68-01: no PR, "E2E Public" com 0 flaky e os 8 testes do spec na primeira tentativa; flaky nesse spec bloqueia o merge.
+- **Não executado:** as 3 rodadas em `next dev` do AC6 (ii), leitor de tela real, CodeRabbit (CLI só no WSL do dono).
+- `[AUTO-DECISION]` Veredito com seis burlas vivas → PASS (motivo: fora do critério da linha B-94; nenhuma reproduz um caminho de código atual; registradas como low com ação proposta).
+- `[AUTO-DECISION]` Status não alterado (Ready for Review) → Done só depois do merge, pelo orquestrador.
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-068-motivo-do-aviso-do-peso-legivel-e-no-leitor-de-tela.yml

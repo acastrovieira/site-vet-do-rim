@@ -210,3 +210,17 @@ next_steps:
   - '@devops: push, PR e CI (COND-RF66-01).'
   - 'Orquestrador: trocar a linha B-89 por closure_proposals.b_89_implementada e aplicar b_116_acrescimo na B-116.'
   - 'Dono: nada a decidir nesta story; os achados low vão junto da decisão da B-116.'
+
+post_merge:
+  data: '2026-12-09'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 134
+  merge: 'ec99ebd'
+  ci_do_pr: >-
+    run `48369102052` (`pull_request`, cabeça `af84d81`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2259 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48371019988` (`push`, `ec99ebd`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2259 testes, "Piso de cobertura: OK."; Vercel: deployment de Production `8418522204` success (18:13 UTC) no commit.
+  achados: >-
+    Gate PASS. TEST-RF66-01 a TEST-RF66-04 (low) anotados na linha B-116 do plano, que edita o mesmo arquivo de teste se o dono aprovar. COND-RF66-01 cumprida: CI do PR verde na cabeça mesclada af84d81 e CI do main verde em ec99ebd.
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.

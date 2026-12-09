@@ -1,6 +1,6 @@
 # REL-FIX-064: Demonstração da página inicial: o cartão "Estadiamento IRIS" mostra "Cão" no campo "Espécie"
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** correção de texto (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-115** (novo; ainda sem linha no plano).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d**
@@ -61,14 +61,23 @@ Nenhum quebra, conferido por `grep` em `web/tests/`:
 | `web/tests/unit/demo-home-especie-cao.test.ts` | novo (T1) |
 | `docs/stories/REL-FIX-064.demo-da-home-mostra-cao-na-especie.md` | checkboxes, File List real, Change Log |
 
+## Decisões do `@po`
+
+Validação de 2026-12-09, **GO 10/10**. Checklist: título claro; problema com arquivo e linha (`ProductDemo.tsx:200`, conferido); ACs testáveis; escopo fechado e "Fora de escopo" explícito; sem dependência; estimativa coerente (um literal e um teste); valor (decisão escrita do dono); risco baixo e coberto por mutantes; DoD no AC4; alinhado à `REL-FIX-054` (B-110).
+
+- **D1.** Nenhum teste existente fixa "Canino" na home: `ui-e-textos.test.ts` lê `ProductDemo.tsx` sem conferir a espécie; `especie-paciente.test.ts` não alcança `marketing/`; os "Canino" de `frontend-safety`, `lab-free-*` e dos E2E são valor gravado do Lab Free ou do `/lab`.
+- **D2.** O teste proposto pega a volta de "Canino": simulado em cópia fora da árvore (sem tocar código), falha no arquivo atual em (a) e (b), passa com "Cão" e mata M1, M2 ("Gato" e "Cao") e M3.
+- **D3.** Sem acréscimo de escopo, conforme o pedido do dono de 2026-12-09.
+
 ## Texto proposto para o plano
 
 Linha B-115 inteira, para o orquestrador (6 colunas, 7 barras):
 
-| B-115 | Demonstração da página inicial (`ProductDemo.tsx:200`, cartão "Estadiamento IRIS"), o campo "Espécie" mostra "Canino"; passa a mostrar "Cão" (decisão do dono de 2026-12-08; canino = Cão, felino = Gato). Story `REL-FIX-064` (Draft). Um literal e um teste de unidade; nenhum teste existente fixa o texto antigo | `@sm` `@po` `@dev` `@qa` | — | 0,05 d | `lint`, `typecheck` e `test` verdes; o teste novo falha antes da troca e passa depois; "Canino" some de `ProductDemo.tsx` |
+| B-115 | Demonstração da página inicial (`ProductDemo.tsx:200`, cartão "Estadiamento IRIS"), o campo "Espécie" mostra "Canino"; passa a mostrar "Cão" (decisão do dono de 2026-12-08; canino = Cão, felino = Gato). Story `REL-FIX-064` (Ready, GO 10/10 do `@po`). Um literal e um teste de unidade; nenhum teste existente fixa o texto antigo | `@sm` `@po` `@dev` `@qa` | — | 0,05 d | `lint`, `typecheck` e `test` verdes; o teste novo falha antes da troca e passa depois; "Canino" some de `ProductDemo.tsx` |
 
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-115 a partir da decisão do dono de 2026-12-08 e 2026-12-09. |
+| 2026-12-09 | `@po` (Pax) | Validada: GO 10/10; Status Ready; "Decisões do `@po`" e texto do plano atualizados. |

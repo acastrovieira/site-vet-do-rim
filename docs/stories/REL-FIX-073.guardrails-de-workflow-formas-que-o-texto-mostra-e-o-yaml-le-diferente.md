@@ -522,6 +522,21 @@ Linha B-95 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro d
 
 ## QA Results
 
+### Iteração 2 (re-gate pós-correção)
+
+**Gate:** **CONCERNS** (iteração 2) · Quinn (`@qa`), 2026-12-09 · arquivo `docs/qa/gates/REL-FIX-073-guardrails-de-workflow-formas-que-o-texto-mostra-e-o-yaml-le-diferente.yml` · cabeça `3c41ccc`, base `03b4da1`, delta revisto `8012762..3c41ccc`.
+
+- **Escopo:** no delta, só o arquivo de teste (+104/-9, as 9 linhas `-` são do acréscimo da iteração 1) e esta story (mais o gate da iteração 1); nenhum hunk em G2, G3, `stepsUsing` ou `dupKeyProblems`. Contra `03b4da1`: teste +402/-2 (a frase do item (x)); `.github/`, `web/src`, `supabase/` e `.aiox-core/` sem diff; 43 para 47 `test(`; sem `skip`/`only`/`todo`/`console.`; 0 invisível literal.
+- **Gate local (refeito pelo `@qa`):** lint 0, typecheck 0, `npm test` 2312/2312, "Piso de cobertura: OK."; base `03b4da1` remedida: 2264 (+48 = 448 - 400 do arquivo); `tests/unit/guardrails` 799/799.
+- **TEST-RF73-01 fechada.** As 7 fontes W reprovam; K1 (voltar ao recuo da linha) mata 7, Q11 mata 8. Ataque novo do `@qa` (PyYAML 6.0.3 e `yaml` 2.9.0): 35 formas em volta de escalar em bloco e nó compacto (`|2`, `|1`, `>2-`, `|-2`, `|+`, `- - |`, `? - |`, tag e âncora antes da chave compacta, cabeçalho depois de comentário, bloco vazio, tabulação, fluxo, NBSP, chave compacta entre aspas) e 50000 formas aleatórias no `with` do checkout (14123 aceitas pelo detector, G2 e chave repetida): nenhuma lida pelo PyYAML sem `persist-credentials: false`. As que o detector não acusa são YAML inválido nos leitores ou lidas como o detector lê.
+- **Falsos positivos:** nenhum nas 15 formas legítimas (inclui `- run: |`, `|-` e `>` como item de sequência com `{`, `'`, `[`, `]` e `}` no corpo, `github-script`, `run: |2`) nem nos 7 workflows em LF e CRLF.
+- **Mutantes refeitos:** K1, K2, Q1, Q4, Q5, Q11, M1, M3, M4, M6, M7, M9, M10, M15 mortos com as contagens do Dev Agent Record; K3 vivo e equivalente (as formas que ele muda são recusadas pelo PyYAML e pelo `yaml` 2.9.0).
+- **TEST-RF73-02 fechada; TEST-RF73-03 fechada com limite:** Q1 e Q4 morrem; Q1b e QT2 do `@qa` (`.replace` acrescentado ao valor no G3 ou no G2 originais) vivem, como o `@dev` declarou (amarração por texto).
+- **Sobra, sem bloquear (proposta B-121 no gate):** TEST-RF73-04 (low), mutantes QK7 e QK7dq vivos e não equivalentes (chave compacta entre aspas sem fonte; o código acusa); SEC-RF73-01 (média, anterior à B-95 e fora do escopo dela): `node-version: 22.18.0` com uma continuação mais recuada na linha de baixo é lido como intervalo pelos dois leitores e passa em todos os guardrails, também na base.
+- **Não executado:** CI do PR (COND-RF73-01: base do main mais 48 testes), como o Actions lê as formas, parte dos mutantes da story (amostragem), CodeRabbit (CLI só no WSL do dono), E2E.
+
+### Iteração 1
+
 **Gate:** **FAIL** (iteração 1) · Quinn (`@qa`), 2026-12-09 · arquivo `docs/qa/gates/REL-FIX-073-guardrails-de-workflow-formas-que-o-texto-mostra-e-o-yaml-le-diferente.yml` · cabeça `8012762`, base `03b4da1`.
 
 - **Escopo:** `git diff --stat 03b4da1..HEAD` só com o arquivo de teste (+307/-2) e esta story; `.github/`, `web/src`, `supabase/` e `.aiox-core/` sem diff; as 2 linhas `-` são a frase do item (x). 43 para 46 `test(`; sem `skip`/`only`/`todo`, sem `console.`, imports iguais; 0 caractere invisível literal.

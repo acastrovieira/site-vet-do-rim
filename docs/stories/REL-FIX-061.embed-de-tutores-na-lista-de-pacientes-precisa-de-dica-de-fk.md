@@ -379,3 +379,26 @@ Na página corrigida a dica está na linha 55 (o comentário do AC1 empurra o `.
 | 2026-12-09 | 0.1 | Draft criado a partir do defeito confirmado pelo dono (B-114): embed ambíguo `tutores(nome)` na lista de pacientes; varredura de embeds; protótipo de guardrail medido em cópia | `@sm` (River) |
 | 2026-12-09 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready; D1 a D7 do `@po` (D2: dica na FK simples `pets_tutor_id_fkey`, pelo redesenho futuro do vínculo pet-tutor informado pelo dono); AC1, AC2, AC4 a AC6, mutantes P1 a P13, tarefas, riscos e plano ajustados | `@po` (Pax) |
 | 2026-12-09 | 0.3.0 | Implementada: dica `tutores!pets_tutor_id_fkey(nome)`, log só do código do erro e guardrail `embeds-postgrest.test.ts` (4 testes); `npm test` 2211 → 2215, mutantes conforme AC6; Status: Ready → Ready for Review | `@dev` (Dex) |
+
+## QA Results
+
+### Review Date: 2026-12-09
+
+### Reviewed By: Quinn (`@qa`)
+
+Gate independente na cabeça `2e0c688` contra a base `4d0223d` (story validada). Mutações e sondas em cópias `git archive` fora da árvore, uma por laço, apagadas no fim; roteiros e saídas em `/tmp/claude-0/s/933048846366/scratchpad/qa-b114/` (não versionados).
+
+- **Escopo:** em `web/src` só `src/app/lab/pacientes/page.tsx`; `.github/`, `supabase/`, `coverage-floor.json`, `web/src/types/`, `.aiox-core/`, plano e gates intocados. Linhas removidas: o `.select` sem dica (o defeito), `error: Error | null` (pedido pelo AC4), o Status e as caixas da story; nenhum teste antigo tocado. Sem caractere invisível nem emoji; sem `only`, `skip` nem `todo`.
+- **Comportamento:** sonda de tipo: `tutores(nome)` dá `SelectQueryError` ("more than one relationship was found"); com `!pets_tutor_id_fkey`, `{ nome: string }`. A FK existe no gerado (`:536`) e na migration `20260531000000_full_schema_setup.sql:89` (`REFERENCES` na coluna, nome padrão do Postgres; nenhuma migration a remove). Filtro `clinic_id`, ordem, `range` e `ilike` sem diferença. Log com uma única chamada `console`, só `safeLogCode(error.code)`. Guardrail sem falso positivo: 50 `.select(` (todos literais, 1 com embed: o da página).
+- **Ataque:** 13 mutantes da story com `npm test` completo conforme a tabela (11 mortos; M4 e P9 vivos, limites). 11 próprios: 7 morrem no guardrail novo (embed aninhado inverso, `!left` sozinho, `.tsx` novo com par ambíguo, `console.log`, `safeLogCode` da `message`, FK de tenancy renomeada no gerado, dica em caixa alta), tirar o `.range` morre em teste antigo; tirar o `.eq('clinic_id', ...)` vive (anterior à story, RLS cobre; INFO-RF61-01); `console['error'](error)` e `globalThis.console.error(error)` a mais vivem com `lint` e `tsc` 0 (TEST-RF61-01, low, sem bloqueio: nenhuma dessas formas existe em `web/src`).
+- **Desvios do `@dev`:** caminho a partir da raiz do repositório na mensagem e `.select` na linha 55: aceitos (AC2 e D7).
+- **Gate local** (raiz do worktree): `npm run lint` 0; `npm run typecheck` 0; `npm test` 2215/2215, "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 ativos). Guardrail sozinho: 4/4 em 1,3 s.
+- **Condições:** COND-RF61-01 (CI do PR verde na cabeça mesclada, `@devops`); COND-RF61-02 (depois do deploy, o dono abre `/lab/pacientes` com a clínica ativa: lista, busca `?q=` e segunda página; só então Done).
+- **Não executado:** CI e Node 22.18.0; produção e o código `PGRST201`; M6, M8, M9c a M9e, P1, P3, P5, P6, P8, P10 a P13 (medidos pelo `@dev`); `build`, E2E, navegador (página depende do banco real); CodeRabbit.
+
+`[AUTO-DECISION]` Status mantido em Ready for Review → a missão proíbe marcar Done e a story depende de COND-RF61-02 (motivo: instrução explícita).
+`[AUTO-DECISION]` TEST-RF61-01 não bloqueia → o código entregue cumpre o AC4 e as formas que escapam do teste não existem em `web/src`; o hotfix é de prioridade alta (motivo: severidade low, correção de cerca de 4 linhas quando o arquivo for tocado).
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-061-embed-de-tutores-na-lista-de-pacientes-precisa-de-dica-de-fk.yml

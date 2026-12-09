@@ -1,6 +1,6 @@
 # REL-FIX-065 — Planilha pública: testes do aviso verdadeiro "Dados atualizados em outra aba" para gravação sem paciente novo, depois de excluir na lista e ao trocar de tela
 
-**Status:** Ready for Review (2026-12-09; implementada pelo `@dev`, ver "Dev Agent Record"; validada pelo `@po`, GO 9/10; ver "Decisões do `@po`", que prevalecem sobre o resto da story). **Atenção ao `@qa`:** uma rodada do AC4 (b) teve 2 falhas no código de hoje (registro e investigação no Dev Agent Record, "Achado DEV-RF65-01").
+**Status:** Ready for Review, gate do `@qa` PASS (2026-12-09; implementada pelo `@dev`, ver "Dev Agent Record"; validada pelo `@po`, GO 9/10; ver "Decisões do `@po`", que prevalecem sobre o resto da story). **Atenção ao `@qa`:** uma rodada do AC4 (b) teve 2 falhas no código de hoje (registro e investigação no Dev Agent Record, "Achado DEV-RF65-01").
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-09
 **Origem:** item **B-113** de `docs/plano-conclusao-2026-12.md:163` (achados **TEST-RF59-01**, **TEST-RF59-02** e **TEST-RF59-03**, low, do gate `docs/qa/gates/REL-FIX-059-aviso-verdadeiro-de-outra-aba-e-segundo-retorno-a-aba.yml`).
 **Executor:** `@dev` (os três casos) e `@qa` (mutantes próprios, gate) · **Estimativa:** **0,1 d** (a da linha B-113; os três roteiros já foram escritos e medidos em cópia pelo `@sm`, ver "Reprodução por execução").
@@ -385,7 +385,15 @@ Nenhuma falha fora do caso da tabela. Régua (T2): nas cópias Q1, Q6 e Q5, `esl
 
 ## QA Results
 
-_(a preencher pelo `@qa`)_
+**Gate: PASS** (`@qa`, 2026-12-09). Arquivo: `docs/qa/gates/REL-FIX-065-aviso-de-outra-aba-sem-paciente-novo-depois-de-excluir-e-ao-trocar-de-tela.yml`. Condição aberta: COND-RF65-01 (CI do PR com 0 instáveis no "E2E Public", AC9).
+
+- **Escopo:** `git diff b80bd70..HEAD`: só o spec (um trecho, +97, 0 removidas) e esta story; nada em `web/src`, `supabase/`, `.aiox-core/` nem `playwright.config.ts`; sem `only`/`skip`; `executablePath` fora de arquivo commitado.
+- **Gate local (refeito, raiz do worktree):** `lint` 0, `typecheck` 0, `npm test` **2245/2245**, "Piso de cobertura: OK.".
+- **Modo do CI (refeito):** build de produção, `-g "REL-FIX-065" --workers=1 --retries=0 --repeat-each=10`: **30/30**, 0 flaky, 4,2 min, carga 7,7 a 5,2; casos de 5,8 a 10,6 s.
+- **DEV-RF65-01 (fechado como ambiente):** reproduzido com log do servidor. `next dev` a frio, bloco novo `--repeat-each=10 --workers=2`: 28/30, com a 1ª compilação da rota em 30,1 s e os dois primeiros casos estourando em `page.goto` da aba A (`:488`), antes de qualquer passo do bloco. Pares controlados (a frio, 2 workers, mesma carga, alternados): bloco novo AC1+AC2 contra `REL-FIX-059` AC4 (duas abas, mesma abertura da aba B): **os dois falham em 2 de 3 partidas a frio** e passam a menos de 1 s do limite na 3ª; o bloco antigo deu a mesma mensagem do achado (`element is not stable` no clique de `:493`). No build de produção não há compilação sob demanda, e nenhuma falha apareceu. Risco de repetição no CI atribuível ao bloco novo: baixo (o AC9 confirma).
+- **Mutantes (build novo depois da edição, 3/3 cada):** Q1 só AC1 (`:1330`); Q6 só AC2 (`:1360`); Q5a só AC3 (`:1392`). Próprios: Q7 (aviso só com a lista na tela) só AC3 (`:1388`, também morto pelo 059); Q8 (aviso apagado em toda releitura local) só AC3 (`:1392`) e **sobrevive ao arquivo sem o bloco novo (61/61)**.
+- **Achado novo:** QA-RF65-01 (low, processo, `@po`): a régua de estabilidade em `next dev` a frio conta a compilação da rota no limite de 30 s; nas próximas stories só de E2E, régua obrigatória no modo do CI e, em `next dev`, aquecer a rota antes de contar.
+- **Não executado pelo `@qa`:** AC4 (c), (d) e (e); Q5 e Q5b; régua `lint`/`typecheck`/`npm test` dos mutantes; Turbopack; Firefox e WebKit; CI do PR; CodeRabbit.
 
 ## Change Log
 
@@ -394,3 +402,4 @@ _(a preencher pelo `@qa`)_
 | 2026-12-09 | 0.1 | Story criada (Draft) a partir da linha B-113: três casos E2E escritos e medidos em cópia (9/9 verdes no código de hoje; Q1 cai só no AC1, Q6 só no AC2, Q5, Q5a e Q5b só no AC3). | `@sm` |
 | 2026-12-09 | 0.2 | Validada pelo `@po`: GO 9/10, Status Ready. D1 a D3 aceitas; D4 (AC4 com estabilidade no modo do CI, 1 worker, `--repeat-each=10`, tolerância zero; AC9 "0 flaky"), D5 (protocolo dos mutantes); Risco 7 corrigido para 2245. Amostra executada: código de hoje 15/15, Q1 e Q5b no build de produção. | `@po` |
 | 2026-12-09 | 0.3 | Implementada pelo `@dev`: bloco `REL-FIX-065` (AC1 a AC3) no fim de `tools-functional.spec.ts`; AC4 (a) 30/30, (b) 1ª rodada 28/30 (achado DEV-RF65-01, `next dev` frio) e 2ª rodada 30/30, (c) 82/82, (d) 64/64 e 61/61, (e) 3/3; mutantes Q1, Q6, Q5, Q5a e Q5b caem só no caso da tabela, 3/3 cada; `npm test` 2245/2245. Status Ready for Review. | `@dev` |
+| 2026-12-09 | 0.4 | Gate do `@qa`: PASS. Modo do CI 30/30 refeito; DEV-RF65-01 fechado como ambiente (`next dev` a frio derruba igual o bloco `REL-FIX-059`); Q1, Q6, Q5a e dois mutantes próprios mortos, 3/3; `npm test` 2245/2245; QA-RF65-01 (low, processo); COND-RF65-01 (CI do PR). | `@qa` |

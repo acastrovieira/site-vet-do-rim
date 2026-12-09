@@ -1,0 +1,162 @@
+schema: 1
+storyId: REL-FIX-065
+story: 'REL-FIX-065'
+title: 'Planilha pública: testes do aviso verdadeiro "Dados atualizados em outra aba" sem paciente novo, depois de excluir na lista e ao trocar de tela (item B-113)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC8 cumpridos e conferidos pelo @qa; AC9 é o CI do PR (COND-RF65-01). Só o spec (+97, 0 removidas) e a
+  story no diff; web/src intacto. Gate local refeito: lint 0, typecheck 0, npm test 2245/2245 (base b80bd70 + 0),
+  "Piso de cobertura: OK.". Modo do CI refeito: bloco novo 30/30 (build de produção, 1 worker, --retries=0,
+  --repeat-each=10). Mutantes com build novo depois da edição: Q1, Q6 e Q5a da story e dois próprios (Q7, Q8), cada um
+  só no caso esperado, 3 de 3; Q8 (aviso apagado em toda releitura local) passa no arquivo inteiro sem o bloco (61/61)
+  e só o AC3 novo o mata. DEV-RF65-01 fechado como ambiente com evidência: a falha de next dev a frio foi reproduzida
+  pelo @qa e atinge do mesmo jeito o bloco REL-FIX-059 (já no main, 0 instáveis no CI), inclusive com a mesma mensagem
+  "element is not stable" no mesmo clique (:493); no modo do CI não há compilação sob demanda e nenhuma falha apareceu.
+  Um achado low de processo (QA-RF65-01), não bloqueante.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T19:25:00Z'
+base: b80bd70
+head: 846ba60
+branch: 'local/b113 (worktree /home/user/wt/b113, sobre o main b80bd70; sem push, sem PR)'
+commits_reviewed: >-
+  d6cdc79 (story @sm), c48aa45 (story @po, GO 9/10), 858bc6a (teste E2E), 846ba60 (story @dev).
+diff_scope: >-
+  git diff b80bd70..HEAD --name-only: web/tests/e2e/tools-functional.spec.ts e a story. git diff -U0 do spec: um único
+  trecho @@ -1299,0 +1300,97 @@ (0 linhas removidas; blocos REL-FIX-047, 057 e 059 intactos). Sem only, skip, fixme
+  nem waitForTimeout nas linhas novas; nenhum auxiliar novo, nenhum import alterado; executablePath não aparece em
+  arquivo commitado (só no texto da story). Nenhum arquivo de web/src, supabase/, .aiox-core/ nem playwright.config.ts.
+  Dados fictícios ("Rex E2E", "Pet Sonda"); sem PII.
+ac_trace:
+  AC1: 'spec :1309-1335. B abre o paciente e grava só um exame (pré-condição expect.poll revisão 2); A mostra o aviso na lista. Morto por Q1 em :1330.'
+  AC2: 'spec :1337-1365. A exclui na lista (revisão 2, lista vazia, sem aviso); B cadastra (revisão 3); A mostra o aviso e Pet Sonda. Morto por Q6 em :1360.'
+  AC3: 'spec :1367-1395. Aviso conferido em :1384, depois de abrir paciente (:1388) e depois de voltar (:1392). Morto por Q5a em :1392, Q7 em :1388 e Q8 em :1392.'
+  AC4: >-
+    (a) refeito pelo @qa: 30/30 no modo do CI. (b) 1ª rodada do @dev 28/30; o @qa reproduziu e atribuiu ao next dev a
+    frio, não ao bloco (DEV-RF65-01, fechado); depois da compilação os 28 casos seguintes passaram na rodada do @qa.
+    (c), (d) e (e): medidos pelo @dev, não refeitos pelo @qa.
+  AC5: 'Q1, Q6 e Q5a refeitos pelo @qa com build novo depois da edição: cada um só no caso dele, 3/3, "element(s) not found". Q5 e Q5b: medidos pelo @dev e (Q5b) pelo @po; não refeitos.'
+  AC6: '0 linhas removidas; os blocos antigos não mudam; nenhum teste unitário muda.'
+  AC7: 'lint 0, typecheck 0, npm test 2245/2245, "Piso de cobertura: OK.", refeitos pelo @qa na raiz do worktree.'
+  AC8: 'diff só com o spec e a story.'
+  AC9: 'Não executado: depende do PR (COND-RF65-01).'
+environment:
+  maquina: '4 CPUs; outros agentes rodando builds e E2E em paralelo; carga (load average 1 min) anotada em cada medição.'
+  copias: >-
+    git archive HEAD (846ba60) em /tmp/claude-0/s/745113839148/scratchpad/b113-qa/<copia>/ (apagadas ao fim);
+    web/node_modules por link simbólico; só nas cópias: playwright.config.ts com launchOptions.executablePath lido de
+    variável de ambiente (Chromium 1243; o Playwright 1.61.1 espera o 1228), PLAYWRIGHT_CHANNEL vazio, next dev/build
+    com --webpack (o Turbopack não sobe com node_modules por link). Build com as duas variáveis públicas fictícias do
+    job do CI. Portas próprias 3213 a 3217, PLAYWRIGHT_REUSE_EXISTING_SERVER=0 (servidor novo por rodada).
+    Sempre --project=chromium --trace off --retries=0.
+stability:
+  modo_do_ci: >-
+    Build de produção, PLAYWRIGHT_USE_PRODUCTION_SERVER=1, -g "REL-FIX-065" --workers=1 --repeat-each=10: 30/30,
+    0 flaky, 4,2 min (carga 7,7 no início, 5,2 no fim). Por caso: AC1 5,8 a 8,7 s; AC2 6,4 a 8,2 s; AC3 6,2 a 10,6 s
+    (limite de 30 s; nenhum acima de 15 s).
+  next_dev_frio_bloco_inteiro: >-
+    .next apagado, next dev --webpack subido pelo Playwright com DEBUG=pw:webserver (log do servidor capturado),
+    --workers=2. REL-FIX-065 --repeat-each=10: 28/30 (carga 4,4 no início, 13,0 no fim); o servidor levou 30,1 s
+    (next.js) para compilar /ferramentas/planilha-laboratorial na 1ª requisição; os dois primeiros casos (AC1 e AC2,
+    em paralelo) estouraram 30 s em page.goto da aba A (openFreeLab, :488), antes de qualquer passo próprio do bloco;
+    os 28 seguintes passaram (8,7 a 19,0 s). Em seguida, REL-FIX-059 --repeat-each=5 (30 casos): 30/30, compilação de
+    17,7 s; o 1º AC2 do 059 levou 28,9 s (a 1,1 s do limite) e o 1º AC1 45,2 s (tem test.slow()); carga 13 a 24.
+  pares_controlados: >-
+    Mesmas condições para os dois lados: .next apagado, next dev a frio, --workers=2, --repeat-each=1, três laços
+    de CPU próprios (encerrados ao fim) além da carga dos outros agentes (12 a 25). Lado novo: "REL-FIX-065 .*(AC1|AC2)"
+    (dois casos de 30 s com duas abas). Lado antigo: "REL-FIX-059 .*AC4" (dois casos de 30 s com duas abas, a aba B
+    abre a página e chama fillSondaPatient, como o AC2 novo). Alternados, 3 pares:
+    par 1: 065 0/2 (compilação da rota 32,4 s; page.goto :488) e 059 0/2 (22,7 s; click em "Novo Paciente" :493 e
+    element(s) not found);
+    par 2: 065 0/2 (19,3 s; page.goto :488 e heading da aba B :1323) e 059 0/2 (21,1 s; click :493 com
+    "element is not stable" e toBeFocused :496);
+    par 3: 065 2/2 (17,1 s; casos em 29,6 e 29,8 s) e 059 2/2 (13,7 s; casos em 29,1 e 29,4 s).
+    Resultado: 2 de 3 a frio falham nos dois blocos, do mesmo jeito; quando passam, os dois ficam a menos de 1 s do
+    limite. A mensagem do DEV-RF65-01 ("element is not stable" no clique de :493) saiu no bloco antigo.
+  leitura_para_o_ci: >-
+    O "E2E Public" roda build de produção (sem compilação sob demanda), 1 worker e retries 2. No modo do CI o bloco
+    novo fez 30/30 (@qa) e 30/30 (@dev), com folga de cerca de 3 vezes sobre o limite de 30 s sob carga 5 a 9, e o
+    bloco 059, com os mesmos auxiliares e a mesma abertura da aba B, teve 0 instáveis no último "E2E Public" lido
+    (run 48371019988, main, 221 ok, 0 falhos, 0 instáveis, 4 pulados). Risco de repetição no CI atribuível ao bloco
+    novo: baixo; não há evidência de instabilidade própria dele. O AC9 (0 flaky no resumo do job) confirma ou derruba.
+mutations:
+  protocolo: 'Uma cópia por mutante; FreeLabApp.tsx editado antes de next build --webpack; next start novo por rodada; -g "REL-FIX-065" --workers=1 --repeat-each=3.'
+  Q1_so_avisa_com_mais_pacientes: 'só AC1 cai, 3/3, :1330 element(s) not found; AC2 e AC3 6/6 verdes (carga 4,5 a 6,5).'
+  Q6_token_limpo_depois_do_onRefresh_da_lista: 'só AC2 cai, 3/3, :1360; AC1 e AC3 6/6 (carga 6,5 a 9,1).'
+  Q5a_setSyncNotice_vazio_em_handleBack: 'só AC3 cai, 3/3, :1392 (3ª conferência); AC1 e AC2 6/6 (carga 8,3 a 9,1).'
+  Q7_proprio_aviso_so_com_a_lista_na_tela: >-
+    render do aviso com "&& view === 'list'": só AC3 cai, 3/3, :1388 (2ª conferência, no dashboard). Também já morre
+    no bloco 059 (AC1 e AC2), arquivo sem o bloco novo 59/61.
+  Q8_proprio_aviso_apagado_em_toda_releitura_local: >-
+    "if (source === 'local') setSyncNotice('')" em readAndApplySnapshot: só AC3 cai, 3/3, :1392 (a volta para a lista
+    relê como local). Sobrevive ao arquivo inteiro sem o bloco novo (--grep-invert "REL-FIX-065", 61/61, 2 workers):
+    só o AC3 novo o mata.
+  nao_refeitos: 'Q5 (os dois) e Q5b: medidos pelo @dev (3/3) e Q5b também pelo @po; régua lint/typecheck/npm test das reescritas: medida pelo @dev, não refeita.'
+gates_run_by_qa:
+  lint: 'exit 0'
+  typecheck: 'exit 0'
+  test: '2245/2245 (fail 0, skipped 0, todo 0), "Piso de cobertura: OK."'
+seven_checks:
+  code_review: 'OK: só acréscimo de describe com três casos que reaproveitam auxiliares; pré-condições com expect.poll; asserções positivas.'
+  unit_tests: 'N/A: story só de E2E; contagem igual à base.'
+  acceptance_criteria: 'OK: AC1 a AC8; AC9 pendente do PR.'
+  no_regressions: 'OK: 0 linhas removidas; suíte unitária verde; arquivo inteiro e smoke medidos pelo @dev.'
+  performance: 'OK: cerca de 25 s a mais no E2E Public (medido pelo @dev); casos de 6 a 11 s no modo do CI.'
+  security: 'N/A: sem rota, banco ou dado real; dados fictícios.'
+  documentation: 'OK: Dev Agent Record registra o achado, a investigação e o ambiente das cópias.'
+issues:
+  - id: DEV-RF65-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: closed
+    finding: >-
+      1ª rodada do AC4 (b) do @dev: 28/30 em next dev a frio com 2 workers (timeout de 30 s nos dois primeiros casos).
+      O @qa reproduziu com log do servidor: a 1ª compilação da rota levou de 17 a 32 s sob carga 12 a 25, e os dois
+      primeiros casos de 30 s de qualquer bloco com duas abas estouram do mesmo jeito; o bloco 059 (no main) falhou 2
+      de 3 vezes a frio nas mesmas condições, com a mesma mensagem do achado ("element is not stable" no clique de
+      :493). Nas falhas do bloco novo reproduzidas pelo @qa, a maioria ocorreu em page.goto da aba A, antes de
+      qualquer passo próprio do bloco.
+    suggested_action: 'Nenhuma no bloco. Fechado como ambiente (next dev a frio sob carga), não como instabilidade do teste.'
+  - id: QA-RF65-01
+    severity: low
+    category: process
+    owner: '@po'
+    blocking: false
+    status: open
+    finding: >-
+      A régua "next dev, --repeat-each=10, tolerância zero" (AC4 (b) desta story) conta a compilação sob demanda da
+      rota dentro do limite de 30 s dos primeiros casos; com carga alta na máquina compartilhada isso derruba casos
+      antigos e novos igualmente e gera falso alarme. Não afeta o CI (build de produção).
+    suggested_action: >-
+      Nas próximas stories só de E2E, medir estabilidade no modo do CI (build de produção) como régua obrigatória e,
+      se pedir next dev, descartar a rodada de aquecimento (uma requisição à rota antes de contar) ou registrar a
+      compilação. Nota de processo, sem linha nova no plano.
+conditions:
+  - id: COND-RF65-01
+    texto: >-
+      CI do PR verde na cabeça mesclada, com os três casos REL-FIX-065 no "E2E Public" e 0 instáveis no resumo do job
+      (coluna "Instáveis" do e2e-report-summary.mjs); um caso que só passa na 2ª tentativa é achado e bloqueia o
+      fechamento.
+    status: aberta (@devops)
+not_executed:
+  - 'AC4 (c), (d) e (e) (blocos juntos, arquivo inteiro com e sem o bloco no modo do CI, smoke das duas abas): medidos pelo @dev, não refeitos pelo @qa.'
+  - 'next dev aquecido com --repeat-each=10 isolado: não refeito (os 28 casos depois da compilação na rodada do @qa passaram).'
+  - 'Mutantes Q5 e Q5b; régua lint/typecheck/npm test das reescritas e dos mutantes próprios.'
+  - 'Turbopack (o CI usa next build padrão); medido só com --webpack nas cópias.'
+  - 'Firefox e WebKit (fora de escopo).'
+  - 'CI do PR (COND-RF65-01).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui.'
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador aplicar no plano. O @qa não editou o plano. 6 colunas e 7 barras, sem barra vertical no
+    texto.
+  b_113: >-
+    | B-113 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-065`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC8 cumpridos, AC9 é o CI do PR; só o spec (+97, 0 removidas) e a story no diff, `web/src` intacto; `npm test` 2245/2245 (base + 0), "Piso de cobertura: OK.", `lint` e `typecheck` 0; bloco novo 30/30 no modo do CI (build de produção, 1 worker, `--repeat-each=10`, `--retries=0`), refeito pelo `@qa`; Q1, Q6 e Q5a refeitos com build novo, cada um só no caso dele, 3 de 3, e 2 mutantes próprios mortos, um deles (aviso apagado em toda releitura local) só pelo AC3 novo; DEV-RF65-01 fechado como ambiente: a falha de `next dev` a frio reproduz igual no bloco `REL-FIX-059`; nota de processo QA-RF65-01, low). Planilha pública, testes do aviso verdadeiro "Dados atualizados em outra aba" para gravações sem paciente novo, depois de excluir na lista e depois de trocar de tela (achados TEST-RF59-01 a 03, low, do gate da `REL-FIX-059`). Três reescritas de `FreeLabApp.tsx` passam `lint`, `typecheck`, `npm test` 2210/2210 ("Piso de cobertura: OK."), `tools-functional.spec.ts` inteiro 61/61 (com o bloco `REL-FIX-059`) e o smoke das duas abas 3/3 (medido pelo `@qa` em cópia de `b34ddc3`, Chromium 1243, `next dev`, `--retries=0`): (1) mostrar o aviso só quando o documento lido tem mais pacientes que a última leitura aplicada esconde o aviso verdadeiro quando a outra aba grava só um exame (ou edita, ou exclui): todos os casos de aviso verdadeiro de hoje têm a outra aba cadastrando paciente; (2) limpar o token aplicado depois da releitura pedida pela lista (a que segue excluir paciente na lista) esconde o aviso da gravação seguinte da outra aba; (3) apagar o aviso ao voltar para a lista ou abrir paciente tira o aviso verdadeiro da tela no primeiro clique, contra a D5 da `REL-FIX-047` ("uma vez mostrado, o aviso fica até recarregar"), que nenhum teste prende. O código de hoje está certo nos três pontos. Desenho medido em cópia (sondas do gate, nunca commitadas): A cadastra e volta à lista, B grava só um exame, aviso em A; A exclui um paciente na lista, B cadastra, aviso em A; aviso visível, A volta à lista, aviso ainda visível; código de hoje 9 de 9 (`--repeat-each=3`) e cada reescrita cai só no caso dela, 3 de 3, com cerca de 10 s por caso. Acrescentar, sem editar os blocos `REL-FIX-047`, `057` e `059`, um bloco novo no fim de `tools-functional.spec.ts`. Se o `@po` revogar a D5 da `REL-FIX-047` por escrito, o caso (3) sai. Só teste, nenhum arquivo de `web/src`. Baixa prioridade | `@dev` `@qa` | B-111 | 0,1 d | Os casos novos verdes no código de hoje e vermelhos contra as três reescritas, cada uma no caso dela; testes anteriores verdes sem edição (0 linhas removidas); `lint`, `typecheck` e `test` verdes (mesma contagem da base: o `npm test` não ganha caso) |
+  linha_nova: 'Nenhuma. QA-RF65-01 é nota de processo para o @po nas próximas stories só de E2E.'
+next_steps:
+  - '@devops: PR de local/b113 e COND-RF65-01 (0 instáveis no E2E Public).'
+  - 'Orquestrador: aplicar a linha B-113; Done depois do merge com CI verde.'

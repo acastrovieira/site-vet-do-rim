@@ -1,6 +1,6 @@
 # REL-FIX-064: Demonstração da página inicial: o cartão "Estadiamento IRIS" mostra "Cão" no campo "Espécie"
 
-**Status:** Ready for Review
+**Status:** Done (2026-12-09; mesclada pelo PR #132, merge `5d6cf7c`; gate do `@qa` PASS; CI do PR: run `48358664968` (`pull_request`, cabeça `880fe42`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2248 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** correção de texto (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-115** (novo; ainda sem linha no plano).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d**
@@ -101,6 +101,7 @@ Linha B-115 inteira, para o orquestrador (6 colunas, 7 barras):
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-115 a partir da decisão do dono de 2026-12-08 e 2026-12-09. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 10/10; Status Ready; "Decisões do `@po`" e texto do plano atualizados. |
 | 2026-12-09 | `@dev` (Dex) | Implementada (TDD, 3 mutantes mortos, gate verde); Status Ready for Review. |
+| 2026-12-09 | orquestrador (`@devops`) | PR #132 mesclado (`5d6cf7c`); CI do PR: run `48358664968` (`pull_request`, cabeça `880fe42`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2248 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48360605268` (`push`, `5d6cf7c`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2248 testes, "Piso de cobertura: OK."; Vercel: deployment de Production `8417236084` success (17:22 UTC) no commit. Plano atualizado (B-115 concluída); Status: Ready for Review → Done |
 
 ## QA Results
 

@@ -34,6 +34,7 @@ const TEXTO = {
   empty: 'Não há resultados para baixar deste paciente. Algum laudo concluído pode não ter sido lido pelo sistema: atualize a página e confira os laudos nesta ficha.',
   unavailable: 'O sistema está indisponível no momento. Tente de novo em instantes.',
   unexpected: 'Não foi possível baixar o arquivo. Atualize a página e tente de novo.',
+  network: 'Não foi possível falar com o sistema. Verifique a conexão e tente de novo.',
 }
 
 // Classes da região de status, como escritas no componente.
@@ -42,7 +43,7 @@ const CLASSE_AVISO = 'mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 p
 
 const { ExportDownloadLinks } = await carregarComponente('components/lab/ExportDownloadLinks.tsx')
 
-type Chamada = { url: string; signal: AbortSignal; resolver: (r: unknown) => void }
+type Chamada = { url: string; signal: AbortSignal; resolver: (r: unknown) => void; rejeitar: (e: unknown) => void }
 type Agendado = { fn: () => void; ms: number }
 type Cenario = {
   chamadas: Chamada[]
@@ -57,8 +58,8 @@ function navegadorFalso(opcoes: { falharCriacao?: boolean } = {}): { cenario: Ce
   const cenario: Cenario = { chamadas: [], registro: [], agendados: [], revogadas: [], links: [] }
   const restaurar = trocarGlobais({
     fetch: (url: string, init: { signal: AbortSignal }) =>
-      new Promise((resolver) => {
-        cenario.chamadas.push({ url, signal: init.signal, resolver })
+      new Promise((resolver, rejeitar) => {
+        cenario.chamadas.push({ url, signal: init.signal, resolver, rejeitar })
       }),
     document: {
       createElement(tag: string) {
@@ -397,4 +398,77 @@ test('LAB-FIX-016 AC16 (g): desmonte sem download em curso não lança nem muda 
   } finally {
     restaurar()
   }
+})
+
+// REL-FIX-067 (B-90), AC3: queda de conexão e segunda tentativa.
+
+test('REL-FIX-067 AC3 (h): fetch que rejeita mostra o texto network com a classe de aviso, sem a sentinela, e libera os links', async () => {
+  await comComponente(async (m, cenario) => {
+    clicar(m, 0)
+    await esvaziarFila()
+    assert.equal(cenario.chamadas.length, 1)
+
+    cenario.chamadas[0].rejeitar(new Error(SENTINELA))
+    await esvaziarFila()
+
+    assert.equal(textoDoStatus(m), TEXTO.network)
+    assert.equal(classeDoStatus(m), CLASSE_AVISO)
+    assert.deepEqual(ariaDisabled(m), [undefined, undefined])
+    assert.equal(JSON.stringify(m.arvore).includes(SENTINELA), false)
+    assert.deepEqual(cenario.registro, [])
+  })
+})
+
+test('REL-FIX-067 AC3 (i): depois de um sucesso, clique no outro formato pede de novo, trava os links e baixa de novo', async () => {
+  await comComponente(async (m, cenario) => {
+    clicar(m, 0)
+    await esvaziarFila()
+    cenario.chamadas[0].resolver(resposta(200, CSV_TYPE, 'attachment; filename="resultados_Rex_2026-12-07.csv"'))
+    await esvaziarFila()
+    assert.equal(textoDoStatus(m), TEXTO.success)
+    assert.deepEqual(ariaDisabled(m), [undefined, undefined])
+
+    const evento = clicar(m, 1)
+    await esvaziarFila()
+
+    assert.equal(evento.cancelamentos, 1)
+    assert.equal(cenario.chamadas.length, 2)
+    assert.equal(cenario.chamadas[1].url, URL_XLSX)
+    assert.equal(cenario.chamadas[1].signal.aborted, false)
+    assert.equal(textoDoStatus(m), TEXTO.progress)
+    assert.equal(classeDoStatus(m), CLASSE_NEUTRA)
+    assert.deepEqual(ariaDisabled(m), ['true', 'true'])
+
+    cenario.chamadas[1].resolver(resposta(200, XLSX_TYPE, 'attachment; filename="resultados_Rex_2026-12-07.xlsx"'))
+    await esvaziarFila()
+
+    assert.equal(cenario.chamadas[1].signal.aborted, false)
+    assert.equal(cenario.links.length, 2)
+    assert.equal(cenario.links[1].download, 'resultados_Rex_2026-12-07.xlsx')
+    assert.equal(textoDoStatus(m), TEXTO.success)
+    assert.equal(classeDoStatus(m), CLASSE_NEUTRA)
+    assert.deepEqual(ariaDisabled(m), [undefined, undefined])
+  })
+})
+
+test('REL-FIX-067 AC3 (j): depois de uma falha 503, novo clique pede de novo a URL do formato clicado e trava os links', async () => {
+  await comComponente(async (m, cenario) => {
+    clicar(m, 0)
+    await esvaziarFila()
+    cenario.chamadas[0].resolver(resposta(503, 'application/json'))
+    await esvaziarFila()
+    assert.equal(textoDoStatus(m), TEXTO.unavailable)
+    assert.deepEqual(ariaDisabled(m), [undefined, undefined])
+
+    const evento = clicar(m, 0)
+    await esvaziarFila()
+
+    assert.equal(evento.cancelamentos, 1)
+    assert.equal(cenario.chamadas.length, 2)
+    assert.equal(cenario.chamadas[1].url, URL_CSV)
+    assert.equal(cenario.chamadas[1].signal.aborted, false)
+    assert.equal(textoDoStatus(m), TEXTO.progress)
+    assert.equal(classeDoStatus(m), CLASSE_NEUTRA)
+    assert.deepEqual(ariaDisabled(m), ['true', 'true'])
+  })
 })

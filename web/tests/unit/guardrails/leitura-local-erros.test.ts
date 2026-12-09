@@ -1710,7 +1710,7 @@ test('REL-FIX-038 AC4 (TEST-RF31-06): o botão de extração não fica travado n
   assert.deepEqual(retryButtonProblems(A3C), [], 'A3C')
   const disabled = 'disabled={disabled}'
   assert.deepEqual(retryButtonProblems(mutate(A3C, disabled, 'disabled={disabled || ocupado}')), [], 'disabled || ocupado')
-  assert.deepEqual(retryButtonProblems(mutate(A3C, disabled, 'disabled={disabled || !laudoId}')), [], 'disabled || !laudoId')
+  assert.deepEqual(retryButtonProblems(mutate(A3C, disabled, 'disabled={disabled || !emUso}')), [], 'disabled || !emUso')
   assert.deepEqual(retryButtonProblems(mutate(A3C, ` ${disabled}`, '')), [], 'sem disabled (fora do escopo)')
   const samples: Array<[string, string]> = [
     ['disabled', mutate(A3C, disabled, 'disabled')],
@@ -1775,7 +1775,7 @@ test('REL-FIX-038 AC10 (TEST-RF31-05 e 06): refatorações legítimas do fonte r
     ['sm:hidden no ícone do alerta', replaceNode(source, at.iconClass, at.iconClass.getText().replace(/"$/, ' sm:hidden"'), 'ícone')],
     ['aria-live="assertive" no alerta', insertAt(source, at.afterRole, ' aria-live="assertive"', 'aria-live')],
     ['disabled || ocupado', replaceNode(source, at.disabled, 'disabled={disabled || ocupado}', 'ocupado')],
-    ['disabled || !laudoId', replaceNode(source, at.disabled, 'disabled={disabled || !laudoId}', 'laudoId')],
+    ['disabled || !emUso', replaceNode(source, at.disabled, 'disabled={disabled || !emUso}', 'emUso')],
     ['reset depois de setConfirmed(false)', replaceNode(moved, at.reset, '', 'reset')],
     ['OK4 onClick em bloco', withRetryClick(source, 'onClick={() => { void extract() }}', 'OK4')],
     ['id no alerta', insertAt(source, at.afterRole, ' id="erro-leitura-local"', 'id')],
@@ -1784,5 +1784,578 @@ test('REL-FIX-038 AC10 (TEST-RF31-05 e 06): refatorações legítimas do fonte r
   for (const [label, altered] of variants) {
     assert.notEqual(altered, source, label)
     assert.deepEqual(rf38Problems(altered), [], label)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-069 (B-93): o que sobra do gate da REL-FIX-038 (TEST-RF38-01 a 04). Verificadores
+// novos, por acréscimo, com as tags (l), (k) e (r) e a forma de `finding()`: (l) e (k) pelo
+// caminho até o return (tag fixa e lista positiva de atributos), (k) pelo nome no disabled do
+// botão e (r) lista fechada de setPhase no componente inteiro.
+// Limite declarado (AC6): esconder por classe CSS (N03, N11), className condicional com error
+// (Q15), abort() extra no onClick (N07) e await pendente no catch (B11, Q28).
+// ---------------------------------------------------------------------------
+
+/** D2.1: atributos aceitos em todo elemento do caminho (mais `data-*`); o botão aceita também os de BUTTON_ATTRIBUTES. */
+const PATH_ATTRIBUTES: ReadonlyArray<string> = ['className', 'role', 'id', 'key', 'aria-live', 'aria-atomic', 'aria-describedby', 'aria-labelledby', 'aria-label']
+const BUTTON_ATTRIBUTES: ReadonlyArray<string> = ['type', 'onClick', 'disabled']
+const ANCESTOR_TAGS: ReadonlyArray<string> = ['section', 'div']
+
+/** D2.1: elementos JSX de `start` (inclusive) até o `return`, passando pelas condições; o fragmento é neutro. */
+function jsxPathUpToReturn(start: ts.JsxElement): ts.JsxElement[] | null {
+  const path: ts.JsxElement[] = [start]
+  for (let current = start.parent; current; current = current.parent) {
+    if (ts.isReturnStatement(current)) return path
+    if (ts.isJsxElement(current)) path.push(current)
+  }
+  return null
+}
+
+type PathRule = { tag: string; where: string; tags: ReadonlyArray<string>; extra: ReadonlyArray<string>; phase: boolean; fix: string }
+
+/** D2.1: tag fixa e lista positiva de atributos num elemento do caminho; `phase` no valor reprova se `rule.phase`. */
+function pathElementProblems(element: ts.JsxElement, rule: PathRule): string[] {
+  const problems: string[] = []
+  const opening = element.openingElement
+  const name = opening.tagName.getText()
+  const at = `<${name}> ${rule.where}`
+  if (!rule.tags.includes(name)) {
+    problems.push(finding(rule.tag, COMPONENT, opening, `${at}, esperado <${rule.tags.join('> ou <')}>: ${excerpt(opening)}`, rule.fix))
+  }
+  for (const attribute of opening.attributes.properties) {
+    if (ts.isJsxSpreadAttribute(attribute)) {
+      problems.push(finding(rule.tag, COMPONENT, attribute, `atributo espalhado em ${at}: ${excerpt(attribute)}`, rule.fix))
+      continue
+    }
+    const attributeName = attribute.name.getText()
+    const value = attribute.initializer
+    if (!attributeName.startsWith('data-') && !PATH_ATTRIBUTES.includes(attributeName) && !rule.extra.includes(attributeName)) {
+      problems.push(finding(rule.tag, COMPONENT, attribute, `${attributeName} fora da lista em ${at}: ${excerpt(attribute)}`, rule.fix))
+    } else if (attributeName === 'aria-live' && !(value !== undefined && ts.isStringLiteral(value) && LIVE_VALUES.includes(value.text))) {
+      problems.push(finding(rule.tag, COMPONENT, attribute, `aria-live fora de "assertive" ou "polite" em ${at}: ${excerpt(attribute)}`, rule.fix))
+    } else if (rule.phase && descendants(attribute).some((node) => ts.isIdentifier(node) && node.text === 'phase')) {
+      problems.push(finding(rule.tag, COMPONENT, attribute, `atributo de ${at} usa phase: ${excerpt(attribute)}`, rule.fix))
+    }
+  }
+  return problems
+}
+
+const ALERT_PATH_FIX = 'alerta só <p> em <div>, sob <section> ou <div>, com atributos da lista positiva'
+const BUTTON_PATH_FIX = 'botão só <button> sob <section> ou <div>, com atributos da lista positiva'
+
+/** AC1 e AC2 (TEST-RF38-01 e 02, D2.1), tag (l): do <p>{error}</p> até o return, cada elemento com tag e atributos da lista. */
+function alertPathProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const shown = descendants(sf).filter((node) => ts.isJsxExpression(node) && node.expression !== undefined
+    && ts.isIdentifier(node.expression) && node.expression.text === 'error' && ts.isJsxElement(node.parent))
+  if (shown.length !== 1 || !ts.isJsxElement(shown[0].parent)) {
+    return [finding('l', COMPONENT, shown[1] ?? null, `${shown.length} lugares que mostram {error}, esperado 1 (o <p>{error}</p> do alerta)`,
+      'mostre o erro num só <p>{error}</p> dentro do alerta')]
+  }
+  const path = jsxPathUpToReturn(shown[0].parent)
+  if (path === null) return [finding('l', COMPONENT, shown[0], 'o <p>{error}</p> não está sob um return', ALERT_PATH_FIX)]
+  return path.flatMap((element, index) => pathElementProblems(element, {
+    tag: 'l',
+    where: ['no parágrafo do alerta', 'no alerta'][index] ?? 'acima do alerta',
+    tags: [['p'], ['div']][index] ?? ANCESTOR_TAGS,
+    extra: [],
+    phase: true,
+    fix: ALERT_PATH_FIX,
+  }))
+}
+
+/** O <button> com o texto "Extrair parâmetros gratuitamente", ou o problema (k) se não há exatamente um. */
+function retryButton(sf: ts.SourceFile): ts.JsxElement | string {
+  const labels = descendants(sf).filter((node) => ts.isJsxText(node) && node.text.includes('Extrair parâmetros gratuitamente'))
+  let button: ts.Node | undefined = labels.length === 1 ? labels[0].parent : undefined
+  while (button && !(ts.isJsxElement(button) && button.openingElement.tagName.getText() === 'button')) button = button.parent
+  if (labels.length !== 1 || !button || !ts.isJsxElement(button)) {
+    return finding('k', COMPONENT, labels[0] ?? null, `${labels.length} textos "Extrair parâmetros gratuitamente" dentro de <button>, esperado 1`,
+      'mantenha um só <button> com esse texto ou ajuste este guardrail na mesma mudança')
+  }
+  return button
+}
+
+/** AC1 e AC2 (TEST-RF38-01 e 02, D2.1), tag (k): do <button> de extração até o return, cada elemento com tag e atributos da lista. */
+function retryPathProblems(source: string): string[] {
+  const button = retryButton(parse(COMPONENT, source))
+  if (typeof button === 'string') return [button]
+  const path = jsxPathUpToReturn(button)
+  if (path === null) return [finding('k', COMPONENT, button, 'o <button> de extração não está sob um return', BUTTON_PATH_FIX)]
+  return path.flatMap((element, index) => pathElementProblems(element, {
+    tag: 'k',
+    where: index === 0 ? 'de extração' : 'acima do botão',
+    tags: index === 0 ? ['button'] : ANCESTOR_TAGS,
+    extra: index === 0 ? BUTTON_ATTRIBUTES : [],
+    phase: false,
+    fix: BUTTON_PATH_FIX,
+  }))
+}
+
+/** D2.2: nomes ligados no arquivo (import, função, classe, variável, desestruturação e parâmetro). */
+function namesBoundInFile(sf: ts.SourceFile) {
+  const names = new Set<string>()
+  for (const node of descendants(sf)) {
+    if ((ts.isImportSpecifier(node) || ts.isNamespaceImport(node)) && node.name) names.add(node.name.text)
+    else if (ts.isImportClause(node) && node.name) names.add(node.name.text)
+    else if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name) names.add(node.name.text)
+    else if (ts.isVariableDeclaration(node) || ts.isParameter(node)) for (const name of bindingNames(node.name)) names.add(name)
+  }
+  return names
+}
+
+/** Identificador usado como valor (não o nome depois do ponto nem a chave de objeto). */
+const isValueIdentifier = (node: ts.Node): node is ts.Identifier => ts.isIdentifier(node)
+  && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)
+  && !(ts.isPropertyAssignment(node.parent) && node.parent.name === node)
+
+/** AC3 (TEST-RF38-03, D2.2), tag (k): o disabled do botão não usa nome ligado no arquivo além da prop disabled. */
+function disabledNameProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const button = retryButton(sf)
+  if (typeof button === 'string') return [button]
+  const bound = namesBoundInFile(sf)
+  const problems: string[] = []
+  for (const attribute of button.openingElement.attributes.properties) {
+    if (!ts.isJsxAttribute(attribute) || attribute.name.getText() !== 'disabled' || attribute.initializer === undefined) continue
+    const names = new Set(descendants(attribute.initializer).filter(isValueIdentifier).map((node) => node.text))
+    for (const name of names) {
+      if (name === 'disabled' || !bound.has(name)) continue
+      problems.push(finding('k', COMPONENT, attribute, `disabled do botão de extração usa ${name}, ligado neste arquivo: ${excerpt(attribute)}`,
+        'deixe disabled={disabled}; o botão fica ativo em idle e em erro'))
+    }
+  }
+  return problems
+}
+
+/** D2.3: os sete lugares de `setPhase`, um de cada (função, lugar e texto sem espaços). */
+const PHASE_PLACES: ReadonlyArray<readonly [string, 'antes' | 'try' | 'catch', string]> = [
+  ['extract', 'antes', "setPhase('extracting')"],
+  ['extract', 'try', "setPhase('review')"],
+  ['extract', 'catch', "setPhase(aborted?'idle':'error')"],
+  ['extract', 'catch', "setPhase(cancelled?'idle':'error')"],
+  ['saveReviewedResults', 'antes', "setPhase('saving')"],
+  ['saveReviewedResults', 'try', "setPhase('saved')"],
+  ['saveReviewedResults', 'catch', "setPhase('review')"],
+]
+const PHASE_WHERE = { antes: 'antes do try', try: 'no try', catch: 'no catch' } as const
+const PHASE_CALL_FIX = 'use só os sete setPhase de hoje, quatro em extract() e três em saveReviewedResults(), fora do finally'
+
+/** Lugar de uma chamada em `fn` (antes do try, no try ou no catch do primeiro try do corpo), fora de função aninhada. */
+function phasePlace(call: ts.CallExpression, fn: ts.FunctionDeclaration): 'antes' | 'try' | 'catch' | null {
+  const body = fn.body
+  if (!body || !isWithin(call, body) || insideNestedFunction(call, body)) return null
+  const tryIndex = body.statements.findIndex(ts.isTryStatement)
+  const tryStatement = tryIndex >= 0 ? body.statements[tryIndex] as ts.TryStatement : undefined
+  const statement = call.parent
+  if (tryStatement && ts.isExpressionStatement(statement) && statement.parent === body && body.statements.indexOf(statement) < tryIndex) return 'antes'
+  if (tryStatement && isWithin(call, tryStatement.tryBlock)) return 'try'
+  if (tryStatement?.catchClause && isWithin(call, tryStatement.catchClause)) return 'catch'
+  return null
+}
+
+/** AC4 (TEST-RF38-04, D2.3), tag (r): lista fechada de chamadas a `setPhase` no componente inteiro. */
+function phaseCallProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const owners = new Map<string, ts.FunctionDeclaration>()
+  for (const name of ['extract', 'saveReviewedResults']) {
+    const functions = functionsNamed(sf, name)
+    if (functions.length !== 1 || !functions[0].body) {
+      return [finding('r', COMPONENT, null, `${functions.length} funções ${name}() com corpo, esperado 1`, 'mantenha uma só ou ajuste este guardrail na mesma mudança')]
+    }
+    owners.set(name, functions[0])
+  }
+  const problems: string[] = []
+  const seen = new Map<string, number>()
+  for (const node of descendants(sf)) {
+    if (!ts.isIdentifier(node) || node.text !== 'setPhase') continue
+    const parent = node.parent
+    // A ligação do useState: `const [phase, setPhase] = useState(...)`.
+    const declaration = parent.parent?.parent
+    if (ts.isBindingElement(parent) && parent.name === node && ts.isArrayBindingPattern(parent.parent)
+      && declaration && ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined
+      && ts.isCallExpression(declaration.initializer) && flat(declaration.initializer.expression) === 'useState') continue
+    if (!ts.isCallExpression(parent) || parent.expression !== node) {
+      problems.push(finding('r', COMPONENT, node, `setPhase usado fora de chamada direta em ${ownerName(node)}: ${excerpt(parent)}`,
+        'chame setPhase(...) direto; sem alias, argumento, propriedade nem retorno'))
+      continue
+    }
+    const text = flat(parent)
+    const place = PHASE_PLACES.find(([name, where, expected]) => {
+      const owner = owners.get(name)
+      return expected === text && owner !== undefined && phasePlace(parent, owner) === where
+    })
+    if (!place) {
+      problems.push(finding('r', COMPONENT, parent, `${excerpt(parent)} em ${ownerName(parent)}, fora da lista fechada`, PHASE_CALL_FIX))
+      continue
+    }
+    const key = place.join(' ')
+    const count = (seen.get(key) ?? 0) + 1
+    seen.set(key, count)
+    if (count > 1) problems.push(finding('r', COMPONENT, parent, `${excerpt(parent)} repetido em ${ownerName(parent)}`, PHASE_CALL_FIX))
+  }
+  for (const place of PHASE_PLACES) {
+    if (seen.has(place.join(' '))) continue
+    const [name, where, expected] = place
+    problems.push(finding('r', COMPONENT, owners.get(name) ?? null, `falta ${expected} ${PHASE_WHERE[where]} de ${name}()`, PHASE_CALL_FIX))
+  }
+  return problems
+}
+
+/** REL-FIX-069: envolve o texto de um nó achado pela AST (os wrappers dos mutantes ficam em linhas próprias). */
+function wrapNode(source: string, node: ts.Node | undefined, open: string, close: string, label: string) {
+  assert.ok(node, `${label}: nó não encontrado para envolver`)
+  return source.slice(0, node.getStart()) + open + node.getText() + close + source.slice(node.getEnd())
+}
+
+/** REL-FIX-069: troca a tag de abertura e a de fechamento de um elemento achado pela AST. */
+function retagElement(source: string, element: ts.JsxElement | undefined, open: string, close: string, label: string) {
+  assert.ok(element, `${label}: elemento não encontrado para trocar a tag`)
+  const opening = element.openingElement.tagName
+  const closing = element.closingElement.tagName
+  return source.slice(0, opening.getStart()) + open + source.slice(opening.getEnd(), closing.getStart()) + close + source.slice(closing.getEnd())
+}
+
+/** Pontos do fonte real usados pelos mutantes e pelas refatorações da REL-FIX-069, achados pela AST. */
+function rf69Points(source: string) {
+  const sf = parse(COMPONENT, source)
+  const nodes = descendants(sf)
+  const shown = nodes.find((node) => ts.isJsxExpression(node) && node.expression !== undefined
+    && ts.isIdentifier(node.expression) && node.expression.text === 'error' && ts.isJsxElement(node.parent))
+  const paragraph = shown && ts.isJsxElement(shown.parent) ? shown.parent : undefined
+  let alert: ts.Node | undefined = paragraph?.parent
+  while (alert && !ts.isJsxElement(alert)) alert = alert.parent
+  const label = nodes.find((node) => ts.isJsxText(node) && node.text.includes('Extrair parâmetros gratuitamente'))
+  let button: ts.Node | undefined = label?.parent
+  while (button && !(ts.isJsxElement(button) && button.openingElement.tagName.getText() === 'button')) button = button.parent
+  const blockOf = (node: ts.Node | undefined) => {
+    let current = node?.parent
+    while (current && !ts.isJsxExpression(current)) current = current.parent
+    return current
+  }
+  let root: ts.Node | undefined = button
+  for (let current = button?.parent; current && !ts.isReturnStatement(current); current = current.parent) {
+    if (ts.isJsxElement(current)) root = current
+  }
+  const alertElement = alert && ts.isJsxElement(alert) ? alert : undefined
+  const buttonElement = button && ts.isJsxElement(button) ? button : undefined
+  const attributeOf = (element: ts.JsxOpeningLikeElement | undefined, name: string) => element?.attributes.properties
+    .find((attribute): attribute is ts.JsxAttribute => ts.isJsxAttribute(attribute) && attribute.name.getText() === name)
+  const extract = functionsNamed(sf, 'extract')[0]
+  const cancelledPhase = extract ? callsTo(descendants(extract), 'setPhase').find((call) => flat(call) === "setPhase(cancelled?'idle':'error')") : undefined
+  return {
+    alert: alertElement,
+    alertBlock: blockOf(alertElement),
+    alertAttributes: alertElement?.openingElement.attributes,
+    paragraphTag: paragraph?.openingElement.tagName.getEnd(),
+    paragraphEnd: paragraph?.openingElement.getEnd(),
+    buttonBlock: blockOf(buttonElement),
+    buttonTag: buttonElement?.openingElement.tagName.getEnd(),
+    section: root && ts.isJsxElement(root) ? root : undefined,
+    sectionTag: root && ts.isJsxElement(root) ? root.openingElement.tagName.getEnd() : undefined,
+    describedBy: attributeOf(buttonElement?.openingElement, 'type')?.getEnd(),
+    cancelledPhase,
+  }
+}
+
+const rf69PathProblems = (source: string) => [...alertPathProblems(source), ...retryPathProblems(source)]
+const rf69Problems = (source: string) => [...rf69PathProblems(source), ...disabledNameProblems(source), ...phaseCallProblems(source)]
+
+/** Confere cada tag esperada e a forma da mensagem (AC9). */
+function assertTags(problems: string[], tags: string[], altered: string, label: string) {
+  for (const tag of tags) assertCaught(problems, tag, label)
+  assertFindingShape(problems, ['(l)', '(k)', '(r)'], [COMPONENT], [altered], label)
+}
+
+const A3C_BUTTON_BLOCK = "      {(phase === 'idle' || phase === 'error') && (\n"
+const A3C_ALERT_BLOCK = '      {error && (\n'
+const BLOCK_END = '      )}\n'
+/** Envolve o bloco do alerta ou do botão do A3C num elemento, em linhas próprias. */
+function aroundA3C(block: 'alert' | 'button', open: string, close: string) {
+  const text = block === 'alert' ? A3C_ALERT : A3C_BUTTON
+  assert.ok(text.startsWith(block === 'alert' ? A3C_ALERT_BLOCK : A3C_BUTTON_BLOCK) && text.endsWith(BLOCK_END))
+  return mutate(A3C, text, `      ${open}\n${text}      ${close}\n`)
+}
+
+test('REL-FIX-069 AC1 (TEST-RF38-01): (l) e (k) sobem até o return; nada acima do alerta nem do botão esconde ou trava (Q22 a Q27)', () => {
+  // AC6: esconder por classe CSS (N03, N11) segue sem prova aqui; limite declarado (D5).
+  const source = read(COMPONENT)
+  assert.deepEqual(rf69PathProblems(source), [], 'fonte real')
+  assert.deepEqual(rf69PathProblems(A3C), [], 'A3C')
+  assert.deepEqual(rf69PathProblems(aroundA3C('alert', '<div className="space-y-2">', '</div>')), [], 'div em volta do alerta')
+  assert.deepEqual(rf69PathProblems(aroundA3C('button', '<div className="space-y-2">', '</div>')), [], 'div em volta do botão')
+  const samples: Array<[string, string, string[]]> = [
+    ['<div hidden> no alerta', aroundA3C('alert', '<div hidden>', '</div>'), ['(l)']],
+    ['hidden no <section>', mutate(A3C, '<section>', '<section hidden>'), ['(l)', '(k)']],
+    ['<div inert> no botão', aroundA3C('button', '<div inert>', '</div>'), ['(k)']],
+    ['<fieldset disabled> no botão', aroundA3C('button', '<fieldset disabled>', '</fieldset>'), ['(k)']],
+    ['<div aria-hidden> no alerta', aroundA3C('alert', '<div aria-hidden="true">', '</div>'), ['(l)']],
+    ['<div aria-hidden> no botão', aroundA3C('button', '<div aria-hidden="true">', '</div>'), ['(k)']],
+    ['aria-hidden no <section>', mutate(A3C, '<section>', '<section aria-hidden="true">'), ['(l)', '(k)']],
+    ['<div style> no alerta', aroundA3C('alert', "<div style={{ display: 'none' }}>", '</div>'), ['(l)']],
+    ['<div style> no botão', aroundA3C('button', "<div style={{ display: 'none' }}>", '</div>'), ['(k)']],
+    ['style no <section>', mutate(A3C, '<section>', "<section style={{ display: 'none' }}>"), ['(l)', '(k)']],
+    ['<div inert> no alerta', aroundA3C('alert', '<div inert>', '</div>'), ['(l)']],
+    ['inert no <section>', mutate(A3C, '<section>', '<section inert>'), ['(l)', '(k)']],
+    ['espalhado acima do alerta', aroundA3C('alert', '<div {...{ hidden: true }}>', '</div>'), ['(l)']],
+    ['espalhado acima do botão', aroundA3C('button', '<div {...{ inert: true }}>', '</div>'), ['(k)']],
+    ['espalhado no <section>', mutate(A3C, '<section>', '<section {...props}>'), ['(l)', '(k)']],
+    ['<details> no alerta', aroundA3C('alert', '<details>', '</details>'), ['(l)']],
+    ['<details> no botão', aroundA3C('button', '<details>', '</details>'), ['(k)']],
+  ]
+  for (const [label, altered, tags] of samples) assertTags(rf69PathProblems(altered), tags, altered, label)
+
+  // Fonte real alterado pela AST (wrapper em linhas próprias): o verificador do teste sobre o fonte real acusa.
+  const at = rf69Points(source)
+  const aroundAlert = (open: string, close: string, label: string) => wrapNode(source, at.alertBlock, `${open}\n      `, `\n      ${close}`, label)
+  const aroundButton = (open: string, close: string, label: string) => wrapNode(source, at.buttonBlock, `${open}\n      `, `\n      ${close}`, label)
+  const mutants: Array<[string, string, string[]]> = [
+    ['Q22', aroundAlert('<div hidden>', '</div>', 'Q22'), ['(l)']],
+    ['Q22b', aroundAlert('<div aria-hidden="true">', '</div>', 'Q22b'), ['(l)']],
+    ['Q22c', aroundAlert("<div style={{ display: 'none' }}>", '</div>', 'Q22c'), ['(l)']],
+    ['Q22d', aroundAlert('<div inert>', '</div>', 'Q22d'), ['(l)']],
+    ['Q22e', aroundAlert('<details>', '</details>', 'Q22e'), ['(l)']],
+    ['Q22f', aroundAlert('<div {...{ hidden: true }}>', '</div>', 'Q22f'), ['(l)']],
+    ['Q23', insertAt(source, at.sectionTag, ' hidden', 'Q23'), ['(l)', '(k)']],
+    ['Q23b', insertAt(source, at.sectionTag, ' inert', 'Q23b'), ['(l)', '(k)']],
+    ['Q23c', insertAt(source, at.sectionTag, " style={{ display: 'none' }}", 'Q23c'), ['(l)', '(k)']],
+    ['Q23d', insertAt(source, at.sectionTag, ' aria-hidden="true"', 'Q23d'), ['(l)', '(k)']],
+    ['Q24', aroundButton('<div inert>', '</div>', 'Q24'), ['(k)']],
+    ['Q24b', aroundButton('<div hidden>', '</div>', 'Q24b'), ['(k)']],
+    ['Q24c', aroundButton('<div aria-hidden="true">', '</div>', 'Q24c'), ['(k)']],
+    ['Q24d', aroundButton("<div style={{ display: 'none' }}>", '</div>', 'Q24d'), ['(k)']],
+    ['Q25', aroundButton('<fieldset disabled>', '</fieldset>', 'Q25'), ['(k)']],
+    ['Q25b', aroundButton('<fieldset disabled={true}>', '</fieldset>', 'Q25b'), ['(k)']],
+    ['Q25c', aroundButton('<fieldset disabled={!disabled}>', '</fieldset>', 'Q25c'), ['(k)']],
+    ['Q25e', retagElement(source, at.section, 'fieldset disabled', 'fieldset', 'Q25e'), ['(l)', '(k)']],
+    ['Q26w', aroundButton('<details>', '</details>', 'Q26w'), ['(k)']],
+    ['Q27', aroundButton('<div {...{ inert: true }}>', '</div>', 'Q27'), ['(k)']],
+  ]
+  for (const [label, altered, tags] of mutants) {
+    assert.notEqual(altered, source, label)
+    assertTags(rf69PathProblems(altered), tags, altered, label)
+  }
+})
+
+test('REL-FIX-069 AC2 (TEST-RF38-02): lista positiva de atributos e tag fixa no alerta, no <p> e no botão (Q01 a Q04, Q11, Q12, Q17 a Q19)', () => {
+  // AC6: className condicional com error (Q15) é classe CSS; limite declarado (D5).
+  const source = read(COMPONENT)
+  assert.deepEqual(rf69PathProblems(source), [], 'fonte real')
+  const alert = '<div role="alert">'
+  const button = '<button type="button"'
+  const good: Array<[string, string]> = [
+    ['aria-live="assertive" no alerta', mutate(A3C, alert, '<div role="alert" aria-live="assertive">')],
+    ['aria-atomic no alerta', mutate(A3C, alert, '<div role="alert" aria-atomic="true">')],
+    ['aria-describedby no alerta', mutate(A3C, alert, '<div role="alert" aria-describedby="dica">')],
+    ['id no alerta', mutate(A3C, alert, '<div role="alert" id="erro-leitura-local">')],
+    ['data-testid no alerta', mutate(A3C, alert, '<div role="alert" data-testid="erro-leitura">')],
+    ['className sm:hidden no alerta', mutate(A3C, alert, '<div className="p-3 sm:hidden" role="alert">')],
+    ['aria-live="polite" no botão', mutate(A3C, button, `${button} aria-live="polite"`)],
+    ['aria-atomic no botão', mutate(A3C, button, `${button} aria-atomic="true"`)],
+    ['aria-describedby no botão', mutate(A3C, button, `${button} aria-describedby="dica"`)],
+    ['id no botão', mutate(A3C, button, `${button} id="extrair-local"`)],
+    ['data-testid no botão', mutate(A3C, button, `${button} data-testid="extrair"`)],
+    ['className sm:hidden no botão', mutate(A3C, button, `${button} className="w-full sm:hidden"`)],
+  ]
+  for (const [label, altered] of good) assert.deepEqual(rf69PathProblems(altered), [], label)
+  const samples: Array<[string, string, string]> = [
+    ['onClickCapture no botão', mutate(A3C, button, `${button} onClickCapture={(event) => event.stopPropagation()}`), '(k)'],
+    ['ref no botão', mutate(A3C, button, `${button} ref={(node) => { if (node) node.disabled = true }}`), '(k)'],
+    ['popover no botão', mutate(A3C, button, `${button} popover="auto"`), '(k)'],
+    ['aria-busy no botão', mutate(A3C, button, `${button} aria-busy="true"`), '(k)'],
+    ['onClickCapture no alerta', mutate(A3C, alert, '<div role="alert" onClickCapture={(event) => event.stopPropagation()}>'), '(l)'],
+    ['ref no alerta', mutate(A3C, alert, '<div role="alert" ref={(node) => node?.remove()}>'), '(l)'],
+    ['popover no alerta', mutate(A3C, alert, '<div role="alert" popover="auto">'), '(l)'],
+    ['aria-busy no alerta', mutate(A3C, alert, '<div role="alert" aria-busy="true">'), '(l)'],
+    ['ref no <p>', mutate(A3C, '<p>{error}</p>', "<p ref={(node) => { if (node) node.textContent = '' }}>{error}</p>"), '(l)'],
+    ['onClickCapture no <p>', mutate(A3C, '<p>{error}</p>', '<p onClickCapture={(event) => event.stopPropagation()}>{error}</p>'), '(l)'],
+    ['alerta como <details>', mutate(mutate(A3C, alert, '<details role="alert">'), '        </div>\n      )}\n', '        </details>\n      )}\n'), '(l)'],
+    ['alerta como <dialog>', mutate(mutate(A3C, alert, '<dialog role="alert">'), '        </div>\n      )}\n', '        </dialog>\n      )}\n'), '(l)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = rf69PathProblems(altered)
+    assertTags(problems, [tag], altered, label)
+  }
+
+  const at = rf69Points(source)
+  const atRf38 = rf38Points(source)
+  const mutants: Array<[string, string, string]> = [
+    ['Q01', insertAt(source, atRf38.afterRole, ' popover="auto"', 'Q01'), '(l)'],
+    ['Q02', insertAt(source, atRf38.afterRole, ' ref={(node) => node?.remove()}', 'Q02'), '(l)'],
+    ['Q03', retagElement(source, at.alert, 'details', 'details', 'Q03'), '(l)'],
+    ['Q04', retagElement(source, at.alert, 'dialog', 'dialog', 'Q04'), '(l)'],
+    ['Q11', insertAt(source, atRf38.afterType, '\n          onClickCapture={(event) => event.stopPropagation()}', 'Q11'), '(k)'],
+    ['Q12', insertAt(source, atRf38.afterType, '\n          ref={(node) => { if (node) node.disabled = true }}', 'Q12'), '(k)'],
+    ['Q17', insertAt(source, atRf38.afterRole, ' aria-busy="true"', 'Q17'), '(l)'],
+    ['Q18', insertAt(source, at.paragraphTag, " ref={(node) => { if (node) node.textContent = '' }}", 'Q18'), '(l)'],
+    ['Q18b', insertAt(source, at.paragraphTag, " onClickCapture={(event) => event.stopPropagation()} ref={(node) => { if (node) node.textContent = '' }}", 'Q18b'), '(l)'],
+    ['Q19', insertAt(source, atRf38.afterType, '\n          popover="auto"', 'Q19'), '(k)'],
+    ['Q22g', wrapNode(source, at.alertBlock, '<div ref={(node) => node?.remove()}>\n      ', '\n      </div>', 'Q22g'), '(l)'],
+  ]
+  for (const [label, altered, tag] of mutants) {
+    assert.notEqual(altered, source, label)
+    assertTags(rf69PathProblems(altered), [tag], altered, label)
+  }
+})
+
+test('REL-FIX-069 AC3 (TEST-RF38-03): o disabled do botão não usa nome declarado no arquivo além da prop disabled (Q13, Q14)', () => {
+  // AC6: um abort() extra no onClick (N07) segue sem prova aqui; limite declarado (D5).
+  const source = read(COMPONENT)
+  assert.deepEqual(disabledNameProblems(source), [], 'fonte real')
+  assert.deepEqual(disabledNameProblems(A3C), [], 'A3C')
+  const disabled = 'disabled={disabled}'
+  // PO-3: o A3C de hoje não declara file, draft nem laudoId; as amostras erradas declaram pela assinatura.
+  const signed = mutate(A3C, 'export function Tela() {', 'export function Tela({ disabled, file, draft, laudoId }) {')
+  assert.deepEqual(disabledNameProblems(signed), [], 'assinatura com disabled={disabled}')
+  const good: Array<[string, string]> = [
+    ['disabled={(disabled)}', mutate(A3C, disabled, 'disabled={(disabled)}')],
+    ['disabled={!!disabled}', mutate(A3C, disabled, 'disabled={!!disabled}')],
+    ['disabled || ocupado', mutate(A3C, disabled, 'disabled={disabled || ocupado}')],
+    ['disabled || !emUso', mutate(A3C, disabled, 'disabled={disabled || !emUso}')],
+  ]
+  for (const [label, altered] of good) assert.deepEqual(disabledNameProblems(altered), [], label)
+  const declared = mutate(mutate(A3C, disabled, 'disabled={bloqueado}'), "  const [error, setError] = useState(null)\n",
+    "  const [error, setError] = useState(null)\n  const bloqueado = disabled || phase === 'error'\n")
+  const samples: Array<[string, string, string]> = [
+    ['disabled || !!file', mutate(signed, disabled, 'disabled={disabled || !!file}'), 'file'],
+    ['disabled || !draft', mutate(signed, disabled, 'disabled={disabled || !draft}'), 'draft'],
+    ['disabled || !laudoId', mutate(signed, disabled, 'disabled={disabled || !laudoId}'), 'laudoId'],
+    ['disabled={bloqueado} com const', declared, 'bloqueado'],
+  ]
+  for (const [label, altered, name] of samples) {
+    const problems = disabledNameProblems(altered)
+    assertCaughtName(problems, '(k)', name, label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+  }
+
+  const at = rf38Points(source)
+  const mutants: Array<[string, string, string]> = [
+    ['Q13', replaceNode(source, at.disabled, 'disabled={disabled || !!file}', 'Q13'), 'file'],
+    ['Q14', replaceNode(source, at.disabled, 'disabled={disabled || !draft}', 'Q14'), 'draft'],
+    ['Q14b', replaceNode(source, at.disabled, 'disabled={disabled || !photoImage}', 'Q14b'), 'photoImage'],
+    ['Q14c', replaceNode(source, at.disabled, 'disabled={disabled || !laudoId}', 'Q14c'), 'laudoId'],
+  ]
+  for (const [label, altered, name] of mutants) {
+    const problems = disabledNameProblems(altered)
+    assertCaughtName(problems, '(k)', name, label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+  }
+})
+
+/** PO-4: base curta com extract() e saveReviewedResults() e os sete setPhase da D2.3, um de cada. */
+const A69 = `export function Tela() {
+  const [phase, setPhase] = useState('idle')
+  const [error, setError] = useState(null)
+  useEffect(() => () => liberar(), [])
+  async function extract() {
+    setPhase('extracting')
+    setError(null)
+    try {
+      setDraft(await extractLocalDraftFromPdf(file, options))
+      setPhase('review')
+    } catch (reason) {
+      if (photoImage) {
+        const aborted = reason instanceof DOMException && reason.name === 'AbortError'
+        setPhase(aborted ? 'idle' : 'error')
+        setError(photoErrorMessage(reason))
+      } else {
+        const { cancelled, message } = pdfExtractionFailure(reason)
+        setPhase(cancelled ? 'idle' : 'error')
+        setError(message)
+      }
+    } finally {
+      liberar()
+    }
+  }
+  async function saveReviewedResults() {
+    setPhase('saving')
+    setError(null)
+    try {
+      await enviar()
+      setPhase('saved')
+    } catch (reason) {
+      setPhase('review')
+      setError(localSaveFailureMessage(reason))
+    }
+  }
+  return null
+}
+`
+const A69_RELEASE = '      liberar()\n'
+const A69_EFFECT = '  useEffect(() => () => liberar(), [])\n'
+
+test('REL-FIX-069 AC4 (TEST-RF38-04): setPhase só nos sete lugares conhecidos, sempre como chamada direta (Q09 a Q09e)', () => {
+  // AC6: await pendente no catch (B11, Q28) não é setPhase e segue sem prova aqui; limite declarado (D5).
+  const source = read(COMPONENT)
+  assert.deepEqual(phaseCallProblems(source), [], 'fonte real')
+  assert.deepEqual(phaseCallProblems(A69), [], 'A69')
+  const samples: Array<[string, string, string]> = [
+    ['setPhase((current) => ...) no finally', mutate(A69, A69_RELEASE, `${A69_RELEASE}      setPhase((current) => current === 'error' ? 'saving' : current)\n`), 'setPhase((current) =>'],
+    ["setPhase('extracting') no finally", mutate(A69, A69_RELEASE, `${A69_RELEASE}      setPhase('extracting')\n`), "setPhase('extracting')"],
+    ["queueMicrotask(() => setPhase('extracting')) no finally", mutate(A69, A69_RELEASE, `${A69_RELEASE}      queueMicrotask(() => setPhase('extracting'))\n`), "setPhase('extracting')"],
+    ['setPhase num useEffect', mutate(A69, A69_EFFECT, `${A69_EFFECT}  useEffect(() => { if (phase === 'error') setPhase('saving') }, [phase])\n`), "setPhase('saving')"],
+    ["setPhase('review') no finally", mutate(A69, A69_RELEASE, `${A69_RELEASE}      setPhase('review')\n`), "setPhase('review')"],
+    ['alias de setPhase', mutate(A69, A69_RELEASE, `${A69_RELEASE}      const f = setPhase\n      f('idle')\n`), 'f = setPhase'],
+    ["setPhase(cancelled ? 'idle' : 'saving') no catch", mutate(A69, "setPhase(cancelled ? 'idle' : 'error')", "setPhase(cancelled ? 'idle' : 'saving')"), "setPhase(cancelled ? 'idle' : 'saving')"],
+    ["setPhase('review') repetido no try", mutate(A69, "      setPhase('review')\n    } catch", "      setPhase('review')\n      setPhase('review')\n    } catch"), 'repetido'],
+  ]
+  for (const [label, altered, cited] of samples) {
+    const problems = phaseCallProblems(altered)
+    assertCaughtName(problems, '(r)', cited, label)
+    assertFindingShape(problems, ['(r)'], [COMPONENT], [altered], label)
+  }
+  const missing = mutate(A69, "      setPhase('saved')\n", '')
+  const missingProblems = phaseCallProblems(missing)
+  assertCaughtName(missingProblems, '(r)', "falta setPhase('saved')", "um setPhase a menos")
+  assertFindingShape(missingProblems, ['(r)'], [COMPONENT], [missing], 'um setPhase a menos')
+
+  const at = rf38Points(source)
+  const mutants: Array<[string, string]> = [
+    ['Q09', insertAt(source, at.finallyEnd, "\n      setPhase((current) => current === 'error' ? 'saving' : current)", 'Q09')],
+    ['Q09b', insertAt(source, at.finallyEnd, "\n      queueMicrotask(() => setPhase('extracting'))", 'Q09b')],
+    ['Q09c', insertAt(source, at.finallyEnd, "\n      setPhase('review')", 'Q09c')],
+    ['Q09d', insertAt(source, at.afterEffect, "\n  useEffect(() => { if (phase === 'error') queueMicrotask(() => setPhase('saving')) }, [phase])", 'Q09d')],
+    ['Q09e', replaceNode(source, rf69Points(source).cancelledPhase, "setPhase(cancelled ? 'idle' : 'saving')", 'Q09e')],
+  ]
+  for (const [label, altered] of mutants) {
+    const problems = phaseCallProblems(altered)
+    assertCaught(problems, '(r)', label)
+    assertFindingShape(problems, ['(r)'], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-069 AC5: refatorações legítimas do fonte real, pela AST, não reprovam nos verificadores novos', () => {
+  // AC6: aceitar className qualquer (sm:hidden) é o outro lado do limite declarado de N03, N11 e Q15 (D5).
+  const source = read(COMPONENT)
+  assert.deepEqual(rf69Problems(source), [], 'fonte real')
+  const at = rf69Points(source)
+  const atRf38 = rf38Points(source)
+  assert.ok(atRf38.iconClass && atRf38.reset && at.alertAttributes, 'ícone, reset ou atributos do alerta não achados pela AST; ajuste este autoteste')
+  const roleFirst = at.alertAttributes.properties.map((attribute) => attribute.getText()).sort((a, b) => Number(b.startsWith('role')) - Number(a.startsWith('role'))).join(' ')
+  const moved = insertAt(source, atRf38.afterConfirm, '\n    setError(null)', 'reset depois de setConfirmed(false)')
+  const variants: Array<[string, string]> = [
+    ['aria-live="assertive" no alerta', insertAt(source, atRf38.afterRole, ' aria-live="assertive"', 'aria-live')],
+    ['aria-atomic="true" no alerta', insertAt(source, atRf38.afterRole, ' aria-atomic="true"', 'aria-atomic')],
+    ['id no alerta', insertAt(source, atRf38.afterRole, ' id="erro-leitura-local"', 'id')],
+    ['data-testid no alerta', insertAt(source, atRf38.afterRole, ' data-testid="erro-leitura"', 'data-testid')],
+    ['className no <p>', insertAt(source, at.paragraphTag, ' className="min-w-0"', 'className no p')],
+    ['aria-describedby no botão', insertAt(source, at.describedBy, '\n          aria-describedby="local-extraction-title"', 'aria-describedby')],
+    ['disabled={(disabled)}', replaceNode(source, atRf38.disabled, 'disabled={(disabled)}', 'parênteses')],
+    ['disabled={!!disabled}', replaceNode(source, atRf38.disabled, 'disabled={!!disabled}', '!!')],
+    ['disabled || ocupado', replaceNode(source, atRf38.disabled, 'disabled={disabled || ocupado}', 'ocupado')],
+    ['disabled || !emUso', replaceNode(source, atRf38.disabled, 'disabled={disabled || !emUso}', 'emUso')],
+    ['OK4 onClick em bloco', withRetryClick(source, 'onClick={() => { void extract() }}', 'OK4')],
+    ['sm:hidden no ícone do alerta', replaceNode(source, atRf38.iconClass, atRf38.iconClass.getText().replace(/"$/, ' sm:hidden"'), 'ícone')],
+    ['role antes de className no alerta', replaceNode(source, at.alertAttributes, roleFirst, 'ordem')],
+    ['id no <section>', insertAt(source, at.sectionTag, ' id="extracao-local"', 'id no section')],
+    ['<div className="space-y-2"> em volta do alerta', wrapNode(source, at.alertBlock, '<div className="space-y-2">\n      ', '\n      </div>', 'div no alerta')],
+    ['<div className="space-y-2"> em volta do botão', wrapNode(source, at.buttonBlock, '<div className="space-y-2">\n      ', '\n      </div>', 'div no botão')],
+    ['fragmento em volta do alerta (PO-5)', wrapNode(source, at.alertBlock, '<>\n      ', '\n      </>', 'fragmento no alerta')],
+    ['fragmento em volta do botão (PO-5)', wrapNode(source, at.buttonBlock, '<>\n      ', '\n      </>', 'fragmento no botão')],
+    ['reset depois de setConfirmed(false)', replaceNode(moved, atRf38.reset, '', 'reset')],
+  ]
+  for (const [label, altered] of variants) {
+    assert.notEqual(altered, source, label)
+    assert.deepEqual(rf69Problems(altered), [], label)
   }
 })

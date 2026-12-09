@@ -1,6 +1,6 @@
 # REL-FIX-069 — Revisão local do laudo: o guardrail do aviso e do botão passa a ver os elementos acima da condição, os atributos fora da lista, o valor do `disabled` e o `setPhase` (só testes)
 
-**Status:** Ready (2026-12-09; escrita pelo `@sm`, validada pelo `@po`: GO 9/10, ver "Decisões do `@po`", que prevalecem sobre o resto do texto)
+**Status:** Ready for Review (2026-12-09; escrita pelo `@sm`, validada pelo `@po`: GO 9/10, implementada pelo `@dev`; ver "Decisões do `@po`", que prevalecem sobre o resto do texto, e "Dev Agent Record")
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-93** de `docs/plano-conclusao-2026-12.md:147` (o que sobra do gate da `REL-FIX-038`, B-86): achados `TEST-RF38-01` (medium), `TEST-RF38-02`, `TEST-RF38-03`, `TEST-RF38-04` e `DOC-RF38-01` (low) de `docs/qa/gates/REL-FIX-038-revisao-local-guardrail-do-aviso-de-erro-reforcado.yml` (`issues:` em `:179-253`; mutantes próprios do `@qa` em `mutations.qa_proprias`, `:87-125`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,2 d** (a da linha). Baixa prioridade.
@@ -155,16 +155,16 @@ Cada mutante é aplicado **sozinho** ao componente de `62dffd3` (troca de texto 
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-038` (`issues:`, `mutations.qa_proprias`) e `leitura-local-erros.test.ts` (`:1344-1788`).
-- [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base: `leitura-local-erros` 22/22 e suíte inteira (2256 ou a da cabeça).
-- [ ] **Vermelho (AC1):** auxiliar de caminho até o `return` e amostras do AC1 (erradas e certas) sem a regra; ver vermelho nas erradas. Implementar `(l)` e `(k)` por caminho; ver verde; fonte real `[]`; mutantes do AC1 reprovados.
-- [ ] **Vermelho (AC2):** lista positiva e tag fixa; amostras do AC2; mutantes do AC2.
-- [ ] **Vermelho (AC3):** nome no `disabled`; amostras do AC3; mutantes do AC3.
-- [ ] **AC7:** trocar `!laudoId` por `!emUso` nas duas amostras (texto e rótulo; independe do AC3, PO-1 e PO-2).
-- [ ] **Vermelho (AC4):** `(r)` lista fechada de `setPhase`; amostras e mutantes do AC4.
-- [ ] Conferir AC5 (refatorações legítimas por AST), AC6 (comentários de limite), AC8 a AC12 (`git diff -U0`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total` e o teste que caiu).
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-038` (`issues:`, `mutations.qa_proprias`) e `leitura-local-erros.test.ts` (`:1344-1788`).
+- [x] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base: `leitura-local-erros` 22/22 e suíte inteira (2256 ou a da cabeça).
+- [x] **Vermelho (AC1):** auxiliar de caminho até o `return` e amostras do AC1 (erradas e certas) sem a regra; ver vermelho nas erradas. Implementar `(l)` e `(k)` por caminho; ver verde; fonte real `[]`; mutantes do AC1 reprovados.
+- [x] **Vermelho (AC2):** lista positiva e tag fixa; amostras do AC2; mutantes do AC2.
+- [x] **Vermelho (AC3):** nome no `disabled`; amostras do AC3; mutantes do AC3.
+- [x] **AC7:** trocar `!laudoId` por `!emUso` nas duas amostras (texto e rótulo; independe do AC3, PO-1 e PO-2).
+- [x] **Vermelho (AC4):** `(r)` lista fechada de `setPhase`; amostras e mutantes do AC4.
+- [x] Conferir AC5 (refatorações legítimas por AST), AC6 (comentários de limite), AC8 a AC12 (`git diff -U0`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total` e o teste que caiu).
 
 ## Riscos
 
@@ -240,11 +240,72 @@ Linha B-93 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro d
 
 Ajuste na linha **B-117** (só se o `@po` aceitar a D6): trocar "Pode entrar na B-93, que amplia o mesmo stub." por "Fica fora da B-93 (a `REL-FIX-069` não toca no stub nem neste autoteste)."
 
-## File List (prevista)
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex) · **Data:** 2026-12-09 · **Modo:** YOLO · Node v22.23.5 · worktree `wt/b93`, base `62dffd3`. Commit do teste: `deaf0b2`.
+
+### Decisões de implementação
+
+- **IDS:** REUSE de `parse`, `descendants`, `flat`, `finding`, `excerpt`, `bindingNames`, `functionsNamed`, `callsTo`, `insideNestedFunction`, `isWithin`, `ownerName`, `LIVE_VALUES`, `mutate`, `insertAt`, `replaceNode`, `rf38Points`, `withRetryClick`, `assertCaught`, `assertCaughtName`, `assertFindingShape`, `A3C`, `A3C_ALERT`, `A3C_BUTTON`; CREATE só do que a D2 pede, no mesmo arquivo (nenhum arquivo novo). O `declaredNames` existente não serve à D2.2 (não vê parâmetro nem import): criada `namesBoundInFile`.
+- **D2.1:** o caminho vai do `<p>` (alerta) ou do `<button>` (botão) até o `return`, passando por condições e parênteses; cada `JsxElement` confere a tag (`p`, depois `div`, depois `section` ou `div`; no botão, `button` e depois `section` ou `div`) e os atributos pela lista positiva (`data-*` por prefixo; `type`, `onClick` e `disabled` só no próprio botão). O fragmento não é `JsxElement`: neutro (PO-5). `aria-live` só `"assertive"` ou `"polite"` literal; `phase` no valor reprova só no caminho do alerta.
+- **D2.2:** identificador usado como valor dentro do `disabled` do botão (não conta o nome depois do ponto nem chave de objeto), ligado no arquivo (import, função, classe, variável, desestruturação, parâmetro) e diferente de `disabled`, reprova; a mensagem cita o nome.
+- **D2.3:** lugar = função (`extract`, `saveReviewedResults`) + posição em relação ao primeiro `try` do corpo (antes, como instrução direta do corpo; no `try`; no `catch`) + texto sem espaços; cada um dos sete conta uma vez. Fora da lista, repetido, fora de chamada direta ou lugar que falta: `(r)`. A ligação do `useState` não conta.
+- Os testes `REL-FIX-069` chamam só os verificadores novos (decisão 5 do `@po`). Os mutantes do fonte real entram pela AST (`insertAt`, `replaceNode`, `wrapNode`, `retagElement`), sem trecho fixo.
+- AC6: comentário de uma linha com o limite declarado em cada um dos cinco testes, mais o cabeçalho da seção.
+- `[AUTO-DECISION]` "Lugar que repete" (AC4) sem amostra nomeada na story → acrescentada `setPhase('review')` repetido no `try` (razão: o AC4 pede o caso). Q22e (tabela 3, AC1 por tag) entra no AC1, embora a lista do AC1 não o cite (razão: a tabela o atribui ao AC1).
+- `[AUTO-DECISION]` Linha `Co-Authored-By` dos commits → a do lembrete de sistema desta sessão (`Claude Opus 5.5`), não a do briefing (`Claude Fable 5.2`) (razão: o lembrete só cede a instrução do próprio dono). O orquestrador pode reescrever se o dono quiser a outra.
+
+### Vermelho antes do verde (AC13)
+
+Testes acrescentados com os quatro verificadores como esboço devolvendo `[]`: `leitura-local-erros` **4/27 falharam** (`REL-FIX-069 AC1` a `AC4`, cada um com "o verificador não acusou nada" na primeira amostra errada); `AC5` verde por desenho (só afirma `[]`). Com a implementação: 27/27.
+
+### Mutantes (AC13), medidos
+
+Cópia `git archive HEAD` do commit do teste antes dos comentários do AC6 (mesmo código; só comentários mudaram depois), repositório inteiro, `web/node_modules` por link, apagada no fim; base da cópia 27/27 no arquivo e 2261/2261 na suíte inteira. Cada mutante aplicado sozinho ao componente por troca de texto (contagem 1 conferida; wrappers em linhas próprias), rodado com `node --test tests/unit/guardrails/leitura-local-erros.test.ts`. Em todos cai também `REL-FIX-069 AC5` (afirma `[]` no fonte real); nos de caminho caem `AC1` e `AC2` (os dois afirmam o fonte real `[]` nos verificadores de caminho).
+
+| Mutante | falhou/total | Testes que caíram |
+|---|---|---|
+| Q22, Q22b, Q22c, Q22d, Q22e, Q22f, Q22g | 3/27 cada | `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q23, Q23b, Q23c, Q23d | 3/27 cada | `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q24, Q24b, Q24c, Q24d | 3/27 cada | `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q25, Q25b, Q25c, Q25e | 3/27 cada | `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q26w, Q27 | 3/27 cada | `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q18, Q18b | 3/27 cada | `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q01, Q02, Q17 | 4/27 cada | `REL-FIX-031 AC15`, `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q03, Q04 | 4/27 cada | `REL-FIX-031 AC3`, `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q11, Q12, Q19 | 4/27 cada | `REL-FIX-031 AC3`, `REL-FIX-069 AC1`, `AC2`, `AC5` |
+| Q13, Q14, Q14b, Q14c | 3/27 cada | `REL-FIX-031 AC3`, `REL-FIX-069 AC3`, `AC5` |
+| Q09, Q09b, Q09c, Q09d | 2/27 cada | `REL-FIX-069 AC4`, `AC5` |
+| Q09e | 5/27 | `REL-FIX-023 AC6` (dois testes), `REL-FIX-031 AC2`, `REL-FIX-069 AC4`, `AC5` |
+| Legítimos: `<div className="space-y-2">` e fragmento `<>...</>` em volta do alerta e do bloco do botão | 0/27 cada | nenhum |
+
+Os nove da linha também na **suíte inteira** (`node --test 'tests/unit/**/*.test.ts'`, 2261 testes): Q22, Q23, Q24, Q25 e Q18 **3/2261**; Q11, Q12 e Q19 **4/2261** (mais `REL-FIX-031 AC3`); Q09 **2/2261**. Nota: na minha forma de Q11, Q12 e Q19 (atributo em linha própria logo depois de `disabled={disabled}`) o `REL-FIX-031 AC3` também cai, ao contrário da forma do `@sm` (viva na suíte); os testes `REL-FIX-069` caem nas duas formas (dentro do teste, os mesmos mutantes entram pela AST depois de `type`).
+
+Dentro dos testes, cada amostra e mutante afirma a tag (`(l)`, `(k)` ou `(r)`; `hidden`/`aria-hidden`/`style`/`inert`/espalhado no `<section>`, Q23 a Q23d e Q25e afirmam `(l)` **e** `(k)`), o AC3 e o AC4 afirmam o nome ou o trecho citado (o "setPhase a menos" afirma `falta setPhase('saved')`), e todos passam por `assertFindingShape`. AC5 (19 refatorações do fonte real pela AST, inclusive o fragmento da PO-5, `disabled || !emUso` e o reset movido da `REL-FIX-038` AC10): `[]` nos quatro verificadores novos.
+
+### Gate de saída (AC14), da raiz do worktree, sobre `deaf0b2`
+
+- `npm run lint`: sem erro nem aviso.
+- `npm run typecheck`: 0.
+- `npm test`: **2261/2261** (base medida no worktree antes: **2256/2256**), "**Piso de cobertura: OK.**".
+- `grep -c '^test('`: 22 para **27**. `git diff -U0 62dffd3 -- web/tests/unit/guardrails/leitura-local-erros.test.ts`: só linhas `+`, salvo as 2 `-` e 2 `+` do AC7. Nenhum `skip`, `todo` nem `only`; nenhum `console.*`; imports e cabeçalho inalterados (`:1-10`); nada de `web/tests/unit/support/`.
+- AC12: o `rg -nP` da story sobre os dois arquivos: sem achado.
+- AC11: `git diff --stat 62dffd3` mostra só o teste e esta story. **Divergência:** o `origin/main` local avançou para `ec99ebd` (outras stories, 7 arquivos, entre eles `web/tests/unit/obito-error-vazio.test.ts`); contra ele o `diff --stat` mostra também esses arquivos, que não são desta branch. Atualizar a branch é do orquestrador.
+
+### Não executado
+
+- `eslint` e `tsc` nos componentes mutados (os mutantes só mediram os testes); `npm test` com cobertura sobre os mutantes.
+- E2E, CI e CodeRabbit (CLI só no WSL do dono).
+
+### Completion notes
+
+Nada em `web/src`, `supabase/`, `.aiox-core/`, `web/tests/unit/support/` nem `stubs/react.mjs` (B-117 fora, D6). O componente não mudou. Limites declarados (AC6): Q15, N03, N11, N07, B11, Q28.
+
+## File List (real)
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/leitura-local-erros.test.ts` | por acréscimo: três verificadores novos (`(l)` e `(k)` por caminho, `(k)` por nome no `disabled`, `(r)` `setPhase`) e cinco testes `REL-FIX-069`; duas amostras (`!laudoId` para `!emUso`) |
+| `web/tests/unit/guardrails/leitura-local-erros.test.ts` | por acréscimo: verificadores `alertPathProblems` (l) e `retryPathProblems` (k) pelo caminho até o `return` (auxiliares `jsxPathUpToReturn`, `pathElementProblems`, `retryButton`), `disabledNameProblems` (k) com `namesBoundInFile`, `phaseCallProblems` (r) com `phasePlace`; auxiliares de teste `wrapNode`, `retagElement`, `rf69Points`, `assertTags`, `aroundA3C`; base curta `A69` (PO-4); cinco testes `REL-FIX-069 AC1` a `AC5`; duas amostras `!laudoId` trocadas por `!emUso` (`:1713`, `:1778`; 2 linhas `-`, 2 `+`) |
 | `docs/stories/REL-FIX-069.revisao-local-guardrail-ve-ancestrais-lista-de-atributos-disabled-e-setphase.md` | caixas, File List real, Dev Agent Record, Change Log, Status |
 
 Nenhum arquivo de `web/src`, `supabase/` nem `.aiox-core/`.
@@ -255,3 +316,4 @@ Nenhum arquivo de `web/src`, `supabase/` nem `.aiox-core/`.
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-93 a partir do gate da `REL-FIX-038`, com os mutantes medidos em `62dffd3`. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 9/10, Draft para Ready. Cinco decisões aceitas; correções PO-1 a PO-5 (AC3, AC4, AC5, AC7 com `!emUso`, D2.1, D4, tarefa do AC7); mutantes Q22 a Q25, Q09 e um legítimo medidos na suíte inteira. |
+| 2026-12-09 | `@dev` (Dex) | Implementada em TDD (`deaf0b2`): quatro verificadores novos por acréscimo e cinco testes `REL-FIX-069`; AC7 com `!emUso`; mutantes medidos (AC13); lint, typecheck e `npm test` 2261/2261 verdes. Ready for Review. |

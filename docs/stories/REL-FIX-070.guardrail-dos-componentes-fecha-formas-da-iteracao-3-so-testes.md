@@ -1,6 +1,6 @@
 # REL-FIX-070: Guardrail dos componentes fecha as formas da iteração 3 (literal embrulhado, parâmetro `this`, inicializador de parâmetro, `error` repetido) (só testes)
 
-**Status:** Ready (2026-12-09; validada pelo `@po`, GO 9/10; ver "Decisões do `@po`")
+**Status:** Ready for Review (2026-12-09; implementada pelo `@dev`, aguardando gate do `@qa`; validada pelo `@po`, GO 9/10)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-96** de `docs/plano-conclusao-2026-12.md:150` (pendências low `TEST-RF41-01` a `TEST-RF41-04` e `DOC-RF41-01` do gate do `@qa` da `REL-FIX-041`, `docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,15 d** (a da linha). Baixa prioridade.
@@ -140,13 +140,13 @@ Medidas hoje e no protótipo: todas dão `[]`. Entram no `assertClean` do AC5; s
 
 ## Tarefas (ordem TDD)
 
-- [ ] **1. Cópia fora da árvore** do repositório inteiro com `node_modules` por link; reproduzir a tabela "Medição" (formas vivas hoje) e a base 26/26.
-- [ ] **2. Testes novos** (AC1 a AC6) no arquivo de teste: vermelho contra o verificador de hoje (AC12).
-- [ ] **3. Regras** no verificador: `unwrap` (1º argumento e expressão chamada), `require` como membro, descarte do `this`, leitura da função inteira, todo elemento `error` na fronteira do Next; linha L9 no comentário (AC5); comentário da `:1217` corrigido (AC6).
-- [ ] **4. Verde** do arquivo e da varredura real (AC8); legítimos R-L1 a R-L10 `[]`.
-- [ ] **5. Mutantes** R1 a R16 (AC7), um por vez, na cópia; registrar o teste que cai; apagar a cópia.
-- [ ] **6. Gate** (AC13): da raiz, `npm run lint`, `npm run typecheck`, `npm test`; `git diff --stat origin/main` (AC10).
-- [ ] **7. Story.** Checkboxes, File List real, Dev Agent Record, Change Log.
+- [x] **1. Cópia fora da árvore** do repositório inteiro com `node_modules` por link; reproduzir a tabela "Medição" (formas vivas hoje) e a base 26/26.
+- [x] **2. Testes novos** (AC1 a AC6) no arquivo de teste: vermelho contra o verificador de hoje (AC12).
+- [x] **3. Regras** no verificador: `unwrap` (1º argumento e expressão chamada), `require` como membro, descarte do `this`, leitura da função inteira, todo elemento `error` na fronteira do Next; linha L9 no comentário (AC5); comentário da `:1217` corrigido (AC6).
+- [x] **4. Verde** do arquivo e da varredura real (AC8); legítimos R-L1 a R-L10 `[]`.
+- [x] **5. Mutantes** R1 a R16 (AC7), um por vez, na cópia; registrar o teste que cai; apagar a cópia.
+- [x] **6. Gate** (AC13): da raiz, `npm run lint`, `npm run typecheck`, `npm test`; `git diff --stat origin/main` (AC10).
+- [x] **7. Story.** Checkboxes, File List real, Dev Agent Record, Change Log.
 
 ## Riscos
 
@@ -231,12 +231,69 @@ Validada contra a linha `| B-96 |` do plano (`docs/plano-conclusao-2026-12.md:15
 
 **GO 9/10.** Ponto perdido: a lacuna do AC5 (asserção que não prova nada) e a forma 1l/1m faltante, ambas corrigidas aqui. Confiança: alta.
 
-## File List (prevista pelo `@sm`)
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-09, modo YOLO. Worktree `wt/b96`, branch `local/b96`, base `ec99ebd` (mais os commits da story `767230a` e `b0ab806`). Node v22.23.5.
+
+### Implementação
+
+- Só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (commit `9c6c677`); nada em `web/src/`.
+- Regras no verificador: `unwrap` (`:106`, os cinco guards públicos, sem `ts.skipOuterExpressions`), `loaderCall` (`:116`, `import`, `require` como identificador e `x.require`/`x['require']` por `accessedName`), `realParameters` (`:123`, tira só o parâmetro cujo nome é o identificador `this`). Em `moduleSpec` (`:348`), `unwrap` vale para a expressão chamada **e** para o 1º argumento (D-PO1). Fronteiras de classe: 1º e 2º parâmetros por `realParameters`, escopo `body: fn` (a função inteira: parâmetros e corpo; a declaração vigiada sai por `declarations`). Fronteira do Next (`:390`): todo elemento com propriedade `error` vira variável de erro, escopo `body: fn`; elemento `error` que não seja identificador, ou nenhum, continua no `NEXT_BOUNDARY_PROBLEM`. `catch`, `.catch(`, `storageErrorCopy` e `handleStorageFailure` sem mudança (D-PO3).
+- `[AUTO-DECISION]` Função inteira como `body: fn` (o nó da função) em vez de lista de nós (motivo: troca de uma palavra por escopo, sem mexer no tipo `ErrorScope` nem nos escopos fora das fronteiras; o nome do método e anotações de tipo ficam no alcance, o que só pode falhar fechado; 0 problema nos arquivos reais).
+- `[AUTO-DECISION]` `require` como membro num helper `loaderCall` com nome, em vez de mais um ramo no ternário de `moduleSpec` (motivo: o L9 aponta um lugar para ampliar).
+- Testes novos (seção `REL-FIX-070 (B-96)`, `:1436` a `:1534`): AC1 a AC6, um teste cada; legítimos R-L1 a R-L10 numa lista `RF70_LEGIT` reaproveitada pelos controles de AC1 a AC4 e inteira no AC5. AC4 roda 4a a 4e e c3 em `.ts` e `.tsx`. AC5 afirma por `deepEqual` o `arquivo:linha: motivo` exato de 1b (linha 3), 2b (linha 6), 3a (linha 8, a do inicializador) e 4a (linha 4), e lê o próprio cabeçalho: L1 a L9 presentes e o L9 com os termos de cada regra.
+- Linha **L9** no comentário de limites (`:16`); L1 a L8 intactos.
+- **DOC-RF41-01 (correção registrada aqui, D-PO4):** a frase da `REL-FIX-041` ("o de `global-error.tsx` (`<html>`) não [dá AST útil lido como `.ts`]") é forte demais. Medido: o fonte real de `global-error.tsx` lido como `src/app/global-error.ts` dá `[]` sem edição e acusa `uso não permitido de error: error.message` com `digest: error.message ??` no objeto do `console.error`; a troca dentro do JSX (`Ref: {error.message}`) não é vista. O comentário do teste `REL-FIX-041 AC1` (`:1243`) foi reescrito para isso (1 linha virou 2; nenhuma asserção mudou). A story `REL-FIX-041` não foi editada.
+
+### Vermelho e verde (AC12), executados
+
+- Base no worktree antes de mexer: guardrail mais `guardrails-sem-import` 26/26.
+- Testes novos contra o verificador de hoje: AC1 a AC5 **vermelhos** (1º caso que cai: 1a, 2a, 3a, 4a e, no AC5, a linha exata do 1b); AC6 **verde** já com o verificador de hoje (como a medição do `@sm` e do `@po` previa: DOC-RF41-01 é correção de texto, o teste fixa o comportamento). Sonda por caso numa cópia (asserção trocada por log, fora da árvore), 35 casos que devem ser acusados: as **30 formas** 1a a 1m, 2a a 2c, 3a a 3f e 4a, 4c, 4d, 4e (estas em `.ts` e `.tsx`) **passavam** hoje; os 5 restantes (c1, c2, c3 em `.ts` e `.tsx`, e o caso do AC6) já eram acusados; os 12 casos limpos (R-L1 a R-L10 e o `global-error` sem edição) davam `[]`. Com as regras: 35/35 acusados, 12/12 `[]`.
+- Depois das regras: 32/32 (26 antigos mais 6 novos), varredura dos arquivos reais (`REL-FIX-027 AC8/AC10`) verde, sem lista de exceção nova.
+
+### Mutantes (AC7), executados
+
+Cópia do repositório inteiro (`git archive HEAD` mais o arquivo de teste novo; `web/node_modules` por link) em diretório de rascunho, apagada ao fim. Cada mutante é uma troca única no verificador, aplicada sozinha, com o arquivo restaurado depois; roda o guardrail mais `guardrails-sem-import`. Sem mutante: 32/32.
+
+| Id | Mutação aplicada | Resultado | Teste que caiu (1º caso) |
+|---|---|---|---|
+| R1 | `unwrap` sem `isParenthesizedExpression` | morto (31/32) | AC1 (1a) |
+| R2 | `unwrap` sem `isAsExpression` | morto (30/32) | AC1 (1b), AC5 (1b) |
+| R3 | `unwrap` sem `isSatisfiesExpression` | morto (31/32) | AC1 (1c) |
+| R4 | `unwrap` sem `isTypeAssertionExpression` | morto (31/32) | AC1 (1d) |
+| R5 | `unwrap` sem `isNonNullExpression` | morto (31/32) | AC1 (1e) |
+| R6 | `require` como membro só por ponto | morto (31/32) | AC1 (1g) |
+| R7 | sem `require` como membro | morto (31/32) | AC1 (1f) |
+| R8 | 1º parâmetro por `fn?.parameters` (sem tirar `this`) | morto (31/32) | AC2 (2a) |
+| R9 | `info` por `fn.parameters[1]` (sem tirar `this`) | morto (30/32) | AC2 (2b), AC5 (2b) |
+| R10 | 1º parâmetro com `body: fn.body` | morto (31/32) | AC3 (3c) |
+| R11 | `info` com `body: fn.body` | morto (30/32) | AC3 (3a), AC5 (3a) |
+| R12 | fronteira do Next com `body: fn.body` | morto (31/32) | AC3 (3e) |
+| R13 | fronteira do Next: só o 1º elemento `error` (`slice(0, 1)`) | morto (30/32) | AC4 (4a), AC5 (4a) |
+| R14 | fronteira do Next: casar por `name`, não por `propertyName` | morto (30/32) | AC4 (4a), AC5 (R-L7) |
+| R15 | fronteira do Next: só o último elemento `error` (`slice(-1)`) | morto (31/32) | AC4 (c3) |
+| R16 | `loaderCall(node.expression)` (sem `unwrap` na expressão chamada) | **medido agora: morto** (31/32) | AC1 (1l); a sonda por caso mostra 1l **e** 1m passando com o mutante |
+
+Os onze mutantes da `REL-FIX-027` e M1 a M3 da `REL-FIX-041`: não refeitos (os testes deles não mudaram e seguem verdes).
+
+### Gate de saída (AC13), da raiz do worktree, executado
+
+- `npm run lint`: exit 0. `npm run typecheck`: exit 0.
+- `npm test`: **2265/2265** (0 fail, 0 skipped, 0 todo), "Piso de cobertura: OK.". Base 2259; **+6** (AC1 a AC6 um teste cada; a story previa 2264 com o AC6 dentro do AC5 ou 2265 com ele separado: ficou separado).
+- `git diff --stat ec99ebd`: só o arquivo de teste e esta story. Linhas removidas do arquivo de teste: só as do verificador (`moduleSpec`, parâmetros e escopo das fronteiras, elemento `error` do Next) e o comentário da `:1217` (agora `:1243`); nenhuma asserção existente editada; nenhum `skip`/`todo`/`only`; imports iguais.
+- Caracteres invisíveis nesta story: conferido por script (0 ocorrência dos dez pontos do `INVISIBLE`).
+
+### Não executado
+
+- E2E, `check:predeploy`, CodeRabbit (não usado nas stories deste projeto).
+- Plantio das formas como arquivo real com `typecheck`/`lint` por forma e o comportamento do Turbopack (Risco 5): fora do pedido.
+
+## File List
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | `unwrap` (argumento e expressão chamada), `realParameters`, `moduleSpec` com `require` como membro, escopo da função inteira, todo elemento `error` da fronteira do Next; testes `REL-FIX-070` AC1 a AC6; linha L9; comentário da `:1217` |
-| `docs/stories/REL-FIX-070.guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.md` | checkboxes, File List real, Dev Agent Record, Change Log |
+| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | modificado: `unwrap`, `loaderCall`, `realParameters`, `moduleSpec` com embrulho na chamada e no argumento, escopo da função inteira nas fronteiras, todo elemento `error` da fronteira do Next; 6 testes `REL-FIX-070` (AC1 a AC6); linha L9; comentário do `REL-FIX-041 AC1` (170 linhas acrescentadas, 11 removidas) |
+| `docs/stories/REL-FIX-070.guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.md` | modificado: Status, checkboxes, Dev Agent Record, File List, Change Log |
 
 Não tocam o diff: `web/src/**`, `web/package.json`, `supabase/`, E2E, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `docs/qa/gates/`, `.aiox-core/`.
 
@@ -245,4 +302,5 @@ Não tocam o diff: `web/src/**`, `web/package.json`, `supabase/`, E2E, `docs/pla
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-09 | 0.1 | Rascunho (Draft) da story, com formas e mutantes medidos em `ec99ebd` | `@sm` (River) |
+| 2026-12-09 | 0.3.0 | Implementada (TDD): regras e 6 testes novos, L9, comentário do `REL-FIX-041 AC1`; R1 a R16 mortos (R16 medido agora); `npm test` 2265/2265; Status: Ready → Ready for Review | `@dev` (Dex) |
 | 2026-12-09 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D-PO1 (1l, 1m, R16), D-PO2 (AC5 sem `FIX_HINT` tautológico; L9 por regra), D-PO3 (função inteira só nas fronteiras), D-PO4 (comentário da `:1217`) | `@po` (Pax) |

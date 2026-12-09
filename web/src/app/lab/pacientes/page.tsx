@@ -7,6 +7,7 @@ import { listPageRange, parseListPage } from '@/lib/list-pagination'
 import { especieLabel } from '@/lib/lab/especie-paciente'
 import { statusLabel } from '@/lib/lab/status-paciente'
 import { requireLabClinicContext } from '@/lib/server-lab-context'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 export const metadata: Metadata = {
   title: 'Pacientes — Lab Evolution',
@@ -45,9 +46,13 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
   const page = parseListPage(params?.page, PAGE_SIZE)
   const { firstRow, lastRow } = listPageRange(page, PAGE_SIZE)
 
+  // `pets` tem duas FKs para `tutores`: sem dica, o PostgREST recusa o embed por ambiguidade.
+  // A dica usa a FK simples `pets_tutor_id_fkey` porque a escolha depende do modelo de vínculo
+  // pet-tutor (a composta `fk_pets_tutor_same_clinic` pode mudar no redesenho do vínculo); a
+  // clínica continua garantida pelo filtro `clinic_id` abaixo e pela RLS (REL-FIX-061).
   let petsQuery = supabase
     .from('pets')
-    .select('id, nome, especie, raca, status_paciente, criado_em, tutores(nome)', { count: 'exact' })
+    .select('id, nome, especie, raca, status_paciente, criado_em, tutores!pets_tutor_id_fkey(nome)', { count: 'exact' })
     .order('criado_em', { ascending: false })
     .order('id', { ascending: false })
     .range(firstRow, lastRow)
@@ -67,11 +72,12 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
         criado_em: string
         tutores: { nome: string } | null
       }> | null
-      error: Error | null
+      error: { code?: unknown } | null
       count: number | null
     }
 
   const hasQueryError = Boolean(error) || count === null
+  if (error) console.error('[Pacientes] list_query_failed', { code: safeLogCode(error.code) })
   const totalItems = count ?? 0
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
   if (!hasQueryError && totalItems > 0 && page > totalPages) {

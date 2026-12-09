@@ -325,3 +325,26 @@ next_steps:
   - '@devops: push, PR e CI (COND-RF63-01).'
   - 'Depois do merge: orquestrador troca a B-101 pelo texto de closure_proposals.b_101_implementada (e, na versão "Concluída", troca o cabeçalho), acrescenta a B-116 na posição de b_116_posicao e cola closure_rel_fix_063 no gate da REL-FIX-046.'
   - 'Dono: AC13 junto da A-09 (COND-RF63-02); priorizar a B-116.'
+
+post_merge:
+  data: '2026-12-09'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 128
+  merge: '4de1224'
+  ci_do_pr: >-
+    run `48291791210` (`pull_request`, cabeça `f93378b`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2217 testes, `src/lib/**` 95.06%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48293358672` (`push`, `4de1224`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2217 testes, "Piso de cobertura: OK."; Vercel: deployment de Production `8408129609` success (11:38 UTC) e Preview `8408138045` success no commit.
+  COND-RF63-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada f93378b (run 48291791210) e CI do main verde em 4de1224 (run 48293358672).
+  COND-RF63-02: >-
+    Pendente: o dono confere no navegador o cadastro de tutor e de paciente e o inativar com a cota indisponível (AC13).
+  achados: >-
+    Gate PASS. TEST-RF63-01 (low: contrato 503 de cota das rotas sem teste permanente) e TEST-RF63-02 (low: modal do
+    inativar fecha na recusa sem teste; mesmo achado do TEST-RF46-02) vão junto da B-116 (óbito), linha nova que
+    depende de decisão do dono. INFO-RF63-01, INFO-RF63-02 e DOC-RF63-01 sem ação.
+  closure: 'Bloco closure_rel_fix_063 colado no gate da REL-FIX-046.'
+  nota: >-
+    PR #128 mesclado no sha conferido (f93378b). Os hashes citados neste gate são os da branch local e mudaram
+    no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

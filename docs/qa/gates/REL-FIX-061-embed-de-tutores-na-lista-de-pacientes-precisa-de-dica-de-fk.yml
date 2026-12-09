@@ -1,0 +1,234 @@
+schema: 1
+storyId: REL-FIX-061
+story: 'REL-FIX-061'
+title: 'Lista de pacientes do /lab não carrega em produção: embed tutores(nome) ambíguo (duas FKs de pets para tutores); dica explícita de FK, log só do código do erro e guardrail de embeds (item B-114)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC7 cumpridos na cabeça 2e0c688: a dica `tutores!pets_tutor_id_fkey(nome)` (D2) troca o
+  SelectQueryError do tipo gerado por { nome: string } e é FK real do par (gerado e CREATE TABLE da migration
+  20260531000000); o log leva só safeLogCode(error.code); o guardrail não tem falso positivo nos 50 .select( de
+  hoje; 13 mutantes da story refeitos com npm test completo se comportam como a tabela manda e 8 de 10 próprios
+  que devem morrer morrem. Gate local verde (lint 0, typecheck 0, 2215/2215, "Piso de cobertura: OK.",
+  check:migrations PASS). Um achado low sem bloqueio: o teste do AC4 não vê console['error'](...) nem
+  globalThis.console.error(...) (TEST-RF61-01). Produção só se confirma depois do deploy, pelo dono (COND-RF61-02).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T12:00:00Z'
+base: 4d0223d
+head: 2e0c688
+main: e450a74
+branch: 'local/b114 (worktree wt-b114, sobre o main e450a74; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  f426f8f (page.tsx e embeds-postgrest.test.ts) e 2e0c688 (story), sobre 4d0223d (story validada pelo @po, GO 9/10).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review) → a missão limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done; a story ainda depende da conferência do dono em produção (motivo: instrução explícita e
+  COND-RF61-02). O orquestrador põe Done depois do merge e da conferência.
+
+environment:
+  maquina: 'Node 22.23.5, typescript 5.9.3 e @supabase/postgrest-js 2.105.4 de web/node_modules; carga média de 8 a 13 (outros agentes); npm test com 3 cópias em paralelo.'
+  copias: >-
+    Uma cópia git archive HEAD (2e0c688) por laço em /tmp/claude-0/s/933048846366/scratchpad/qa-b114/mut/cp-<id>-*
+    (mut.py) e uma para as sondas (qa-b114/c-conta), web/node_modules por ligação simbólica; todas apagadas no fim.
+    O worktree não recebeu mutação.
+  evidencias: 'qa-b114/: lint.log, tc.log, test.log, mig.log (gate local), arquivo.log (só o guardrail), mut.py, mut-resumo.txt, mut/<id>.log, conta.mjs (contagem dos .select por AST).'
+
+diff_scope:
+  comando: 'git diff 4d0223d..HEAD --name-only'
+  arquivos:
+    - 'web/src/app/lab/pacientes/page.tsx (+7, -2): import de safeLogCode, comentário do AC1, dica no .select, tipo de error e a linha do log'
+    - 'web/tests/unit/guardrails/embeds-postgrest.test.ts (novo, 226 linhas, 4 testes)'
+    - 'docs/stories/REL-FIX-061.embed-de-tutores-na-lista-de-pacientes-precisa-de-dica-de-fk.md (Status, caixas, File List, Dev Agent Record, Change Log)'
+  web_src: 'Só web/src/app/lab/pacientes/page.tsx.'
+  protegidos: 'git diff --stat 4d0223d..HEAD -- .github supabase web/tests/coverage-floor.json .aiox-core web/src/types docs/plano-conclusao-2026-12.md docs/qa: vazio.'
+  linhas_removidas:
+    - linha: "    .select('id, nome, especie, raca, status_paciente, criado_em, tutores(nome)', { count: 'exact' })"
+      justificativa: 'É o defeito (AC1); trocada pela mesma linha com a dica; colunas e count exact iguais.'
+    - linha: '      error: Error | null'
+      justificativa: 'Pedida pelo AC4 (passa a { code?: unknown } | null para ler o código); hasQueryError usa só Boolean(error), sem mudança.'
+    - linha: '**Status:** Ready (...) e as 7 caixas T0 a T6 da story'
+      justificativa: 'Atualização de Status e caixas pelo @dev; nenhum AC, escopo ou título mudou.'
+  teste_antigo_afrouxado: 'Nenhum: nenhum arquivo de teste existente aparece no diff.'
+  higiene: >-
+    Linhas novas do diff sem caractere invisível, marca combinante, astral nem emoji (varredura por ponto de código e
+    categoria Unicode: 0); sem only, skip nem todo no teste novo; sem export; cabeçalho padrão de guardrail textual
+    com a linha Tema (igual ao de tipos-do-banco.test.ts); guardrails-sem-import.test.ts verde.
+
+comportamento:
+  tipo_gerado: >-
+    Sonda em cópia (SupabaseClient<Database>, tsc --noEmit): `tutores(nome)` dá SelectQueryError<"Could not embed
+    because more than one relationship was found for 'tutores' and 'pets' ...">; `tutores!pets_tutor_id_fkey(nome)`
+    e `tutores!fk_pets_tutor_same_clinic(nome)` dão { nome: string }.
+  fk_real: >-
+    pets_tutor_id_fkey: database.generated.ts:536 (columns tutor_id, referencedRelation tutores) e
+    20260531000000_full_schema_setup.sql:89 (`tutor_id uuid NOT NULL REFERENCES public.tutores(id) ON DELETE CASCADE`,
+    nome padrão do Postgres; nenhuma migration faz DROP CONSTRAINT em pets nem recria a tabela). A composta
+    fk_pets_tutor_same_clinic: gerado :529 e migrations 20260718100000:343 e 20260830000000:304.
+  filtro_e_paginacao: >-
+    Linhas de .from, .order, .range, .eq('clinic_id', ...) e .ilike sem diferença no diff. Q10 (tirar .range) é
+    pego pelo teste antigo "clinical lists expose search, totals and bounded pagination"; Q9 (tirar o .eq de
+    clinic_id) vive (INFO-RF61-01, anterior à story).
+  log_sem_pii: >-
+    Uma única chamada console na página: console.error('[Pacientes] list_query_failed', { code:
+    safeLogCode(error.code) }), dentro de if (error); safeLogCode devolve a string só se casar ^[A-Za-z0-9_.-]{1,32}$,
+    senão 'UNKNOWN'. Nada de message, error, query nem dado de paciente.
+  sem_falso_positivo: >-
+    conta.mjs (AST, mesma regra do guardrail): 50 chamadas .select( em web/src e supabase/functions, 50 com
+    primeiro argumento literal, 1 com parêntese (a da página, com a dica); guardrail 4/4 no worktree (1,3 s de
+    relógio com carga 9 a 13).
+
+red_green: >-
+  Vermelho da TDD refeito pelos mutantes M1 e M10 (a página sem a dica e sem o log caem no AC2 e no AC4, 1 vermelho
+  cada; mensagem `web/src/app/lab/pacientes/page.tsx:55 pets -> tutores: 2 FKs sem dica`, a linha do .select, D7).
+  Verde na cabeça: 2215/2215.
+
+mutations:
+  fonte: 'qa-b114/mut-resumo.txt e mut/<id>.log; npm test completo, um por cópia; todos com 2215 testes e "Piso de cobertura: OK."'
+  amostra_da_story:
+    - {id: M1, resultado: 'morto, 1 (AC2 varredura: 2 FKs sem dica, :55)'}
+    - {id: M2, resultado: 'morto, 1 (AC2: dica fk_nao_existe não é FK do par)'}
+    - {id: M3, resultado: 'morto, 1 (AC2: dica fk_triagens_pet_same_clinic não é FK do par)'}
+    - {id: M4, resultado: 'vivo, 2215/2215 (limite escrito, D2)'}
+    - {id: M5, resultado: 'morto, 1 (AC2: web/src/lib/__m5.ts:1 laudos_pdf -> pets: 2 FKs sem dica)'}
+    - {id: M7, resultado: 'morto, 1 (AC2 autoteste)'}
+    - {id: M9a, resultado: 'morto, 1 (AC4; campo message a mais)'}
+    - {id: M9b, resultado: 'morto, 1 (AC4; { error })'}
+    - {id: M10, resultado: 'morto, 1 (AC4; sem o console.error)'}
+    - {id: P2, resultado: 'morto, 1 (AC2: dica tutor_id não é FK do par)'}
+    - {id: P4, resultado: 'morto, 1 (AC2: supabase/functions/parse-laudo/__p4.ts:1 pets -> tutores: 2 FKs sem dica)'}
+    - {id: P7, resultado: "morto, 1 (AC2: web/src/lib/__p7.ts:2 embed sem .from('tabela') literal)"}
+    - {id: P9, resultado: 'vivo, 2215/2215 (limite escrito, D6)'}
+  proprios_do_qa:
+    - {id: Q1, alteracao: 'embed aninhado no sentido inverso: tutores!pets_tutor_id_fkey(nome, pets(nome))', resultado: 'morto, 1 (AC2: tutores -> pets: 2 FKs sem dica)'}
+    - {id: Q2, alteracao: 'modificador sozinho !left: tutores!left(nome)', resultado: 'morto, 1 (AC2: 2 FKs sem dica)'}
+    - {id: Q3, alteracao: 'componente .tsx novo em web/src/components com exam_result_items -> laudos_pdf(id) sem dica', resultado: 'morto, 2 (AC2: __q3.tsx:2 exam_result_items -> laudos_pdf: 2 FKs sem dica; e ITER-001 AC5, que lê exam_result_items no código)'}
+    - {id: Q4, alteracao: 'console.log no lugar de console.error', resultado: 'morto, 1 (AC4)'}
+    - {id: Q5, alteracao: 'safeLogCode da message no lugar do code', resultado: 'morto, 1 (AC4)'}
+    - {id: Q6, alteracao: "linha a mais: if (error) console['error'](error)", resultado: 'VIVO: 2215/2215, piso OK; eslint e tsc 0 (medidos junto com Q7 numa cópia). TEST-RF61-01'}
+    - {id: Q7, alteracao: 'linha a mais: if (error) globalThis.console.error(error)', resultado: 'VIVO: 2215/2215, piso OK; eslint e tsc 0. TEST-RF61-01'}
+    - {id: Q8, alteracao: 'gerado com fk_pets_tutor_same_clinic renomeada para fk_pets_tutor_same_clinic_x', resultado: 'morto, 1 (AC2 autoteste; o AC3 também a veria, mas o autoteste cai primeiro no mesmo arquivo)'}
+    - {id: Q9, alteracao: "tirar .eq('clinic_id', activeClinic.clinicId) da página", resultado: 'vivo, 2215/2215: fora do escopo da story, nenhum teste antigo guarda o filtro (INFO-RF61-01)'}
+    - {id: Q10, alteracao: 'tirar .range(firstRow, lastRow)', resultado: 'morto, 1 (teste antigo de paginação das listas clínicas)'}
+    - {id: Q11, alteracao: 'dica em caixa alta: tutores!PETS_TUTOR_ID_FKEY(nome)', resultado: 'morto, 1 (AC2: dica PETS_TUTOR_ID_FKEY não é FK do par)'}
+  placar: >-
+    Amostra da story: 11 de 11 "deve morrer" morrem, M4 e P9 vivos como a tabela manda. Próprios: 11; 7 morrem no
+    teste novo (Q1 a Q5, Q8, Q11), Q10 morre em teste antigo, Q9 vive (fora do escopo, INFO-RF61-01) e Q6 e Q7 vivem (TEST-RF61-01).
+
+deviations_of_dev:
+  - item: 'Mensagem do guardrail com o caminho a partir da raiz do repositório (web/src/..., supabase/functions/...), não de web/ como no protótipo'
+    avaliacao: 'Aceito: distingue web/src de supabase/functions (P4) e o AC2 só pede arquivo, linha, par e motivo.'
+  - item: '.select na linha 55 (a story cita :50 do código antigo)'
+    avaliacao: 'Aceito: o comentário de quatro linhas pedido pelo AC1 empurra a chamada; a mensagem aponta a linha do nome select (D7), conferido em M1 e no autoteste de várias linhas (a.ts:3).'
+  - item: 'Mutantes do @dev sem lint e typecheck'
+    avaliacao: 'Aceito: o AC6 pede npm test; o @qa mediu lint e tsc só para Q6 e Q7, que importam ao achado.'
+
+ac_trace:
+  AC1: 'PASS. Literal com tutores!pets_tutor_id_fkey(nome) (page.tsx:55); comentário de 4 linhas com a FK simples, o modelo de vínculo e o filtro clinic_id e a RLS; demais linhas da consulta iguais; typecheck 0 sem editar o as além do tipo de error do AC4. M1 a M3 morrem.'
+  AC2: 'PASS. Lê o gerado por AST; varre web/src e supabase/functions; reprova as quatro classes (M1 a M3, M5, P2, P4, P7, Q1 a Q3, Q11); 0 falso positivo nos 50 .select(; autoteste cobre os casos do AC2 d (lido no arquivo, linhas 163 a 189); limites do D6 no comentário (linhas 19 a 27); mensagem com arquivo, linha do .select, par e motivo.'
+  AC3: 'PASS. Teste lê os fk_*_same_clinic e fk_triagens_pet_tutor_same_clinic do gerado, com guarda de leitura vazia, e procura em supabase/migrations/*.sql.'
+  AC4: 'PASS com TEST-RF61-01. Código conforme a forma exata (import, tipo de error, if (error) console.error com só code: safeLogCode(error.code)); hasQueryError e aviso iguais. M9a, M9b, M10, Q4 e Q5 morrem; console[...] e globalThis.console escapam do teste.'
+  AC5: 'PASS. npm test 2215/2215 (2211 + 4), "Piso de cobertura: OK.", lint 0, typecheck 0; único arquivo de web/src com diferença: page.tsx.'
+  AC6: 'PASS. Amostra de 13 refeita com npm test completo conforme a tabela (11 mortos, M4 e P9 vivos). Não refeitos pelo @qa: M6, M8, M9c a M9e, P1, P3, P5, P6, P8, P10 a P13 (not_executed).'
+  AC7: 'PASS. supabase/ e migration-integrity.json com 0 bytes de diferença; .aiox-core/, plano e gates não editados pelo @dev; sem skip, only nem todo; sem caractere invisível nem emoji; dados sintéticos; sem PII.'
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0 (qa-b114/lint.log)'
+  typecheck: 'npm run typecheck: exit 0 (qa-b114/tc.log)'
+  test: 'npm test: 2215 tests, 2215 pass, 0 fail, 0 skipped, 0 todo; "Piso de cobertura: OK." (qa-b114/test.log)'
+  migrations: 'npm run check:migrations: PASS, 45 ativos (qa-b114/mig.log)'
+
+seven_checks:
+  '1_revisao_de_codigo': 'PASS. Mudança mínima na página; guardrail legível, sem export, no padrão dos vizinhos.'
+  '2_testes_unitarios': 'PASS com TEST-RF61-01 (low). 4 testes novos; suíte 2215/2215.'
+  '3_criterios_de_aceitacao': 'PASS. AC1 a AC7 (ac_trace).'
+  '4_sem_regressao': 'PASS. Nenhum teste antigo tocado; Q10 mostra o teste de paginação ainda ativo; filtro clinic_id sem diferença.'
+  '5_desempenho': 'PASS. Guardrail 1,3 s sozinho, com carga; consulta com a mesma forma (plano de execução no banco não medido).'
+  '6_seguranca': 'PASS. Log só com código validado por safeLogCode; tenancy não depende da dica (filtro clinic_id, RLS e FK composta seguem); sem service role; sem PII.'
+  '7_documentacao': 'PASS. Dev Agent Record, File List e Change Log conferem com a execução do @qa (2215, linha 55, mensagens).'
+
+conferencia_no_navegador: 'Nada a conferir localmente: a página depende do banco real; conferência em produção pelo dono (COND-RF61-02).'
+
+issues:
+  - id: TEST-RF61-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O teste do AC4 (logsDaLista) só reconhece chamadas na forma console.<metodo>(...): console['error'](error) (Q6)
+      e globalThis.console.error(error) (Q7), acrescentados à página, passam npm test 2215/2215, eslint e tsc. O AC4
+      pede "exatamente uma chamada console.*". O código entregue está certo; a lacuna é do alcance do teste.
+    recommendation: >-
+      Quando o arquivo for tocado: contar também ElementAccessExpression sobre console e PropertyAccess cuja cadeia
+      termina em console (globalThis.console, window.console), com dois casos no teste; cerca de 4 linhas. Sem
+      bloqueio para o hotfix: nenhuma forma dessas existe em web/src (grep "console\[" e "globalThis.console": 0).
+  - id: INFO-RF61-01
+    severity: low
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    description: >-
+      Tirar .eq('clinic_id', activeClinic.clinicId) da lista de pacientes (Q9) passa a suíte inteira. Anterior à
+      story (o filtro não mudou) e mitigado pela RLS com FORCE RLS por membership; registrado porque o comentário do
+      AC1 cita o filtro como uma das garantias de clínica.
+    recommendation: 'Sem ação nesta story; se o orquestrador quiser, guardrail textual do filtro clinic_id nas listas do /lab numa story própria.'
+  - id: INFO-RF61-02
+    severity: low
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    description: 'O código PGRST201 e o comportamento do PostgREST de produção com a dica não foram conferidos (sem acesso a produção; documentação não aberta). O tipo gerado e a FK no gerado e na migration estão conferidos.'
+    recommendation: 'Fecha com COND-RF61-02; se a lista seguir com aviso, o log [Pacientes] list_query_failed dá o código.'
+
+conditions:
+  - id: COND-RF61-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Quality Gates" com a contagem do main de então mais 4 e "Piso de
+      cobertura: OK.". Node 22.18.0 da CI não conferido localmente.
+  - id: COND-RF61-02
+    status: pending
+    owner: 'dono'
+    description: >-
+      Depois do deploy, o dono abre /lab/pacientes em produção com a clínica ativa e confere: a lista carrega com o
+      nome do tutor, a busca ?q= filtra e a segunda página abre. Se o aviso "Não foi possível carregar os pacientes"
+      continuar, o log da Vercel traz [Pacientes] list_query_failed com o código (R1). A story só vai a Done depois
+      disso.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF61-01). Node 22.18.0 da CI não conferido.'
+  - 'Produção: lista, busca e segunda página (COND-RF61-02); código PGRST201 (INFO-RF61-02).'
+  - 'Mutantes da story não refeitos pelo @qa: M6, M8, M9c, M9d, M9e, P1, P3, P5, P6, P8, P10 a P13 (medidos pelo @dev com npm test completo).'
+  - 'lint e typecheck dos mutantes: só para Q6 e Q7 (juntos, numa cópia); os demais só com npm test.'
+  - 'npm run build, check:predeploy e E2E: não exigidos; não executados.'
+  - 'Navegador: nada a conferir localmente (página depende do banco real); não aberto.'
+  - 'Plano de execução da consulta com a dica no banco: não medido.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: 'Sim: a lista de pacientes do /lab volta a carregar (esperado; só se confirma depois do deploy).'
+  conferencia: 'COND-RF61-02, pelo dono. Sem migration, sem runbook novo, sem passo manual no banco.'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador aplicar. O @qa NÃO editou o plano. A linha tem 6 colunas e 7 barras, sem barra
+    vertical no texto; vai depois da B-113 (docs/plano-conclusao-2026-12.md:163 no main e450a74).
+  b_114_nova: >-
+    | B-114 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-061`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC7 cumpridos; `npm test` 2211 → 2215, piso OK, `lint` e `typecheck` 0, `check:migrations` PASS; 13 mutantes da story refeitos com `npm test` completo conforme a tabela e 11 próprios, dos quais 8 morrem; achado low TEST-RF61-01, o teste do log não vê `console['error']` nem `globalThis.console`, sem bloqueio; condições: CI do PR e conferência do dono em produção). **Prioridade alta (defeito em produção).** Lista de pacientes do `/lab` mostra "Não foi possível carregar os pacientes" com clínica ativa (relato do dono): a consulta de `web/src/app/lab/pacientes/page.tsx` embutia `tutores(nome)` e `pets` tem duas FKs validadas para `tutores` em produção (`fk_pets_tutor_same_clinic`, composta, e `pets_tutor_id_fkey`, simples; consulta somente leitura do dono), o que torna o embed ambíguo; o `typecheck` e os testes não pegaram (Supabase simulado; o `as { ... }` da página esconde o `SelectQueryError` que o tipo gerado já produz). Varredura dos 50 `.select(` de `web/src` e `supabase/functions`: este é o único embed do projeto; seis pares de tabelas têm mais de uma FK no gerado, sem uso em código. Entregue: (1) dica `tutores!pets_tutor_id_fkey(nome)`, a FK simples, porque a escolha depende do modelo de vínculo pet-tutor que o dono pretende redesenhar (hoje as duas FKs dão o mesmo tutor, e a clínica segue garantida pelo filtro `clinic_id` e pela RLS); (2) guardrail sem banco `web/tests/unit/guardrails/embeds-postgrest.test.ts` que lê os pares do `database.generated.ts` por AST e reprova embed ambíguo sem dica, dica que não é FK do par, embed sem FK conhecida e embed com `.from` não literal, em `web/src` e `supabase/functions`; (3) log só do código do erro da lista, `safeLogCode(error.code)`. Sem migration (a FK redundante não é removida). O comportamento em produção só se confirma depois do deploy, pelo dono | `@sm` `@po` `@dev` `@qa` | — | 0,35 d | Lista de pacientes com a dica na FK simples, `npm test` com o guardrail verde e vermelho contra tirar a dica, dica inexistente, dica de outro par, embed novo ambíguo e log com mais que o código; `lint`, `typecheck` e `test` verdes; depois do deploy, o dono abre `/lab/pacientes` com a clínica ativa e vê a lista (e a busca e a segunda página) |
+  b_114_posicao: 'Linha nova, logo depois da B-113; nenhuma outra linha muda.'
+  b_114_revisao_do_qa: >-
+    Em relação ao texto do @po: prefixo de estado e resumo do gate; "embute" passa a "embutia" e sai o ":50" (a
+    linha mudou para :55); sai a frase do Status Ready e a medição do @po, cobertas pelo resumo do gate; "Desenho"
+    passa a "Entregue".
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF61-01).'
+  - 'Depois do merge e do deploy: dono confere /lab/pacientes (COND-RF61-02); orquestrador insere closure_proposals.b_114_nova depois da B-113, marca o Status da story e atualiza o STATUS.md.'
+  - 'TEST-RF61-01: quando o guardrail for tocado por outro motivo, ou numa story curta se o orquestrador preferir; sem linha nova proposta.'

@@ -1,6 +1,6 @@
 # REL-FIX-077 — Controle de peso: salvar com falha repetida reinsere o aviso `role="alert"` (contador `falhasDoHistorico` também no `catch` do salvar)
 
-**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-09; GO 9/10 do `@po`)
+**Status:** Done (2026-12-09; mesclada pelo PR #141, merge `f559516`; gate do `@qa` PASS; CI do PR: run `48402544401` (`pull_request`, cabeça `9dd58ef`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2283 testes, "Piso de cobertura: OK."; "E2E Public" 226 passed e 4 skipped, os 10 testes de `weight-history-safety.spec.ts` na primeira tentativa; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** correção de código mínima + teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-91** de `docs/plano-conclusao-2026-12.md:146`; decisão D5 da `REL-FIX-037` (`docs/stories/REL-FIX-037.controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.md`, D5 do `@po`, linha 350) e a execução do `@qa` no gate dela (`docs/qa/gates/REL-FIX-037-controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.yml`, `closure_proposals.b_91`).
 **Base da medição:** `origin/main` em `6db0897` (Node do ambiente; `web/node_modules` do repositório): `npm test` **2275/2275**, "Piso de cobertura: OK." (medido hoje no worktree `/home/user/wt/b91`).
@@ -302,6 +302,7 @@ Cópia em `/tmp/claude-0/s/745113839148/scratchpad/b91-dev/` (`git archive HEAD`
 | 2026-12-09 | `@sm` (River) | Draft. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 9/10; Status Ready; AC3 com asserções relativas (D4), AC5 com a edição permitida fechada (D2), T1 coerente; D1 a D3 decididas; "Decisões do `@po`", "Validação do `@po`" e status no texto do plano. |
 | 2026-12-09 | `@dev` (Dex) | Implementada em TDD (`f515ee5`): linha única no `catch` de `handleSalvar`, teste de forma novo (AC4), edição D2 do AC6 da `REL-FIX-037`, AC2 e AC3 no spec de navegador; mutantes S1 a S11 executados; `npm test` 2279/2279; Status Ready for Review. |
+| 2026-12-09 | orquestrador (`@devops`) | PR #141 mesclado (`f559516`); CI do PR: run `48402544401` (`pull_request`, cabeça `9dd58ef`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2283 testes, "Piso de cobertura: OK."; "E2E Public" 226 passed e 4 skipped, os 10 testes de `weight-history-safety.spec.ts` na primeira tentativa; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48404916902` (`push`, `f559516`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2283 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped; Vercel: deployment de Production `8422799049` success (21:05 UTC) no commit. Plano atualizado (B-91 concluída); Status: Ready for Review → Done |
 
 ## QA Results
 

@@ -197,7 +197,7 @@ function SceneIRIS({ active, showFinal }: SceneActivityProps) {
       <div className="grid grid-cols-2 gap-2">
         {[
           { label: 'Creatinina', value: '2.8 mg/dL' },
-          { label: 'Espécie', value: 'Canino' },
+          { label: 'Espécie', value: 'Cão' },
           { label: 'SDMA', value: '25 µg/dL' },
           { label: 'UPC', value: '0,3' },
         ].map(({ label, value }) => (

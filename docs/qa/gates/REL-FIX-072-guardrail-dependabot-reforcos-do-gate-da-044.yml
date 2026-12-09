@@ -1,0 +1,257 @@
+schema: 1
+storyId: REL-FIX-072
+story: 'REL-FIX-072'
+title: 'Guardrail do dependabot.yml: reforços do gate da REL-FIX-044 (lista inteira na mensagem, número da junção no bloco certo, asserções 3 e 4 do G1, ligação à linha do test(, peças de caseNote) (só teste, item B-99)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC13 cumpridos e conferidos pelo @qa: o diff f0d4a9c..HEAD toca só
+  web/tests/unit/guardrails/dependabot.test.ts e a story; .github/dependabot.yml e web/src sem diff; as 2 linhas
+  removidas são o comentário e a busca antiga do número da junção (nenhuma asserção). Gate local refeito: lint 0,
+  typecheck 0, npm test 2268/2268, "Piso de cobertura: OK.". Os 33 mutantes exigidos refeitos pelo @qa, um a um, em
+  cópia do repositório inteiro: 33 mortos (mais MX13b e MX27). Três achados low, nenhum com ocorrência no arquivo
+  real: (1) a queda da busca no arquivo inteiro age quando a região fica vazia, e isso acontece (CR, U+2028 ou U+2029
+  no meio de uma linha, porque o ^ multilinha do JavaScript usado em updateItems os trata como começo de linha e
+  webGroupsRegion não), e nesse caso o número sai errado (linha 6 em vez de 11, medido) ou, sem a queda, 0; o
+  comentário "não deveria: as linhas são as mesmas" não vale (TEST-RF72-01); (2) a declaração do @dev de que tirar a
+  queda é equivalente é falsa (medido linha 0), e três mutantes próprios da região ficam vivos porque a queda os
+  esconde ou porque falta amostra (TEST-RF72-02); (3) ownMessage deixa passar texto acrescentado depois de uma quebra
+  de linha na mensagem do G1 (três mutantes próprios vivos; hoje as mensagens do G1 não têm quebra) (TEST-RF72-03).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T21:00:00Z'
+base: f0d4a9c
+head: 6cbdfdd
+branch: 'local/b99 (worktree wt/b99, sobre o main f0d4a9c; sem push, sem PR; o origin/main local já andou, rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  c7fd4c3 (story do @sm), 77df40d (validação do @po, GO 9/10), 1c29cbc (teste do @dev), 6cbdfdd (story do @dev).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results
+  (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça 6cbdfdd (Node v22.23.5).'
+  copia: >-
+    git archive HEAD (6cbdfdd) do repositório inteiro em diretório de rascunho fora da árvore, web/node_modules por
+    link, apagado no fim; a base f0d4a9c do arquivo de teste extraída por git show só para contar o trecho. Script
+    próprio (não o do @dev): cada trecho tem de casar uma vez no arquivo de f0d4a9c (os do código novo, uma vez na
+    parte de código do arquivo novo, acima do primeiro test(); MX24 a MX27, uma vez na base e troca na primeira
+    ocorrência, que é a linha 453, o test( do G1, porque a ligação nova copia a linha como literal na 1207); troca na
+    primeira ocorrência; node --test tests/unit/guardrails/dependabot.test.ts em web/; restaura e confere igualdade
+    de conteúdo no fim. Sem mutante: 26/26 (559 ms). Sondas: um test( extra só na cópia que imprime
+    analyze(texto).details, webGroupsRegion(texto) e a mensagem do g1 para textos sintéticos, no código e em três
+    mutantes próprios.
+
+diff_scope: >-
+  git diff --stat f0d4a9c..HEAD: web/tests/unit/guardrails/dependabot.test.ts (+231, -2) e a story (+381). Nada em
+  .github/dependabot.yml, web/src, supabase, outros testes, plano, STATUS ou docs/qa/gates (antes deste gate). Linhas
+  removidas: o fim do comentário de analyze ("com o mesmo texto em outro item, pode ser a de lá") e a busca antiga
+  rawLines.findIndex(...) no arquivo inteiro; nenhuma asserção. Tabelas existentes (shapeSources,
+  shapeSourcesIteration2, caseSamples, realVariants, tabela do AC3 da REL-FIX-044) sem diff. test( de topo: 22 em
+  f0d4a9c, 26 na cabeça (+4); nenhum skip, only nem todo. Imports só node:* (sem diff). Story e teste sem caractere
+  invisível (categorias Cc fora o \n, Cf, Zl, Zp, Co e Zs fora o espaço: 0, script do @qa); console. 0 no teste.
+  Amostras sintéticas, sem PII.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/, sem saída).'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: '2268/2268 (fail 0, cancelled 0, skipped 0, todo 0, cerca de 30 s), "Piso de cobertura: OK.". Base f0d4a9c 2264 (medida do @sm e do @po); +4 test( novos.'
+  arquivo_isolado: '26/26 na cópia, 559 ms (AC12: menos de 1 s).'
+
+mutations:
+  exigidos_MX1_a_MX20_MX13c_MX24_a_MX26_MX28_a_MX36:
+    resumo: '33 de 33 refeitos pelo @qa (não amostragem: todos), 33 mortos. Bate com o Dev Agent Record.'
+    MX1_a_MX10: 'mortos cada um (25/26): REL-FIX-072 AC1, AC2.'
+    MX11: 'morto (25/26): REL-FIX-072 AC3 (O12c).'
+    MX12: 'morto (25/26): REL-FIX-072 AC3 (find(() => true) no lugar da região).'
+    MX13: 'morto (25/26): REL-FIX-072 AC3 (região = item /web inteiro).'
+    MX13c: 'morto (25/26): REL-FIX-072 AC3 (O12f; sem o pulo de comentário a região fica vazia e a queda dá 6, esperado 9).'
+    MX14_a_MX20: 'mortos cada um (25/26): REL-FIX-072 AC4, AC5.'
+    MX24: 'morto (24 pass, 1 falha, 1 pulado, saída 1): REL-FIX-044 AC5 (ligação).'
+    MX25: 'morto (24 pass, 1 falha, 1 todo, saída 1): ligação.'
+    MX26: 'morto (24 pass, 1 falha, 1 pulado, saída 1): ligação.'
+    MX28_a_MX36: 'mortos cada um (25/26): REL-FIX-072 AC8. (MX34 com o trecho real "o Dependabot compara ` +", com crase.)'
+  controles:
+    MX13b: 'morto (25/26): REL-FIX-044 AC1, AC2 (J3).'
+    MX27: 'morto (25/26), não exigido (D5): ligação.'
+  proprios_do_qa:
+    Q1_linha_extra_na_mensagem_da_assercao_3: 'VIVO (26/26): "${FIX}\n(linha extra)"; ownMessage corta na quebra. TEST-RF72-03.'
+    Q2_linha_extra_na_mensagem_da_assercao_4: 'VIVO (26/26): idem. TEST-RF72-03.'
+    Q3_linha_extra_depois_da_lista_de_i: 'VIVO (26/26): "${detailList(details)}.\nlinha 99: ..." em webItemLines. TEST-RF72-03.'
+    Q4_sem_a_queda_no_arquivo_inteiro: 'VIVO (26/26), NÃO equivalente: sondas CR1, CR2 e LS2 dão "linha 0" (o @dev o declarou equivalente). TEST-RF72-02.'
+    Q5_regiao_ate_o_fim_do_item: 'vivo (26/26), equivalente (o argumento do @dev vale: a linha procurada está no bloco e é achada antes de qualquer linha de fora). Confirmado.'
+    Q6_regiao_comeca_na_linha_do_groups: 'morto (25/26): AC3 (o groups: de 4 espaços fecha a região na hora).'
+    Q7_indice_sem_comentario_em_vez_do_cru: 'VIVO (26/26): region.push(span[position]) no lugar de kept[span[position]]; sonda C4 (quatro comentários antes de groups:) dá linha 6 em vez de 12. O12e e O12f não o pegam (deslocamento de 1 ainda cai dentro do bloco, ou a queda acerta). TEST-RF72-02.'
+    Q8_bottom_sem_corte_do_corpo: 'vivo (26/26), equivalente na prática (o item /web do corpo vem antes de qualquer item depois de chave de coluna 0).'
+    Q9_inicio_de_item_sem_espaco_depois_do_traco: 'vivo (26/26): só difere com linha "  -x" de 2 espaços, que esvazia a região e cai na queda. INFO-RF72-01.'
+    Q10_groups_ausente_continua_em_vez_de_vazio: 'vivo (26/26), equivalente (só há um item /web quando a região é pedida).'
+    Q11_regiao_sem_conferir_directory: 'VIVO (26/26), NÃO equivalente: sonda N2 (item npm /docs com groups: e - x antes do item /web) dá linha 6 em vez de 12. TEST-RF72-02.'
+    Q12_caseNote_junta_com_espaco: 'morto (25/26): AC8 (caso "as duas").'
+    Q13_regiao_sempre_calculada: 'vivo (26/26), equivalente (sem um item /web não há nameLines).'
+    Q14_primeira_linha_do_item_sem_slice: 'morto (25/26): AC3.'
+
+probes:
+  nota: 'Textos sintéticos, \u00a0, \r e \u2028 por escape na sonda; "certo" = a linha que groupsOf leu.'
+  CR1: >-
+    "updates:" com "  - package-ecosystem: docker\r  - package-ecosystem: npm" na mesma linha, depois
+    "    directory: /web", "    groups:", "      - x" (linha 6). updateItems vê o item /web (o ^ multilinha do
+    JavaScript começa linha depois de \r); webGroupsRegion não (a linha começa pelo item docker): região [], a queda
+    acha a linha 6 (certo, por sorte). Sem a queda (Q4): "linha 0".
+  CR2: >-
+    Item docker com "    labels:" e "      - x" (linha 6), "    ignore: a\r  - package-ecosystem: npm" (linha 7),
+    "    directory: /web", "    groups:", "      - x" (linha 11). Código entregue: região [], a queda devolve a
+    linha 6 (a do labels: do outro item, ERRADA; certa 11), e "linha 6: "- x" (regra do nome)" abre a lista da recusa
+    ("a primeira é a causa provável"). Sem a queda: "linha 0". TEST-RF72-01.
+  LS2: 'CR2 com U+2028 no lugar do \r: mesmo resultado (linha 6 em vez de 11; 0 sem a queda). U+2029 tem a mesma regra no JavaScript (não executado).'
+  C4: 'Item /web\u00a0, "    ignore:" com "      - x" (linha 6), quatro comentários de coluna 0, "    groups:", "      - x" (linha 12): código certo (12, região [11]); Q7 dá 6.'
+  N2: 'Item npm /docs com groups: e "      - x" (linha 6), depois item /web\u00a0 com groups: e "      - x" (linha 12): código certo (12); Q11 dá 6.'
+  arquivo_real: 'g1 passa (teste G1 verde); nenhuma das formas acima existe no .github/dependabot.yml de hoje.'
+
+assessments:
+  a_ownMessage: >-
+    Conferido: no Node 22.23.5, assert.equal com mensagem própria devolve "m\n\n0 !== 1\n" e deepEqual acrescenta o
+    diff depois de "\n"; assert.ok não acrescenta nada. As mensagens do G1 não têm \n cru (FIX, WEB_ITEM_FIX,
+    unrecognizedShapeMessage e capturingMessage são de uma linha; as linhas mostradas vêm de split('\n') e o shown
+    escapa CR, NEL, LS e PS), então hoje ownMessage não esconde nada do texto do G1: corte, troca ou supressão antes
+    da primeira quebra reprovam (MX16, MX19, MX1 a MX7 mortos). O que passa é texto acrescentado DEPOIS de uma quebra
+    nova (Q1 a Q3 vivos): uma mudança futura que ponha "\n" e mais texto na mensagem não é vista. Low (TEST-RF72-03).
+  b_queda_no_arquivo_inteiro: >-
+    Sim, pode esconder número errado. A queda age quando webGroupsRegion devolve região sem a linha, e isso acontece
+    em texto real possível: CR, U+2028 ou U+2029 no meio de uma linha fazem updateItems (split com /m) e groupsOf
+    verem um item /web que a réplica linha a linha não vê. Medido: CR2 e LS2 dão linha 6 (outro item) em vez de 11.
+    Além disso, a queda esconde dos testes erro na própria região: Q7 e Q11 vivos (C4 e N2 dão 6 em vez de 12). A
+    queda cumpre o AC3 ("nunca número 0", medido: sem ela dá 0), mas o número que ela dá não é garantido certo.
+    Low: o arquivo já reprova por outra linha (o caractere proibido), hoje 0 ocorrência. TEST-RF72-01, TEST-RF72-02.
+  c_equivalentes_declarados: >-
+    (1) Região até o fim do item: equivalente, confirmado (Q5 vivo, argumento do @dev certo). (2) Sem a queda: NÃO
+    equivalente: CR1, CR2 e LS2 dão "linha 0". O @dev escreveu "não provei formalmente" e manteve a queda (decisão
+    certa), mas o argumento "todo nome recusado está nela" e o comentário "não deveria: as linhas são as mesmas" estão
+    errados; falta o teste que segure a queda (Q4 vivo). TEST-RF72-02.
+  d_acs: 'Ver ac_trace.'
+
+ac_trace:
+  AC1: 'CUMPRIDO. R4 (13 a 20), R12 (14, 15), R7 (63) e R4 em CRLF (60, 1 a 60) com lista literal inteira, quantidade e ordem; achados conferidos; MX1 a MX7 mortos. Ressalva TEST-RF72-03.'
+  AC2: 'CUMPRIDO. Arquivo real em CRLF: 60 entradas, 1 a 60, motivo caractere proibido; cabeça e conserto conferidos; MX4 a MX6 e MX8 a MX10 mortos; R3 inalterado (teste REL-FIX-044 verde).'
+  AC3: 'CUMPRIDO na letra. O12 8, O12b 10, O12c 8, O12e 7, O12f 9 (conferidos no teste e por MX11 a MX13c mortos); unrecognized igual; asserção de número inteiro de 1 ao total em O12 a O12f e J1 a J3; comentário de analyze reescrito; queda no arquivo inteiro registrada. Fora da letra: TEST-RF72-01 (a queda dá número errado em CR/LS no meio da linha) e TEST-RF72-02 (a queda sem teste).'
+  AC4: 'CUMPRIDO. dev-minor-patch: mensagem inteira da asserção 3 por igualdade (via ownMessage); multi-ecosystem-group: infra: mensagem da 4; swapOnce confere trecho único; MX14 a MX19 mortos.'
+  AC5: 'CUMPRIDO. unquoted [development-minor-patch] sem aspas, [] com aspas duplas e simples; MX20 morto. Asserção 6 do g1 sem mutante exigido (D1).'
+  AC6: 'CUMPRIDO. Linha inteira do test( do G1 conferida; três asserções antigas ficam; MX24 a MX26 mortos (MX27 também).'
+  AC7: 'CUMPRIDO. Mensagens nomeiam caso, esperado e lido, e a função ou tabela onde ampliar; listas esperadas literais (listEntry, crlfEntries montada do texto sem shown nem detailList).'
+  AC8: 'CUMPRIDO. caseNote por igualdade de texto inteiro nas duas notas e nas duas juntas; MX28 a MX36 mortos; teste REL-FIX-040 AC4 (600 caracteres, cadeia vazia) intacto e verde.'
+  AC9: 'CUMPRIDO. Arquivo real passa no g1; os 22 testes antigos verdes sem edição (R1 a R12, J1 a J3, P/K, misplaced e unlisted).'
+  AC10: 'CUMPRIDO. 33 de 33 refeitos pelo @qa, mortos; equivalentes declarados: um certo, um errado (TEST-RF72-02).'
+  AC11: 'CUMPRIDO contra f0d4a9c (o origin/main local já andou; pedido do orquestrador). Ver diff_scope.'
+  AC12: 'CUMPRIDO. lint 0, typecheck 0, 2268/2268 (2264 + 4), piso OK; arquivo isolado 26/26 em 559 ms.'
+  AC13: 'CUMPRIDO. 0 invisível no teste e na story (script do @qa), 0 console. no teste, amostras sintéticas.'
+
+seven_checks:
+  1_codigo: 'OK com ressalva. webGroupsRegion pequena e comentada, réplica fiel de updateItems/groupsOf para \n; diverge em CR, U+2028 e U+2029 no meio da linha (TEST-RF72-01).'
+  2_testes: 'CONCERNS. 33 mutantes exigidos mortos; vermelho do AC3 contra a busca antiga (MX12); seis mutantes próprios vivos e não equivalentes ou de fronteira (Q1 a Q4, Q7, Q11).'
+  3_acs: 'OK. AC1 a AC13 cumpridos.'
+  4_regressao: 'OK. Suíte inteira verde; nenhum teste antigo editado além da asserção a mais na ligação; nenhuma tabela mexida.'
+  5_desempenho: 'N/A. Só teste; arquivo em menos de 1 s.'
+  6_seguranca: 'OK. Só teste; amostras sintéticas; .github/dependabot.yml e PRs do Dependabot intocados; sem PII.'
+  7_documentacao: 'OK com ressalva: o comentário de analyze ("não deveria: as linhas são as mesmas") e o Dev Agent Record (equivalente 2) dizem mais do que vale (TEST-RF72-01, TEST-RF72-02).'
+
+issues:
+  - id: TEST-RF72-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-120)'
+    blocking: false
+    status: open
+    finding: >-
+      A queda da busca do número da junção no arquivo inteiro dá número errado quando a região fica vazia, e a
+      região fica vazia em texto possível: CR, U+2028 ou U+2029 no meio de uma linha. updateItems corta o corpo com
+      split(/^ {2}- /m) e /^\S/m, e no JavaScript o ^ multilinha começa linha depois de \r, U+2028 e U+2029; a
+      réplica de webGroupsRegion compara linha por linha (só \n). Medido (CR2, LS2): o item /web começa depois de um
+      \r ou U+2028 no meio da linha do item anterior, groupsOf recusa "- x" (linha 11), a região é [] e a queda devolve
+      a linha 6 ("- x" sob labels: do outro item), que abre a lista da recusa como "causa provável". O comentário de
+      analyze diz "não deveria: as linhas são as mesmas". Hoje: 0 ocorrência (o arquivo real passa); o texto já
+      reprova pela linha do caractere proibido.
+    recommendation: >-
+      Fazer a região seguir a mesma divisão de linhas do updateItems (tratar \r, U+2028 e U+2029 como o ^ multilinha
+      trata, ou mapear por deslocamento de caractere o texto que updateItems leu para o número de linha cru), ou, quando
+      a região não tiver a linha, dizer na entrada que o número é aproximado; amostras CR2 e LS2 com a linha certa (11)
+      ou com a marca; corrigir o comentário de analyze.
+  - id: TEST-RF72-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-120)'
+    blocking: false
+    status: open
+    finding: >-
+      Falta teste para a queda e para a região além das cinco amostras. (a) O mutante "sem a queda" (const index =
+      inRegion) fica vivo, 26/26, e o @dev o declarou equivalente; não é: CR1, CR2 e LS2 dão "linha 0", o que o AC3
+      proíbe. (b) Q7 (índice da linha sem comentário no lugar do índice cru) fica vivo: com quatro comentários antes de
+      groups: (C4) dá linha 6 em vez de 12; O12e e O12f não o pegam (deslocamento de 1 ainda cai no bloco, ou a queda
+      acerta). (c) Q11 (região sem conferir directory: /web) fica vivo: com um item npm /docs com groups: e "- x"
+      antes do item /web (N2) dá 6 em vez de 12. A queda esconde dos testes erro na região.
+    recommendation: >-
+      Acrescentar à tabela do teste REL-FIX-072 AC3 as amostras CR1 (a queda age; número 6, nunca 0), C4 e N2 (linha
+      12) e, se TEST-RF72-01 for corrigido, CR2 e LS2 (11); mutantes Q4, Q7 e Q11 passam a morrer. Corrigir a
+      declaração de equivalência no Dev Agent Record (texto da story, a cargo do @dev).
+  - id: TEST-RF72-03
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-120)'
+    blocking: false
+    status: open
+    finding: >-
+      ownMessage compara só até a primeira quebra de linha. Hoje não esconde nada do texto do G1 (as mensagens do G1
+      não têm \n cru; conferido), mas texto novo acrescentado depois de uma quebra passa: Q1 e Q2 (linha extra nas
+      mensagens das asserções 3 e 4) e Q3 (linha extra depois da lista de (i)) ficam vivos, 26/26.
+    recommendation: >-
+      Conferir também o resto: para assert.ok, mensagem igual sem corte; para assert.equal/deepEqual, o resto depois
+      do texto esperado é só o sufixo do Node (por exemplo, começa com "\n\n" e é o mesmo que o Node gera para os
+      mesmos valores, ou error.generatedMessage false e message.startsWith(esperado + "\n")) e o texto esperado não
+      tem "\n".
+  - id: INFO-RF72-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: open
+    finding: >-
+      Mutantes próprios vivos e equivalentes, ou só alcançáveis pela queda: Q5 (região até o fim do item; equivalente
+      do @dev, confirmado), Q8, Q10, Q13 (equivalentes na prática) e Q9 (linha "  -x" esvazia a região e cai na
+      queda). Asserção 6 do g1 sem mutante exigido (D1 do @po), como a story declarou. Sem ação própria; Q9 morre junto
+      se TEST-RF72-01 tirar a dependência da queda.
+    recommendation: 'Nenhuma além das de TEST-RF72-01 e 02.'
+
+conditions:
+  - id: COND-RF72-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável; no "Quality Gates", os testes REL-FIX-072 AC1,
+      AC2, AC3, AC4, AC5 e AC8 e o REL-FIX-044 AC5 (ligação) ok, o total da base do main mais 4 e "Piso de cobertura:
+      OK."; .github/dependabot.yml sem diff no PR.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF72-01).'
+  - 'Rebase sobre o origin/main atual: não feito (o orquestrador cuida); o diff foi conferido contra f0d4a9c, como pedido.'
+  - 'Suíte inteira, tsc e eslint por mutante: só o arquivo dependabot.test.ts isolado (os mutantes mudam só ele).'
+  - 'U+2029 e NEL no meio da linha: não sondados (mesma regra do ^ multilinha para U+2029; NEL não é terminador de linha no JavaScript).'
+  - 'Vermelho do AC3 contra a busca antiga com o arquivo de f0d4a9c inteiro: não refeito; o MX12 (busca no arquivo inteiro) morto pelo AC3 é o equivalente.'
+  - 'Controles test.todo(, test.only( e nome do G1 trocado: não refeitos (o @dev também não).'
+  - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main, refazer o gate local, abrir o PR da B-99 e conferir COND-RF72-01.'
+  - 'Orquestrador: linha B-99 com closure_proposals.b_99_implementada; linha nova B-120 com closure_proposals.linha_nova (TEST-RF72-01 a 03), se o dono quiser.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano. Cada linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula (conferido por
+    script). A B-99 parte do texto proposto na story (seção "Texto proposto para o plano"), com o começo trocado pelo
+    estado e pelo gate; responsáveis, dependência, estimativa e critério iguais aos da story. A linha nova usa o número
+    B-120, dado pelo orquestrador.
+  b_99_implementada: |-
+    | B-99 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-072`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `docs/qa/gates/REL-FIX-072-guardrail-dependabot-reforcos-do-gate-da-044.yml`: AC1 a AC13 cumpridos; só `web/tests/unit/guardrails/dependabot.test.ts` e a story mudam, `.github/dependabot.yml` e `web/src` sem diff; 33 de 33 mutantes exigidos refeitos pelo `@qa` e mortos; `npm test` 2268/2268 no worktree, "Piso de cobertura: OK."; pendências low na B-120). Guardrail do `dependabot.yml` depois da `REL-FIX-044` (B-81), reforços do gate do `@qa` (TEST-RF44-01, TEST-RF44-02, INFO-RF44-01 e INFO-RF44-02 do gate `docs/qa/gates/REL-FIX-044-guardrail-dependabot-mensagem-numero-e-motivo.yml`). Medido pelo `@sm` e conferido pelo `@po` em `f0d4a9c` (arquivo 22/22): (1) lista da mensagem: cortar a lista de (i) na 1ª ou nas 2 primeiras entradas, sem a última, ou pôr teto de 3, 8 ou 59 (em `detailList`, só na (i) ou só na recusa) ficava 22/22; R4 tem 8 entradas e o CRLF do arquivo real tem 60; (2) a busca do número da junção da regra do nome olhava o arquivo inteiro: `- x` sob `ignore:` do mesmo item dava a linha 6 em vez da 8, e `- x` sob `labels:` de outro item a 6 em vez da 10 (a correção procura primeiro só no bloco `groups:` do item `/web`, pulando linha de comentário como o `groupsOf`, e cai no arquivo inteiro se a região não tiver a linha); (3) as asserções 3 e 4 do `g1` e o cálculo de `unquoted` sem teste com texto ruim, e a linha do `test(` do G1 fora da ligação; a asserção 6 fica atrás da 2 e não é alcançável por `g1` (decisão do `@po`: cobre-se o cálculo de `unquoted` e a asserção 6 fica como defesa em profundidade, sem mutante exigido); (4) `caseNote` com `sem caixa` conferida só por presença. Só teste, um arquivo; `.github/dependabot.yml` e PRs do Dependabot não mudam. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-81 | 0,2 d | o teste da falha de (i) confere a lista inteira (R4 com as oito entradas e R4 em CRLF com 60, na ordem) e a recusa do CRLF confere as 60; a junção procura o número só no bloco `groups:` do item `/web`, com amostras de `- x` sob `ignore:`, sob `labels:` de outro item e depois de comentário dentro do bloco, e nenhum número 0; `g1` com texto ruim reprova nas asserções 3 e 4 com a mensagem de cada uma e `unquoted` é lido; a ligação confere a linha inteira do `test(` do G1; peças de `caseNote` com contexto; os mutantes MX1 a MX20, MX13c, MX24 a MX26 e MX28 a MX36 morrem (trecho único na base); nenhuma tabela existente editada; lint, typecheck e test verdes |
+  linha_nova: |-
+    | B-120 | Guardrail do `dependabot.yml` depois da `REL-FIX-072` (B-99), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-072-guardrail-dependabot-reforcos-do-gate-da-044.yml`), medidas em cópia de `6cbdfdd`. (1) TEST-RF72-01: a busca do número da junção cai no arquivo inteiro quando a região do bloco `groups:` fica vazia, e ela fica vazia com CR, U+2028 ou U+2029 no meio de uma linha (o `^` multilinha do JavaScript usado em `updateItems` começa linha depois deles; a réplica linha a linha de `webGroupsRegion` não): com o item `/web` depois de `ignore: a` seguido de CR ou U+2028 na linha do item anterior, `- x` do bloco (linha 11) sai como linha 6 (`- x` sob `labels:` do outro item) e abre a lista da recusa; o comentário de `analyze` diz que não deveria. (2) TEST-RF72-02: sem a queda a mesma amostra dá linha 0 (o `@dev` declarou o mutante equivalente; não é), e os mutantes índice sem comentário no lugar do cru (quatro comentários antes de `groups:`: 6 em vez de 12) e região sem conferir `directory: /web` (item npm `/docs` com `groups:` antes do `/web`: 6 em vez de 12) ficam vivos. (3) TEST-RF72-03: `ownMessage` compara a mensagem do G1 só até a primeira quebra; linha extra depois de uma quebra nova nas mensagens das asserções 3 e 4 ou depois da lista de (i) passa. Hoje 0 ocorrência; o arquivo real passa. Baixa prioridade | `@dev` `@qa` | B-99 | 0,15 d | a região segue a mesma divisão de linhas do `updateItems` (ou a entrada diz que o número é aproximado) e as amostras com CR e U+2028 no meio da linha dão a linha certa (11) ou a marca; amostras novas da queda (número certo, nunca 0), de quatro comentários antes de `groups:` e de item npm `/docs` antes do `/web` (linha 12); o resto da mensagem depois do texto do G1 é conferido; os mutantes sem a queda, índice sem comentário, região sem `directory` e linha extra nas mensagens 3 e 4 e na lista de (i) morrem; comentário de `analyze` corrigido; nenhuma tabela existente editada; lint, typecheck e test verdes |

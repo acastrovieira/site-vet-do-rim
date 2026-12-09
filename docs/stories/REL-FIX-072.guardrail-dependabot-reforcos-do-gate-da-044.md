@@ -378,4 +378,17 @@ Requisitos (AC1 a AC13) atendidos e conferidos por execução; padrões do arqui
 
 ## QA Results
 
-(a preencher pelo `@qa`)
+**Revisor:** `@qa` (Quinn) · **Data:** 2026-12-09 · **Cabeça:** `6cbdfdd` · **Base:** `f0d4a9c` · **Gate:** `docs/qa/gates/REL-FIX-072-guardrail-dependabot-reforcos-do-gate-da-044.yml`
+
+**Veredito: CONCERNS (não bloqueante).** AC1 a AC13 cumpridos; três achados low sem ocorrência no arquivo real, propostos na linha nova B-120.
+
+- **Escopo:** `git diff f0d4a9c..HEAD` toca só `web/tests/unit/guardrails/dependabot.test.ts` (+231, -2) e esta story; `.github/dependabot.yml` e `web/src` sem diff; as 2 linhas removidas são o comentário e a busca antiga da junção; nenhuma tabela existente editada; 22 → 26 `test(`, sem `skip`/`only`/`todo`; imports só `node:*`; 0 caractere invisível no teste e na story (script do `@qa`).
+- **Gate local (executado pelo `@qa`, raiz do worktree):** `npm run lint` 0; `npm run typecheck` 0; `npm test` **2268/2268**, "Piso de cobertura: OK."; arquivo isolado 26/26 em 559 ms.
+- **Mutantes (cópia do repositório inteiro, script próprio, apagada no fim):** os **33 exigidos refeitos todos** (não só amostragem), **33 mortos**, incluindo MX7, MX13c, MX20 e MX24 a MX26; MX13b e MX27 também mortos. Próprios do `@qa`: Q6, Q12 e Q14 mortos; Q5, Q8, Q10 e Q13 vivos e equivalentes; **Q1 a Q4, Q7 e Q11 vivos e não equivalentes** (achados abaixo); Q9 vivo, só pela queda.
+- **(a) `ownMessage`:** hoje não esconde nada do texto do G1 (as mensagens do G1 não têm `\n` cru; confirmado que o Node 22 acrescenta `\n\n0 !== 1\n` ao `assert.equal` e o diff ao `deepEqual`). Passa só texto acrescentado **depois** de uma quebra nova (Q1 a Q3 vivos): **TEST-RF72-03** (low).
+- **(b) Queda no arquivo inteiro:** pode esconder número errado. CR, U+2028 ou U+2029 no meio de uma linha fazem `updateItems` (com `^` multilinha) ver um item `/web` que `webGroupsRegion` não vê; a região fica vazia e a queda devolve a primeira `- x` de 6 espaços do arquivo. Sonda CR2/LS2: **linha 6 em vez de 11**. **TEST-RF72-01** (low).
+- **(c) Equivalentes declarados:** "região até o fim do item" é equivalente (confirmado). "Sem a queda" **não é**: CR1, CR2 e LS2 dão **linha 0**. A queda está certa e precisa ficar, mas nenhum teste a segura. Q7 (índice sem comentário) e Q11 (região sem conferir `directory`) também ficam vivos (sondas C4 e N2: 6 em vez de 12): **TEST-RF72-02** (low).
+- **(d) ACs:** ver `ac_trace` do gate; todos cumpridos. AC3 cumprido na letra (a queda era permitida e foi registrada); fora da letra, TEST-RF72-01 e 02.
+- **Condição:** COND-RF72-01: CI do PR verde na cabeça mesclada (base do main + 4, "Piso de cobertura: OK.", `.github/dependabot.yml` sem diff).
+- **Não executado:** CI do PR; rebase; suíte inteira por mutante; U+2029 e NEL não sondados; CodeRabbit (só no WSL do dono); diagnóstico SYNAPSE e `checklist-runner` (fora da missão de gate).
+- **Status:** mantido em Ready for Review (`[AUTO-DECISION]`: o `@qa` só escreve o gate e esta seção; o orquestrador põe Done depois do merge).

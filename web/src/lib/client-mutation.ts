@@ -108,14 +108,16 @@ export function isMutationOutcomeAmbiguous(result: ClientMutationResult): boolea
 }
 
 /**
- * Indica que o servidor recusou a mutação antes de gravar: as rotas só
- * respondem `AUTHORIZATION_UNAVAILABLE` (503) antes de criar o cliente service
- * role e chamar a RPC de gravação. Decide pelo código exato, sem olhar `status`
- * nem `error`. Nesse caso o formulário não trava e a tela diz que nada foi salvo
- * nesta tentativa.
+ * Indica que o servidor recusou a mutação antes de gravar: as rotas de cadastro
+ * de tutor, de cadastro de paciente e de inativar paciente só respondem
+ * `AUTHORIZATION_UNAVAILABLE` (503, autorização não verificada) e
+ * `RATE_LIMIT_UNAVAILABLE` (503, limite de operações não verificado) antes de
+ * criar o cliente service role e chamar a RPC de gravação. Decide pelo código
+ * exato, sem olhar `status` nem `error`. Nesses casos o formulário não trava e
+ * a tela mostra o texto próprio de cada código.
  */
 export function isMutationRefusedBeforeWrite(result: ClientMutationResult): boolean {
-  return !result.ok && result.code === 'AUTHORIZATION_UNAVAILABLE'
+  return !result.ok && (result.code === 'AUTHORIZATION_UNAVAILABLE' || result.code === 'RATE_LIMIT_UNAVAILABLE')
 }
 
 export function getMutationErrorCopy(
@@ -123,6 +125,12 @@ export function getMutationErrorCopy(
   entityLabel: 'tutor' | 'paciente',
 ): { title: string; message: string } {
   if (isMutationRefusedBeforeWrite(result)) {
+    if (result.code === 'RATE_LIMIT_UNAVAILABLE') {
+      return {
+        title: 'Verificação do limite indisponível',
+        message: 'O sistema não conseguiu verificar o limite de operações agora. Tente novamente em instantes.',
+      }
+    }
     return {
       title: 'Autorização temporariamente indisponível',
       message: 'Nada foi salvo nesta tentativa: sua permissão não pôde ser confirmada agora. Os dados preenchidos continuam na tela. Aguarde um pouco e tente de novo.',

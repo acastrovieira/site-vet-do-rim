@@ -302,3 +302,20 @@ Cópia em `/tmp/claude-0/s/745113839148/scratchpad/b91-dev/` (`git archive HEAD`
 | 2026-12-09 | `@sm` (River) | Draft. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 9/10; Status Ready; AC3 com asserções relativas (D4), AC5 com a edição permitida fechada (D2), T1 coerente; D1 a D3 decididas; "Decisões do `@po`", "Validação do `@po`" e status no texto do plano. |
 | 2026-12-09 | `@dev` (Dex) | Implementada em TDD (`f515ee5`): linha única no `catch` de `handleSalvar`, teste de forma novo (AC4), edição D2 do AC6 da `REL-FIX-037`, AC2 e AC3 no spec de navegador; mutantes S1 a S11 executados; `npm test` 2279/2279; Status Ready for Review. |
+
+## QA Results
+
+**Revisor:** `@qa` (Quinn) · **Data:** 2026-12-09 · **Cabeça:** `8240298` · **Base:** `6db0897` · **Gate:** `docs/qa/gates/REL-FIX-077-controle-de-peso-salvar-com-falha-repetida-reanuncia-o-aviso.yml`
+
+**Veredito: PASS.** AC1 a AC8 cumpridos, conferidos por execução do `@qa` (não pelo relato).
+
+- **Escopo:** `git diff --numstat 6db0897..HEAD`: `ControlePesoTool.tsx` +1 -0 (a linha no fim do `catch` de `handleSalvar`, `setErroStorage(...)` intacto); teste de forma novo +118; `controle-peso-limpar-componente.test.ts` +6 -6, só o que a D2 autoriza; spec +101 -0; a story. Nada em `peso-controller.ts`, texto visível, `validar`, cálculo, ECC, `ClinicalReviewNotice` ou homologação. `guardrails/erros-nos-componentes.test.ts` sem diff e verde (AC13 da `REL-FIX-027`).
+- **Gate local (raiz do worktree):** `lint` 0, `typecheck` 0, `npm test` **2279/2279** (2275 + 4), "Piso de cobertura: OK.".
+- **Teste editado da `REL-FIX-037` não afrouxa:** "contador do `handleLimpar` fora do `if`" morto (REL-FIX-037 AC4 e AC6 editado); "contador do `handleDeletar` removido" morto (REL-FIX-034 AC5, REL-FIX-037 AC6 editado, AC4 (d)).
+- **Mutantes de unidade (cópia fora da árvore, apagada):** S1, S2, S3, S8 e S10 mortos; próprios: contador em `queueMicrotask` (morto, AC4 b), contador do `handleDeletar` movido para o `catch` do salvar (morto, quatro testes), ordem trocada no `catch` (vivo, equivalente; INFO-RF77-01).
+- **E2E, build de produção, Chromium:** spec inteiro **10 passed**; `--repeat-each=5 --retries=0 --workers=1` **50 passed**, 0 flaky. S1 (base) no navegador: AC2 vermelho, `Expected: 2, Received: 1`.
+- **Regressão de comportamento (sondas descartáveis):** a primeira falha insere o aviso uma vez só e fica em 1 depois de 2 s de relógio (sem anúncio duplo); a `key` remonta só o bloco `role="alert"` (irmão do formulário): foco segue no "Salvar Registro" e os valores digitados, inclusive "Observações", ficam; salvar com sucesso depois de falha grava, fecha o formulário e tira o aviso (AC3 b); com aviso de leitura já na tela, cada salvar insere o aviso uma vez (na base, 0).
+- **Condição:** COND-RF77-01 (CI do PR: base do `main` mais 4 no "Quality Gates"; os 10 testes de `weight-history-safety.spec.ts` na primeira tentativa no "E2E Public", 0 flaky; se não, volta ao `@dev` sem repetir job).
+- **Não executado pelo `@qa`:** CI do PR, rebase, S4/S5/S6/S7/S9/S11 na unidade, mutantes no navegador além do S1, Firefox/WebKit, `npm run dev`/Turbopack, leitor de tela real, `check:predeploy`, CodeRabbit.
+
+`[AUTO-DECISION]` Status → mantido em Ready for Review (motivo: o `@qa` só edita QA Results; o orquestrador põe Done depois do merge).

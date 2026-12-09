@@ -1,6 +1,6 @@
 # REL-FIX-066: Prova por fonte do registro de óbito prende o aviso de erro, os argumentos da chamada e a condição do ramo de verificação
 
-**Status:** Ready (2026-12-09; validada pelo `@po`, GO 9/10; as "Decisões do `@po`" prevalecem sobre o desenho, os ACs e as tarefas do `@sm`)
+**Status:** Ready for Review (2026-12-09; implementada pelo `@dev`, aguardando gate do `@qa`. Validada pelo `@po`, GO 9/10; as "Decisões do `@po`" prevalecem sobre o desenho, os ACs e as tarefas do `@sm`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-89** de `docs/plano-conclusao-2026-12.md:144` (pendências low TEST-RF35-01, TEST-RF35-02 e TEST-RF35-03 do gate do `@qa` da `REL-FIX-035`, `docs/qa/gates/REL-FIX-035-registro-de-obito-error-vazio-do-servidor.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d** (a da linha). Baixa prioridade.
@@ -104,12 +104,12 @@ Sugestões do `@sm` (não medidas por ele): decididas pelo `@po` em D5; as que v
 ## Tarefas (ordem TDD)
 
 - [x] **1. Decisões do `@po`** (D1 a D5 e C1 a C5, seção "Decisões do `@po`"; feito pelo `@po` na validação).
-- [ ] **2. Cópia fora da árvore** com `node_modules` por link; reproduzir a tabela "Medição" (mutantes vivos hoje).
-- [ ] **3. Testes novos** em `obito-error-vazio.test.ts`: `AC4 (i)`, `(j)` e `(k)` (AC1 a AC3), reutilizando `funcao`, `descendants`, `chamadas`, `plano`. Rodar o arquivo: 16 antigos + novos verdes contra o código de hoje.
-- [ ] **4. Mutantes** (AC4) e **refatorações** (AC5), um por vez, na cópia; registrar o teste que cai por mutante; apagar a cópia.
-- [ ] **5. Cabeçalho e L-B84-1** (AC7).
-- [ ] **6. Gate** (AC10): da raiz, `npm run lint`, `npm run typecheck`, `npm test`; conferir o piso de cobertura e `git diff --stat` (AC6).
-- [ ] **7. Story.** Checkboxes, File List real, Dev Agent Record, Change Log.
+- [x] **2. Cópia fora da árvore** com `node_modules` por link; reproduzir a tabela "Medição" (mutantes vivos hoje).
+- [x] **3. Testes novos** em `obito-error-vazio.test.ts`: `AC4 (i)`, `(j)` e `(k)` (AC1 a AC3), reutilizando `funcao`, `descendants`, `chamadas`, `plano`. Rodar o arquivo: 16 antigos + novos verdes contra o código de hoje.
+- [x] **4. Mutantes** (AC4) e **refatorações** (AC5), um por vez, na cópia; registrar o teste que cai por mutante; apagar a cópia.
+- [x] **5. Cabeçalho e L-B84-1** (AC7).
+- [x] **6. Gate** (AC10): da raiz, `npm run lint`, `npm run typecheck`, `npm test`; conferir o piso de cobertura e `git diff --stat` (AC6).
+- [x] **7. Story.** Checkboxes, File List real, Dev Agent Record, Change Log.
 
 ## Riscos
 
@@ -218,7 +218,7 @@ Sem mudança de texto da linha B-89 além de uma nota no fim da coluna de origem
 
 **Acréscimo do `@po` (C5), para o orquestrador:** na linha B-116, no trecho "exige mudar o `REL-FIX-046 AC6` e o `REL-FIX-035 AC4 (c)`", acrescentar "e o `REL-FIX-066 AC4 (k)` (B-89), quando mesclada". Nota de origem da B-89 corrigida: "Hoje o M02 já reprova a suíte por `REL-FIX-046 AC6` (`cadastro-autorizacao-indisponivel.test.ts:251`), mas não `obito-error-vazio.test.ts`; story `REL-FIX-066` (Ready, GO 9/10 do `@po`)."
 
-## File List (prevista)
+## File List (prevista pelo `@sm`)
 
 | Arquivo | Mudança |
 |---|---|
@@ -226,6 +226,68 @@ Sem mudança de texto da linha B-89 além de uma nota no fim da coluna de origem
 | `docs/stories/REL-FIX-066.prova-por-fonte-do-obito-prende-toast-argumentos-e-condicao.md` | checkboxes, File List real, Dev Agent Record, Change Log |
 
 Não tocam o diff: `web/src/**` (incluindo `TutorPetActions.tsx`), os outros testes, `supabase/`, E2E, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `docs/qa/gates/`, `.aiox-core/`.
+
+## File List (real, `@dev`)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/obito-error-vazio.test.ts` | `AC4 (i)`, `(j)` e `(k)` novos (3 testes, com os auxiliares `tipoDoToast` e `acessoDeCopy`), inseridos depois do `AC4 (h)`; cabeçalho cita a `REL-FIX-066`; L-B84-1 ganha o que continua fora (AC7). Nenhum teste existente editado |
+| `docs/stories/REL-FIX-066.prova-por-fonte-do-obito-prende-toast-argumentos-e-condicao.md` | Status, checkboxes, File List real, Dev Agent Record, Change Log |
+
+Nenhum arquivo de `web/src/**` no diff.
+
+## Dev Agent Record (`@dev`, Dex)
+
+**Agente:** `@dev` (Dex), modo YOLO. **Worktree:** `/home/user/wt/b89`, branch `local/b89`, base `b80bd70` (com os commits da story do `@sm` e do `@po`). Node v22.23.5.
+
+**Base medida no worktree antes de começar:** `npm test` da raiz = **2245** testes, 2245 passam, 0 falham, "Piso de cobertura: OK." (C4).
+
+**O que foi feito (IDS: ADAPT do próprio arquivo; nenhum arquivo novo).** Três testes novos em `obito-error-vazio.test.ts`, reutilizando `funcao`, `descendants`, `chamadas` e `plano`, todos recortados em `handleRegistrarObito`:
+
+- `REL-FIX-066 AC4 (i)`: (i.1) exatamente um `toast` com `type: 'error'` e um com `type: 'success'` (o `type` lido como propriedade de nome identificador com literal de string); (i.2) a chamada de erro é `ExpressionStatement` filho direto do bloco do único `if` cuja condição em `plano` é `!result.ok||!result.id`, depois da `VariableStatement` de `copy` e antes do `return` do bloco; (i.3) argumento único, objeto literal, uma propriedade `type`, e o resto é só `...copy` (forma A) ou só `title: copy.title` e `message: copy.message` (forma B, acesso de propriedade puro, sem `?.`); (i.4) todo identificador `copy` do óbito, fora da declaração, está nas posições da forma e o número de usos é igual ao dessas posições.
+- `REL-FIX-066 AC4 (j)`: uma chamada de `requestJsonMutation`, 3 argumentos, o terceiro objeto literal com uma só propriedade, `PropertyAssignment` de nome identificador `method` e valor literal de string `POST`.
+- `REL-FIX-066 AC4 (k)`: exatamente um `if` com condição em `plano` igual a `isMutationOutcomeAmbiguous(result)||result.code==='STATE_CONFLICT'`; nenhum outro `if` do óbito cita `isMutationOutcomeAmbiguous` na condição; no bloco, as instruções diretas `releaseMutation=false`, `setRequiresVerification(true)` e `router.refresh()` uma vez cada. Toda mensagem de falha cita a B-116 e a lista de edição (C3).
+- Cabeçalho e L-B84-1 (AC7): parágrafo da `REL-FIX-066` no cabeçalho; o L-B84-1 mantém as frases antigas e acrescenta o que continua fora (o que o `toast` mostra de fato, troca global de `fetch` ou de `String.prototype.trim`, B02 e B03 do gate).
+
+**Contra o código de hoje:** `obito-error-vazio.test.ts` sozinho = 19 testes, 19 passam (16 antigos sem edição + 3 novos).
+
+**Mutantes (AC4, AC9) e refatorações (AC5).** Cópia fora da árvore (`web/` e `docs/` do worktree, `node_modules` por ligação simbólica); cada mutação aplicada por substituição de texto **só no trecho de `handleRegistrarObito`** (do início da função até o início de `handleExcluirPet`; cada trecho substituído conferido como ocorrência única), `node --experimental-strip-types --test tests/unit/obito-error-vazio.test.ts` rodado, fonte restaurado antes da seguinte; cópia apagada ao fim. Duas rodadas: com o teste antigo (`HEAD`, 16 testes) e com o novo (19).
+
+| Id | Teste antigo (16) | Teste novo (19) | Teste que caiu (cláusula da mensagem) |
+|---|---|---|---|
+| M02 | 16/16 (vivo) | 18/19 | `AC4 (k)` (condição) |
+| M02b | vivo | 18/19 | `AC4 (k)` |
+| M02c | vivo | 18/19 | `AC4 (k)` |
+| M02d | vivo | 18/19 | `AC4 (k)` |
+| M02e | vivo | 18/19 | `AC4 (k)` (corpo) |
+| M02f | vivo | 18/19 | `AC4 (k)` (corpo) |
+| M02g | vivo | 18/19 | `AC4 (k)` (corpo) |
+| M03 | vivo | 18/19 | `AC4 (i)` (i.3) |
+| M14 | vivo | 18/19 | `AC4 (i)` (i.1) |
+| M14b | vivo | 18/19 | `AC4 (i)` (i.1) |
+| B04 | vivo | 18/19 | `AC4 (i)` (i.3) |
+| B12 | vivo | 18/19 | `AC4 (i)` (i.4) |
+| M-T1 | vivo | 18/19 | `AC4 (i)` (i.3) |
+| M-T2 | vivo | 18/19 | `AC4 (i)` (i.1) |
+| M-T3 | vivo | 18/19 | `AC4 (i)` (i.2) |
+| B01 | vivo | 17/19 | `AC4 (i)` (i.3, o `toast` lê `corpoCru`) e `AC4 (j)` |
+| B01b | vivo | 18/19 | `AC4 (j)` |
+| R01 | não rodado | 19/19 | nenhum (verde) |
+| R02 | não rodado | 19/19 | nenhum (verde) |
+| R03 | não rodado | 19/19 | nenhum (verde) |
+
+**Gate de saída (AC10), da raiz do worktree:** `npm run lint` saída 0; `npm run typecheck` (`tsc --noEmit`) saída 0; `npm test` = **2248** testes, 2248 passam, 0 falham, "Piso de cobertura: OK." (2245 + 3 novos).
+
+**Escopo (AC6):** `git diff --stat b80bd70` (fora os commits de story do `@sm` e do `@po`) toca só `web/tests/unit/obito-error-vazio.test.ts` e esta story.
+
+**Invisíveis (AC8):** o `AC9` existente do teste cobre o teste, o componente, a story e o gate da `REL-FIX-035` (verde); esta story e o teste conferidos à parte com um script Python na mesma classe de pontos de código do `INVISIVEL` (0 linhas em cada um).
+
+**Não executado:** mutantes na suíte inteira (só o arquivo sozinho, como pede o AC4); `tsc`/`eslint` contra cada mutante; E2E (item só de teste); CodeRabbit (CLI só no WSL do dono, não exigido).
+
+**Notas:**
+- `[AUTO-DECISION]` (i.1) conta só os `toast` com `type` literal `error`/`success`, sem exigir total de 2 → (motivo: é o texto do AC1; um terceiro `toast` com outro `type` não está entre os mutantes pedidos). Um `toast` com `type: 'warning'` a mais no óbito passaria; registrado para o `@qa`.
+- O AC4 (k) só olha as instruções **diretas** do bloco; aceita instruções extras no bloco (o AC3 pede "contém").
+- O `AC4 (j)` reprova `{ ['method']: 'POST' }` e `{ 'method': 'POST' }` por falha fechada (D5, Risco 1).
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -246,3 +308,4 @@ Resultado: **GO para o `@po`**, com D1 a D3 abertas. Olhar primeiro a D2 (duplic
 |---|---|---|---|
 | 2026-12-09 | 0.1 | Rascunho (Draft) da story, com mutantes medidos no código de hoje | `@sm` (River) |
 | 2026-12-09 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 a D5 e C1 a C5 do `@po`: prova da condição duplicada neste arquivo (edição prevista pela B-116); formas A e B do `toast`; M-T1 e M-T2 mantidos; M02e a M02g, M-T3 e B01b medidos e exigidos; (i.2) como filho direto do bloco; base 2245 nesta árvore; frase sobre o corpo do `if` corrigida | Pax (`@po`) |
+| 2026-12-09 | 0.3 | Implementada: `AC4 (i)`, `(j)` e `(k)` em `obito-error-vazio.test.ts`, cabeçalho e L-B84-1; 17 mutantes mortos no arquivo sozinho (vivos no teste antigo), R01 a R03 verdes; lint, typecheck e test verdes (2245 → 2248). Status: Ready → Ready for Review | Dex (`@dev`) |

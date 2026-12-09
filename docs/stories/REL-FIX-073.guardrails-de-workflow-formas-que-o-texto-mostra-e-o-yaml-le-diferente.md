@@ -1,9 +1,9 @@
 # REL-FIX-073 — Guardrails de texto dos workflows: formas que o texto mostra de um jeito e o YAML lê de outro (aspas simples e coleção em fluxo em várias linhas, `?` em várias linhas, U+FEFF) (só teste)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-95** de `docs/plano-conclusao-2026-12.md:149`; achados **TEST-RF39-01**, **TEST-RF39-02**, **TEST-RF39-03** (low) e **DOC-RF39-01** (low) e o mutante **QM4** do gate `docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml` (`issues:` e `mutations.proprios`); G2 e G3 da `REL-FIX-004` (`docs/stories/REL-FIX-004.guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.md`) e detector de chave repetida da `REL-FIX-039` (`docs/stories/REL-FIX-039.guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.md`).
-**Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,15 d** (a da linha; palpite, não medido). Baixa prioridade.
+**Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,2 d** (o `@po` subiu de 0,15 d: D5 em "Decisões do `@po`"; palpite, não medido). Baixa prioridade.
 **Dependência:** `REL-FIX-039` (B-71), já no `main` (merge `4a56be9`). Árvore do levantamento: `origin/main` em `03b4da1`, worktree `wt/b95`, branch `local/b95`.
 **Numeração:** `REL-FIX-073` indicada pelo orquestrador.
 **Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`) e sem editar workflow.** Só cresce um arquivo de teste: `web/tests/unit/guardrails/ci-workflows.test.ts`. Nenhum arquivo de `.github/workflows/` muda: as formas ficam em **amostras de texto dentro do teste** (o workflow real fica certo).
@@ -90,8 +90,8 @@ F5      (arquivo)    | U+FEFF antes de "name:" na linha 1, e "name: outro nome" 
 | Forma | Arquivo hoje | PyYAML 6.0.3 lê | `yaml` 2.9.0 |
 |---|---|---|---|
 | F1-pc | **400/400** (passa) | `with` = `fetch-depth: 0` e `sparse-checkout: 'web persist-credentials: false '`; **sem** `persist-credentials` | erros `MISSING_CHAR` e `MULTILINE_IMPLICIT_KEY` |
-| F1-nv | **400/400** | `with` do setup-node = `x: 'a node-version: 22.18.0 '`; **sem** `node-version` | idem |
-| F2-pc | **400/400** | `with` = `fetch-depth: 0` e `x: {persist-credentials: false}`; **sem** a chave | `BAD_INDENT`, `BLOCK_AS_IMPLICIT_KEY`, `DUPLICATE_KEY` |
+| F1-nv | **400/400** | `with` do setup-node = `x: 'a node-version: 22.18.0 '`; **sem** `node-version` | só `MISSING_CHAR` (refeito pelo `@po`) |
+| F2-pc | **400/400** | `with` = `fetch-depth: 0` e `x: {persist-credentials: false}`; **sem** a chave | `BAD_INDENT`, `BLOCK_AS_IMPLICIT_KEY`, `MULTILINE_IMPLICIT_KEY`, `DUPLICATE_KEY` |
 | F2-nv | **400/400** | `x: {node-version: 22.18.0}`; **sem** `node-version` | idem |
 | F2s-pc | **400/400** | `x: [{persist-credentials: false}]`; **sem** a chave | idem |
 | F3a-pc | **400/400** | `persist-credentials` = **True**, `sparse-checkout: 'web x: y'` | `MISSING_CHAR`, `BLOCK_AS_IMPLICIT_KEY` |
@@ -122,7 +122,7 @@ F5      (arquivo)    | U+FEFF antes de "name:" na linha 1, e "name: outro nome" 
 
 ## Divergências entre a linha B-95 do plano e o código desta árvore
 
-1. **"cinco workflows"** na linha e no gate: hoje são **7** (`backup-restore-test.yml` e `backup-supabase.yml` são mais novos). A regra varre todo `workflowFiles` e dá 0 nos 7.
+1. **"cinco workflows"** no gate da `REL-FIX-039` (a linha B-95 não diz "cinco"; corrigido pelo `@po`): hoje são **7** (`backup-restore-test.yml` e `backup-supabase.yml` são mais novos). A regra varre todo `workflowFiles` e dá 0 nos 7.
 2. **Números de linha.** Os da linha (`ci.yml`, "primeiro checkout", "primeiro setup-node") são os de hoje: checkout nas linhas 38 a 42 e setup-node nas 44 a 48; `ci-workflows.test.ts` tem 1850 linhas (o gate falava em 400 testes, conferido: 400/400).
 3. **O conserto candidato da linha diz "em toda linha de workflow fora de corpo de escalar em bloco".** Medido: precisa pular **também o comentário** (4 falsos positivos em `ci.yml`, acima). O `@dev` pula comentário de linha inteira e de fim de linha.
 4. **A linha afirma "o `yaml` 2.9.0 recusa todas as formas".** Conferido nas formas de hoje (F1-pc, F2-pc, F3a, F3b, F4a, F4d, F5 por `parseDocument`): todas dão erro; F4 e F5 só `DUPLICATE_KEY`.
@@ -134,16 +134,16 @@ Um checkout sem `persist-credentials: false` grava o token do repositório no `.
 
 ## Desenho (proposta do `@sm`; "Decisões do `@po`", quando houver, prevalecem)
 
-**D1 (um detector novo por acréscimo, sem editar G2, G3 nem `dupKeyProblems`).** Uma função nova no mesmo arquivo (nome sugerido `foldedFormProblems`; o `@dev` decide), no estilo de `escapeKeyProblems` (`:1490`): `(file, source) => Array<{ file, line, text, reason }>`, lendo **toda** linha de **todo** workflow, sem recorte de passo. Pula **corpo de escalar em bloco** (mesmo critério de `dupKeyProblems`: `DUP_KEY_BLOCK` e recuo maior que o da chave) e **comentário** (linha inteira e fim de linha). Em cada linha restante, reprova:
+**D1 (um detector novo por acréscimo, sem editar G2, G3 nem `dupKeyProblems`).** Uma função nova no mesmo arquivo (nome sugerido `foldedFormProblems`; o `@dev` decide), no estilo de `escapeKeyProblems` (`:1490`): `(file, source) => Array<{ file, line, text, reason }>`, lendo **toda** linha de **todo** workflow, sem recorte de passo. Pula **corpo de escalar em bloco** (mesmo critério de `dupKeyProblems`: `DUP_KEY_BLOCK` e recuo maior que o da chave; a linha que **abre** o bloco, como `? |-`, é conferida) e **comentário** (linha inteira e fim de linha; o `#` só abre comentário fora de aspas e depois de espaço, então `run: echo 'a # b'` não é comentário e `x: 'a' # it's` é). Em cada linha restante, reprova:
 
-1. **R1, aspa simples aberta:** sobra aspa simples depois de tirar os pares fechados `'...'` (e `"..."`) da linha (o `''` dentro de aspas simples fecha e abre; o `@dev` define o par). Reprova **as duas linhas** da forma (a que abre e a que fecha), porque as duas acabam com número ímpar.
-2. **R2, coleção em fluxo aberta:** `{` ou `[` sem o `}` ou `]` da mesma linha (contando fora de aspas). `${{ ... }}` é balanceado e passa.
-3. **R3, `?` sem a chave inteira na mesma linha:** linha que, tirado o marcador `- `, é só `?`, `?` com cabeçalho de escalar em bloco, ou `?` só com tag. `? k` e `? k # comentário` (de uma linha) seguem aceitos: já lê o `DUP_KEY_EXPLICIT`.
+1. **R1, aspa simples aberta** (texto corrigido pelo `@po`, D1): aspa simples **que abre escalar** e não fecha na mesma linha (`''` é a aspa escapada). Abre escalar só a aspa **no começo de um nó**: depois do recuo, de `- `, de `? `, de `: ` (dois-pontos seguido de espaço ou fim), de propriedade (`!tag`, `&nome`) ou, dentro de coleção em fluxo aberta na própria linha, depois de `{`, `[` ou `,`. Apóstrofo **no meio de escalar simples** (`it's`, `Don't`, `x: y'`) não abre nada e não conta. **Não** é contagem de aspas por paridade: a paridade deixa passar `it's: 'web` (medido pelo `@po`, A1). Na forma F1 as duas linhas saem (a de abertura e a `'` sozinha, que também está no começo do nó).
+2. **R2, coleção em fluxo aberta** (texto corrigido pelo `@po`, D1): `{` ou `[` **no começo de um nó** (mesmas posições da R1) sem o fecho na mesma linha, contando só o aninhamento aberto ali (um `}` ou `]` dentro de escalar simples antes, como em `x}: {`, não fecha nada: medido pelo `@po`, A2 e A3); e linha cujo conteúdo, tirado o `- `, **começa** por `}` ou `]` (fecho de coleção aberta em outra linha; em contexto de bloco isso nunca é escalar válido). `${{ ... }}` começa por `$`, é escalar simples e passa.
+3. **R3, `?` sem a chave inteira na mesma linha:** linha que, tirado o marcador `- `, é só `?`, `?` com cabeçalho de escalar em bloco, ou `?` só com tag, **com ou sem comentário no fim** (`? # c` também: medido pelo `@po`, A5). `? k` e `? k # comentário` (de uma linha) seguem aceitos: já lê o `DUP_KEY_EXPLICIT`.
 4. **R4, U+FEFF** em qualquer lugar do arquivo (escrito como escape no teste; nenhum literal).
 
-Cada problema sai como `arquivo:linha: texto (até 120 caracteres): motivo` e uma frase de conserto única (estilo `ESCAPE_FIX`, `:1498`), com `assertFindingShape`-equivalente do arquivo (as asserções do `REL-FIX-030 AC7`).
+Cada problema sai como `arquivo:linha: texto (até 120 caracteres): motivo` e uma frase de conserto única (estilo `ESCAPE_FIX`, `:1497`), no formato de mensagem do AC2 da `REL-FIX-039` (`:1818`; correção do `@po`: não existe `assertFindingShape` no arquivo).
 
-**D2 (reprovar a forma, não lê-la).** A linha pede "reprovar"; não pede um parser. Ler a forma por recuo exigiria entender aspas e fluxo em várias linhas, que é onde está o buraco. O custo é um **falso positivo aceito** (falha alto, conserto: reescrever na mesma linha): escalar simples com apóstrofo no meio (`name: Don't`) ou texto com `[`/`{` sem fecho fora de aspas e de bloco. Medido: **nenhum** nos 7 workflows de hoje.
+**D2 (reprovar a forma, não lê-la).** A linha pede "reprovar"; não pede um parser. Ler a forma por recuo exigiria entender aspas e fluxo em várias linhas, que é onde está o buraco. Com a R1 e a R2 pela posição de começo de nó (correção do `@po`), `name: Don't` e `run: echo [x` **não** são acusados (o apóstrofo e o `[` estão no meio de escalar simples). Sobra como **falso positivo aceito** (falha alto, conserto: reescrever na mesma linha) o que a leitura de uma linha só não distingue; o `@dev` declara no item (x) o que sobrar. Medido pelo `@po` com o protótipo dele: **nenhum** achado nos 7 workflows de hoje.
 
 **D3 (fonte e autoteste, mesmo estilo das `REL-FIX-030` e `039`).** Tabela de fontes em memória `[id, grupo, arquivo, linhas]` (B reprova, C controle passa) escrita no `ci.yml` real **ao fim** (como `withWorkflowSource`, `:1737`) ou no ponto que cada forma pede; os testes afirmam a **linha acusada dentro da fonte** (como o AC3 da `REL-FIX-039`). Caracteres invisíveis só por escape.
 
@@ -158,22 +158,23 @@ Cada problema sai como `arquivo:linha: texto (até 120 caracteres): motivo` e um
 Todos em `web/tests/unit/guardrails/ci-workflows.test.ts`; amostras sintéticas; qualquer caractere invisível só por escape.
 
 1. **AC1 (varredura real).** Um teste `REL-FIX-073 (AC1)` roda o detector novo em **todo** `workflowFiles` (os 7 de hoje) e espera `[]`. Falha com uma linha por problema, arquivo, linha, texto e o conserto, nada além.
-2. **AC2 (aspa simples aberta; B-95 (1)).** As fontes F1-pc e F1-nv (e as variantes com o mesmo texto sobre o setup-node) reprovam: o detector acusa **a linha de abertura e a do fecho** (o teste afirma as duas linhas **dentro da fonte**, como o AC3 da `REL-FIX-039`; no protótipo, com a forma no lugar real, saíram as linhas 42 e 44 em F1-pc e 47 e 49 em F1-nv). D4 vale: G2 e G3 aceitam a amostra. A mesma forma com aspa dupla continua reprovada pelo AC22 da `REL-FIX-030` (controle: o detector novo **não** precisa acusá-la).
-3. **AC3 (coleção em fluxo aberta; B-95 (2)).** F2-pc, F2-nv e F2s-pc reprovam, acusando a linha de abertura (`x: {` e `x: [`) e a do fecho (`}` e `]` sozinhos). D4 vale.
-4. **AC4 (recuo menor; B-95 (3)).** F3a-pc, F3b-pc, F3a-nv e F3b-nv reprovam, acusando a linha de abertura e a linha da col. 8. D4 vale **com `dupKeyProblems`**: nas amostras F3a-pc e F3b-pc o detector da `REL-FIX-039` devolve `[]` (o `persist-credentials: true` depois do `false` não é visto), o que a amostra tem de provar.
-5. **AC5 (`?` em várias linhas; B-95 (4)).** F4a-pc, F4b-pc, F4c-pc e F4d reprovam, acusando a linha do `?`. F4b usa o cabeçalho de escalar em bloco com indicador de corte (QA02 do gate). D4 vale com `dupKeyProblems` (`[]` nas amostras). A chave explícita **de uma linha** (`? k`, `? k # c`) **não** é acusada pelo detector novo (segue com o `DUP_KEY_EXPLICIT`).
+2. **AC2 (aspa simples aberta; B-95 (1)).** As fontes F1-pc e F1-nv (e as variantes com o mesmo texto sobre o setup-node) reprovam: o detector acusa **a linha de abertura e a do fecho** (o teste afirma as duas linhas **dentro da fonte**, como o AC3 da `REL-FIX-039`; no protótipo, com a forma no lugar real, saíram as linhas 42 e 44 em F1-pc e 47 e 49 em F1-nv). D4 vale: G2 e G3 aceitam a amostra. A mesma forma com aspa dupla continua reprovada pelo AC22 da `REL-FIX-030` (controle: o detector novo **não** precisa acusá-la). **Acréscimo do `@po`:** as fontes **A1** (`          it's: 'web` / `          persist-credentials: false` / `          a' # b'`) e **A4** (o mesmo no setup-node: `          it's: 'a` / `          node-version: 22.18.0` / `          b' # c'`) reprovam, acusando **pelo menos a linha de abertura** (a de fecho tem a aspa no meio de escalar simples e não precisa sair). D4 vale (medido pelo `@po`: arquivo 400/400 com cada uma no lugar real; o PyYAML lê `it's: 'web persist-credentials: false a'` e `it's: 'a node-version: 22.18.0 b'`, sem a chave).
+3. **AC3 (coleção em fluxo aberta; B-95 (2)).** F2-pc, F2-nv e F2s-pc reprovam, acusando a linha de abertura (`x: {` e `x: [`) e a do fecho (`}` e `]` sozinhos). **Acréscimo do `@po`:** as fontes **A2** (`          x}: {` / `          persist-credentials: false` / `          }`) e **A3** (`          x]: [` / `          persist-credentials: false` / `          ]`) reprovam, acusando a linha de abertura e a do fecho. D4 vale (medido pelo `@po`: 400/400 com cada uma no lugar real; o PyYAML lê `x}: {persist-credentials: false}` e `x]: [{persist-credentials: false}]`).
+4. **AC4 (recuo menor; B-95 (3)).** F3a-pc, F3b-pc, F3a-nv e F3b-nv reprovam, acusando **a linha de abertura** (correção do `@po`: a linha da col. 8, `x: y'` e `y: 1 ]`, tem a aspa e o `]` no meio de escalar simples; com a R1 e a R2 corrigidas ela **não** precisa sair, e o teste não deve exigir nem proibir). D4 vale **com `dupKeyProblems`**: nas amostras F3a-pc e F3b-pc o detector da `REL-FIX-039` devolve `[]` (o `persist-credentials: true` depois do `false` não é visto), o que a amostra tem de provar.
+5. **AC5 (`?` em várias linhas; B-95 (4)).** F4a-pc, F4b-pc, F4c-pc, F4d e **A5** (acréscimo do `@po`: `          ? # c` / `            persist-credentials` / `          : true` depois do `false`; medido 400/400 e PyYAML `persist-credentials: True`) reprovam, acusando a linha do `?`. F4b usa o cabeçalho de escalar em bloco com indicador de corte (QA02 do gate). D4 vale com `dupKeyProblems` (`[]` nas amostras). A chave explícita **de uma linha** (`? k`, `? k # c`) **não** é acusada pelo detector novo (segue com o `DUP_KEY_EXPLICIT`).
 6. **AC6 (U+FEFF; B-95 (5)).** F5 reprova: o detector acusa o U+FEFF no início (linha 1) e o mesmo caractere no meio do arquivo (segunda amostra, U+FEFF no começo de uma linha do meio), e a mensagem diz que o caractere está ali (`U+FEFF`). A fonte escreve o caractere por escape (`\uFEFF`).
 7. **AC7 (mensagem).** A falha diz **arquivo, linha (a física, contada por LF), texto aparado a 120 caracteres e o conserto**, uma linha por problema, o conserto uma vez, e nenhum trecho do workflow além das linhas acusadas (`assert.equal` na mensagem inteira, como o AC2 da `REL-FIX-039`, `:1818`). O conserto diz: escreva a aspa ou a coleção **inteira na mesma linha**, escreva a chave `?` na mesma linha ou use `chave:`, e tire o U+FEFF.
 8. **AC8 (formas legítimas continuam verdes).** Fontes de grupo C, cada uma devolvendo `[]` do detector novo **e** do `dupKeyProblems` (e, quando houver `with`, G2/G3 sobre a amostra):
    - os 7 workflows reais (AC1);
    - aspas simples **fechadas na linha** (`name: 'a: b'`, `run: echo 'x'`, `'it''s'`), coleção em fluxo **fechada** (`with: { a: 1, b: [1, 2] }`) e `if: ${{ github.event_name == 'push' }}`;
-   - **comentário** de linha inteira e de fim de linha com apóstrofo, `[` ou `{` soltos (a classe das linhas 309, 310, 386 e 387 do `ci.yml`);
+   - **comentário** de linha inteira e de fim de linha com apóstrofo, `[` ou `{` soltos (a classe das linhas 309, 310, 386 e 387 do `ci.yml`), incluindo `if: x == 'a' # it's`;
+   - **acréscimo do `@po`:** apóstrofo e colchete no meio de escalar simples e `#` dentro de aspas: `name: Don't`, `run: echo [x`, `run: echo "it's"` e `run: echo 'a # b'` (com a R1 e a R2 pela posição de começo de nó, nenhum é acusado; medido no protótipo do `@po`);
    - **corpo de escalar em bloco** com `{`, `[`, aspa simples ímpar e `? k` sozinho no fim da linha (a classe das linhas de `run:` de `backup-supabase.yml` e `ci.yml`);
    - chave explícita de uma linha `? persist-credentials` e `: false`, e `? persist-credentials # c` (o QM4 prende o segundo; ver AC9);
    - o item `- ` na frente de cada regra (a forma `- x: {` também reprova; a forma fechada `- x: { a: 1 }` passa).
 9. **AC9 (QM4).** A fonte de grupo B `QM4-FONTE` da D6 entra em `DUP_KEY_SOURCES`; com o `DUP_KEY_EXPLICIT` sem o trecho de comentário (mutante QM4), o teste `REL-FIX-039 (AC3)` dela fica vermelho; com o código real, verde. Nenhuma outra linha de `DUP_KEY_SOURCES` muda.
 10. **AC10 (item (x), DOC-RF39-01).** O parágrafo novo do item (x) existe e cita R1 a R4, o falso positivo aceito (D2) e que o Actions não foi conferido; a frase de `:723-724` é trocada (D5). Um teste não confere comentário; a conferência é por `git diff` (AC11) e leitura do `@qa`.
-11. **AC11 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main` do arquivo de teste mostra só linhas `+`, **exceto** as linhas da frase de `:723-724` (no máximo 2 `-`); nenhum `skip`, `todo` ou `only`; os 400 testes de hoje seguem com os mesmos nomes (`grep -c "^test("` e a contagem do `node --test`); `ci-workflows.test.ts` isolado: **400 + N** testes verdes, com N a contagem dos `test(` e das fontes novas (cada fonte do laço é um teste, como em `:1783`). Nenhum teste da `REL-FIX-004`, `026`, `030` ou `039` é editado ou enfraquecido.
+11. **AC11 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main` do arquivo de teste mostra só linhas `+`, **exceto** as linhas da frase de `:723-724` (no máximo 2 `-`); nenhum `skip`, `todo` ou `only`; os 400 testes de hoje seguem com os mesmos nomes (`grep -c "^test("` e a contagem do `node --test`); `ci-workflows.test.ts` isolado: **400 + N** testes verdes, com N a contagem dos `test(` e das fontes novas (cada fonte do laço é um teste, como no laço de `:1795`). Nenhum teste da `REL-FIX-004`, `026`, `030` ou `039` é editado ou enfraquecido.
 12. **AC12 (mutantes do detector novo).** Cada mutante da tabela "Mutantes do detector novo" é aplicado **um por vez** em cópia do repositório inteiro e deixa vermelho **pelo menos um** teste `REL-FIX-073` (o `@dev` registra `falhou/total` e o nome do teste); com o detector devolvendo `[]`, os testes `REL-FIX-073` de B caem e os de C seguem verdes (vermelho antes do verde).
 13. **AC13 (regra da casa).** O arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path` e `node:test` (cabeçalho `:1-9`), sem `console.`, sem escrever em disco; `guardrails-sem-import.test.ts` verde sem edição.
 14. **AC14 (escopo).** `git diff --stat origin/main` mostra só `web/tests/unit/guardrails/ci-workflows.test.ts` e esta story (mais o gate do `@qa` e o plano, do orquestrador). **Nada** em `.github/`, `web/src`, `supabase/`, `.aiox-core/` nem em outro teste.
@@ -181,7 +182,7 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts`; amostras sintéticas;
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
-**1. Formas de hoje (tabela "Resultado medido").** Todas vivas hoje (400/400). Cada uma, escrita como fonte B, deve deixar vermelho o teste da própria fonte e (por D4) provar que G2, G3 ou `dupKeyProblems` a aceitam: F1-pc, F1-nv, F2-pc, F2-nv, F2s-pc, F3a-pc, F3b-pc, F3a-nv, F3b-nv, F4a-pc, F4b-pc, F4c-pc, F4d, F5. O mutante "apagar o detector novo" (devolver `[]`) deixa as 14 vermelhas.
+**1. Formas de hoje (tabela "Resultado medido" e A1 a A5 de "Validação do `@po`").** Todas vivas hoje (400/400). Cada uma, escrita como fonte B, deve deixar vermelho o teste da própria fonte e (por D4) provar que G2, G3 ou `dupKeyProblems` a aceitam: F1-pc, F1-nv, F2-pc, F2-nv, F2s-pc, F3a-pc, F3b-pc, F3a-nv, F3b-nv, F4a-pc, F4b-pc, F4c-pc, F4d, F5 e A1 a A5. O mutante "apagar o detector novo" (devolver `[]`) deixa as 19 vermelhas.
 
 **2. QM4** (apagar `(?:[ \t]+#.*)?` de `DUP_KEY_EXPLICIT`): vivo hoje, 400/400; morre pela fonte `QM4-FONTE` (AC9). Medido.
 
@@ -196,16 +197,21 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts`; amostras sintéticas;
 | M5 | R4 só no início do arquivo (não no meio) | a segunda amostra do AC6 |
 | M6 | não pula comentário | o controle de comentário com apóstrofo (AC1 também, pelas linhas 309, 310, 386 e 387; contagem por `grep`, mutante não executado) |
 | M7 | não pula o corpo de escalar em bloco | o controle de corpo de bloco (AC1 também: 7 linhas de `run:` que terminam em `{` ou `[`; contagem por varredura, mutante não executado) |
-| M8 | R1 acusa só a linha de abertura (não a do fecho) | F1-pc (linha 44), F3a-pc (linha da col. 8) |
+| M8 | R1 acusa só a linha de abertura (não a `'` sozinha do fecho) | F1-pc e F1-nv (linha do fecho) |
+| M8b | R2 não acusa a linha que começa por `}` ou `]` | F2-pc, F2-nv, F2s-pc, A2, A3 (linha do fecho) |
 | M9 | `?` aceito quando o `- ` vem antes (`- ?`) | uma fonte B com `- ?` sozinho |
 | M10 | R3 acusa também `? k` de uma linha | o controle `? persist-credentials` e `? persist-credentials # c` |
 | M11 | mensagem sem a linha, sem o texto ou sem o conserto | o teste da mensagem (AC7), um mutante para cada parte |
+| M12 | R1 por paridade (sobra aspa depois de tirar os pares) em vez de posição de começo de nó (acréscimo do `@po`) | A1 e A4 (e o controle `name: Don't`) |
+| M13 | R2 por contagem de `{`/`[` contra `}`/`]` na linha (acréscimo do `@po`) | A2 e A3 (e o controle `run: echo [x`) |
+| M14 | comentário cortado no primeiro ` #` antes de tirar as aspas (acréscimo do `@po`) | o controle `run: echo 'a # b'` |
+| M15 | R3 sem o `?` seguido só de comentário (acréscimo do `@po`) | A5 |
 
 ## Tarefas (ordem TDD)
 
 - [ ] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-039` (`issues:`, `ataques.burlas_que_passam`) e o trecho `:690-740` (item (x)), `:750-870` (G2, G3), `:1490-1530` (AC22 da `REL-FIX-030`), `:1660-1850` (`REL-FIX-039`) de `ci-workflows.test.ts`.
 - [ ] **T2.** Cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); confirmar a base: `ci-workflows.test.ts` 400/400 e `npm test` da cabeça (medir; a base de hoje é 2264).
-- [ ] **T3 (vermelho).** Escrever as fontes B e C (D3) e o teste de varredura real (AC1) **antes** do detector; ver as 14 burlas vermelhas e os controles verdes contra o detector vazio; e a fonte `QM4-FONTE` (AC9) verde no código e vermelha no mutante.
+- [ ] **T3 (vermelho).** Escrever as fontes B e C (D3) e o teste de varredura real (AC1) **antes** do detector; ver as 19 burlas (14 do `@sm` e A1 a A5 do `@po`) vermelhas e os controles verdes contra o detector vazio; e a fonte `QM4-FONTE` (AC9) verde no código e vermelha no mutante.
 - [ ] **T4 (verde).** Escrever o detector (R1 a R4, D1), a mensagem (AC7) e o parágrafo do item (x) com a frase trocada (D5); rodar o arquivo isolado e o `npm test`.
 - [ ] **T5 (mutantes).** Refazer os mutantes do AC12 na cópia, um por vez (trecho único, contagem 1 conferida); registrar `falhou/total` e o teste; apagar a cópia.
 - [ ] **T6.** Conferir AC11 a AC15 (`git diff -U0`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto, lint, typecheck e test da raiz); marcar as caixas, File List, Dev Agent Record e Change Log.
@@ -215,7 +221,7 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts`; amostras sintéticas;
 1. **Mesmo arquivo que a B-88 e a B-79, em sequência.** Esta story (B-95), a **B-88** (lacunas do AC22 da `REL-FIX-030`: fontes `CT4` e `PB12`, teste da mensagem do escape, frase no item (viii)) e a **B-79** (chave `uses` fabricada por tag de YAML, `%` no começo da linha e `!!`/`!<` em qualquer lugar, também no item (viii)) editam `ci-workflows.test.ts` e **entram uma depois da outra** (esta primeiro, pela ordem do lote). Consequências: (a) a base muda: as contagens 400 (arquivo) e 2264 (`npm test`) são **de hoje**; quem vier depois mede de novo, e os `+N` de cada story somam; (b) risco de conflito textual no comentário de limites (a B-95 mexe no item (x), a B-88 e a B-79 no (viii)) e no fim das tabelas de fontes (`DUP_KEY_SOURCES` aqui; `ESCAPE_SOURCES` e `USES_SOURCES` lá): rebase e resolução ficam com quem entrar depois; (c) **interação de regra**: a B-79 reprova `!!` e `!<` em **toda** linha de workflow e esta story acrescenta fontes de texto com `!!str` (F4c). o `@dev` da B-79 confere se a regra dela alcança as amostras desta story (não medido); (d) o item (x) e o (viii) são parágrafos separados do comentário: nenhuma das três mexe no mesmo parágrafo.
 2. **Falso positivo aceito (D2).** Escalar simples com apóstrofo no meio, ou `{`/`[` sem fecho fora de aspas, bloco e comentário, passa a reprovar. Hoje: 0 nos 7 workflows. O conserto está na mensagem.
 3. **Comentário e bloco têm que ser pulados** (4 linhas de comentário e 7 de corpo de bloco que a regra ingênua acusaria, medido). Quem mexer no recorte do bloco tem o M6 e o M7.
-4. **Quebra de linha que não é LF.** `dupKeyProblems` divide por `\r`, U+0085, U+2028 e U+2029 (`DUP_KEY_BREAK`, `:1655`); o detector novo conta a linha física por LF. Com CRLF, `\r` no fim da linha não pode virar aspa nem fluxo aberto. O `@dev` decide e declara no item (x); não medi CRLF com o detector novo (o gate da `REL-FIX-039` mediu que 162 testes antigos já caem com CRLF no arquivo inteiro).
+4. **Quebra de linha que não é LF.** `dupKeyProblems` divide por `\r`, U+0085, U+2028 e U+2029 (`DUP_KEY_BREAK`, `:1659`); o detector novo conta a linha física por LF. Com CRLF, `\r` no fim da linha não pode virar aspa nem fluxo aberto. O `@dev` decide e declara no item (x); não medi CRLF com o detector novo (o gate da `REL-FIX-039` mediu que 162 testes antigos já caem com CRLF no arquivo inteiro).
 5. **A aspa dentro de aspa dupla e `#` dentro de aspas.** `echo "it's"` não pode acusar R1; um `#` entre aspas não é comentário. O protótipo trata o primeiro (tira os pares `"..."` antes); o segundo (cortar o comentário num `#` entre aspas) pode dar falso negativo ou positivo em casos raros. Fonte de controle a critério do `@dev`.
 6. **Autoteste só em memória.** Nenhuma forma é gravada em `.github/workflows/`; o teste monta o texto em memória (como a `REL-FIX-039`). Um erro de montagem (linha acusada fora da fonte) é pego pelo AC3 da `REL-FIX-039`, repetido aqui por fonte.
 7. **Como o GitHub Actions lê as formas não foi conferido.** A regra reprova a forma de qualquer modo (D2); se um dia o Actions as lesse de outro jeito, nada muda na regra.
@@ -263,11 +269,84 @@ Nenhum arquivo de `.github/`, `web/src`, `supabase/` nem `.aiox-core/`.
 - **D6.** A linha tem cinco itens e o pedido de partida resumia três. Proposta: cobrir os cinco (a linha é a fonte); (4) e (5) são separáveis sem mexer nos outros.
 - **D7.** Registrar INFO-RF39-01 (`Persist-Credentials` com outra caixa) como fora de escopo, sem linha nova (não conferido no Actions).
 
+## Validação do `@po` (2026-12-09)
+
+Base conferida: `local/b95` em `5b52677` (base `03b4da1`), cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link, Node 22.23.5, PyYAML 6.0.3, `yaml` 2.9.0 de `web/node_modules`. Cada forma foi escrita **uma por vez** no `ci.yml` da cópia (primeiro checkout, linha 42; primeiro setup-node, linha 47), rodado o `ci-workflows.test.ts` inteiro e o `ci.yml` restaurado e conferido por `cmp` depois de cada uma. Cópia apagada no fim.
+
+### Checklist de 10 pontos
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título | claro: diz as formas e "só teste" | 1 |
+| 2 | Descrição | problema em linguagem simples e no código; linhas conferidas (`:712`, `:723-724`, `:750`, `:831`, `:847`, `:1490`, `:1513`, `:1666`, `:1673`, `:1737`, `:1749`, `:1818`); quatro referências erradas corrigidas (`:1655` era `:1659`, `:1498` era `:1497`, `:1783` era o laço de `:1795`, `assertFindingShape` não existe) e a divergência 1 ("cinco" está no gate, não na linha) | 1 |
+| 3 | ACs testáveis | testáveis e com mutantes, mas a R1 e a R2 por paridade deixam passar três formas que o `@po` mediu (A1 a A3), e o AC4 e o M8 exigiam acusar a linha da col. 8, que uma regra correta não acusa; corrigido (D1, AC2 a AC5, AC8, M8, M8b, M12 a M15) | 0,5 |
+| 4 | Escopo | só o arquivo de teste; nada em `.github/workflows/`, `web/src`, `supabase/`; fora de escopo explícito | 1 |
+| 5 | Dependências | `REL-FIX-039` (B-71) no `main` (`4a56be9`); B-88 e B-79 depois, no mesmo arquivo (risco 1) | 1 |
+| 6 | Estimativa | 0,15 d não cobre as cinco fontes e quatro controles novos e a regra por posição de nó; 0,2 d (D5) | 0,5 |
+| 7 | Valor | claro e honesto ("proteção contra estrago futuro, não conserto de bug") | 1 |
+| 8 | Riscos | oito riscos reais; o risco 5 viu a ordem aspa/comentário mas a deixou opcional e não viu o apóstrofo no meio de escalar simples; virou controle obrigatório (AC8) | 0,5 |
+| 9 | Critério de pronto | AC1 a AC15, mutantes e gate de saída | 1 |
+| 10 | Alinhamento com o plano | cobre (1) a (5) da linha B-95; divergências declaradas; texto da linha com 7 barras | 1 |
+
+**Nota: 8/10. Decisão: GO**, com as correções desta seção e de "Decisões do `@po`" já aplicadas no texto.
+
+### Afirmações do `@sm` refeitas por execução (amostra pedida: uma forma de cada família e mais)
+
+| Forma | `ci-workflows.test.ts` | PyYAML 6.0.3 lê | `yaml` 2.9.0 | Confere com o `@sm`? |
+|---|---|---|---|---|
+| base | 400/400 | — | — | sim |
+| F1-pc (aspa simples multilinha) | 400/400 | `sparse-checkout: 'web persist-credentials: false '`, sem a chave | `MISSING_CHAR`, `MULTILINE_IMPLICIT_KEY` | sim |
+| F1-nv | 400/400 | `x: 'a node-version: 22.18.0 '`, sem a chave | só `MISSING_CHAR` | sim, menos o "idem" do `yaml` (corrigido) |
+| F2-pc (fluxo aberto) | 400/400 | `x: {persist-credentials: false}` | `BAD_INDENT`, `BLOCK_AS_IMPLICIT_KEY`, `MULTILINE_IMPLICIT_KEY`, `DUPLICATE_KEY` | sim (faltava `MULTILINE_IMPLICIT_KEY`; corrigido) |
+| F2s-pc | 400/400 | `x: [{persist-credentials: false}]` | idem F2-pc | sim |
+| F3a-pc (recuo menor) | 400/400 | `persist-credentials: True`, `sparse-checkout: 'web x: y'` | `MISSING_CHAR`, `BLOCK_AS_IMPLICIT_KEY`, `MULTILINE_IMPLICIT_KEY` | sim |
+| F3b-nv (recuo menor) | 400/400 | `node-version: '18.0.0'` | `BAD_INDENT` e outros | sim |
+| F4a-pc (`?` sozinho) | 400/400 | `persist-credentials: True` | `DUPLICATE_KEY` | sim |
+| F4c-pc (`? !!str`) | 400/400 | `True` | `DUPLICATE_KEY` | sim |
+| F4d (segundo `with`) | 400/400 | `with: {ref: main}` | `DUPLICATE_KEY` | sim |
+| F5 (U+FEFF) | 400/400 | `name: outro nome` | `DUPLICATE_KEY` | sim |
+| aspa dupla (controle) | 341/400, primeiro vermelho `AC22 (REL-FIX-030)` | sem a chave | — | sim |
+| `? persist-credentials # c` (controle) | 358/400, primeiro vermelho `REL-FIX-039 (AC1)` | `True` | — | sim |
+| **QM4** sem fonte nova | 400/400 (vivo) | — | — | sim |
+| **QM4** com `QM4-FONTE` | 400/401, cai só `REL-FIX-039 (AC3): QM4-FONTE (burla, ci.yml) reprova` | — | — | sim |
+| código real com `QM4-FONTE` | 401/401 | — | — | sim |
+
+As duas divergências que o `@sm` contou por varredura, refeitas com `awk`, `grep` e um protótipo próprio do `@po` (descartável, fora da árvore): **4** linhas de comentário com aspa simples ímpar, todas no `ci.yml` (309, 310, 386, 387); **7** linhas terminadas em `{` dentro de corpo de `run:` (`backup-supabase.yml` 88, 151, 187, 206, 240; `ci.yml` 557, 665), nenhuma terminada em `[`. Sem pular comentário e bloco, a regra acusa exatamente essas 11; pulando, **0** nos 7 workflows. Nenhum U+FEFF; linha 1 de todos é `name:`. `npm test` da cópia: **2264/2264**, "Piso de cobertura: OK." (confere com o número do orquestrador).
+
+### Burlas novas do `@po` contra a R1 e a R2 do rascunho (paridade)
+
+Todas passam hoje no arquivo inteiro (**400/400**, no lugar real) e o PyYAML lê o `with` sem a chave ou com o valor de baixo. Com a R1 e a R2 escritas no rascunho ("sobra aspa depois de tirar os pares"; "`{` ou `[` sem `}` ou `]` na linha"), A1 a A4 **não** são acusadas em nenhuma linha (medido no protótipo de paridade do `@po`).
+
+| Id | Forma | PyYAML 6.0.3 lê | `yaml` 2.9.0 |
+|---|---|---|---|
+| A1 | `it's: 'web` / `persist-credentials: false` / `a' # b'` (checkout) | `it's: 'web persist-credentials: false a'`, sem a chave | `MISSING_CHAR` |
+| A2 | `x}: {` / `persist-credentials: false` / `}` | `x}: {persist-credentials: false}` | `BAD_INDENT` e outros |
+| A3 | `x]: [` / `persist-credentials: false` / `]` | `x]: [{persist-credentials: false}]` | `BAD_INDENT` e outros |
+| A4 | `it's: 'a` / `node-version: 22.18.0` / `b' # c'` (setup-node) | `it's: 'a node-version: 22.18.0 b'`, sem `node-version` | `MISSING_CHAR` |
+| A5 | `? # c` / `  persist-credentials` / `: true` depois do `false` | `persist-credentials: True` | `DUPLICATE_KEY` |
+
+A5 é o `?` com comentário no fim: a R3 do rascunho ("é só `?`") era ambígua. O protótipo do `@po` com a R1 e a R2 pela **posição de começo de nó** acusa A1 a A5, F1 (as duas linhas), F2, F3 (a linha de abertura), F4 e o `x: !!str 'a`, dá **0** nos 7 workflows e **0** nos controles `name: Don't`, `run: echo [x`, `run: echo {x`, `run: echo "it's"`, `run: echo 'a # b'`, `if: x == 'a' # it's`, `w: 'it''s'`, `y: { a: 1, b: [1, 2] }`, `${{ ... 'push' }}` e `? persist-credentials # c`. A regra "linha que começa por `}` ou `]`" dá 0 nos 7 workflows e acusa o fecho de A2, A3 e F2. O protótipo não é a implementação.
+
+### Não executado pelo `@po`
+
+`lint` e `typecheck`; as formas F1-pc a F5 nos outros workflows; CRLF com o detector novo; como o GitHub Actions lê cada forma; mutantes M1 a M15 (dependem da implementação).
+
+## Decisões do `@po` (prevalecem sobre "Decisões abertas" e sobre o texto do `@sm`)
+
+Os D1 a D7 abaixo são os da lista "Decisões abertas para o `@po`"; os D1 a D6 de "Desenho" são outra numeração (do desenho) e seguem valendo com as correções marcadas no texto.
+
+- **D1/D2 — Detector novo por acréscimo, que reprova a forma; a R1 e a R2 pela posição de começo de nó, não por paridade.** Motivo: a linha pede "reprovar"; e a paridade deixa passar A1 a A4 (medido). A aspa ou o `{`/`[` só contam quando abrem nó (depois do recuo, `- `, `? `, `: `, propriedade, ou `{`, `[`, `,` de fluxo aberto na linha); linha que começa por `}` ou `]` reprova (fecho); o `#` só abre comentário fora de aspas. Efeito colateral bom: `name: Don't` e `run: echo [x` deixam de ser falso positivo. G2, G3 e `dupKeyProblems` não são editados; a D4 do desenho copia as expressões do G2 (`:839`) e do G3 (`:853`) no autoteste, sem tocar nos testes deles.
+- **D3 — U+FEFF reprova em qualquer lugar do arquivo.** Motivo: é o texto da linha ("U+FEFF em qualquer lugar do arquivo"); a segunda amostra do AC6 fica.
+- **D4 — A frase de `:723-724` é trocada (no máximo duas linhas `-`).** Motivo: é falsa (a linha de dentro é lida e fecha o mapa) e a DOC-RF39-01 pede a correção. A frase sai da lista "NÃO é lido" e o resto das linhas 723 e 724 (a chave entre aspas com escape; o MS1) fica igual; o texto novo vai no parágrafo acrescentado do item (x).
+- **D5 — 0,2 d.** Motivo: 19 burlas (14 e A1 a A5), cerca de 15 controles, quatro regras com a posição de nó e 19 mutantes medidos um por vez.
+- **D6 — Os cinco itens numa story só; (4) e (5) não se separam.** Motivo: mesmo detector e mesma mensagem; (4) e (5) são duas regras de uma linha cada (R3, R4); separar criaria mais uma story no mesmo arquivo numa fila que já tem B-88 e B-79 (mais um rebase) e a linha B-95 lista os cinco.
+- **D7 — INFO-RF39-01 (`Persist-Credentials` com outra caixa) fica fora de escopo, sem linha nova.** Motivo: já está registrada como INFO no gate da `REL-FIX-039`; como o Actions trata a caixa do nome do input não foi conferido; não é forma "que o texto mostra e o YAML lê diferente".
+
 ## Texto proposto para o plano
 
-Linha B-95 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro de célula):
+Linha B-95 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro de célula; revista pelo `@po` depois da validação, contagem de barras conferida por script):
 
-| B-95 | Guardrails de texto dos workflows (G2 e G3 da `REL-FIX-004` e o detector de chave repetida da `REL-FIX-039`) enganados por formas que o texto mostra de um jeito e o YAML lê de outro (achado do `@po` na validação da `REL-FIX-039`, B-71, e do `@qa` no gate dela, `docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml`; não é chave repetida escrita em linhas de chave, fica fora da B-71). Story `REL-FIX-073` (Draft; escrita pelo `@sm` em 2026-12-09 sobre `03b4da1`). Medido pelo `@sm` em cópia do repositório inteiro (PyYAML 6.0.3 e `yaml` 2.9.0; primeiro checkout e primeiro setup-node do `ci.yml`; arquivo `ci-workflows.test.ts` 400/400 em todas as formas): (1) aspas simples abertas numa linha e fechadas mais abaixo: o PyYAML lê `sparse-checkout` com o texto da linha de baixo e fica sem `persist-credentials` (ou sem `node-version`); a mesma forma com aspas duplas já reprova no AC22 da `REL-FIX-030` (341/400); (2) coleção em fluxo aberta no fim da linha (`x: {`, `x: [`): a chave vira filha de `x`; (3) as duas formas com a linha de dentro num recuo menor que o do `with`: o detector da `REL-FIX-039` fecha o mapa e o PyYAML lê o `persist-credentials: true` (ou o `node-version` de 18.0.0) escrito depois; (4) chave explícita em várias linhas (`?` sozinho, `?` com escalar em bloco, `?` só com tag): `persist-credentials: true` escrito depois do `false` passa e um segundo `with` assim escrito apaga o primeiro; o mutante QM4 segue vivo (400/400; morre com uma fonte `? k # comentário`); (5) U+FEFF no início do arquivo esconde a chave da linha 1. O `yaml` 2.9.0 recusa todas as formas. Hoje os 7 workflows não têm nenhuma delas; a regra tem que pular comentário (4 linhas de `ci.yml` com apóstrofo) e corpo de escalar em bloco (7 linhas de `run:` terminadas em `{` ou `[`). Como o GitHub Actions lê as formas não foi conferido. Conserto: detector novo por acréscimo que reprova, fora de comentário e de corpo de escalar em bloco, aspa simples aberta, `{` ou `[` sem fechamento na linha, `?` sem a chave inteira na linha e U+FEFF; fonte `? k # comentário` no autoteste da `REL-FIX-039`; item (x) dos limites acertado por acréscimo (DOC-RF39-01). Só o arquivo de teste muda. Vai depois dela, no mesmo arquivo, a B-88 e depois a B-79. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-71 | 0,15 d | as 14 formas (1) a (5), com `persist-credentials` e, onde couber, com `node-version`, reprovam com mensagem que diz o arquivo, a linha e o conserto, e cada uma é aceita pelo G2, G3 ou detector de hoje (a amostra engana de fato); QM4 morre; o item (x) dos limites diz o que a regra nova cobre (DOC-RF39-01); nenhum falso positivo nos 7 workflows de hoje nem nos controles (comentário, corpo de bloco, aspas e fluxo fechados, `? k` de uma linha); os testes da `REL-FIX-004`, `026`, `030` e `039` seguem sem afrouxar; lint, typecheck e test verdes |
+| B-95 | Guardrails de texto dos workflows (G2 e G3 da `REL-FIX-004` e o detector de chave repetida da `REL-FIX-039`) enganados por formas que o texto mostra de um jeito e o YAML lê de outro (achado do `@po` na validação da `REL-FIX-039`, B-71, e do `@qa` no gate dela, `docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml`; não é chave repetida escrita em linhas de chave, fica fora da B-71). Story `REL-FIX-073` (Ready, GO 8/10 do `@po`; escrita pelo `@sm` em 2026-12-09 sobre `03b4da1`). Medido pelo `@sm` e refeito pelo `@po` em cópia do repositório inteiro (PyYAML 6.0.3 e `yaml` 2.9.0; primeiro checkout e primeiro setup-node do `ci.yml`; arquivo `ci-workflows.test.ts` 400/400 em todas as formas): (1) aspas simples abertas numa linha e fechadas mais abaixo: o PyYAML lê `sparse-checkout` com o texto da linha de baixo e fica sem `persist-credentials` (ou sem `node-version`); a mesma forma com aspas duplas já reprova no AC22 da `REL-FIX-030` (341/400); (2) coleção em fluxo aberta no fim da linha (`x: {`, `x: [`): a chave vira filha de `x`; (3) as duas formas com a linha de dentro num recuo menor que o do `with`: o detector da `REL-FIX-039` fecha o mapa e o PyYAML lê o `persist-credentials: true` (ou o `node-version` de 18.0.0) escrito depois; (4) chave explícita em várias linhas (`?` sozinho, com comentário, com escalar em bloco ou só com tag): `persist-credentials: true` escrito depois do `false` passa e um segundo `with` assim escrito apaga o primeiro; o mutante QM4 segue vivo (400/400; morre com uma fonte `? k # comentário`, 400/401); (5) U+FEFF no início do arquivo esconde a chave da linha 1. O `@po` achou mais quatro formas de (1) e (2) que uma regra por paridade não vê (apóstrofo ou `}`/`]` em escalar simples antes da abertura, como `it's: 'web` e `x}: {`): a regra conta a aspa e o `{`/`[` só no começo de um nó. O `yaml` 2.9.0 recusa todas as formas. Hoje os 7 workflows não têm nenhuma delas; a regra tem que pular comentário (4 linhas de `ci.yml` com apóstrofo) e corpo de escalar em bloco (7 linhas de `run:` terminadas em `{`). Como o GitHub Actions lê as formas não foi conferido. Conserto: detector novo por acréscimo que reprova, fora de comentário e de corpo de escalar em bloco, aspa simples ou `{`/`[` que abrem nó sem fechamento na linha, linha que começa por `}` ou `]`, `?` sem a chave inteira na linha e U+FEFF em qualquer lugar; fonte `? k # comentário` no autoteste da `REL-FIX-039`; item (x) dos limites acertado (DOC-RF39-01; a frase errada sai, o resto por acréscimo). Só o arquivo de teste muda. Vai depois dela, no mesmo arquivo, a B-88 e depois a B-79. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-71 | 0,2 d | as 19 formas de (1) a (5) (14 do `@sm` e 5 do `@po`), com `persist-credentials` e, onde couber, com `node-version`, reprovam com mensagem que diz o arquivo, a linha e o conserto, e cada uma é aceita pelo G2, G3 ou detector de hoje (a amostra engana de fato); QM4 morre; o item (x) dos limites diz o que a regra nova cobre (DOC-RF39-01); nenhum falso positivo nos 7 workflows de hoje nem nos controles (comentário, corpo de bloco, aspas e fluxo fechados, apóstrofo e colchete no meio de escalar simples, `#` dentro de aspas, `? k` de uma linha); os testes da `REL-FIX-004`, `026`, `030` e `039` seguem sem afrouxar; lint, typecheck e test verdes |
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -295,3 +374,4 @@ Linha B-95 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro d
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-95 a partir do gate da `REL-FIX-039` e das formas medidas em `03b4da1`. |
+| 2026-12-09 | `@po` (Pax) | Validated GO (8/10) — Status: Draft → Ready. Amostra refeita em cópia (F1-pc, F1-nv, F2-pc, F2s-pc, F3a-pc, F3b-nv, F4a-pc, F4c-pc, F4d, F5, QM4 e as duas varreduras); R1 e R2 corrigidas para posição de começo de nó; burlas A1 a A5, controles e mutantes M8b, M12 a M15 acrescentados; AC2 a AC5 e AC8 corrigidos; referências de linha corrigidas; estimativa 0,2 d; D1 a D7 decididas; linha do plano revista. |

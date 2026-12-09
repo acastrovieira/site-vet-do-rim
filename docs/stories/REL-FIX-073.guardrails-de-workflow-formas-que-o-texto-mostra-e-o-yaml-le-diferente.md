@@ -1,6 +1,6 @@
 # REL-FIX-073 — Guardrails de texto dos workflows: formas que o texto mostra de um jeito e o YAML lê de outro (aspas simples e coleção em fluxo em várias linhas, `?` em várias linhas, U+FEFF) (só teste)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-95** de `docs/plano-conclusao-2026-12.md:149`; achados **TEST-RF39-01**, **TEST-RF39-02**, **TEST-RF39-03** (low) e **DOC-RF39-01** (low) e o mutante **QM4** do gate `docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml` (`issues:` e `mutations.proprios`); G2 e G3 da `REL-FIX-004` (`docs/stories/REL-FIX-004.guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.md`) e detector de chave repetida da `REL-FIX-039` (`docs/stories/REL-FIX-039.guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.md`).
 **Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,2 d** (o `@po` subiu de 0,15 d: D5 em "Decisões do `@po`"; palpite, não medido). Baixa prioridade.
@@ -209,12 +209,12 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts`; amostras sintéticas;
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-039` (`issues:`, `ataques.burlas_que_passam`) e o trecho `:690-740` (item (x)), `:750-870` (G2, G3), `:1490-1530` (AC22 da `REL-FIX-030`), `:1660-1850` (`REL-FIX-039`) de `ci-workflows.test.ts`.
-- [ ] **T2.** Cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); confirmar a base: `ci-workflows.test.ts` 400/400 e `npm test` da cabeça (medir; a base de hoje é 2264).
-- [ ] **T3 (vermelho).** Escrever as fontes B e C (D3) e o teste de varredura real (AC1) **antes** do detector; ver as 19 burlas (14 do `@sm` e A1 a A5 do `@po`) vermelhas e os controles verdes contra o detector vazio; e a fonte `QM4-FONTE` (AC9) verde no código e vermelha no mutante.
-- [ ] **T4 (verde).** Escrever o detector (R1 a R4, D1), a mensagem (AC7) e o parágrafo do item (x) com a frase trocada (D5); rodar o arquivo isolado e o `npm test`.
-- [ ] **T5 (mutantes).** Refazer os mutantes do AC12 na cópia, um por vez (trecho único, contagem 1 conferida); registrar `falhou/total` e o teste; apagar a cópia.
-- [ ] **T6.** Conferir AC11 a AC15 (`git diff -U0`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto, lint, typecheck e test da raiz); marcar as caixas, File List, Dev Agent Record e Change Log.
+- [x] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-039` (`issues:`, `ataques.burlas_que_passam`) e o trecho `:690-740` (item (x)), `:750-870` (G2, G3), `:1490-1530` (AC22 da `REL-FIX-030`), `:1660-1850` (`REL-FIX-039`) de `ci-workflows.test.ts`.
+- [x] **T2.** (cópia feita e `ci-workflows.test.ts` 400/400 na base conferidos pelo `@sm`/`@po`; o `@dev` **não** remediu o `npm test` da base: usou o 2264 do orquestrador; a cópia do `@dev` foi para os mutantes) Cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); confirmar a base: `ci-workflows.test.ts` 400/400 e `npm test` da cabeça (medir; a base de hoje é 2264).
+- [x] **T3 (vermelho).** Escrever as fontes B e C (D3) e o teste de varredura real (AC1) **antes** do detector; ver as 19 burlas (14 do `@sm` e A1 a A5 do `@po`) vermelhas e os controles verdes contra o detector vazio; e a fonte `QM4-FONTE` (AC9) verde no código e vermelha no mutante.
+- [x] **T4 (verde).** Escrever o detector (R1 a R4, D1), a mensagem (AC7) e o parágrafo do item (x) com a frase trocada (D5); rodar o arquivo isolado e o `npm test`.
+- [x] **T5 (mutantes).** Refazer os mutantes do AC12 na cópia, um por vez (trecho único, contagem 1 conferida); registrar `falhou/total` e o teste; apagar a cópia.
+- [x] **T6.** Conferir AC11 a AC15 (`git diff -U0`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto, lint, typecheck e test da raiz); marcar as caixas, File List, Dev Agent Record e Change Log.
 
 ## Riscos
 
@@ -250,6 +250,83 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts`; amostras sintéticas;
 ## Invariantes respeitados
 
 Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencial, sem produção (invariantes 1 a 4, 6 e 7 do `CLAUDE.md`: nada a tocar). Sem PII: as amostras são sintéticas (`x`, `y`, `web`, `outro nome`).
+
+## File List (real, `@dev`)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | +307 / -2 linhas: `foldedFormProblems` (R1 a R4) e auxiliares, `FOLDED_FIX`, `FOLDED_SOURCES` (22 burlas e 8 controles), cópia de G2/G3/`dupKeyProblems` para a D4 (`foldedGuardAccepts`), testes `REL-FIX-073` (AC1, D4, AC7 e um por fonte), `QM4-FONTE` no fim de `DUP_KEY_SOURCES`, parágrafo novo no item (x) e a frase de `:723-724` trocada (as 2 linhas `-`) |
+| `docs/stories/REL-FIX-073.guardrails-de-workflow-formas-que-o-texto-mostra-e-o-yaml-le-diferente.md` | Status, tarefas, File List, Dev Agent Record, Change Log |
+
+## Dev Agent Record (`@dev`, Dex, 2026-12-09)
+
+**Árvore:** `local/b95` sobre `99bb4ec` (base `03b4da1`); commit do teste `ca9dcd8`. Node v22.23.5.
+
+### O que foi feito (TDD)
+
+1. **Vermelho.** Fontes, testes e cópia dos guardrails escritos com o detector devolvendo `[]`: arquivo **410/433**; caíram as 22 fontes B e o teste da mensagem (AC7), todas com "nenhuma linha acusada" (a D4 passou em todas: G2, G3 e `dupKeyProblems` de hoje aceitam cada amostra); AC1 e os 8 controles verdes.
+2. **Verde.** `foldedFormProblems` (recorte de bloco e item como `dupKeyProblems`, reaproveitando `DUP_KEY_BREAK` e `DUP_KEY_ITEM`; varredura por posição de começo de nó em `foldedScan`): **433/433**; com `QM4-FONTE`: **434/434**. Nada de G2, G3 nem `dupKeyProblems` foi editado.
+3. **Item (x).** A frase de `:723-724` saiu (as 2 únicas linhas `-` do diff) e entrou um texto que diz que a linha de dentro **é lida** como chave e que a forma reprova pela `REL-FIX-073`; parágrafo novo no fim do item (x) com R1 a R4, a posição de nó, o que é pulado, o falso positivo aceito e "como o Actions lê não foi conferido".
+
+### Linhas acusadas por fonte (medido, linha dentro da fonte)
+
+F1-pc e F1-nv: 4 e 6 (abertura e `'` sozinha). A1 e A4: 4. F2-pc, F2-nv, F2s-pc, A2, A3: 4 (aberta) e 6 (fecho). F3a-pc, F3b-pc, F3a-nv, F3b-nv: 5 (abertura; a linha da col. 8 não sai). F4a-pc, F4b-pc, F4c-pc, F4d, A5: 5 (o `?`). F5: só a linha 1 do arquivo, motivo `U+FEFF`. F5-MEIO: 5. Controles: nenhum achado.
+
+### Decisões e acréscimos (fora do texto literal dos ACs)
+
+- `[AUTO-DECISION]` Uma entrada por linha física, com os motivos juntos por `; ` → evita repetir a linha quando duas regras a acusam (AC7: "uma linha por problema").
+- `[AUTO-DECISION]` CR, U+0085, U+2028 e U+2029 dividem a linha, como em `dupKeyProblems` (risco 4). Medido: com os 7 workflows em CRLF, 0 achado; F1-pc em CRLF acusa as mesmas linhas 4 e 6.
+- `[AUTO-DECISION]` Aspa dupla aberta: a varredura da linha para ali e não acusa (fica com o AC22 da `REL-FIX-030`, como o AC2 manda).
+- Fontes a mais, além das 19: `ITEM-Q` (`- ?` sozinho, M9), `ITEM-FLUXO` (`- x: {`, AC8) e `F5-MEIO` (segunda amostra do AC6; U+FEFF no começo de uma linha do meio, aceita por G2 e por `dupKeyProblems`). Na F5 a D4 é só `dupKeyProblems` (a chave escondida é `name`). `ITEM-Q` e `ITEM-FLUXO` não têm D4 (não são burla de G2/G3).
+- Teste a mais `REL-FIX-073 (AC2 a AC6, D4)`: a cópia de G2, G3 e `dupKeyProblems` aceita o `ci.yml` real e **reprova** a forma direta (checkout sem `with`, `persist-credentials: true`, `node-version: '18.0.0'`, chave repetida), para a D4 não ser vazia.
+- Controles do AC8 com linhas na posição de nó dentro de comentário (`# passo: 'aberto`, `# mapa: {`, `#}`, `# ?`) e de corpo de bloco (`x: {`, `'`, `]`, `?`, `? k`, `}`; cabeçalhos `|`, `>- # c` e `|2`): sem eles, M6 e M7 só cairiam por acaso (ver abaixo).
+
+### Mutantes (cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link, um por vez, trecho único com contagem 1 conferida, arquivo inteiro rodado; cópia apagada)
+
+Total do arquivo: 434. Rodados duas vezes (a segunda depois de trocar 3 U+FEFF literais, que o editor tinha gravado, por `\uFEFF`; mesmos números).
+
+| Mutante | Vermelhos | Testes que caem |
+|---|---|---|
+| detector vazio (`return []`) | 23/434 | as 22 fontes B e o AC7; controles e AC1 verdes |
+| M1 sem R1 | 7/434 | F1-pc, F1-nv, A1, A4, F3a-pc, F3a-nv, AC7 |
+| M2 sem R2 (aberta e fecho) | 9/434 | F2-pc, F2-nv, F2s-pc, A2, A3, F3b-pc, F3b-nv, ITEM-FLUXO, AC7 |
+| M3 sem R3 | 6/434 | F4a-pc, F4b-pc, F4c-pc, F4d, A5, ITEM-Q |
+| M4 sem R4 | 2/434 | F5, F5-MEIO |
+| M5 R4 só no início do arquivo | 1/434 | F5-MEIO |
+| M6 não pula comentário | 1/434 | C-COMENT |
+| M7 não pula corpo de bloco | 32/434 | AC1, todas as fontes B e C, AC7 (o corpo do último `run:` em bloco do `ci.yml` e as linhas `{` sozinhas de `backup-supabase.yml` e `ci.yml` passam a sair) |
+| M8 R1 só na abertura | 3/434 | F1-pc, F1-nv, AC7 |
+| M8b sem o fecho `}`/`]` | 5/434 | F2-pc, F2-nv, F2s-pc, A2, A3 |
+| M9 `- ?` aceito | 1/434 | ITEM-Q |
+| M10 R3 acusa `? k` | 1/434 | C-EXPL |
+| M11a mensagem sem a linha | 1/434 | AC7 |
+| M11b mensagem sem o texto | 1/434 | AC7 |
+| M11c mensagem sem o conserto | 1/434 | AC7 |
+| M11d mensagem sem o motivo (acréscimo do `@dev`) | 1/434 | AC7 |
+| M12 R1 por paridade | 3/434 | A1, A4, C-MEIO (`name: Don't`) |
+| M13 R2 por contagem | 4/434 | A2, A3, C-COMENT, C-MEIO (`run: echo [x`) |
+| M14 comentário cortado no primeiro ` #` antes das aspas | 1/434 | C-MEIO (`name: 'a # b'`) |
+| M15 R3 sem `?` com comentário | 1/434 | A5 |
+| QM4 (`DUP_KEY_EXPLICIT` sem o trecho de comentário) | 1/434 | `REL-FIX-039 (AC3): QM4-FONTE (burla, ci.yml) reprova` |
+
+**Divergência com a previsão da story:** o M6 **não** derruba o AC1. As 4 linhas de comentário do `ci.yml` (309, 310, 386, 387) têm a aspa no meio de escalar simples (`-H 'Accept:`), que a regra por posição de nó não conta; quem mata o M6 é o controle `C-COMENT`. O M14 do texto da story ("`run: echo 'a # b'`") não seria morto por esse controle (a aspa está no meio do escalar); quem mata é `name: 'a # b'`, também em `C-MEIO`.
+
+### PyYAML (6.0.3, `yaml.safe_load`, forma no lugar real do `ci.yml` de uma cópia: checkout linha 42, setup-node linha 47)
+
+A1 `with` = `fetch-depth: 0`, `it's: 'web persist-credentials: false a'`; A2 `x}: {persist-credentials: False}`; A3 `x]: [{persist-credentials: False}]`; A4 `it's: 'a node-version: 22.18.0 b'` (sem `node-version`); A5 `persist-credentials: True`. Confere com o `@po`. F1 a F5 não foram relidos pelo `@dev` no PyYAML.
+
+### Gate de saída (raiz do worktree)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: **2298/2298**, "Piso de cobertura: OK." (base 2264 informada pelo orquestrador, não remedida; +34 = 434 - 400 do arquivo).
+- `ci-workflows.test.ts` isolado: **434/434** (400 + 34: 3 `test(` novos, 30 fontes de `FOLDED_SOURCES` e `QM4-FONTE`); `grep -c "^test("` 43 na base, 46 agora.
+- `git diff -U0` do arquivo: 2 linhas `-` (a frase de `:723-724`); nenhum `skip`/`todo`/`only`, nenhum `console.`; imports iguais (`node:assert/strict`, `node:fs`, `node:path`, `node:test`).
+- Escopo (AC14): `git diff --stat 03b4da1` mostra só este arquivo de teste e a story (o `origin/main` deste clone já avançou além de `03b4da1`, então o diff contra ele traz mudanças de outros itens; o rebase é do orquestrador).
+- `rg -nP` por U+200B a U+200F, U+2028 a U+202E, U+2060 a U+2064, U+FEFF, U+00A0 e U+0085 no arquivo de teste e na story: nenhum achado.
+
+### Não executado
+
+Como o GitHub Actions lê cada forma; E2E (não se aplica); CodeRabbit (CLI só no WSL do dono); `npm test` da base pelo `@dev`; PyYAML nas formas F1 a F5; as formas nos outros workflows além do `ci.yml`.
 
 ## File List (prevista)
 
@@ -375,3 +452,4 @@ Linha B-95 inteira, para o orquestrador (6 colunas, 7 barras, sem barra dentro d
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-95 a partir do gate da `REL-FIX-039` e das formas medidas em `03b4da1`. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (8/10) — Status: Draft → Ready. Amostra refeita em cópia (F1-pc, F1-nv, F2-pc, F2s-pc, F3a-pc, F3b-nv, F4a-pc, F4c-pc, F4d, F5, QM4 e as duas varreduras); R1 e R2 corrigidas para posição de começo de nó; burlas A1 a A5, controles e mutantes M8b, M12 a M15 acrescentados; AC2 a AC5 e AC8 corrigidos; referências de linha corrigidas; estimativa 0,2 d; D1 a D7 decididas; linha do plano revista. |
+| 2026-12-09 | `@dev` (Dex) | Implementada em TDD (vermelho 410/433 com o detector vazio, verde 434/434): `foldedFormProblems` (R1 a R4), 30 fontes, D4, AC7, `QM4-FONTE`, item (x); mutantes M1 a M15, M8b, M11d e QM4 mortos; lint, typecheck e `npm test` 2298/2298. Status: Ready → Ready for Review. |

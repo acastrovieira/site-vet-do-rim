@@ -5,8 +5,8 @@
 // AC4: o tratador chama `limparHistoricoComAviso`, não tem `try`, e no ramo de falha
 // mostra o aviso, conta a falha e retorna ANTES de fechar a confirmação e de recarregar
 // (D3 do @po: a confirmação fica aberta); o "Apagar tudo" chama só o tratador.
-// AC6: o bloco role="alert" tem `key={falhasDoHistorico}` e o contador sobe nos dois
-// ramos de falha (excluir e limpar), para o aviso ser inserido de novo a cada falha.
+// AC6: o bloco role="alert" tem `key={falhasDoHistorico}` e o contador sobe nos ramos de
+// falha (excluir, limpar e o catch do salvar, REL-FIX-077), para o aviso voltar a cada falha.
 // AC3 (reforço): a função nova não cria nem lança erro. AC14: sem `console.` e sem
 // caractere invisível literal. Lê arquivos como texto; não executa código de `src/`.
 import assert from 'node:assert/strict'
@@ -183,12 +183,12 @@ test('REL-FIX-037 AC6: o bloco role="alert" tem key={falhasDoHistorico}, vindo d
   assert.equal(funcaoQueContem(declaracoes[0]), 'ControlePesoTool', 'estado do componente')
 })
 
-test('REL-FIX-037 AC6: setFalhasDoHistorico é chamado exatamente duas vezes, como (n)=>n+1, no ramo de falha de handleDeletar e de handleLimpar', () => {
+test('REL-FIX-037 AC6: setFalhasDoHistorico é chamado exatamente três vezes, como (n)=>n+1, no catch de handleSalvar (REL-FIX-077) e no ramo de falha de handleDeletar e de handleLimpar', () => {
   const sf = parse(PESO_TOOL, read(PESO_TOOL))
   const chamadas = callsTo(sf, 'setFalhasDoHistorico')
-  assert.deepEqual(chamadas.map(flat), ['setFalhasDoHistorico((n)=>n+1)', 'setFalhasDoHistorico((n)=>n+1)'])
-  assert.deepEqual(chamadas.map(funcaoQueContem), ['handleDeletar', 'handleLimpar'])
-  for (const chamada of chamadas) {
+  assert.deepEqual(chamadas.map(flat), ['setFalhasDoHistorico((n)=>n+1)', 'setFalhasDoHistorico((n)=>n+1)', 'setFalhasDoHistorico((n)=>n+1)'])
+  assert.deepEqual(chamadas.map(funcaoQueContem), ['handleSalvar', 'handleDeletar', 'handleLimpar'])
+  for (const chamada of chamadas.slice(1)) {
     // Dentro do bloco do if(resultado.aviso), não fora dele.
     const bloco = chamada.parent.parent
     assert.ok(ts.isBlock(bloco) && ts.isIfStatement(bloco.parent), 'dentro do ramo de falha')

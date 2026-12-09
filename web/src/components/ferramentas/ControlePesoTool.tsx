@@ -261,6 +261,7 @@ export function ControlePesoTool() {
           ? error.message
           : 'Não foi possível salvar o histórico neste navegador.',
       )
+      setFalhasDoHistorico((n) => n + 1)
     }
   }
 

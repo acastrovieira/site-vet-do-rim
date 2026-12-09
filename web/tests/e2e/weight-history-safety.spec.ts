@@ -340,3 +340,104 @@ test.describe('REL-FIX-037: falha do armazenamento ao excluir e ao limpar tudo',
     expect(await insercoesDoAviso(page)).toBe(2)
   })
 })
+
+// REL-FIX-077 (B-91): o "Salvar Registro" com falha de gravação também conta a falha
+// (`falhasDoHistorico`), então a segunda falha com o mesmo texto insere o aviso de novo.
+// Mesmo preparo da REL-FIX-037 (relógio falso, 30 registros, setItem que lança depois da
+// carga). Sem espera fixa: contagens por expect.poll e asserções que tentam de novo.
+const NOVO = {
+  nome: 'Paciente sintético A',
+  especie: 'gato',
+  peso: '4,5',
+  // Rótulo do ECC 5 em ECC_DESCRICOES (src/lib/dieta-renal-calculator.ts).
+  ecc: 'ECC 5 — Ideal',
+}
+
+const campoNome = (page: Page) => page.getByLabel('Nome do paciente (obrigatório)', { exact: true })
+const campoEspecie = (page: Page) => page.getByLabel('Espécie (obrigatório)', { exact: true })
+const campoPeso = (page: Page) => page.getByLabel('Peso atual (kg) (obrigatório)', { exact: true })
+const botaoEcc = (page: Page) => page.getByRole('button', { name: /^Escore de Condição Corporal \(ECC\)/ })
+const botaoSalvar = (page: Page) => page.getByRole('button', { name: 'Salvar Registro' })
+
+/** Abre o formulário e preenche um registro válido (a data já vem com o dia de hoje). */
+async function preencherRegistro(page: Page) {
+  await page.getByRole('button', { name: 'Registrar Peso' }).click()
+  await campoNome(page).fill(NOVO.nome)
+  await campoEspecie(page).selectOption(NOVO.especie)
+  await campoPeso(page).fill(NOVO.peso)
+  await botaoEcc(page).click()
+  await page.getByRole('button', { name: new RegExp(`^${NOVO.ecc} `) }).click()
+  await expect(botaoEcc(page)).toContainText(NOVO.ecc)
+}
+
+/** O formulário segue aberto com os valores digitados. */
+async function esperarFormularioPreenchido(page: Page) {
+  await expect(botaoSalvar(page)).toBeVisible()
+  await expect(campoNome(page)).toHaveValue(NOVO.nome)
+  await expect(campoEspecie(page)).toHaveValue(NOVO.especie)
+  await expect(campoPeso(page)).toHaveValue(NOVO.peso)
+  await expect(botaoEcc(page)).toContainText(NOVO.ecc)
+}
+
+test.describe('REL-FIX-077: falha do armazenamento ao salvar um registro', () => {
+  test('AC2: duas falhas seguidas do "Salvar Registro" inserem o aviso duas vezes, legível, sem gravar e com o formulário aberto', async ({ page }) => {
+    const errosDaPagina = await abrirComHistorico(page, 'setItem')
+    const antes = await gravado(page)
+    await preencherRegistro(page)
+    await contarInsercoesDoAviso(page)
+
+    await botaoSalvar(page).click()
+    await expect(avisoDoHistorico(page)).toBeVisible()
+    await expect.poll(() => insercoesDoAviso(page)).toBe(1)
+    await esperarAvisoLegivel(page, TEXTO_GRAVACAO)
+    expect(await gravado(page)).toBe(antes)
+    await esperarFormularioPreenchido(page)
+    expect(errosDaPagina).toEqual([])
+
+    await botaoSalvar(page).click({ timeout: 3_000 })
+    await expect.poll(() => insercoesDoAviso(page)).toBe(2)
+    await esperarAvisoLegivel(page, TEXTO_GRAVACAO)
+    await page.clock.runFor(1_000)
+    expect(await insercoesDoAviso(page)).toBe(2)
+    expect(await gravado(page)).toBe(antes)
+    await expect(linhas(page)).toHaveCount(TOTAL)
+    await esperarFormularioPreenchido(page)
+    expect(errosDaPagina).toEqual([])
+  })
+
+  test('AC3: depois das falhas, validação reprovada não insere o aviso e salvar com o armazenamento liberado grava e tira o aviso', async ({ page }) => {
+    const errosDaPagina = await abrirComHistorico(page, 'setItem')
+    await preencherRegistro(page)
+    await contarInsercoesDoAviso(page)
+
+    await botaoSalvar(page).click()
+    await expect(avisoDoHistorico(page)).toBeVisible()
+    await expect.poll(() => insercoesDoAviso(page)).toBeGreaterThanOrEqual(1)
+    await botaoSalvar(page).click({ timeout: 3_000 })
+    await esperarAvisoLegivel(page, TEXTO_GRAVACAO)
+    await page.clock.runFor(1_000)
+    // Asserções relativas a k (D4 do @po): o valor absoluto depois das duas falhas é do AC2.
+    const k = await insercoesDoAviso(page)
+
+    // (a) Validação reprovada não é falha de armazenamento: erro do campo, aviso na tela, k igual.
+    await campoNome(page).fill('')
+    await botaoSalvar(page).click({ timeout: 3_000 })
+    await expect(page.getByText('Informe o nome do paciente')).toBeVisible()
+    await expect(avisoDoHistorico(page)).toBeVisible()
+    await page.clock.runFor(1_000)
+    expect(await insercoesDoAviso(page)).toBe(k)
+
+    // (b) Armazenamento liberado: o registro entra, o aviso some, o formulário fecha, k igual.
+    await campoNome(page).fill(NOVO.nome)
+    await liberarStorage(page, 'setItem')
+    await botaoSalvar(page).click({ timeout: 3_000 })
+    await expect(linhas(page)).toHaveCount(TOTAL + 1)
+    await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(TOTAL + 1)
+    await expect(botaoSalvar(page)).toHaveCount(0)
+    await expect(avisoDoHistorico(page)).toHaveCount(0)
+    expect(JSON.parse((await gravado(page)) ?? '[]')).toHaveLength(TOTAL + 1)
+    await page.clock.runFor(1_000)
+    expect(await insercoesDoAviso(page)).toBe(k)
+    expect(errosDaPagina).toEqual([])
+  })
+})

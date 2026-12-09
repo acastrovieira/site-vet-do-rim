@@ -470,6 +470,25 @@ Todas as contagens e todos os testes batem com a tabela da story. Nos trechos de
 - Leitura de `web/AGENTS.md`, do gate e da story da `REL-FIX-030` e das stories `REL-FIX-073` e `REL-FIX-074` (T1 parcial): li esta story inteira, os itens (vii) a (ix) do comentário e o fim do arquivo; o bloco veio pronto e medido da story.
 - Leitura das formas pelo PyYAML e pelo `yaml` 2.9.0 (aceita como medida pelo `@sm`); como o GitHub Actions lê a chave em bytes; E2E (não se aplica); CodeRabbit (CLI só no WSL do dono); CI.
 
+## QA Results
+
+**Revisor:** Quinn (`@qa`) · **Data:** 2026-12-09 · **Cabeça revisada:** `ecc3fa8` (base `024319f`) · **Gate:** `docs/qa/gates/REL-FIX-075-guardrail-ac22-reprova-tag-de-yaml-e-diretiva-que-fabricam-a-chave-uses.yml`
+
+**Veredito: PASS** (iteração 1). AC1 a AC13 cumpridos, conferidos por execução própria.
+
+- **Escopo:** `git diff --stat 024319f..HEAD` mostra só `web/tests/unit/guardrails/ci-workflows.test.ts` (+138, -12) e esta story; `.github/`, `web/src`, `supabase/` e `.aiox-core/` sem diff. As 12 linhas `-` são comentário dos itens (vii), (viii) e (ix). Os 452 nomes de teste da base estão todos na cabeça; 27 novos; o detector novo só é chamado no bloco novo. 0 caractere invisível no teste e na story.
+- **Gate local (raiz do worktree, Node v22.23.5):** lint 0, typecheck 0, `npm test` **2362/2362**, "Piso de cobertura: OK.". Arquivo isolado 479/479; sem o detector, 20/479 vermelhos (os esperados).
+- **Mutantes da story (script próprio, cópia do repositório inteiro, apagada):** M1, M2, M3, M3b, M4c, M4e, M6, M8, M13 e M17 refeitos; contagens e testes iguais aos do Dev Agent Record. Os outros 17 não refeitos (amostra).
+- **Mutantes próprios (15):** 11 mortos (flag `g` na regex, corte em 119 e 121, só `%TAG`, `!!` seguido de não espaço, split por todas as quebras, mensagem com espaço ou sem conserto, leitor ignorado, `trimStart` antes do teste, texto depois de `#` ignorado); 4 vivos sem burla (INFO-RF75-01).
+- **Tentativas de burla (16 formas fora da story), pelos dois leitores:** diretiva depois de tabulação, U+000B, U+000C, NBSP, U+200B ou NUL; BOM no meio; `!< tag:...>`, `!! binary`, `! !binary`, `!%21binary`, `!tag:...`, `!binary` sem diretiva: nenhuma fabrica a chave `uses`. A única que fabrica e o detector não vê é o arquivo inteiro em UTF-16 (PyYAML lê `b'uses'`); a suíte reprova por acaso em 3 outros testes. Limite anterior, de todos os detectores de texto: INFO-RF75-02.
+- **Falso positivo:** 0 nos 7 workflows; as 38 linhas com `!` ou `%` recuado conferidas uma a uma.
+- **Documentação:** DOC-RF75-01 (low): o item (viii) usa `FP1 a FP12` (escape) e `FP1 a FP5` (tag) no mesmo item; leitura ambígua, sem erro.
+- **Condição:** COND-RF75-01 (CI do PR verde, base do main mais 27, piso OK).
+- **Não executado:** CI, rebase, `npm test` da base pelo `@qa`, 17 mutantes da story, GitHub Actions lendo as formas (bytes e UTF-16), E2E/build, CodeRabbit (CLI só no WSL do dono).
+
+`[AUTO-DECISION]` Status mantido em Ready for Review (motivo: o `@qa` só edita QA Results; o orquestrador põe Done depois do merge).
+`[AUTO-DECISION]` Sem `linha_nova` B-123 (motivo: achados info e low; a forma UTF-16 já faz a suíte falhar alto e é limite anterior, fora da B-79).
+
 ## Change Log
 
 | Data | Autor | Mudança |

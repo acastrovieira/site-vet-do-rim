@@ -1,6 +1,6 @@
 # REL-FIX-070: Guardrail dos componentes fecha as formas da iteração 3 (literal embrulhado, parâmetro `this`, inicializador de parâmetro, `error` repetido) (só testes)
 
-**Status:** Draft (2026-12-09; `@sm`, aguardando validação do `@po`)
+**Status:** Ready (2026-12-09; validada pelo `@po`, GO 9/10; ver "Decisões do `@po`")
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-96** de `docs/plano-conclusao-2026-12.md:150` (pendências low `TEST-RF41-01` a `TEST-RF41-04` e `DOC-RF41-01` do gate do `@qa` da `REL-FIX-041`, `docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,15 d** (a da linha). Baixa prioridade.
@@ -49,6 +49,8 @@ O guardrail dos componentes é o teste que lê o código das telas e reprova se 
 | 1i | `require('react-error-boundary' as string)` | M | **PASSA** |
 | 1j | `import(('react-error-boundary/dist/x'))` (subcaminho) | M | **PASSA** |
 | 1k | ``import((`react-error-boundary`))`` | M | **PASSA** |
+| 1l | `(require)('react-error-boundary')` (chamada entre parênteses; acrescentada pelo `@po`, D-PO1) | M | **PASSA** |
+| 1m | `(module.require)('react-error-boundary')` (idem) | M | **PASSA** |
 | 2a | `static getDerivedStateFromError(this: void, error)` com `String(error)` | C | **PASSA** |
 | 2b | `componentDidCatch(this: unknown, _e, info)` com `console.error('t', info.componentStack)` | C | **PASSA** |
 | 2c | o mesmo como propriedade com `function (this: unknown, _e, info)` | C | **PASSA** |
@@ -71,24 +73,24 @@ Na leitura de `ec99ebd`: 123 arquivos no alcance, 119 `.ts`/`.tsx` lidos, **0 pr
 
 ## Decisão de desenho do `@sm` (proposta; o `@po` valida)
 
-- **(1) Literal embrulhado e `require` como membro.** Uma função local `unwrap(expressão)` tira parênteses, `as`, `satisfies`, `<T>` e `!` (os cinco guards `ts.isParenthesizedExpression`, `isAsExpression`, `isSatisfiesExpression`, `isTypeAssertionExpression`, `isNonNullExpression`) antes de comparar o módulo; a chamada `require` vale também como membro (`x.require(...)`, `x['require'](...)`). **Sem** `ts.skipOuterExpressions`: não está em `typescript.d.ts` (medido: 0 ocorrências), só existe em tempo de execução, e o guardrail não pode depender de API interna.
+- **(1) Literal embrulhado e `require` como membro.** Uma função local `unwrap(expressão)` tira parênteses, `as`, `satisfies`, `<T>` e `!` (os cinco guards `ts.isParenthesizedExpression`, `isAsExpression`, `isSatisfiesExpression`, `isTypeAssertionExpression`, `isNonNullExpression`) antes de comparar o módulo; a chamada `require` vale também como membro (`x.require(...)`, `x['require'](...)`). O `unwrap` vale também para a **expressão chamada** (`(require)(...)`, `(module.require)(...)`), não só para o 1º argumento (D-PO1). **Sem** `ts.skipOuterExpressions`: não está em `typescript.d.ts` (medido: 0 ocorrências), só existe em tempo de execução, e o guardrail não pode depender de API interna.
 - **(2) Parâmetro `this`.** Antes de escolher o 1º e o 2º parâmetros das fronteiras de classe, descartar o parâmetro cujo nome é o identificador `this` (só de tipo, não existe em execução).
-- **(3) Inicializador de parâmetro.** A leitura dos usos passa a visitar a **função inteira** (parâmetros e corpo, menos a própria declaração vigiada, que já está em `declarations`), em vez de só o corpo. Medido no protótipo: 0 problema nos 119 arquivos reais.
+- **(3) Inicializador de parâmetro.** Nos escopos das **fronteiras** (1º e 2º parâmetros das fronteiras de classe e elemento `error` da fronteira do Next), a leitura dos usos passa a visitar a **função inteira** (parâmetros e corpo, menos a própria declaração vigiada, que já está em `declarations`), em vez de só o corpo. Os escopos de `catch`, `.catch(`, `storageErrorCopy` e `handleStorageFailure` ficam como estão (D-PO3). Medido no protótipo: 0 problema nos 119 arquivos reais.
 - **(4) `error` repetido.** Na fronteira do Next, **todo** elemento do padrão cuja propriedade seja `error` vira variável de erro (não só o 1º); elemento com `error` que não seja identificador continua falhando fechado. `{ error: e }` sozinho e `{ error, digest: d }` seguem legítimos.
 
 ## Critérios de Aceitação
 
-Todos em `web/tests/unit/guardrails/erros-nos-componentes.test.ts`, por acréscimo, no estilo da `REL-FIX-041` (`assertAccused`, `assertClean`, um teste por regra, cabeçalho de seção `REL-FIX-070 (B-96)`). Literais escritos à mão. Os 26 testes existentes e as 106 burlas e 12 legítimos de `evasions()` e do AC11 continuam **sem edição**; a única edição permitida em código existente é a do verificador (`unwrap`, `realParameters`, `moduleSpec`, escopo das fronteiras) e do comentário de limites.
+Todos em `web/tests/unit/guardrails/erros-nos-componentes.test.ts`, por acréscimo, no estilo da `REL-FIX-041` (`assertAccused`, `assertClean`, um teste por regra, cabeçalho de seção `REL-FIX-070 (B-96)`). Literais escritos à mão. Os 26 testes existentes e as 106 burlas e 12 legítimos de `evasions()` e do AC11 continuam **sem edição**; a única edição permitida em código existente é a do verificador (`unwrap`, `realParameters`, `moduleSpec`, escopo das fronteiras), a do comentário de limites e a do comentário da `:1217` (AC6).
 
-1. **AC1 (TEST-RF41-01, literal embrulhado):** `errorUseProblems` acusa, pelo motivo `react-error-boundary por import de subcaminho, reexport, import() ou require`, as formas 1a a 1k da tabela (inclui subcaminho e template embrulhado). Controles `[]`: `import(('./x'))`, `module.require('react')`, `x.require('react-error-boundary-x')`, `import('react-error-boundary-x' as string)` e `{ require: 1 }.require`.
+1. **AC1 (TEST-RF41-01, literal embrulhado):** `errorUseProblems` acusa, pelo motivo `react-error-boundary por import de subcaminho, reexport, import() ou require`, as formas 1a a 1m da tabela (inclui subcaminho, template embrulhado e a chamada entre parênteses, 1l e 1m). Controles `[]`: `import(('./x'))`, `module.require('react')`, `x.require('react-error-boundary-x')`, `import('react-error-boundary-x' as string)` e `{ require: 1 }.require`.
 2. **AC2 (TEST-RF41-02, `this`):** acusa 2a, 2b e 2c, pelos motivos `uso não permitido de error` (2a) e `uso não permitido de info` (2b e 2c). Controles `[]`: `getDerivedStateFromError(this: void)` e `componentDidCatch(this: unknown, _e, _i)` sem uso do erro. A forma c1 continua acusada.
 3. **AC3 (TEST-RF41-03, inicializador):** acusa 3a a 3f, pelo motivo `uso não permitido de` com a variável certa (`info`, `error`). Controles `[]`: `getDerivedStateFromError(_e, msg = 'x')`, `componentDidCatch(_e, _i, p = 'x')` e a fronteira do Next com `{ error, reset = () => undefined }` usando só `error.digest`. A forma c2 continua acusada.
 4. **AC4 (TEST-RF41-04, `error` repetido):** acusa 4a a 4e em `.ts` e `.tsx` (4a e 4b nos dois), pelo motivo `uso não permitido de e` (ou `f`). Controles `[]`: `{ error: e }` usando só `e.digest` e `{ error, digest: d }`. A forma c3 continua acusada.
-5. **AC5 (refatorações legítimas continuam passando e a mensagem diz onde ampliar):** `assertClean` sobre as formas da seção "Refatorações legítimas" (R-L1 a R-L10), todas `[]` hoje e com o protótipo; e, para **uma** forma acusada por regra nova (1b, 2b, 3a e 4a), a mensagem do problema contém o arquivo, a linha e o `FIX_HINT` ("use uma função da lista ... ou inclua a função na lista com esse teste"). O comentário de limites ganha a linha **L9**: o que a `REL-FIX-070` fecha e **onde ampliar** (as constantes `BOUNDARY_METHODS`, `FORBIDDEN_BOUNDARY_MODULE` e `ERROR_CONSUMERS`, e a lista de legítimos deste AC5) e o que **continua fora** (nome ou pacote montado em tempo de execução, L8; valor dinâmico). Nenhuma frase de L1 a L8 é removida.
-6. **AC6 (DOC-RF41-01):** um caso novo, `assertAccused`: o fonte real de `global-error.tsx` lido como `src/app/global-error.ts` com `digest: error.message ??` no objeto do `console.error` é acusado por `uso não permitido de error`; e o mesmo fonte sem edição dá `[]`. A frase do Dev Agent Record da `REL-FIX-041` **não é editada** (story Done, histórico); a correção fica registrada no Dev Agent Record desta story.
-7. **AC7 (mutantes das regras novas morrem, cada um sozinho):** os mutantes R1 a R15 da tabela seguinte **reprovam** o arquivo de teste (guardrail mais `guardrails-sem-import`), cada um aplicado sozinho no verificador de uma cópia fora da árvore, na forma indicada. O `@dev` registra, por mutante, o teste que caiu.
+5. **AC5 (refatorações legítimas continuam passando; o L9 diz onde ampliar):** `assertClean` sobre as formas da seção "Refatorações legítimas" (R-L1 a R-L10), todas `[]` hoje e com as regras novas; e, para **uma** forma acusada por regra nova (1b, 2b, 3a e 4a), a mensagem do problema começa por `arquivo:linha` com a **linha exata** da ocorrência (a do inicializador no 3a) e contém o motivo da regra. **Não** se afirma o `FIX_HINT` como prova de "onde ampliar" (D-PO2: o `bad()` o anexa a todo problema, então a asserção não mata mutante nenhum, e no motivo do pacote ele não diz onde ampliar; o L5 já declara isso). O comentário de limites ganha a linha **L9**, que diz, **por regra**, o que a `REL-FIX-070` fecha e onde ampliar: (1) a lista de embrulhos do `unwrap` (parênteses, `as`, `satisfies`, `<T>`, `!`) e o nome `require`; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) `realParameters` (só o `this` sai); (3) nada a ampliar, a leitura é da função inteira; (4) nada a ampliar, todo elemento `error` é vigiado; usos permitidos continuam sendo B1 a B3 e a lista `ERROR_CONSUMERS` (U5); e o que **continua fora** (nome ou pacote montado em tempo de execução, L8; valor dinâmico). Nenhuma frase de L1 a L8 é removida.
+6. **AC6 (DOC-RF41-01):** um caso novo, `assertAccused`: o fonte real de `global-error.tsx` lido como `src/app/global-error.ts` com `digest: error.message ??` no objeto do `console.error` é acusado por `uso não permitido de error`; e o mesmo fonte sem edição dá `[]`. A frase do Dev Agent Record da `REL-FIX-041` **não é editada** (story Done, histórico); a correção fica registrada no Dev Agent Record desta story. A **mesma frase** vive no comentário do teste `REL-FIX-041 AC1` (`:1217`, "o de global-error.tsx (<html>) não [dá AST útil]"): o `@dev` corrige só esse comentário para o medido (a troca no objeto do `console.error` é vista; a troca dentro do JSX não), sem tocar asserção (D-PO4).
+7. **AC7 (mutantes das regras novas morrem, cada um sozinho):** os mutantes R1 a R16 da tabela seguinte **reprovam** o arquivo de teste (guardrail mais `guardrails-sem-import`), cada um aplicado sozinho no verificador de uma cópia fora da árvore, na forma indicada. O `@dev` registra, por mutante, o teste que caiu.
 8. **AC8 (zero ocorrência hoje, sem exceção):** o AC8/AC10 do guardrail (varredura dos arquivos reais) segue verde com as regras novas; **nenhuma lista de exceção nova**, nenhum mínimo por pasta ou âncora afrouxado. Mensagem de falha dessa varredura inalterada.
-9. **AC9 (nada afrouxado):** nenhum teste existente removido, pulado (`skip`, `todo`, `only`) ou editado; as regras da `REL-FIX-027` e da `REL-FIX-041` (AC1 a AC7 dela) seguem verdes e sem alteração de asserção; `test(` cresce só pelos testes novos.
+9. **AC9 (nada afrouxado):** nenhum teste existente removido, pulado (`skip`, `todo`, `only`) ou editado (exceção única: o texto do comentário da `:1217`, AC6; nenhuma asserção); as regras da `REL-FIX-027` e da `REL-FIX-041` (AC1 a AC7 dela) seguem verdes e sem alteração de asserção; `test(` cresce só pelos testes novos.
 10. **AC10 (escopo):** o diff contra `origin/main` toca só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` e esta story; **não** toca `web/src/**`, `supabase/`, `.github/`, `.aiox-core/`, `web/package.json`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md` nem `docs/qa/gates/`. Imports do arquivo iguais (só `node:*` e `typescript`); `guardrails-sem-import` verde sem edição.
 11. **AC11 (invisíveis e PII):** o arquivo de teste e a story seguem sem caractere invisível literal (o `REL-FIX-027 AC24 (b)` cobre o teste; o `@dev` confere esta story por script). Só amostras sintéticas; nenhum log novo.
 12. **AC12 (vermelho e verde):** o `@dev` escreve os testes novos primeiro e mostra o vermelho **contra o verificador de hoje** (AC1 a AC4 e AC6 caem nas formas vivas da tabela; AC5 nas mensagens e no L9) e o verde depois das regras; mostra também o vermelho de cada mutante do AC7.
@@ -115,6 +117,7 @@ Medidos no **protótipo** (as regras novas aplicadas na cópia fora da árvore; 
 | R13 | fronteira do Next: só o 1º elemento `error` | morto | 4a, 4b, 4c, 4d, 4e (AC4) |
 | R14 | fronteira do Next: casar só por `name`, não por `propertyName` | morto | 4a a 4e e o legítimo `{ error: e }` com `e.digest` (AC4) |
 | R15 | fronteira do Next: só o **último** elemento `error` | morto | c3 `{ error: e, error }` (AC4) |
+| R16 | `unwrap` só no 1º argumento, não na expressão chamada (D-PO1) | não medido (regra acrescentada pelo `@po`); o `@dev` mede | 1l e 1m (AC1) |
 
 Os onze mutantes da `REL-FIX-027` e M1 a M3 da `REL-FIX-041` seguem mortos pelos testes que já existem; o `@qa` refaz uma amostra.
 
@@ -139,9 +142,9 @@ Medidas hoje e no protótipo: todas dão `[]`. Entram no `assertClean` do AC5; s
 
 - [ ] **1. Cópia fora da árvore** do repositório inteiro com `node_modules` por link; reproduzir a tabela "Medição" (formas vivas hoje) e a base 26/26.
 - [ ] **2. Testes novos** (AC1 a AC6) no arquivo de teste: vermelho contra o verificador de hoje (AC12).
-- [ ] **3. Regras** no verificador: `unwrap`, `require` como membro, descarte do `this`, leitura da função inteira, todo elemento `error` na fronteira do Next; linha L9 no comentário (AC5).
+- [ ] **3. Regras** no verificador: `unwrap` (1º argumento e expressão chamada), `require` como membro, descarte do `this`, leitura da função inteira, todo elemento `error` na fronteira do Next; linha L9 no comentário (AC5); comentário da `:1217` corrigido (AC6).
 - [ ] **4. Verde** do arquivo e da varredura real (AC8); legítimos R-L1 a R-L10 `[]`.
-- [ ] **5. Mutantes** R1 a R15 (AC7), um por vez, na cópia; registrar o teste que cai; apagar a cópia.
+- [ ] **5. Mutantes** R1 a R16 (AC7), um por vez, na cópia; registrar o teste que cai; apagar a cópia.
 - [ ] **6. Gate** (AC13): da raiz, `npm run lint`, `npm run typecheck`, `npm test`; `git diff --stat origin/main` (AC10).
 - [ ] **7. Story.** Checkboxes, File List real, Dev Agent Record, Change Log.
 
@@ -182,7 +185,7 @@ Migrations append-only: nenhuma migration. Sem service role, cron, calculadora n
 
 ## Texto proposto para o plano (do `@sm`)
 
-Sem mudança de texto da linha B-96 além de uma nota no fim da coluna de origem: "Story `REL-FIX-070` (Draft). Medido em `ec99ebd`: as 25 formas (1) a (4) passam hoje no verificador; o conserto coube em 32 linhas de diff no protótipo sem `ts.skipOuterExpressions` (fora de `typescript.d.ts`); DOC-RF41-01 fecha por caso de teste, sem editar a story `REL-FIX-041`." Responsáveis, dependência, estimativa e critério ficam como estão; o critério ganha "mais as refatorações legítimas R-L1 a R-L10 seguem passando e a mensagem de falha diz onde ampliar".
+Sem mudança de texto da linha B-96 além de uma nota no fim da coluna de origem: "Story `REL-FIX-070` (Draft). Medido em `ec99ebd`: as 25 formas (1) a (4) passam hoje no verificador; o conserto coube em 32 linhas de diff no protótipo sem `ts.skipOuterExpressions` (fora de `typescript.d.ts`); DOC-RF41-01 fecha por caso de teste, sem editar a story `REL-FIX-041`." Responsáveis, dependência, estimativa e critério ficam como estão; o critério ganha "mais as refatorações legítimas R-L1 a R-L10 seguem passando e o comentário de limites (L9) diz onde ampliar, por regra" (ajuste do `@po`, D-PO2).
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -197,11 +200,42 @@ Sem mudança de texto da linha B-96 além de uma nota no fim da coluna de origem
 
 Resultado: **GO para o `@po`**. Olhar primeiro a pergunta sobre o `FIX_HINT` e a decisão de ler a função inteira.
 
+## Decisões do `@po` (validação, 2026-12-09)
+
+Validada contra a linha `| B-96 |` do plano (`docs/plano-conclusao-2026-12.md:150`) e o gate da `REL-FIX-041` (TEST-RF41-01 a 04, DOC-RF41-01). Medição por amostragem **executada** pelo `@po` numa cópia `git archive` de `ec99ebd` fora da árvore (`node_modules` por link, Node v22.23.5), apagada ao fim: guardrail mais `guardrails-sem-import` 26/26; com o verificador de hoje, **passam** (`[]`) 1b, 1d, 1f, 1g, 1k, 2a, 2c, 3a, 3d, 3e, 4a, 4b e 4e; o controle c1 é acusado (`uso não permitido de error`, linha 5) e o c3 também (`uso não permitido de e: e.message`); R-L3, R-L6, R-L7, R-L9 e R-L10 dão `[]`; DOC-RF41-01 confere (fonte real de `global-error.tsx` como `src/app/global-error.ts` e `src/app/x/global-error.ts`: `[]` sem edição, acusado na linha 16 com `digest: error.message ??`, `[]` com a troca no JSX); alcance 123 arquivos, 119 lidos, 0 problema; `ts.skipOuterExpressions` com 0 ocorrência em `typescript.d.ts` (os guards `isSatisfiesExpression`, `isTypeAssertionExpression` e `isNonNullExpression` estão lá). Protótipo próprio e descartável das regras (2) a (4) (descarte do `this`, função inteira nos escopos das fronteiras, todo elemento `error`): 2a, 2c, 3a, 3d, 3e, 4a, 4b e 4e passam a ser acusados com o motivo e a variável certos, c1 e c3 seguem acusados, os cinco legítimos amostrados seguem `[]` e os 119 arquivos reais seguem com 0 problema. **Não executado pelo `@po`:** `npm test` do worktree (vale o 2259 do `@sm` e do orquestrador), `lint`, `typecheck`, a regra (1) no protótipo e os mutantes R1 a R16.
+
+- `[AUTO-DECISION]` Função inteira em vez de reprovar o inicializador → **aceita** (motivo: cobre o inicializador aninhado em padrão, 3d, sem regra extra; risco de falso positivo medido por mim em 0 nos 119 arquivos e nos legítimos amostrados; `isNamePosition` já exclui chave de tipo e `propertyName`).
+- `[AUTO-DECISION]` Todo elemento `error` do padrão do Next vira variável de erro → **aceita** (motivo: acusa só o uso; `{ error: e }` e `{ error, digest: d }` seguem legítimos; reprovar a repetição acrescentaria motivo novo sem ganho).
+- `[AUTO-DECISION]` `unwrap` próprio, sem `ts.skipOuterExpressions` → **aceita** (medido: fora de `typescript.d.ts`).
+- `[AUTO-DECISION]` DOC-RF41-01 por caso de teste, sem editar a story `REL-FIX-041` (Done) → **aceita**, com D-PO4.
+- **D-PO1 (acréscimo pequeno, mesma regra):** `(require)('react-error-boundary')` e `(module.require)('react-error-boundary')` também passam hoje (medido, `[]`); é o mesmo embrulho na expressão chamada. O `unwrap` vale também para ela; formas 1l e 1m no AC1 e mutante R16. Não abre regra nova nem motivo novo.
+- **D-PO2 (pergunta do `FIX_HINT`):** **não** se exige texto novo por regra **e não** se aceita o `FIX_HINT` como prova de "onde ampliar". Motivo: o `bad()` anexa o `FIX_HINT` a todo problema, então afirmar que ele está na mensagem é tautologia (nenhum mutante morre); e no motivo do pacote ("use uma função da lista") ele não diz onde ampliar (o L5 já declara a dica também nos motivos estruturais). Mudar o texto dos motivos mexeria em mensagens que as asserções da `REL-FIX-027`/`041` usam. Lição do gate da `REL-FIX-069` aplicada onde cabe: o "onde ampliar" fica **por regra** no L9 (AC5 reescrito), e o AC5 afirma a linha exata e o motivo, que são o que um mutante pode quebrar.
+- **D-PO3 (escopo da regra 3):** só os escopos das fronteiras passam a ler a função inteira (R10 a R12); `catch`, `.catch(`, `storageErrorCopy` e `handleStorageFailure` não mudam (fora da linha; o `.catch(` tem um parâmetro só e o `catch` não tem inicializador).
+- **D-PO4 (DOC-RF41-01 também no teste):** a frase forte está também no comentário do teste `REL-FIX-041 AC1` (`:1217`); como o teste é o artefato que fica, o `@dev` corrige o texto desse comentário (nenhuma asserção muda; exceção registrada no AC9 e no AC10).
+- Estimativa 0,15 d mantida; D-PO1 e D-PO4 acrescentam duas formas, um mutante e uma linha de comentário.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Template e seções | OK (Status, origem, ACs, tarefas, riscos, File List, Change Log; sem placeholder) |
+| 2 | Arquivos e caminhos | OK (um arquivo de teste; linhas conferidas em `ec99ebd`) |
+| 3 | UI | N/A (só teste) |
+| 4 | ACs testáveis e cobertos | OK depois de D-PO1 e D-PO2 (AC5 tinha asserção tautológica) |
+| 5 | Instruções de teste | OK (formas, controles, legítimos, mutantes com o caso que cai) |
+| 6 | Segurança e PII | OK (amostras sintéticas; reforça a regra de não expor erro cru) |
+| 7 | Sequência das tarefas | OK (TDD: cópia, vermelho, regras, verde, mutantes, gate) |
+| 8 | CodeRabbit | N/A (não usado nas stories deste projeto) |
+| 9 | Anti-alucinação | OK (amostra refeita pelo `@po` confere; R16 marcado "não medido") |
+| 10 | Prontidão do `@dev` | OK (autocontida; decisões fechadas) |
+
+**GO 9/10.** Ponto perdido: a lacuna do AC5 (asserção que não prova nada) e a forma 1l/1m faltante, ambas corrigidas aqui. Confiança: alta.
+
 ## File List (prevista pelo `@sm`)
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | `unwrap`, `realParameters`, `moduleSpec` com `require` como membro, escopo da função inteira, todo elemento `error` da fronteira do Next; testes `REL-FIX-070` AC1 a AC6; linha L9 |
+| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | `unwrap` (argumento e expressão chamada), `realParameters`, `moduleSpec` com `require` como membro, escopo da função inteira, todo elemento `error` da fronteira do Next; testes `REL-FIX-070` AC1 a AC6; linha L9; comentário da `:1217` |
 | `docs/stories/REL-FIX-070.guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.md` | checkboxes, File List real, Dev Agent Record, Change Log |
 
 Não tocam o diff: `web/src/**`, `web/package.json`, `supabase/`, E2E, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `docs/qa/gates/`, `.aiox-core/`.
@@ -211,3 +245,4 @@ Não tocam o diff: `web/src/**`, `web/package.json`, `supabase/`, E2E, `docs/pla
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-09 | 0.1 | Rascunho (Draft) da story, com formas e mutantes medidos em `ec99ebd` | `@sm` (River) |
+| 2026-12-09 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D-PO1 (1l, 1m, R16), D-PO2 (AC5 sem `FIX_HINT` tautológico; L9 por regra), D-PO3 (função inteira só nas fronteiras), D-PO4 (comentário da `:1217`) | `@po` (Pax) |

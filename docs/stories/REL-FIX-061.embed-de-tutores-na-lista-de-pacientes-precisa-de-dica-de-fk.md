@@ -1,6 +1,6 @@
 # REL-FIX-061 — Lista de pacientes do `/lab` não carrega em produção: o embed `tutores(nome)` é ambíguo (duas FKs de `pets` para `tutores`); dica explícita de FK e guardrail que trava a regressão
 
-**Status:** Ready (2026-12-09, GO 9/10 do `@po`; Draft do `@sm` no mesmo dia)
+**Status:** Ready for Review (2026-12-09, implementada pelo `@dev`, aguardando o gate do `@qa`; GO 9/10 do `@po` e Draft do `@sm` no mesmo dia)
 **Tipo:** correção de defeito em produção (SDC): **um arquivo de `web/src`** (a dica de FK e, pela D1 do `@po`, o log do código do erro) e um guardrail novo de teste. **Sem migration.**
 **Base da medição:** `main` em `e450a74` (Node 22.23.5, `typescript` 5.9.3, `@supabase/postgrest-js` e `@supabase/supabase-js` 2.105.4, de `web/node_modules`).
 **Origem:** item **B-114** (novo; ainda não está em `docs/plano-conclusao-2026-12.md`: ver "Texto proposto para o plano"). Defeito confirmado pelo dono em produção.
@@ -162,13 +162,13 @@ Não medidos pelo `@sm`: os mutantes com `npm test` completo, `lint` e `typechec
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T0 Base.** Árvore limpa; `npm test`, `lint` e `typecheck` verdes sobre o `main`; registrar `main` e contagem (base medida pelo `@po` em cópia de `98d5e07`: **2211/2211**, piso OK).
-- [ ] **T1 Vermelho.** Escrever o guardrail (AC2, com o cabeçalho padrão: sem ele `guardrails-sem-import.test.ts` reprova, medido pelo `@po` com o protótipo) e o teste de FKs em migration (AC3) **sem** corrigir a página: o teste de varredura reprova `page.tsx` com `pets -> tutores: 2 FKs sem dica`; o autoteste e o AC3 verdes.
-- [ ] **T2 Correção (AC1).** Acrescentar `!pets_tutor_id_fkey` ao embed e o comentário do modelo de vínculo (D2). Verde: `npm test`, `lint`, `typecheck`.
-- [ ] **T3 Log (AC4, D1 aceita).** Teste por AST vermelho primeiro (a página ainda sem o `console.error`), depois o `import`, o tipo de `error` e a linha.
-- [ ] **T4 Vermelho contra mutantes (AC6).** M1 a M10 e P1 a P13, um por vez em cópia; registrar quantos testes caem; restaurar e conferir com `cmp`.
-- [ ] **T5 Higiene (AC7).** `git diff --stat` só nos arquivos da File List; nenhum `export` novo no teste; `guardrails-sem-import.test.ts` verde.
-- [ ] **T6** `@dev` preenche o Dev Agent Record e a File List implementada; o gate é do `@qa`; o dono confere em produção depois do deploy (ver "Não conferido").
+- [x] **T0 Base.** Árvore limpa; `npm test`, `lint` e `typecheck` verdes sobre o `main`; registrar `main` e contagem (base medida pelo `@po` em cópia de `98d5e07`: **2211/2211**, piso OK).
+- [x] **T1 Vermelho.** Escrever o guardrail (AC2, com o cabeçalho padrão: sem ele `guardrails-sem-import.test.ts` reprova, medido pelo `@po` com o protótipo) e o teste de FKs em migration (AC3) **sem** corrigir a página: o teste de varredura reprova `page.tsx` com `pets -> tutores: 2 FKs sem dica`; o autoteste e o AC3 verdes.
+- [x] **T2 Correção (AC1).** Acrescentar `!pets_tutor_id_fkey` ao embed e o comentário do modelo de vínculo (D2). Verde: `npm test`, `lint`, `typecheck`.
+- [x] **T3 Log (AC4, D1 aceita).** Teste por AST vermelho primeiro (a página ainda sem o `console.error`), depois o `import`, o tipo de `error` e a linha.
+- [x] **T4 Vermelho contra mutantes (AC6).** M1 a M10 e P1 a P13, um por vez em cópia; registrar quantos testes caem; restaurar e conferir com `cmp`.
+- [x] **T5 Higiene (AC7).** `git diff --stat` só nos arquivos da File List; nenhum `export` novo no teste; `guardrails-sem-import.test.ts` verde.
+- [x] **T6** `@dev` preenche o Dev Agent Record e a File List implementada; o gate é do `@qa`; o dono confere em produção depois do deploy (ver "Não conferido").
 
 ## Riscos
 
@@ -221,6 +221,16 @@ Não medidos pelo `@sm`: os mutantes com `npm test` completo, `lint` e `typechec
 | `docs/plano-conclusao-2026-12.md` | só a linha B-114 (quem edita é o orquestrador; ver "Texto proposto para o plano (do `@po`)") |
 
 **Sem mudança:** `supabase/`, `web/src/types/`, `.aiox-core/`, `web/tests/coverage-floor.json`, gates, os demais testes.
+
+## File List (implementada pelo `@dev`)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/app/lab/pacientes/page.tsx` | dica `tutores!pets_tutor_id_fkey(nome)` e comentário do modelo de vínculo (AC1); `import` de `safeLogCode`, tipo de `error` passa a `{ code?: unknown }` ou nulo e `if (error) console.error('[Pacientes] list_query_failed', { code: safeLogCode(error.code) })` (AC4) |
+| `web/tests/unit/guardrails/embeds-postgrest.test.ts` | novo, 4 testes: varredura de `web/src` e `supabase/functions` (AC2 b, c), autoteste (AC2 d), FKs de tenancy em migration (AC3), log da lista por AST (AC4) |
+| `docs/stories/REL-FIX-061.embed-de-tutores-na-lista-de-pacientes-precisa-de-dica-de-fk.md` | Status, tarefas, esta File List, Dev Agent Record, Change Log |
+
+`docs/plano-conclusao-2026-12.md`: não editado pelo `@dev` (é do orquestrador).
 
 ## Decisões abertas para o `@po` (propostas do `@sm`; histórico, decididas em "Decisões do `@po`")
 
@@ -314,9 +324,58 @@ Linha **nova**, depois da B-113 (`docs/plano-conclusao-2026-12.md:163`); nenhuma
 
 | B-114 | **Prioridade alta (defeito em produção).** Lista de pacientes do `/lab` mostra "Não foi possível carregar os pacientes" com clínica ativa (relato do dono): a consulta de `web/src/app/lab/pacientes/page.tsx:50` embute `tutores(nome)` e `pets` tem duas FKs validadas para `tutores` em produção (`fk_pets_tutor_same_clinic`, composta, e `pets_tutor_id_fkey`, simples; consulta somente leitura do dono), o que torna o embed ambíguo; o `typecheck` e os testes não pegaram (Supabase simulado; o `as { ... }` da página esconde o `SelectQueryError` que o tipo gerado já produz, medido: `tsc` 0 erros com e sem a dica). Story `REL-FIX-061` (Ready, GO 9/10 do `@po` em 2026-12-09). Varredura dos 50 `.select(` de `web/src` e `supabase/functions`: este é o único embed do projeto; seis pares de tabelas têm mais de uma FK no gerado, sem uso em código. Desenho: (1) dica `tutores!pets_tutor_id_fkey(nome)`, a FK simples, porque a escolha depende do modelo de vínculo pet-tutor que o dono pretende redesenhar (a composta pode mudar; hoje as duas dão o mesmo tutor, e a clínica segue garantida pelo filtro `clinic_id` e pela RLS); (2) guardrail sem banco `web/tests/unit/guardrails/embeds-postgrest.test.ts` que lê os pares do `database.generated.ts` por AST e reprova embed ambíguo sem dica, dica que não é FK do par, embed sem FK conhecida e embed com `.from` não literal, em `web/src` e `supabase/functions`; (3) log só do código do erro da lista, `safeLogCode(error.code)`. Medido pelo `@po` em cópia: base 2211/2211; vermelho na página de hoje; versão final 2215/2215, piso OK, `lint` e `typecheck` 0; tirar a dica, dica inexistente, dica de outro par, embed novo ambíguo e log com mensagem mortos. Sem migration (a FK redundante não é removida). O comportamento em produção só se confirma depois do deploy, pelo dono | `@sm` `@po` `@dev` `@qa` | — | 0,35 d | Lista de pacientes com a dica na FK simples, `npm test` com o guardrail verde e vermelho contra tirar a dica, dica inexistente, dica de outro par, embed novo ambíguo e log com mais que o código; `lint`, `typecheck` e `test` verdes; depois do deploy, o dono abre `/lab/pacientes` com a clínica ativa e vê a lista (e a busca e a segunda página) |
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO, TDD, 2026-12-09. Worktree `wt-b114`, branch `local/b114`, sobre `main` `e450a74` (story validada em `4d0223d`). Node 22.23.5, `typescript` 5.9.3 de `web/node_modules`. Máquina com carga média de 17 a 21 (outros agentes). Scripts e saídas em `/tmp/claude-0/s/933048846366/scratchpad/dev-b114/` (`mut.py`, `mut-resumo.txt`, `mut/*.log`, `t-*.log`, `lint.log`, `tc.log`, `mig.log`; fora do repositório, não versionados).
+
+**IDS.** REUSE: protótipo do `@sm` (`sm-b114/cp/web/tests/unit/guardrails/embeds-postgrest.test.ts`) com o cabeçalho e o teste do AC4 do `@po` (`po-b114/proto-d1.ts`); `safeLogCode` de `web/src/lib/safe-log-code.ts`. ADAPT: `page.tsx` (único arquivo de `web/src`). CREATE: `embeds-postgrest.test.ts` (nenhum guardrail existente lê embeds; o vizinho `tipos-do-banco.test.ts` protege o gerado, não os `.select`).
+
+**Correções sobre o protótipo** (conferidas contra AC2 e D3, D6, D7):
+- Varre também `supabase/functions` (P4 morre); caminhos na mensagem relativos à raiz do repositório (`web/src/...`, `supabase/functions/...`).
+- A linha citada é a do nome `select` (`n.expression.name`), não a do início da cadeia (D7): `web/src/app/lab/pacientes/page.tsx:50` no vermelho (o protótipo dizia `:48`).
+- Leitura do gerado sem `!` de asserção não nula (guardas `ts.isTypeLiteralNode`, `ts.isPropertySignature`); `.from` atravessa também parênteses; dica com espaços aparada.
+- Autoteste ampliado com todos os casos do AC2 (d), com mensagem exata nos que fixam o motivo (`2 FKs sem dica`, `dica nao_existe não é FK do par`, `dica tutor_id não é FK do par`, `nenhuma FK conhecida`, `3 FKs sem dica` em crase de várias linhas, linha 3 no embed aninhado de cadeia multilinha, `embed sem .from('tabela') literal`); passam as duas FKs do par, `!pets_tutor_id_fkey!inner`, `...tutores!pets_tutor_id_fkey`, `select('id, nome')` e `select(colunas)`.
+- AC3 com guarda "nenhuma FK de tenancy lida do gerado" (a leitura quebrada não passa calada) e mensagem com o nome da FK.
+- Limites (D6) no comentário de abertura: variável, crase com `${}` e concatenação; FK que falta no gerado; outra FK do mesmo par (com a nota do modelo de vínculo pet-tutor, D2); `.rpc()`; agregado `count()` falha fechado.
+
+**T0 Base** (worktree limpo em `4d0223d`, código igual a `e450a74`): `npm test` **2211/2211**, "Piso de cobertura: OK." (35 s).
+
+**T1 e T3 Vermelho** (teste novo, página de hoje): arquivo sozinho 2 pass, 2 fail; `npm test` **2213 pass, 2 fail** (2215), piso OK. Falhas: AC2 varredura (`web/src/app/lab/pacientes/page.tsx:50 pets -> tutores: 2 FKs sem dica`) e AC4 (nenhuma chamada `console`). Autoteste, AC3 e `guardrails-sem-import.test.ts` verdes.
+
+**T2 e T3 Verde** (dica, comentário, `import`, tipo de `error` e a linha do log): arquivo 4/4. Gate local na raiz do worktree: `npm run lint` 0; `npm run typecheck` 0 (sem editar o `as` além do tipo de `error` pedido pelo AC4); `npm test` **2215/2215** (base 2211 → 2215, +4), "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 ativos). Commit `f426f8f`.
+
+**T4 Mutantes** (`npm test` completo, um por cópia de `git archive HEAD` de `f426f8f` fora da árvore, `web/node_modules` por ligação simbólica, três em paralelo; cópias apagadas ao fim). Todos com 2215 testes e piso OK:
+
+| Mutante | Resultado | Teste que cai |
+|---|---|---|
+| M1, M2, M3, M6 | 1 fail cada (morto) | AC2 varredura (`page.tsx:55`: `2 FKs sem dica`; `dica fk_nao_existe não é FK do par`; `dica fk_triagens_pet_same_clinic não é FK do par`; `2 FKs sem dica`) |
+| M4 (dica na composta) | 2215/2215 (**vivo**, limite) | nenhum |
+| M5 | 1 fail (morto) | AC2 varredura (`laudos_pdf -> pets: 2 FKs sem dica`) |
+| M7 (gerado sem `pets_tutor_id_fkey`, página sem dica) | 1 fail (morto) | AC2 autoteste |
+| M8 (`.select(colunas)`) | 2215/2215 (**vivo**, limite) | nenhum |
+| M9 a, b, c, d, e (`message`, `{ error }`, `String(error.code)`, terceiro argumento `query`, `console.warn(error)` a mais) | 1 fail cada (mortos) | AC4 |
+| M10 (sem o `console.error`) | 1 fail (morto) | AC4 |
+| P1, P2, P11 | 1 fail cada (mortos) | AC2 varredura (`2 FKs sem dica`; `dica tutor_id não é FK do par`; `2 FKs sem dica`) |
+| P3 | 1 fail (morto) | AC2 varredura (`triagens -> pets: 3 FKs sem dica`, linha 3, a do `.select`) |
+| P4 (`supabase/functions/parse-laudo/`) | 1 fail (morto) | AC2 varredura (`supabase/functions/parse-laudo/__p4.ts:1 pets -> tutores: 2 FKs sem dica`) |
+| P5 (`count()`) | 1 fail (falha fechado, limite escrito) | AC2 varredura (`pets -> count: nenhuma FK conhecida`) |
+| P6, P8 | 2215/2215 (passam, sem falso positivo) | nenhum |
+| P7 | 1 fail (morto) | AC2 varredura (`embed sem .from('tabela') literal`) |
+| P9 (concatenação) | 2215/2215 (**vivo**, limite) | nenhum |
+| P10, P12, P13 | 1 fail cada (mortos) | AC2 varredura (`2 FKs sem dica`; `tutores -> pets: 2 FKs sem dica`; `pets -> tutor: nenhuma FK conhecida`) |
+
+Na página corrigida a dica está na linha 55 (o comentário do AC1 empurra o `.select` quatro linhas).
+
+**T5 Higiene:** `git diff e450a74 --stat`: só `page.tsx`, o teste novo e esta story; `supabase/`, `.github/`, `.aiox-core/`, `web/src/types/` e `web/tests/coverage-floor.json` com 0 bytes de diferença; nenhum `skip`, `only`, `todo` nem `export` no teste; linhas novas sem caractere invisível, combinante, astral ou emoji (conferido por ponto de código; só letras latinas acentuadas, em comentário); dados de exemplo sintéticos.
+
+**Desvios:** nenhum de escopo. A mensagem cita o caminho a partir da raiz do repositório (`web/src/...`), não de `web/` como no protótipo, para distinguir `supabase/functions`. Mutantes com `lint` e `typecheck` não rodados (só `npm test`, como pede o AC6).
+
+**Não conferido:** comportamento em produção (dono, depois do deploy); código `PGRST201`; Node 22.18.0 da CI, CI do PR, `next build` e E2E; CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE e `checklist-runner` anexados ao pedido (fora da missão).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-09 | 0.1 | Draft criado a partir do defeito confirmado pelo dono (B-114): embed ambíguo `tutores(nome)` na lista de pacientes; varredura de embeds; protótipo de guardrail medido em cópia | `@sm` (River) |
 | 2026-12-09 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready; D1 a D7 do `@po` (D2: dica na FK simples `pets_tutor_id_fkey`, pelo redesenho futuro do vínculo pet-tutor informado pelo dono); AC1, AC2, AC4 a AC6, mutantes P1 a P13, tarefas, riscos e plano ajustados | `@po` (Pax) |
+| 2026-12-09 | 0.3.0 | Implementada: dica `tutores!pets_tutor_id_fkey(nome)`, log só do código do erro e guardrail `embeds-postgrest.test.ts` (4 testes); `npm test` 2211 → 2215, mutantes conforme AC6; Status: Ready → Ready for Review | `@dev` (Dex) |

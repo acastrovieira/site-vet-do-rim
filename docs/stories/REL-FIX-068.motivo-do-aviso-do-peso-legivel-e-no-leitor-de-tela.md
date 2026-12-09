@@ -1,6 +1,6 @@
 # REL-FIX-068: Controle de peso: o spec prova que o motivo do aviso é legível e chega ao leitor de tela
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** reforço de teste de navegador (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-94** do plano; achados **TEST-RF37-01** e **TEST-RF37-02** (low) do gate da `REL-FIX-037` (`docs/qa/gates/REL-FIX-037-controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d**
@@ -35,38 +35,41 @@ Nenhuma dessas formas existe no código. É a mesma família do TEST-RF34-04, ag
 
 ## Critérios de Aceitação
 
-Texto do plano (B-94) mantido; os ACs abaixo são a decomposição testável.
+Texto do plano (B-94) mantido; os ACs abaixo são a decomposição testável. AC2, AC3, AC5, AC6 e AC9 com a redação do `@po` (ver "Decisões do `@po`", que prevalecem).
 
 - [ ] **AC1.** `esperarAvisoLegivel` confere que o elemento no centro da caixa do parágrafo do motivo, achado por `document.elementFromPoint` depois de rolar o motivo para o centro da janela sem animação, é o próprio parágrafo ou um descendente dele (pega `max-h-0 overflow-hidden` e o filho fora da tela).
-- [ ] **AC2.** Confere que a opacidade computada do parágrafo, multiplicada pela dos ancestrais até o bloco `role="alert"`, é maior que um limiar fixado na story do `@dev` (sugestão: 0,5) (pega `opacity-0` no filho).
-- [ ] **AC3.** Confere que a cor computada do texto do motivo não é transparente (alfa maior que zero, em qualquer sintaxe de cor que o navegador devolva) (pega `text-transparent`).
+- [ ] **AC2.** Confere que a opacidade computada do parágrafo, multiplicada pela dos ancestrais até o bloco `role="alert"`, é maior que **0,5** (limiar fixado pelo `@po`, D2) (pega `opacity-0` no filho).
+- [ ] **AC3.** Confere que a cor computada do texto do motivo não é transparente (alfa maior que zero, lido de forma independente da sintaxe: `rgb`/`rgba`, `oklch(... / a)`, `color(... / a)` e a palavra `transparent`; por exemplo pintando a cor computada num `canvas` 1 x 1 e lendo o alfa do pixel, D3) (pega `text-transparent`).
 - [ ] **AC4.** Confere com `toMatchAriaSnapshot` que o bloco expõe à árvore de acessibilidade um alerta com o título e o texto do motivo (pega `aria-hidden` no filho).
-- [ ] **AC5.** Os seis mutantes da tabela morrem no spec (vermelho em pelo menos um teste de cada), no código de hoje; o spec limpo fica verde (3 rodadas seguidas, `--workers=1`, e 1 rodada contra o build de produção se o ambiente permitir; se não, dizer o que falhou).
-- [ ] **AC6.** Os 8 testes existentes do spec seguem verdes **sem afrouxar** (nenhuma linha removida, `toBeVisible` e a caixa de 50 por 10 px mantidos, nenhum `skip`, `only`, `retry` ou espera fixa nova) e **sem repetição** (zero reexecução em 3 rodadas). Todos os usos de `esperarAvisoLegivel` (AC7 e AC8) ganham a medida por estarem na função.
+- [ ] **AC5.** Os oito mutantes da tabela (os seis do gate, Q03 e Q04 nas duas variantes) morrem no spec, cada um sozinho, **com o servidor de produção subindo depois da edição**: `next build` da cópia com o mutante aplicado e `PLAYWRIGHT_USE_PRODUCTION_SERVER=1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0`, `--project=chromium --workers=1 --retries=0 --trace off`, porta própria; nunca recompilação a quente nem servidor reaproveitado. Arquivo restaurado (md5 conferido) depois de cada um.
+- [ ] **AC6.** Os 8 testes existentes do spec seguem verdes **sem afrouxar** (nenhuma linha removida, `toBeVisible` e a caixa de 50 por 10 px mantidos, nenhum `skip`, `only`, `retry` ou espera fixa nova). **Estabilidade, tolerância zero no código de hoje:** (i) contra o build de produção (como o job "E2E Public"), `--project=chromium --workers=1 --retries=0 --repeat-each=10`: **80/80**, zero falha; (ii) `next dev` (`--webpack` se o Turbopack não subir na cópia), 3 rodadas seguidas com `--retries=0`: 8/8 cada. Uma falha em qualquer rodada volta à T2 (não se repete a rodada para "passar"). Todos os usos de `esperarAvisoLegivel` (AC7 e AC8) ganham a medida por estarem na função.
 - [ ] **AC7.** Sem mudar código de aplicação, cálculo, validação nem a homologação "Liberada" (`docs/clinical/` sem diff), e **sem trava nova por AST** (guardrail de código-fonte): o reforço é de navegador.
 - [ ] **AC8.** `lint`, `typecheck` e `test` verdes na raiz ("Piso de cobertura: OK."); `web/tests/e2e-groups.json` e `playwright.config.ts` sem diff (o spec já está no grupo).
+- [ ] **AC9.** Cada verificação nova tem mensagem própria no `expect` (por exemplo `'AC1: ...'` a `'AC4: ...'`), e o Dev Agent Record traz a **tabela de isolamento**: por mutante, quais testes ficaram vermelhos e a mensagem da verificação que falhou primeiro. Cada uma das quatro verificações (AC1 a AC4) tem de ser a que falha em pelo menos um mutante; uma verificação que não mata nenhum mutante sozinha é relatada, não removida.
 
-## Mutantes que os testes novos precisam matar (6, medidos vivos no código de hoje)
+## Mutantes que os testes novos precisam matar (6 do gate, em 8 variantes)
 
-Todos em `web/src/components/ferramentas/ControlePesoTool.tsx`, no `div` filho (linha 510) ou no parágrafo do motivo (linha 512), condicionais à confirmação aberta (`confirmDeletar !== null` para excluir, `confirmLimpar` para limpar), como no gate. Ids Q do gate entre parênteses. Resultado de hoje: **todos vivos (8/8)**.
+Todos em `web/src/components/ferramentas/ControlePesoTool.tsx`, no `div` filho (linha 510) ou no parágrafo do motivo (linha 512), condicionais à confirmação aberta (`confirmDeletar !== null` para excluir, `confirmLimpar` para limpar). Ids Q do gate entre parênteses. Resultado de hoje (`@sm`, `next dev`): **todos vivos (8/8)**. O gate define o Q03 com a confirmação de **excluir** aberta e o Q04 com a de **limpar** aberta; o `@sm` mediu os dois com a condição dos dois fluxos. Correção do `@po` (C1): entram as duas variantes (a, a do gate; b, a do `@sm`).
 
 | # | Mutação | Fluxo atingido | Hoje | Quem deve matar |
 |---|---|---|---|---|
-| M1 (Q03) | `aria-hidden={true}` no `div` filho | excluir e limpar (condição `confirmDeletar !== null \|\| confirmLimpar`) | vivo | AC4 |
-| M2 (Q04) | `opacity-0` no `div` filho | idem | vivo | AC2 (e AC1 se a caixa ficar sob outro elemento) |
+| M1a (Q03, do gate) | `aria-hidden` no `div` filho | só excluir (`confirmDeletar !== null`) | não medido pelo `@sm` | AC4 |
+| M1b (Q03) | `aria-hidden` no `div` filho | excluir e limpar (condição `confirmDeletar !== null \|\| confirmLimpar`) | vivo | AC4 |
+| M2a (Q04, do gate) | `opacity-0` no `div` filho | só limpar (`confirmLimpar`) | não medido pelo `@sm` | AC2 |
+| M2b (Q04) | `opacity-0` no `div` filho | excluir e limpar | vivo | AC2 |
 | M3 (Q05) | `max-h-0 overflow-hidden` no `div` filho | idem | vivo | AC1 |
 | M4 (Q06) | `text-transparent` no parágrafo do motivo | só limpar (`confirmLimpar`) | vivo | AC3 |
 | M5 (Q11) | `absolute -left-[9999px]` no `div` filho | excluir e limpar | vivo | AC1 |
 | M6 (Q16) | `text-transparent` no parágrafo do motivo | só excluir (`confirmDeletar !== null`) | vivo | AC3 |
 
-Definição usada na medição: o `div` filho passa a `<div aria-hidden={cond || undefined}>` (M1) ou `<div className={cond ? "opacity-0" : undefined}>` (M2, e com `max-h-0 overflow-hidden` em M3, `absolute -left-[9999px]` em M5), com `cond = confirmDeletar !== null || confirmLimpar`; o parágrafo do motivo ganha `${confirmLimpar ? "text-transparent" : ""}` (M4) ou `${confirmDeletar !== null ? "text-transparent" : ""}` (M6) na `className`. O `@dev` refaz a medição em cópia (restaurar o arquivo depois de cada um) e registra vermelho por mutante.
+Definição usada na medição: o `div` filho passa a `<div aria-hidden={cond || undefined}>` (M1) ou `<div className={cond ? "opacity-0" : undefined}>` (M2, e com `max-h-0 overflow-hidden` em M3, `absolute -left-[9999px]` em M5), com `cond = confirmDeletar !== null || confirmLimpar` (em M1a, `cond = confirmDeletar !== null`; em M2a, `cond = confirmLimpar`); o parágrafo do motivo ganha `${confirmLimpar ? "text-transparent" : ""}` (M4) ou `${confirmDeletar !== null ? "text-transparent" : ""}` (M6) na `className`. O `@dev` refaz a medição em cópia (restaurar o arquivo depois de cada um), do jeito do AC5, e registra a tabela do AC9.
 
 ## Tarefas
 
-- [ ] **T1 (vermelho).** Em cópia fora da árvore (sem `node_modules` real: link para o do repositório principal; `next dev --webpack` só na cópia), aplicar M1 a M6 um por vez e rodar o spec: confirmar os seis vivos no spec de hoje.
+- [ ] **T1 (vermelho).** Em cópia fora da árvore (`git archive` de `web/` **e** `supabase/`, sem o `supabase/` o `next build` falha no typecheck; `node_modules` por link para o do repositório principal; `next build --webpack` se o Turbopack recusar a raiz), aplicar os oito mutantes um por vez e rodar o spec de hoje do jeito do AC5: confirmar os oito vivos.
 - [ ] **T2 (verde).** Reforçar `esperarAvisoLegivel` (AC1 a AC4), tratando as três armadilhas acima. Spec limpo 8/8.
-- [ ] **T3.** Refazer M1 a M6 contra o spec novo: todos vermelhos. Registrar qual verificação matou cada um.
-- [ ] **T4.** 3 rodadas do spec limpo (zero falha, zero repetição). `lint`, `typecheck`, `test` da raiz. Marcar checkboxes, File List e Change Log.
+- [ ] **T3.** Refazer os oito mutantes contra o spec novo, do jeito do AC5: todos vermelhos. Tabela de isolamento do AC9.
+- [ ] **T4.** Estabilidade do AC6 (80/80 no build de produção e 3 rodadas em `next dev`, sempre `--retries=0`). `lint`, `typecheck`, `test` da raiz. Marcar checkboxes, File List e Change Log. Encerrar os servidores próprios e apagar a cópia.
 
 ## Riscos
 
@@ -74,6 +77,7 @@ Definição usada na medição: o `div` filho passa a `<div aria-hidden={cond ||
 - **Instabilidade:** o relógio falso (`page.clock`) já é instalado; a medida nova não deve usar espera fixa. Se uma rodada falhar, relatar, não repetir.
 - **`toMatchAriaSnapshot` e texto do motivo:** os dois textos são constantes do spec (`TEXTO_GRAVACAO`, `TEXTO_APAGAR`), sem dado clínico nem PII.
 - **Fora do Chromium:** o spec só roda no projeto `chromium`; não há medida em outros navegadores.
+- **Navegador do CI diferente do local:** o CI usa o Chromium da imagem do Playwright (sem `channel`); aqui só o canal `chrome` roda (o `chromium_headless_shell` da versão do Playwright não está instalado, medido pelo `@po`). A primeira medida no Chromium do CI é a do PR (COND do gate).
 
 ## Fora de escopo
 
@@ -90,12 +94,75 @@ Definição usada na medição: o `div` filho passa a `<div aria-hidden={cond ||
 | `web/tests/e2e/weight-history-safety.spec.ts` | `esperarAvisoLegivel` ganha as quatro verificações (AC1 a AC4); nenhuma linha existente removida |
 | `docs/stories/REL-FIX-068.motivo-do-aviso-do-peso-legivel-e-no-leitor-de-tela.md` | checkboxes, Dev Agent Record, File List real, Change Log |
 
+## Decisões do `@po` (2026-12-09; prevalecem sobre os ACs, os mutantes e as tarefas do `@sm`)
+
+Conferido por execução pelo `@po` em cópia fora da árvore (`git archive` de `web/` e `supabase/` da `53565f4`, `node_modules` por link, porta 3894 própria; servidor encerrado e cópia apagada ao fim), com um protótipo próprio da medida em `esperarAvisoLegivel` (rolagem `scrollIntoView({ block: 'center', behavior: 'instant' })`, `elementFromPoint` no centro, opacidade acumulada até o `role="alert"`, alfa da cor por `canvas` 1 x 1 e `toMatchAriaSnapshot` com título e motivo). **Build de produção** (`next build --webpack`; o Turbopack recusa a raiz da cópia com `node_modules` por link) e `PLAYWRIGHT_USE_PRODUCTION_SERVER=1`, canal `chrome`, `--workers=1 --retries=0`.
+
+**O que o `@po` conferiu**
+
+- **Spec limpo com o protótipo:** `--repeat-each=3` 24/24 e, com novo build, `--repeat-each=10` **80/80**, zero falha.
+- **Oito mutantes, cada um com novo `next build` depois da edição** (servidor subindo depois, sem recompilação a quente), md5 do componente restaurado igual ao do worktree. Testes vermelhos e verificação que falhou:
+
+| Mutante | Vermelhos | Verificação que falhou |
+|---|---|---|
+| M1a (Q03, só excluir) | AC7 (1) | AC4 (`toMatchAriaSnapshot`) |
+| M1b (Q03, dois fluxos) | AC7 e AC8 (2) | AC4 |
+| M2a (Q04, só limpar) | AC8 (1) | AC2 (opacidade) |
+| M2b (Q04, dois fluxos) | AC7 e AC8 (2) | AC2 |
+| M3 (Q05) | AC7 e AC8 (2) | AC1 (`elementFromPoint`) |
+| M4 (Q06, limpar) | AC8 (1) | AC3, cor `rgba(0, 0, 0, 0)` |
+| M5 (Q11) | AC7 e AC8 (2) | AC1 |
+| M6 (Q16, excluir) | AC7 (1) | AC3, cor `rgba(0, 0, 0, 0)` |
+
+- Cada uma das quatro verificações é a primeira a falhar em pelo menos um mutante: nenhuma é redundante com a ordem AC1, AC2, AC3, AC4.
+- **Não executado pelo `@po`:** o Chromium da imagem do CI (headless shell não instalado aqui), o grupo `public` inteiro, `next build` com Turbopack, `lint`/`typecheck`/`npm test` com o protótipo (o protótipo não vai para a árvore; o `@dev` escreve a versão dele).
+
+**Decisões**
+
+- **D1. (a) Escopo → a medida cabe no "só teste" e é a que a linha B-94 pede.** As quatro verificações moram em `esperarAvisoLegivel`, no spec, e são as que o critério da linha cita como exemplo; a rolagem para o centro é efeito do teste, não do app. Nada de AST, nada de código de aplicação.
+- **D2. Limiar da opacidade → 0,5 fixo** (o `@sm` sugeria; hoje é 1, `opacity-0` dá 0).
+- **D3. Alfa da cor → independente do formato.** Medido: no build de produção o `text-transparent` sai `rgba(0, 0, 0, 0)`; a cor normal pode sair em `oklch` (armadilha 3 do `@sm`). Uma leitura que só entenda `rgba` passa a depender do formato do navegador; o `canvas` 1 x 1 funcionou nos dois casos.
+- **D4. (b) Estabilidade → AC6 e AC5 reescritos.** O CI roda contra o build de produção com `--workers=1` e `retries: 2`; uma repetição verde num teste novo esconde instabilidade. Por isso: 80/80 no build de produção com `--retries=0` e mutantes medidos com servidor de produção subindo depois da edição. Medir só em `next dev` (como o `@sm`) não basta.
+- **D5. (c) Tabela de isolamento → exigida (AC9).** Custo baixo (a mensagem do `expect` já identifica a verificação) e é o que prova que cada verificação nova serve para algo e que o `@qa` pode refazer mutante a mutante.
+
+**Correções do `@po`**
+
+- **C1. Mutantes do gate fiéis:** Q03 (só excluir) e Q04 (só limpar) entram como M1a e M2a; as variantes do `@sm` ficam como M1b e M2b. Oito no total.
+- **C2. Cópia para o build:** `git archive` de `web/` e `supabase/` (sem `supabase/`, o `next build` falha no typecheck de `tests/unit/parse-laudo-contracts.test.ts`, medido).
+- **C3. Pasta do `@sm`:** `/tmp/claude-0/s/745113839148/scratchpad/b94-sm/` ainda existe com o `mut.py` (a cópia `cp/` foi apagada); não é do `@po` e ficou intacta.
+
+`[AUTO-DECISION]` Exigir a tabela de isolamento → sim (motivo: barata, mede a utilidade de cada verificação e torna o gate reprodutível).
+`[AUTO-DECISION]` Repetição exigida → `--repeat-each=10` no build de produção (motivo: o gate da `REL-FIX-037` usou 80 execuções; 10 x 8 testes dá a mesma ordem, ~3 min medidos).
+`[AUTO-DECISION]` Variantes do gate e do `@sm` → as duas (motivo: a linha nomeia os mutantes do gate; as do `@sm` já foram medidas e custam só dois builds).
+
+## Validação do `@po` (checklist de 10 pontos, `validate-next-story`)
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Título claro e objetivo | OK |
+| 2 | Descrição completa (arquivo:linha conferidos: `ControlePesoTool.tsx:507-515`, spec `:143-153`) | OK |
+| 3 | ACs testáveis | OK depois de D2, D3 e AC9 |
+| 4 | Escopo (só o spec; fora de escopo explícito) | OK |
+| 5 | Dependências (B-85 mesclada; base `5d6cf7c`) | OK |
+| 6 | Estimativa (0,05 d; o protótipo cabe em ~25 linhas) | OK |
+| 7 | Valor (fecha TEST-RF37-01 e 02) | OK |
+| 8 | Riscos | OK, com o risco do navegador do CI acrescentado |
+| 9 | Critério de pronto e estabilidade | Parcial no rascunho: estabilidade só em `next dev` e "se o ambiente permitir"; corrigido em AC5 e AC6 |
+| 10 | Alinhamento com a linha B-94 e o gate | Parcial no rascunho: Q03 e Q04 com condição diferente da do gate e sem isolamento; corrigido em C1 e AC9 |
+
+**Nota: 8/10. GO.** Status: Draft → Ready. Confiança alta: protótipo do `@po` 80/80 no build de produção e os oito mutantes vermelhos, cada verificação matando ao menos um.
+
+- Executor `@dev`, gate `@qa` (prática das stories `REL-FIX`; campos `executor`/`quality_gate` do template não usados). CodeRabbit: CLI só no WSL do dono, não exigido.
+- Segurança: só teste de navegador, textos constantes do spec e registros sintéticos; sem PII, rota, banco ou migration.
+- `.aiox/accumulated-context.md`: não fornecido; coerência conferida com o gate e a story da `REL-FIX-037`.
+
 ## Texto proposto para o plano
 
-Acrescentar à linha B-94, depois de "Baixa prioridade": ` Story `REL-FIX-068` (Draft); seis mutantes medidos vivos em 2026-12-09 (8/8 verdes cada); protótipo mata os seis; armadilhas: faixa de cookies cobre o rodapé, rolagem suave e cor em `oklch`.` (sem barras novas).
+Acrescentar à linha B-94, depois de "Baixa prioridade": ` Story `REL-FIX-068` (Ready, GO 8/10 do `@po`); seis mutantes medidos vivos em 2026-12-09 (8/8 verdes cada); protótipo do `@po` 80/80 no build de produção sem repetição e mata os seis (Q03 e Q04 também na condição do gate), cada verificação nova matando ao menos um; armadilhas: faixa de cookies cobre o rodapé, rolagem suave e cor em `oklch`.` (sem barras novas).
 
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-94: mutantes medidos vivos no código de hoje e protótipo da medida em cópia. |
+| 2026-12-09 | `@po` (Pax) | Validated GO (8/10) — Status: Draft → Ready. AC2, AC3, AC5, AC6 reescritos, AC9 novo (isolamento), Q03 e Q04 na condição do gate (C1); protótipo e oito mutantes medidos no build de produção. |

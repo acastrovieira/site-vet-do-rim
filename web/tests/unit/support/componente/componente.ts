@@ -2,8 +2,9 @@
 // `../characterization/`, que não é alterado).
 //
 // Executa o fonte REAL de um componente cliente `.tsx` de `src/` com um React simulado
-// (`stubs/react.mjs`): estado, refs, efeitos com lista de dependências, novo render a cada
-// `setState` e desmonte com limpezas. Sem DOM, sem jsdom, sem navegador e sem dependência
+// (`stubs/react.mjs`): estado, refs, efeitos com lista de dependências, render agrupado dos
+// `setState` numa microtarefa (como o lote do React; quem lê a árvore depois de um `setState`
+// espera com `await`) e desmonte com limpezas. Sem DOM, sem jsdom, sem navegador e sem dependência
 // nova: só `node:*` e `typescript` (nos hooks). Os globais do navegador que o componente usa
 // são trocados por `trocarGlobais()` e restaurados pela função que ela devolve.
 import { register } from 'node:module'

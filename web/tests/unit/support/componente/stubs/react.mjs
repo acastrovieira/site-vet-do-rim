@@ -1,9 +1,14 @@
 // Stub de `react` do suporte de comportamento de componente (LAB-FIX-016, AC16).
 //
 // React simulado, sem DOM, para executar o ciclo de vida de um componente de função:
-// - `useState`: cada `setState` com valor novo (`Object.is`) faz um novo render síncrono;
-//   valor igual não renderiza (como o React). Depois do desmonte, o `setState` é ignorado e
-//   contado em `setStateDepoisDoDesmonte`.
+// - `useState`: cada `setState` com valor novo (`Object.is`) atualiza o valor na hora e agenda
+//   UM novo render numa microtarefa (`queueMicrotask`); vários `setState` no mesmo instante
+//   geram um render só, como o lote do React (REL-FIX-067). Por isso o render do `setState` só
+//   acontece depois de uma microtarefa: um teste que lê a árvore depois de um `setState` precisa
+//   esperar (`await`). Valor igual não renderiza (como o React). A microtarefa não renderiza se
+//   a instância foi desmontada nem se um render síncrono já aconteceu. Depois do desmonte, o
+//   `setState` é ignorado e contado em `setStateDepoisDoDesmonte`.
+// - O primeiro render (`montar`) e `renderizarDeNovo()` seguem síncronos e limpam o agendamento.
 // - `useRef`: objeto `{ current }` estável entre renders.
 // - `useEffect(fn, deps)`: roda depois do render quando `deps` muda (sem `deps`, a cada
 //   render); antes de rodar de novo, roda a limpeza anterior; no desmonte, roda as limpezas.
@@ -32,10 +37,19 @@ export function useState(inicial) {
       const valor = typeof proximo === 'function' ? proximo(hook.valor) : proximo
       if (Object.is(valor, hook.valor)) return
       hook.valor = valor
-      instancia.renderizar()
+      agendarRender(instancia)
     }
   }
   return [hook.valor, hook.setter]
+}
+
+function agendarRender(instancia) {
+  if (instancia.renderAgendado) return
+  instancia.renderAgendado = true
+  queueMicrotask(() => {
+    if (!instancia.renderAgendado || !instancia.montado) return
+    instancia.renderizar()
+  })
 }
 
 export function useRef(inicial) {
@@ -71,10 +85,12 @@ export function montar(componente, props = {}) {
     arvore: null,
     renders: 0,
     montado: true,
+    renderAgendado: false,
     setStateDepoisDoDesmonte: 0,
   }
   instancia.renderizar = () => {
     if (ativo) throw new Error('render aninhado no suporte de componente')
+    instancia.renderAgendado = false
     ativo = instancia
     instancia.indice = 0
     try {

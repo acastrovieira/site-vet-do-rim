@@ -1,6 +1,6 @@
 # REL-FIX-068: Controle de peso: o spec prova que o motivo do aviso é legível e chega ao leitor de tela
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** reforço de teste de navegador (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-94** do plano; achados **TEST-RF37-01** e **TEST-RF37-02** (low) do gate da `REL-FIX-037` (`docs/qa/gates/REL-FIX-037-controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d**
@@ -37,15 +37,15 @@ Nenhuma dessas formas existe no código. É a mesma família do TEST-RF34-04, ag
 
 Texto do plano (B-94) mantido; os ACs abaixo são a decomposição testável. AC2, AC3, AC5, AC6 e AC9 com a redação do `@po` (ver "Decisões do `@po`", que prevalecem).
 
-- [ ] **AC1.** `esperarAvisoLegivel` confere que o elemento no centro da caixa do parágrafo do motivo, achado por `document.elementFromPoint` depois de rolar o motivo para o centro da janela sem animação, é o próprio parágrafo ou um descendente dele (pega `max-h-0 overflow-hidden` e o filho fora da tela).
-- [ ] **AC2.** Confere que a opacidade computada do parágrafo, multiplicada pela dos ancestrais até o bloco `role="alert"`, é maior que **0,5** (limiar fixado pelo `@po`, D2) (pega `opacity-0` no filho).
-- [ ] **AC3.** Confere que a cor computada do texto do motivo não é transparente (alfa maior que zero, lido de forma independente da sintaxe: `rgb`/`rgba`, `oklch(... / a)`, `color(... / a)` e a palavra `transparent`; por exemplo pintando a cor computada num `canvas` 1 x 1 e lendo o alfa do pixel, D3) (pega `text-transparent`).
-- [ ] **AC4.** Confere com `toMatchAriaSnapshot` que o bloco expõe à árvore de acessibilidade um alerta com o título e o texto do motivo (pega `aria-hidden` no filho).
-- [ ] **AC5.** Os oito mutantes da tabela (os seis do gate, Q03 e Q04 nas duas variantes) morrem no spec, cada um sozinho, **com o servidor de produção subindo depois da edição**: `next build` da cópia com o mutante aplicado e `PLAYWRIGHT_USE_PRODUCTION_SERVER=1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0`, `--project=chromium --workers=1 --retries=0 --trace off`, porta própria; nunca recompilação a quente nem servidor reaproveitado. Arquivo restaurado (md5 conferido) depois de cada um.
-- [ ] **AC6.** Os 8 testes existentes do spec seguem verdes **sem afrouxar** (nenhuma linha removida, `toBeVisible` e a caixa de 50 por 10 px mantidos, nenhum `skip`, `only`, `retry` ou espera fixa nova). **Estabilidade, tolerância zero no código de hoje:** (i) contra o build de produção (como o job "E2E Public"), `--project=chromium --workers=1 --retries=0 --repeat-each=10`: **80/80**, zero falha; (ii) `next dev` (`--webpack` se o Turbopack não subir na cópia), 3 rodadas seguidas com `--retries=0`: 8/8 cada. Uma falha em qualquer rodada volta à T2 (não se repete a rodada para "passar"). Todos os usos de `esperarAvisoLegivel` (AC7 e AC8) ganham a medida por estarem na função.
-- [ ] **AC7.** Sem mudar código de aplicação, cálculo, validação nem a homologação "Liberada" (`docs/clinical/` sem diff), e **sem trava nova por AST** (guardrail de código-fonte): o reforço é de navegador.
-- [ ] **AC8.** `lint`, `typecheck` e `test` verdes na raiz ("Piso de cobertura: OK."); `web/tests/e2e-groups.json` e `playwright.config.ts` sem diff (o spec já está no grupo).
-- [ ] **AC9.** Cada verificação nova tem mensagem própria no `expect` (por exemplo `'AC1: ...'` a `'AC4: ...'`), e o Dev Agent Record traz a **tabela de isolamento**: por mutante, quais testes ficaram vermelhos e a mensagem da verificação que falhou primeiro. Cada uma das quatro verificações (AC1 a AC4) tem de ser a que falha em pelo menos um mutante; uma verificação que não mata nenhum mutante sozinha é relatada, não removida.
+- [x] **AC1.** `esperarAvisoLegivel` confere que o elemento no centro da caixa do parágrafo do motivo, achado por `document.elementFromPoint` depois de rolar o motivo para o centro da janela sem animação, é o próprio parágrafo ou um descendente dele (pega `max-h-0 overflow-hidden` e o filho fora da tela).
+- [x] **AC2.** Confere que a opacidade computada do parágrafo, multiplicada pela dos ancestrais até o bloco `role="alert"`, é maior que **0,5** (limiar fixado pelo `@po`, D2) (pega `opacity-0` no filho).
+- [x] **AC3.** Confere que a cor computada do texto do motivo não é transparente (alfa maior que zero, lido de forma independente da sintaxe: `rgb`/`rgba`, `oklch(... / a)`, `color(... / a)` e a palavra `transparent`; por exemplo pintando a cor computada num `canvas` 1 x 1 e lendo o alfa do pixel, D3) (pega `text-transparent`).
+- [x] **AC4.** Confere com `toMatchAriaSnapshot` que o bloco expõe à árvore de acessibilidade um alerta com o título e o texto do motivo (pega `aria-hidden` no filho).
+- [x] **AC5.** Os oito mutantes da tabela (os seis do gate, Q03 e Q04 nas duas variantes) morrem no spec, cada um sozinho, **com o servidor de produção subindo depois da edição**: `next build` da cópia com o mutante aplicado e `PLAYWRIGHT_USE_PRODUCTION_SERVER=1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0`, `--project=chromium --workers=1 --retries=0 --trace off`, porta própria; nunca recompilação a quente nem servidor reaproveitado. Arquivo restaurado (md5 conferido) depois de cada um.
+- [x] **AC6.** Os 8 testes existentes do spec seguem verdes **sem afrouxar** (nenhuma linha removida, `toBeVisible` e a caixa de 50 por 10 px mantidos, nenhum `skip`, `only`, `retry` ou espera fixa nova). **Estabilidade, tolerância zero no código de hoje:** (i) contra o build de produção (como o job "E2E Public"), `--project=chromium --workers=1 --retries=0 --repeat-each=10`: **80/80**, zero falha; (ii) `next dev` (`--webpack` se o Turbopack não subir na cópia), 3 rodadas seguidas com `--retries=0`: 8/8 cada. Uma falha em qualquer rodada volta à T2 (não se repete a rodada para "passar"). Todos os usos de `esperarAvisoLegivel` (AC7 e AC8) ganham a medida por estarem na função.
+- [x] **AC7.** Sem mudar código de aplicação, cálculo, validação nem a homologação "Liberada" (`docs/clinical/` sem diff), e **sem trava nova por AST** (guardrail de código-fonte): o reforço é de navegador.
+- [x] **AC8.** `lint`, `typecheck` e `test` verdes na raiz ("Piso de cobertura: OK."); `web/tests/e2e-groups.json` e `playwright.config.ts` sem diff (o spec já está no grupo).
+- [x] **AC9.** Cada verificação nova tem mensagem própria no `expect` (por exemplo `'AC1: ...'` a `'AC4: ...'`), e o Dev Agent Record traz a **tabela de isolamento**: por mutante, quais testes ficaram vermelhos e a mensagem da verificação que falhou primeiro. Cada uma das quatro verificações (AC1 a AC4) tem de ser a que falha em pelo menos um mutante; uma verificação que não mata nenhum mutante sozinha é relatada, não removida.
 
 ## Mutantes que os testes novos precisam matar (6 do gate, em 8 variantes)
 
@@ -66,10 +66,10 @@ Definição usada na medição: o `div` filho passa a `<div aria-hidden={cond ||
 
 ## Tarefas
 
-- [ ] **T1 (vermelho).** Em cópia fora da árvore (`git archive` de `web/` **e** `supabase/`, sem o `supabase/` o `next build` falha no typecheck; `node_modules` por link para o do repositório principal; `next build --webpack` se o Turbopack recusar a raiz), aplicar os oito mutantes um por vez e rodar o spec de hoje do jeito do AC5: confirmar os oito vivos.
-- [ ] **T2 (verde).** Reforçar `esperarAvisoLegivel` (AC1 a AC4), tratando as três armadilhas acima. Spec limpo 8/8.
-- [ ] **T3.** Refazer os oito mutantes contra o spec novo, do jeito do AC5: todos vermelhos. Tabela de isolamento do AC9.
-- [ ] **T4.** Estabilidade do AC6 (80/80 no build de produção e 3 rodadas em `next dev`, sempre `--retries=0`). `lint`, `typecheck`, `test` da raiz. Marcar checkboxes, File List e Change Log. Encerrar os servidores próprios e apagar a cópia.
+- [x] **T1 (vermelho).** Em cópia fora da árvore (`git archive` de `web/` **e** `supabase/`, sem o `supabase/` o `next build` falha no typecheck; `node_modules` por link para o do repositório principal; `next build --webpack` se o Turbopack recusar a raiz), aplicar os oito mutantes um por vez e rodar o spec de hoje do jeito do AC5: confirmar os oito vivos.
+- [x] **T2 (verde).** Reforçar `esperarAvisoLegivel` (AC1 a AC4), tratando as três armadilhas acima. Spec limpo 8/8.
+- [x] **T3.** Refazer os oito mutantes contra o spec novo, do jeito do AC5: todos vermelhos. Tabela de isolamento do AC9.
+- [x] **T4.** Estabilidade do AC6 (80/80 no build de produção e 3 rodadas em `next dev`, sempre `--retries=0`). `lint`, `typecheck`, `test` da raiz. Marcar checkboxes, File List e Change Log. Encerrar os servidores próprios e apagar a cópia.
 
 ## Riscos
 
@@ -166,3 +166,74 @@ Acrescentar à linha B-94, depois de "Baixa prioridade": ` Story `REL-FIX-068` (
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-94: mutantes medidos vivos no código de hoje e protótipo da medida em cópia. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (8/10) — Status: Draft → Ready. AC2, AC3, AC5, AC6 reescritos, AC9 novo (isolamento), Q03 e Q04 na condição do gate (C1); protótipo e oito mutantes medidos no build de produção. |
+| 2026-12-09 | `@dev` (Dex) | Implementada (commit `0202098`): `esperarAvisoLegivel` com AC1 a AC4; oito mutantes vivos no spec antigo e mortos no novo (build de produção refeito a cada um); 80/80 no build de produção e 3 x 8/8 em `next dev`; lint, typecheck e `npm test` (2248) verdes. Status: Ready → Ready for Review. |
+
+## File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/e2e/weight-history-safety.spec.ts` | `esperarAvisoLegivel` ganha as quatro verificações (AC1 a AC4); `git diff --stat`: 41 inserções, 0 remoções |
+| `docs/stories/REL-FIX-068.motivo-do-aviso-do-peso-legivel-e-no-leitor-de-tela.md` | Status, checkboxes, Dev Agent Record, File List, Change Log |
+
+Sem diff em `web/src`, `docs/clinical/`, `web/tests/e2e-groups.json`, `web/playwright.config.ts` e `supabase/`.
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex) · **Modo:** YOLO · **Base:** `621f935` (story Ready) sobre `5d6cf7c`.
+
+### Implementação
+
+Uma única chamada `motivo.evaluate(...)` depois das verificações antigas (mantidas sem mudança): `scrollIntoView({ block: 'center', behavior: 'instant' })`, `document.elementFromPoint` no centro do retângulo e `paragrafo.contains(...)` (AC1); produto de `getComputedStyle(el).opacity` do parágrafo até o ancestral `role="alert"`, inclusive (AC2, limiar 0,5 do D2); cor computada pintada num `canvas` 1 x 1 e alfa lido do pixel (AC3, D3). Para não ler um alfa falso quando o `canvas` recusa a sintaxe da cor (a atribuição inválida mantém o `fillStyle` anterior, preto opaco), o `fillStyle` recebe antes uma sentinela `#010203`; se continuar igual a ela, o alfa vira -1 e o AC3 falha, com a cor computada na mensagem. Depois, `toMatchAriaSnapshot` do bloco (AC4): `alert` com `paragraph` do título e `paragraph` do motivo (valores por `JSON.stringify` das constantes do spec). Cada `expect` com mensagem `AC1:` a `AC4:`. Sem espera fixa, `skip`, `only` nem `retry`; `toMatchAriaSnapshot` usa o tempo padrão do `expect`, como os demais.
+
+`[AUTO-DECISION]` Sentinela no `canvas` → sim (motivo: sem ela, uma cor que o `canvas` não entenda daria alfa 255 e o AC3 passaria em silêncio). Limite conhecido: uma cor computada exatamente `rgb(1, 2, 3)` seria lida como recusada (falso vermelho, nunca falso verde).
+
+### Ambiente da medição
+
+- Cópia fora da árvore: `git archive HEAD web supabase` do worktree em `/tmp/claude-0/s/745113839148/scratchpad/b94-dev/cp/`, `web/node_modules` por link simbólico para o do repositório principal; apagada ao fim.
+- Build: `next build --webpack` (só na cópia), `.next` apagado antes de cada build; servidor `next start` subido pelo `webServer` do Playwright com `PLAYWRIGHT_USE_PRODUCTION_SERVER=1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0 PORT=3294`; `--project=chromium --workers=1 --retries=0 --trace off`. Nenhuma recompilação a quente nas medidas de mutante.
+- Navegador: canal `chrome` (padrão local do `playwright.config.ts`), `/usr/bin/google-chrome`, "Google Chrome for Testing 158.0.8127.88"; Playwright 1.61.1. `~/.cache/ms-playwright` não existe aqui, então o Chromium/headless shell do Playwright (o do CI) **não foi executado**.
+- md5 do `ControlePesoTool.tsx` do worktree: `ca4ae01ebeab69f317eb89d263dc2c40`; conferido igual na cópia depois de cada uma das 18 execuções (2 limpas e 16 de mutante).
+- O log do servidor de produção mostra erros do `middleware` (sem variáveis do Supabase na cópia); não afetaram a página pública da ferramenta.
+
+### T1 (spec de hoje, `5d6cf7c`) — build de produção refeito por mutante
+
+| Execução | Resultado |
+|---|---|
+| Código limpo | 8/8 verdes |
+| M1a, M1b, M2a, M2b, M3, M4, M5, M6 (cada um com `next build` novo) | **8/8 verdes em cada um: os oito vivos** |
+
+### T2/AC6 — estabilidade do spec novo no código de hoje
+
+- (i) Build de produção, `--repeat-each=10 --retries=0`: **80/80**, zero falha (1,7 min).
+- (ii) `next dev --webpack` (servidor próprio na porta 3294, `.next` apagado antes, encerrado depois), 3 rodadas seguidas `--retries=0`: **8/8, 8/8, 8/8**.
+- Nenhuma rodada repetida.
+
+### T3/AC5 e AC9 — tabela de isolamento (spec novo, build de produção refeito por mutante)
+
+| Mutante | Resultado | Testes vermelhos | Verificação que falhou primeiro (mensagem) |
+|---|---|---|---|
+| M1a (Q03, `aria-hidden`, só excluir) | 1 falhou, 7 passaram | AC7 (excluir) | `AC4: a árvore de acessibilidade expõe o alerta com o título e o motivo` |
+| M1b (Q03, `aria-hidden`, dois fluxos) | 2 falharam, 6 passaram | AC7 e AC8 | AC4 nos dois |
+| M2a (Q04, `opacity-0`, só limpar) | 1 falhou, 7 passaram | AC8 (limpar) | `AC2: a opacidade acumulada do motivo até o bloco role="alert" é maior que 0,5` |
+| M2b (Q04, `opacity-0`, dois fluxos) | 2 falharam, 6 passaram | AC7 e AC8 | AC2 nos dois |
+| M3 (Q05, `max-h-0 overflow-hidden`) | 2 falharam, 6 passaram | AC7 e AC8 | `AC1: o centro do motivo mostra o próprio motivo (nem recortado, nem fora da tela, nem coberto)` nos dois |
+| M4 (Q06, `text-transparent`, só limpar) | 1 falhou, 7 passaram | AC8 | `AC3: a cor do texto do motivo não é transparente (cor computada rgba(0, 0, 0, 0))` |
+| M5 (Q11, `absolute -left-[9999px]`) | 2 falharam, 6 passaram | AC7 e AC8 | AC1 nos dois |
+| M6 (Q16, `text-transparent`, só excluir) | 1 falhou, 7 passaram | AC7 | AC3, cor `rgba(0, 0, 0, 0)` |
+
+Os oito mortos; cada uma das quatro verificações é a primeira a falhar em ao menos um mutante (AC1: M3, M5; AC2: M2a, M2b; AC3: M4, M6; AC4: M1a, M1b). Nenhuma verificação sem mutante. Resultado igual ao do protótipo do `@po`.
+
+### Gate de saída (raiz do worktree)
+
+- `npm run lint`: verde. `npm run typecheck`: verde. `npm test`: **2248 testes, 2248 pass, 0 fail**, "Piso de cobertura: OK." (igual à base `5d6cf7c`).
+
+### Não executado
+
+- Chromium da imagem do CI (headless shell do Playwright não instalado aqui); a primeira medida nele é a do PR.
+- Grupo `public` inteiro do E2E e outros projetos do Playwright (o spec só roda no `chromium`).
+- `next build`/`next dev` com Turbopack (a cópia com `node_modules` por link exige `--webpack`).
+- CodeRabbit (CLI só no WSL do dono).
+
+### Limpeza
+
+Servidores próprios (porta 3294) encerrados: os de produção pelo próprio Playwright, o `next dev` pelo grupo de processo; nenhum processo alheio tocado. Cópia `/tmp/claude-0/s/745113839148/scratchpad/b94-dev/` apagada.

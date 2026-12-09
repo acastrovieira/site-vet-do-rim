@@ -1,6 +1,6 @@
 # REL-FIX-071 — Testes da leitura de `extracao_local.items`: a fixture ganha `items` com chave `map` e `items` com chave `filter` (só testes)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-98** de `docs/plano-conclusao-2026-12.md` (linha que começa com `| B-98 |`): achado `TEST-RF43-01` (low) de `docs/qa/gates/REL-FIX-043-formatos-objeto-na-fixture-items-nao-lista.yml` (reescritas vivas A13, B03 e B04 na tabela `proprias`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, duas entradas, quatro testes novos medidos). Baixa prioridade.
@@ -98,7 +98,7 @@ Rótulos únicos, entre aspas simples, sem aspa interna (viram nome de teste). O
 - **AC3.** As reescritas M1, M2 e M3 (texto exato em "Mutantes") passam hoje sem a fixture nova (verde, `lint` e `typecheck` 0) e **caem** com ela: M1 e M2 em 1 teste cada (o de exportação AC5) e M3 em 4 (AC1/AC2 e AC4 de `items com chave filter`, AC6 e AC8). O `@dev` repete a medição no fonte real, antes e depois, e registra falhas/total.
 - **AC4.** Teste de remoção: sem `items com chave map`, M1 e M2 voltam a viver; sem `items com chave filter`, M3 volta a viver. As duas entradas são necessárias.
 - **AC5.** As formas legítimas L1, L2 e L3 (texto exato em "Mutantes") seguem verdes com a fixture nova (suíte inteira, `lint` e `typecheck`).
-- **AC6.** Os testes anteriores seguem verdes (base + 4) e os mutantes que já morriam com a fixture da `REL-FIX-043` (Q2, Q3, Q4, Q5, R1 a R4, M7, E1; ver o gate) continuam morrendo: o `@dev` roda ao menos Q2, Q4 e E1 com a fixture de 14 entradas e registra.
+- **AC6.** Os testes anteriores seguem verdes (base + 4) e os mutantes que já morriam com a fixture da `REL-FIX-043` (Q2, Q3, Q4, Q5, R1 a R4, M7, E1; ver o gate) continuam morrendo: o `@dev` roda ao menos Q2, Q4 e E1 com a fixture de 14 entradas e registra. O texto exato de Q2 e Q4 está na story `REL-FIX-043` (tabela "As três reescritas do gate passam hoje") e o de E1 na tabela de mutantes da mesma story (linha `E1`); o gate da `REL-FIX-043` (`mutations`) só traz as contagens. Contagens esperadas com 14 entradas (derivadas, não medidas): Q2 4 falhas, Q4 2, E1 1, como na `REL-FIX-043`, já que as entradas novas não são "parecidas com lista" nem têm chave `find`.
 - **AC7.** Os dois testes consumidores não mudam (`git diff` de `lab-evolucao-items-nao-lista.test.ts` e `api-handlers-lab.test.ts` vazio); só `laudo-items-nao-lista.ts` e esta story/gate/linha do plano mudam. Nenhum arquivo de `web/src` muda.
 - **AC8.** O esperado dos testes não muda nem é derivado do código: continuam literais (`SEM_EVIDENCIA`, `SEM_EVIDENCIA_COM_UNIDADES`, `LINHA_CSV_*`).
 - **AC9.** Dados sintéticos, sem PII, sem UUID real, sem texto de laudo real, sem caminho de storage; nenhum caractere invisível literal nos arquivos tocados.
@@ -176,11 +176,56 @@ M1 e M2 só morrem com `items com chave map`; M3 só morre com `items com chave 
 - **D2 (outras chaves).** Recomendo **não** acrescentar `reduce`, `some` etc. (sem reescrita plausível medida; inflaria a lista). Se o `@po` quiser, vira linha nova.
 - **D3 (linha nova no plano).** Nenhuma necessária.
 
+## Decisões do `@po` (prevalecem sobre as propostas do `@sm`)
+
+- **D1 — `filter` entra.** *Motivo:* medido pelo `@po` (abaixo), só `items com chave map` deixa M3 viva (2261/2261 com M3 aplicado); só `items com chave filter` a mata (4 falhas). Sem ele o achado `TEST-RF43-01` fica fechado pela metade (a queda da ficha, A13 do gate, segue passando na CI). Custo igual (uma linha, +2 testes).
+- **D2 — Outras chaves (`reduce`, `some`, `forEach`, `flatMap`) não entram.** *Motivo:* nenhuma reescrita plausível medida que só elas derrubem; a linha B-98 não as pede (Art. IV). Sem linha nova no plano.
+- **D3 — Nenhuma linha nova no plano.** Confirmado.
+- **D4 — Correção do AC6.** O AC6 mandava "ver o gate" para Q2, Q4 e E1, mas o gate da `REL-FIX-043` só traz contagens; o texto exato está na story `REL-FIX-043`. AC6 reescrito para apontar a fonte certa e dar as contagens esperadas (derivadas, não medidas).
+- **D5 — Linha do plano.** A linha proposta passa a citar "(Ready, GO 9/10 do `@po`)"; conferida com 7 barras verticais (6 colunas), sem barra dentro de célula. Mesmo número de barras da linha B-98 de hoje no plano.
+
+## Validação do `@po`
+
+Validação de 2026-12-09 (Pax), task `validate-next-story.md`, modo YOLO. **GO 9/10.**
+
+**Conferência por amostragem (não confiei no relato do `@sm`).** Cópia `git archive HEAD` do worktree (`5622c9f`, árvore de código igual a `ec99ebd`) **do repositório inteiro**, fora da árvore, `web/node_modules` por link; cada cenário numa cópia nova; troca de texto por script que falha se o trecho "De" não casar exatamente uma vez (casou uma vez em todos); cópias apagadas no fim.
+
+| Cenário | Fixture | `npm test` | Falhas | `lint` / `typecheck` |
+|---|---|---|---|---|
+| base | 12 | 2259/2259, "Piso de cobertura: OK." | 0 | não executado na base |
+| M1 (exportação, `items?.map?.(…) ?? []`) | 12 | 2259/2259 | 0 (**viva**) | 0 / 0 |
+| M1 | 14 (`map` e `filter`) | 2262/2263 | 1: `GET /api/lab/export [LAB-FIX-012 AC5]: …` (`TypeError: result.extracao_local?.items?.map is not a function`) | não executado |
+| M3 (tabela, `items?.filter?.(…)[0]`) | 12 | 2259/2259 | 0 (**viva**) | 0 / 0 |
+| M3 | 14 | 2259/2263 | 4: AC1/AC2 e AC4 `[items com chave filter]`, AC6, AC8 (`TypeError: result.extracao_local?.items?.filter is not a function`) | não executado |
+| M3 | 13 (só `map`) | 2261/2261 | 0 (**viva**): confirma D1 | não executado |
+| L2 (`Array.isArray` + `filter(…)[0]`) | 14 | 2263/2263 | 0 (verde) | não executado |
+| sem mutante | 14 | 2263/2263, "Piso de cobertura: OK." | 0 | não executado |
+
+Bate com o relato do `@sm` em todos os números conferidos. **Não executado pelo `@po`:** M2, L1, L3, remoção de `map` isolada contra M1/M2, Q2/Q4/E1 com 14 entradas, `lint`/`typecheck` com a fixture nova (ficam com o `@dev` e o `@qa`, AC3 a AC6 e AC10).
+
+**Fatos conferidos no código (`5622c9f`):** `route.ts:158-160` e `transform-laudo-data.ts:296-300` com o texto dos trechos "De"; `FORMATOS_NAO_LISTA` com 12 entradas e `items com chave find` como última de `items`; consumidores em `lab-evolucao-items-nao-lista.test.ts:34, :102, :132, :148` e `api-handlers-lab.test.ts:672`; `TEST-RF43-01` e A13/B03/B04 no gate da `REL-FIX-043` (`:92`, `:97`, `:98`, `:154`).
+
+| # | Critério | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro | OK | Diz o que muda e que é só teste |
+| 2 | Descrição completa | OK | Linguagem simples, código com linha, medições |
+| 3 | ACs testáveis | OK | AC1 a AC10 verificáveis por comando ou `git diff`; AC6 corrigido (D4) |
+| 4 | Escopo bem definido | OK | Só a fixture; "Fora de escopo" explícito |
+| 5 | Dependências | OK | B-56 (`REL-FIX-043`) Done no `main` |
+| 6 | Estimativa | OK | 0,1 d para uma linha e medições |
+| 7 | Valor | OK | Fecha `TEST-RF43-01` (queda da ficha e da exportação por refator) |
+| 8 | Riscos | OK | Falso verde por "De" que não casa coberto pela tarefa 2 e pelo script |
+| 9 | Definition of Done | OK | AC10 (`lint`, `typecheck`, `test`) e AC2 (base + 4, piso) |
+| 10 | Alinhamento com plano/épico | Parcial | Alinhado à B-98; o AC6 apontava fonte errada para o texto dos mutantes (corrigido pelo `@po`) |
+
+- Executor `@dev`, gate `@qa` (padrão deste projeto; diferente do executor). CodeRabbit: sem seção nas stories deste projeto (N/A). Segurança: sem PII, sem `web/src`, sem banco, sem migration. Sem decisão do dono pendente.
+- `[AUTO-DECISION]` D1 `filter` → incluir (motivo: medido, é o único formato que mata M3).
+
 ## Texto proposto para o plano
 
-Linha B-98 inteira, para o orquestrador (6 colunas, 7 barras): a de hoje com a story citada e `filter` decidido como incluído.
+Linha B-98 inteira, para o orquestrador (6 colunas, 7 barras): a de hoje com a story citada e `filter` decidido como incluído (D1 do `@po`).
 
-| B-98 | Testes da `LAB-FIX-012` e da `REL-FIX-043` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF43-01 (low) do gate da `REL-FIX-043`: com os 12 formatos de hoje, três reescritas plausíveis da leitura de `extracao_local.items` passam a suíte inteira, `lint` e `typecheck` (medido pelo `@qa` e refeito pelo `@sm` em `ec99ebd`, 2259/2259): na exportação (`route.ts:158-160`), `new Map(items?.map?.(…) ?? [])` e `'map' in items ? new Map(items.map(…))` lançam para `items` `{ map: 'x' }`; na tabela (`extractLocalEvidence`), `items?.filter?.(…)[0]` lança para `{ filter: 'x' }`. Nenhuma vaza dado; o código de hoje trata os dois formatos certo. Acrescentar `items com chave map` e `items com chave filter` (só `map` deixa a reescrita da tabela viva). Só a fixture muda. Story `REL-FIX-071`. Baixa prioridade | `@dev` `@qa` | B-56 | 0,1 d | Os dois formatos na lista (14 entradas); as três reescritas morrem (1, 1 e 4 testes) e as formas legítimas seguem verdes; testes anteriores verdes (base + 4); `lint`, `typecheck` e `test` verdes |
+| B-98 | Testes da `LAB-FIX-012` e da `REL-FIX-043` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF43-01 (low) do gate da `REL-FIX-043`: com os 12 formatos de hoje, três reescritas plausíveis da leitura de `extracao_local.items` passam a suíte inteira, `lint` e `typecheck` (medido pelo `@qa` e refeito pelo `@sm` em `ec99ebd`, 2259/2259): na exportação (`route.ts:158-160`), `new Map(items?.map?.(…) ?? [])` e `'map' in items ? new Map(items.map(…))` lançam para `items` `{ map: 'x' }`; na tabela (`extractLocalEvidence`), `items?.filter?.(…)[0]` lança para `{ filter: 'x' }`. Nenhuma vaza dado; o código de hoje trata os dois formatos certo. Acrescentar `items com chave map` e `items com chave filter` (só `map` deixa a reescrita da tabela viva). Só a fixture muda. Story `REL-FIX-071` (Ready, GO 9/10 do `@po`). Baixa prioridade | `@dev` `@qa` | B-56 | 0,1 d | Os dois formatos na lista (14 entradas); as três reescritas morrem (1, 1 e 4 testes) e as formas legítimas seguem verdes; testes anteriores verdes (base + 4); `lint`, `typecheck` e `test` verdes |
 
 ## File List (prevista)
 
@@ -210,3 +255,4 @@ Resultado: **GO para o `@po`**, com D1 a D3 abertas. Olhar primeiro: D1 (o `filt
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-09 | 0.1 | Story criada em Draft a partir da linha B-98 e do gate da `REL-FIX-043`; M1, M2 e M3 medidos vivos em `ec99ebd` (cópia do repositório inteiro) e mortos com as duas entradas; remoção isolada e formas legítimas L1 a L3 medidas | `@sm` (River) |
+| 2026-12-09 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 `filter` incluído; AC6 corrigido (fonte do texto de Q2, Q4 e E1); linha do plano cita o GO; M1, M3 (vivos com 12, mortos com 14), M3 com só `map` (viva) e L2 (verde) refeitos em cópia | `@po` (Pax) |

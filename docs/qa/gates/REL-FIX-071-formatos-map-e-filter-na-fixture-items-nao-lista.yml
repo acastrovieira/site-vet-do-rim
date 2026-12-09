@@ -1,0 +1,150 @@
+schema: 1
+storyId: REL-FIX-071
+story: 'REL-FIX-071'
+title: 'Testes da leitura de extracao_local.items: a fixture FORMATOS_NAO_LISTA ganha items com chave map e items com chave filter (só testes, item B-98)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC10 cumpridos e conferidos pelo @qa: o diff ec99ebd..HEAD toca só
+  web/tests/unit/support/laudo-items-nao-lista.ts (+6 -2, duas entradas e comentário) e a story; web/src e os dois
+  testes consumidores sem diff. Gate local refeito: lint 0, typecheck 0, npm test 2263/2263 (base 2259 medida pelo
+  @qa + 4), "Piso de cobertura: OK.". M2 (1 falha), M3 (4 falhas) e L1 (verde) refeitos em cópia; M2 vivo com 12
+  entradas; remoção isolada confirmada por amostra (M3 vivo só com map, M1 vivo só com filter). Um achado low: o
+  mesmo padrão que a story fecha para map e filter segue aberto para outros métodos de lista; dois mutantes próprios
+  plausíveis (exportação com items?.forEach?.(…), tabela com guarda por items?.some) passam a suíte inteira, lint e
+  typecheck e lançam para { forEach: 'x' } e { some: 'x' } (medido) (TEST-RF71-01). Fora do escopo da B-98 (D2 do
+  @po), proposto como B-122.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T20:40:00Z'
+base: ec99ebd
+head: 61267ba
+branch: 'local/b98 (worktree wt/b98, sobre o main ec99ebd; sem push, sem PR; o origin/main local já andou para 6db0897, rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  5622c9f (story do @sm), 57c0bad (validação do @po, GO 9/10), 67960c0 (teste do @dev), 61267ba (story do @dev).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results
+  (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça 61267ba (Node v22.23.5).'
+  copia: >-
+    git archive HEAD (61267ba) do repositório inteiro, uma cópia nova por cenário, em diretório de rascunho fora da
+    árvore, web/node_modules por link, apagadas no fim. Script próprio (não o do @dev): cada troca (mutante e fixture)
+    falha se o trecho "De" não casar exatamente uma vez (casou uma vez em todos); fixture de 12 entradas = arquivo de
+    ec99ebd por git show; fixtures de 13 = a de 14 sem a linha de map ou de filter. Cenários com npm test inteiro
+    (suíte, cobertura e piso); lint e typecheck nos marcados. Sondas de chaves extras: só os dois testes
+    consumidores (node --experimental-strip-types --test), com uma entrada a mais só na cópia.
+
+diff_scope: >-
+  git diff --stat ec99ebd..HEAD: web/tests/unit/support/laudo-items-nao-lista.ts (+6 -2) e a story (+306). Nada em
+  web/src, lab-evolucao-items-nao-lista.test.ts, api-handlers-lab.test.ts, supabase, plano, STATUS ou docs/qa/gates
+  (antes deste gate). As 2 linhas removidas são o comentário da lista (reescrito para citar find, map e filter);
+  nenhuma entrada antiga alterada. FORMATOS_NAO_LISTA: 12 entradas em ec99ebd, 14 na cabeça, as duas novas logo
+  depois de items com chave find. Fixture e story sem caractere invisível (categorias Cc fora o \n, Cf, Zl, Zp, Co e
+  Zs fora o espaço: 0, script do @qa). Dados sintéticos ('x', map, filter), sem PII.
+
+gates_run_by_qa:
+  lint: 'exit 0.'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: '2263/2263 (fail 0, cancelled 0, skipped 0, todo 0, cerca de 48 s), "Piso de cobertura: OK.". Os 4 novos: AC1/AC2 e AC4 de [items com chave map] e de [items com chave filter], verdes.'
+  base_medida: 'ec99ebd (fixture de 12, cópia): 2259/2259, "Piso de cobertura: OK.". Diferença +4, como o AC2 pede.'
+
+mutations:
+  exigidos_refeitos_por_amostra:
+    M2_12: 'vivo (0/2259), lint 0, typecheck 0: a reescrita passa hoje (AC3, "antes").'
+    M2_14: 'morto (1/2263): GET /api/lab/export [LAB-FIX-012 AC5]: formatos não-lista de extracao_local ... (TypeError: result.extracao_local.items.map is not a function).'
+    M3_14: 'morto (4/2263): AC1/AC2 [items com chave filter], AC4 [items com chave filter], AC6, AC8 (TypeError: result.extracao_local?.items?.filter is not a function).'
+    M3_13_so_map: 'vivo (0/2261): sem items com chave filter a reescrita da tabela passa (AC4).'
+    M1_13_so_filter: 'vivo (0/2261): sem items com chave map a reescrita da exportação passa (AC4).'
+    L1_14: 'verde (0/2263), lint 0, typecheck 0, piso OK (AC5).'
+  nao_refeitos: 'M1 e M3 com 12, M1 com 14, M2 e M3 com a outra fixture de 13, L2, L3, Q2, Q4 e E1 (o @dev e o @po os mediram; o @qa refez por amostragem, como pedido).'
+  proprios_do_qa:
+    QA1_exportacao_Array_from_sem_guarda: 'morto (1/2263): new Map(Array.from(items ?? [], …)); cai na exportação AC5 por items parecido com lista (unidade µmol/L vaza para a linha). Já coberto pela REL-FIX-043.'
+    QA2_tabela_Array_prototype_find_call: 'morto (2/2263): Array.prototype.find.call(items ?? [], …); cai em AC1/AC2 [items parecido com lista] e AC6. Já coberto pela REL-FIX-043.'
+    QA3_exportacao_forEach_opcional: >-
+      VIVO (0/2263), lint 0, typecheck 0, NÃO equivalente: Map montado com items?.forEach?.((item) => m.set(…)).
+      Sonda: com uma entrada items: { forEach: 'x' } só na cópia, cai (1/97: exportação AC5, TypeError). TEST-RF71-01.
+    QA4_tabela_typeof_filter_function: 'vivo (0/2263), lint 0, typecheck 0, equivalente para JSON (nenhum valor lido do banco tem função; guarda por typeof === function trata todos os formatos como hoje).'
+    QA5_tabela_guarda_por_some: >-
+      VIVO (0/2263), NÃO equivalente: items?.some ? items.find(…) : undefined (guarda por outro método de lista).
+      Sonda: com items: { some: 'x' } só na cópia, cai (4/97: AC1/AC2 e AC4 [items com chave some], AC6, AC8).
+      typecheck não executado neste cenário. TEST-RF71-01.
+
+ac_trace:
+  AC1: 'CUMPRIDO. 14 entradas; as 12 antigas sem alteração e na mesma ordem (diff só acrescenta); map e filter com reviewed: true logo depois de items com chave find.'
+  AC2: 'CUMPRIDO. 2259 (base medida pelo @qa em cópia de ec99ebd) para 2263, piso OK.'
+  AC3: 'CUMPRIDO por amostra: M2 vivo com 12 (suíte, lint, typecheck) e morto com 14 (1); M3 morto com 14 (4 testes, os nomeados no AC). M1 e o "antes" de M3 não refeitos (medidos por @sm, @po e @dev).'
+  AC4: 'CUMPRIDO por amostra: M3 vivo só com map; M1 vivo só com filter.'
+  AC5: 'CUMPRIDO por amostra: L1 verde com 14, lint 0, typecheck 0. L2 e L3 não refeitos.'
+  AC6: 'CUMPRIDO segundo o Dev Agent Record (Q2 4, Q4 2, E1 1); não refeito pelo @qa. Suíte inteira verde com 14 (base + 4).'
+  AC7: 'CUMPRIDO. git diff ec99ebd..HEAD de web/src e dos dois consumidores vazio.'
+  AC8: 'CUMPRIDO. Esperados literais (SEM_EVIDENCIA, SEM_EVIDENCIA_COM_UNIDADES, LINHA_CSV_*) sem diff; consumidores iteram a lista.'
+  AC9: 'CUMPRIDO. 0 invisível na fixture e na story; dados sintéticos.'
+  AC10: 'CUMPRIDO. lint 0, typecheck 0, npm test 2263/2263 da raiz do worktree.'
+
+seven_checks:
+  1_codigo: 'OK. Duas linhas de dado e comentário; rótulos únicos, sem aspa interna; nenhum código de produto tocado.'
+  2_testes: 'CONCERNS. Os mutantes exigidos refeitos morrem e a remoção isolada vale; dois mutantes próprios plausíveis e não equivalentes (QA3 forEach, QA5 some) vivos: o padrão fechado para map e filter segue aberto para outros métodos de lista (TEST-RF71-01).'
+  3_acs: 'OK. AC1 a AC10 cumpridos (AC3 a AC6 por amostragem do @qa mais as medições do @dev).'
+  4_regressao: 'OK. Suíte inteira verde; consumidores e esperados intactos.'
+  5_desempenho: 'N/A. Só teste; +4 testes de poucos ms.'
+  6_seguranca: 'OK. Só fixture de teste; dados sintéticos; sem PII; nada em web/src, supabase ou produção.'
+  7_documentacao: 'OK. Story com Dev Agent Record coerente com o medido pelo @qa; comentário da fixture atualizado. A premissa da D2 do @po ("nenhuma reescrita plausível medida que só elas derrubem") deixa de valer com QA3 e QA5 (ver TEST-RF71-01); a decisão de escopo da B-98 continua certa.'
+
+issues:
+  - id: TEST-RF71-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-122)'
+    blocking: false
+    status: open
+    finding: >-
+      FORMATOS_NAO_LISTA cobre objetos com chave find, map e filter, mas não outros métodos de lista. Duas reescritas
+      plausíveis sem Array.isArray passam a suíte inteira (2263/2263), lint e typecheck: (a) exportação
+      (route.ts:158-160) montando o Map com result.extracao_local?.items?.forEach?.((item) => m.set(item.parametro,
+      item)); (b) tabela (extractLocalEvidence) com guarda items?.some ? items.find(…) : undefined. Ambas lançam
+      (erro 500 na exportação, queda da ficha) para items { forEach: 'x' } e { some: 'x' }: com essa entrada a mais
+      só na cópia, (a) cai em 1 teste e (b) em 4 (medido). Mesmo alcance do TEST-RF43-01: só dado antigo ou escrita
+      direta no banco; nenhum dado vaza; o código de hoje trata certo.
+    recommendation: >-
+      Uma entrada só, em vez de uma por método: items com as chaves dos métodos de lista usados em leitura (por
+      exemplo find, map, filter, forEach, some, every, reduce, flatMap, slice, at, entries, values, com valor 'x'),
+      ou entradas forEach e some ao menos; QA3 e QA5 passam a morrer. Não executado: a entrada combinada contra M1, M2,
+      M3, QA3 e QA5 (medir antes de decidir se substitui ou complementa as de find, map e filter).
+
+conditions:
+  - id: COND-RF71-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável; no "Quality Gates", AC1/AC2 e AC4 de
+      [items com chave map] e [items com chave filter], AC6, AC8 e GET /api/lab/export [LAB-FIX-012 AC5] ok, o total
+      da base do main mais 4 e "Piso de cobertura: OK."; web/src e os dois testes consumidores sem diff no PR.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF71-01).'
+  - 'Rebase sobre o origin/main atual (6db0897): não feito (o orquestrador cuida); o diff foi conferido contra ec99ebd, como pedido.'
+  - 'M1 com 12 e 14, M3 com 12, L2, L3, Q2, Q4, E1 e as outras combinações de 13 entradas: não refeitos (amostragem pedida).'
+  - 'lint e typecheck nos cenários M2@14, M3@14, M3 só map, M1 só filter, QA1, QA2 e QA5 e nas sondas: não executados (só a suíte).'
+  - 'Sondas forEach e some: só os dois testes consumidores, não a suíte inteira.'
+  - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main, refazer o gate local, abrir o PR da B-98 e conferir COND-RF71-01.'
+  - 'Orquestrador: linha B-98 com closure_proposals.b_98_implementada; linha nova B-122 com closure_proposals.linha_nova (TEST-RF71-01), se o dono quiser.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano. Cada linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula (conferido por
+    script). A B-98 parte do texto proposto na story (seção "Texto proposto para o plano"), com o começo trocado pelo
+    estado e pelo gate; responsáveis, dependência, estimativa e critério iguais aos da story. A linha nova usa o número
+    B-122, dado pelo orquestrador.
+  b_98_implementada: |-
+    | B-98 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-071`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml`: AC1 a AC10 cumpridos; só a fixture e a story mudam, `web/src` e os dois testes consumidores sem diff; M2 e M3 mortos com 14 entradas (1 e 4 falhas), M2 vivo com 12, remoção isolada e L1 refeitos pelo `@qa`; `npm test` 2263/2263 no worktree (base 2259 + 4), "Piso de cobertura: OK."; pendência low na B-122). Testes da `LAB-FIX-012` e da `REL-FIX-043` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF43-01 (low) do gate da `REL-FIX-043`: com os 12 formatos de hoje, três reescritas plausíveis da leitura de `extracao_local.items` passam a suíte inteira, `lint` e `typecheck` (medido pelo `@qa` e refeito pelo `@sm` em `ec99ebd`, 2259/2259): na exportação (`route.ts:158-160`), `new Map(items?.map?.(…) ?? [])` e `'map' in items ? new Map(items.map(…))` lançam para `items` `{ map: 'x' }`; na tabela (`extractLocalEvidence`), `items?.filter?.(…)[0]` lança para `{ filter: 'x' }`. Nenhuma vaza dado; o código de hoje trata os dois formatos certo. Acrescentar `items com chave map` e `items com chave filter` (só `map` deixa a reescrita da tabela viva). Só a fixture muda. Baixa prioridade | `@dev` `@qa` | B-56 | 0,1 d | Os dois formatos na lista (14 entradas); as três reescritas morrem (1, 1 e 4 testes) e as formas legítimas seguem verdes; testes anteriores verdes (base + 4); `lint`, `typecheck` e `test` verdes |
+  linha_nova: |-
+    | B-122 | Testes da `LAB-FIX-012`, da `REL-FIX-043` e da `REL-FIX-071` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF71-01 (low) do gate da `REL-FIX-071` (`docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml`), medido pelo `@qa` em cópia de `61267ba`: com as 14 entradas (objetos com chave `find`, `map` e `filter`), duas reescritas plausíveis sem `Array.isArray` passam a suíte inteira (2263/2263), `lint` e `typecheck`: na exportação (`route.ts:158-160`), o `Map` montado com `items?.forEach?.(…)`; na tabela (`extractLocalEvidence`), a guarda `items?.some ? items.find(…) : undefined`. Ambas lançam para `items` `{ forEach: 'x' }` e `{ some: 'x' }` (com a entrada só na cópia: 1 e 4 testes caem). Nenhuma vaza dado; o código de hoje trata certo; só alcançável por dado antigo ou escrita direta no banco. Proposta: uma entrada com as chaves dos métodos de lista usados em leitura (ou ao menos `forEach` e `some`), medida antes contra M1, M2, M3 e as duas reescritas. Só a fixture muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-98 | 0,1 d | as duas reescritas (`forEach` na exportação, guarda por `some` na tabela) morrem; M1, M2 e M3 da `REL-FIX-071` continuam morrendo; formas legítimas atrás de `Array.isArray` seguem verdes; testes anteriores verdes (base + os testes novos); `lint`, `typecheck` e `test` verdes |

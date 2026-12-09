@@ -304,3 +304,18 @@ Resultado: **GO para o `@po`**, com D1 a D3 abertas. Olhar primeiro: D1 (o `filt
 | 2026-12-09 | 0.1 | Story criada em Draft a partir da linha B-98 e do gate da `REL-FIX-043`; M1, M2 e M3 medidos vivos em `ec99ebd` (cópia do repositório inteiro) e mortos com as duas entradas; remoção isolada e formas legítimas L1 a L3 medidas | `@sm` (River) |
 | 2026-12-09 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 `filter` incluído; AC6 corrigido (fonte do texto de Q2, Q4 e E1); linha do plano cita o GO; M1, M3 (vivos com 12, mortos com 14), M3 com só `map` (viva) e L2 (verde) refeitos em cópia | `@po` (Pax) |
 | 2026-12-09 | 0.3 | Implementada: fixture com 14 entradas (`67960c0`); M1, M2, M3 vivos antes e mortos depois (1, 1, 4); remoção isolada confirma as duas entradas; L1 a L3 verdes; Q2, Q4, E1 morrem (4, 2, 1); `lint` 0, `typecheck` 0, `npm test` 2263/2263. Status: Ready → Ready for Review | `@dev` (Dex) |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-09. **Base:** `ec99ebd`; **cabeça revisada:** `61267ba` (`67960c0` teste). Task `qa-gate.md`, modo YOLO, sem confiar no relato do `@dev`.
+
+**Gate: CONCERNS** (não bloqueante) → `docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml`
+
+- **Escopo (AC7):** `git diff ec99ebd..HEAD` só toca `web/tests/unit/support/laudo-items-nao-lista.ts` (+6 −2) e esta story; `web/src`, `lab-evolucao-items-nao-lista.test.ts` e `api-handlers-lab.test.ts` sem diff. Lista de 12 para 14, as 12 antigas intactas e na ordem (AC1).
+- **Gate local (raiz do worktree, AC10):** `lint` 0, `typecheck` 0, `npm test` 2263/2263, "Piso de cobertura: OK.". Base medida pelo `@qa` em cópia de `ec99ebd`: 2259 (+4, AC2).
+- **Mutantes refeitos (cópia do repositório inteiro, troca que casa uma vez, cópias apagadas):** M2 vivo com 12 (suíte, `lint` 0, `typecheck` 0) e morto com 14 (1 falha, exportação AC5); M3 morto com 14 (4: AC1/AC2 e AC4 `[items com chave filter]`, AC6, AC8); remoção: M3 vivo só com `map`, M1 vivo só com `filter` (AC4); L1 verde com 14, `lint` 0, `typecheck` 0 (AC5). Bate com o Dev Agent Record.
+- **Mutantes próprios:** QA1 (exportação com `Array.from` sem guarda) morto (1); QA2 (tabela com `Array.prototype.find.call`) morto (2); QA4 (tabela com `typeof items?.filter === 'function'`) vivo, equivalente para JSON; **QA3** (exportação com `items?.forEach?.(…)`) e **QA5** (tabela com guarda `items?.some`) **vivos e não equivalentes**: lançam para `{ forEach: 'x' }` e `{ some: 'x' }` (sondas com a entrada só na cópia: 1 e 4 falhas).
+- **Achado:** TEST-RF71-01 (low): o padrão fechado para `map` e `filter` segue aberto para outros métodos de lista; fora do escopo da B-98 (D2 do `@po`), proposto como linha nova B-122 no gate. A premissa da D2 ("nenhuma reescrita plausível medida") deixa de valer; a decisão de escopo continua certa.
+- **Condição:** COND-RF71-01: CI do PR verde, base do `main` + 4, piso OK.
+- **Não executado:** M1 (12 e 14), M3 com 12, L2, L3, Q2, Q4, E1 (amostragem); `lint`/`typecheck` em parte dos cenários; CI; E2E; CodeRabbit (WSL indisponível).
+- `[AUTO-DECISION]` Status mantido em Ready for Review (o `@qa` só escreve gate e QA Results; o orquestrador põe Done depois do merge).

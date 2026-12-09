@@ -342,3 +342,21 @@ Como o GitHub Actions lê `CT4` e `PB12`; leitura das formas por PyYAML e `yaml`
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-88 a partir do gate da `REL-FIX-030`; Q01, Q14 e Q15 medidos vivos em `8ce079e` (448/448) e mortos com as fontes novas (451); leituras com PyYAML 6.0.3 e `yaml` 2.9.0; falsos positivos `": "` medidos; Status Draft. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Refeito em cópia de `6a52f17`: 448/448 na base; Q14, Q01 e Q15 vivos (0/448) e mortos com `CT4`, `PB12` e o teste do `N09` (1/451; 1/452 com `FP12`); Q15b, Q15c e Q01b; leitores PyYAML 6.0.3 e `yaml` 2.9.0 para `CT4` e `PB12`; classe `": "` (4 linhas e o controle); `npm test` 2331/2331. D1 (`FP12` sim), D2 (0,05 d), D3 (só `N09`), D4 (AC7 e AC10 contra `8ce079e`, não `origin/main`), D5 (linhas do item (viii)). AC5, AC7, AC10, AC11, T3, T4, File List e texto do plano ajustados. |
 | 2026-12-09 | `@dev` (Dex) | Implementada (commit `eb62104`): `CT4`, `PB12`, `FP12` e o teste do `N09` em `ci-workflows.test.ts`; frase da classe `": "` no item (viii) e "FP1 a FP12". Arquivo 448 → 452; `npm test` 2331 → 2335; Q14, Q01, Q15, Q15b e Q15c de 0/448 a 1/452 cada, Q01b 8/452; lint e typecheck verdes. Status: Ready → Ready for Review. |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`) · **Data:** 2026-12-09 · **Cabeça revisada:** `5d01cb0` (base `8ce079e`) · **Gate:** `docs/qa/gates/REL-FIX-074-guardrail-ac22-da-030-fontes-ct4-e-pb12-mensagem-do-escape-e-falso-positivo-do-viii.yml`
+
+**Veredito: PASS** (iteração 1). AC1 a AC11 cumpridos, conferidos por execução própria.
+
+- **Escopo:** `git diff --stat 8ce079e..HEAD` mostra só `web/tests/unit/guardrails/ci-workflows.test.ts` (+35, -3) e esta story; `.github/`, `web/src`, `supabase/` e `.aiox-core/` sem diff; `foldedFormProblems` intacto. As 3 linhas `-` são comentário do item (viii). Os 448 nomes de teste da base estão todos na cabeça; os 4 novos são `CT4`, `FP12`, `PB12` e o teste do `N09`. 0 caractere invisível no teste e na story.
+- **Gate local (raiz do worktree, Node v22.23.5):** lint 0, typecheck 0, `npm test` **2335/2335**, "Piso de cobertura: OK."; base `8ce079e` medida pelo `@qa` em cópia: 2331/2331.
+- **Mutantes da story (script próprio, cópia do repositório inteiro, apagada):** Q14, Q01, Q15, Q15b e Q15c 0/448 na base e 1/452 na cabeça, cada um pelo teste esperado; Q01b 8/448 e 8/452.
+- **Mutantes próprios (26):** em `USES_NEXT`, `YAML_PROPS`, montagem da mensagem de `assertEscapeKeys` e no ponto de nó depois de `": "`. 11 vivos na base morrem com a story; 12 já morriam; 3 vivos sem burla (recuo por tabulação, que os dois leitores recusam; separador `\s+`, que só acusa mais; primeira linha repetida no fim da mensagem): INFO-RF74-01, aceito.
+- **Leitores:** PyYAML 6.0.3 e `yaml` 2.9.0 confirmam: `CT4` lida como `uses = <OK> x` pelos dois; `PB12` recusada pelo PyYAML ("while scanning a tag") e lida como `uses = actions/download-artifact@v4` pelo `yaml`, sem erro.
+- **Frase do (viii):** verdadeira. Os 5 exemplos reprovam e `echo "linha\n"` e `echo "a: b\n"` passam (sonda). A `FP12` a prende: ela só deixa de reprovar quando as duas vias pelas quais `": "` começa nó são tiradas juntas (mutante QD3; tirar uma só não basta, porque a outra ainda acusa).
+- **Condição:** COND-RF74-01 (CI do PR verde, base do main mais 4, piso OK).
+- **Não executado:** CI, rebase, GitHub Actions lendo as formas, E2E/build, CodeRabbit (CLI só no WSL do dono).
+
+`[AUTO-DECISION]` Status mantido em Ready for Review (motivo: o `@qa` só edita QA Results; o orquestrador põe Done depois do merge).
+`[AUTO-DECISION]` Sem `linha_nova` B-123 (motivo: o único achado é info, sem burla).

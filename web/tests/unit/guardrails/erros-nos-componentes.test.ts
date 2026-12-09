@@ -13,6 +13,7 @@
 // L6. Fronteiras de erro: só as do AC21 (classe com getDerivedStateFromError/componentDidCatch, error.tsx/global-error.tsx do Next, react-error-boundary proibida); outra biblioteca de fronteira cai no L3.
 // L7. Fora do alcance: src/app/api/**, src/lib/**, src/proxy.ts, src/types/**, src/content/**.
 // L8. Nome de fronteira (getDerivedStateFromError, componentDidCatch) ou o pacote react-error-boundary montados em tempo de execução (concatenação, variável não literal) ficam fora, como no L4; ler ou chamar esses nomes fora de chave de classe reprova também em uso legítimo (super.componentDidCatch), falha fechado (REL-FIX-041, decisão do @po).
+// L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira; (4) chave error repetida no padrão da fronteira do Next: nada a ampliar, todo elemento error é vigiado. Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -100,6 +101,26 @@ function accessedName(node: ts.PropertyAccessExpression | ts.ElementAccessExpres
   if (ts.isPropertyAccessExpression(node)) return node.name.text
   return ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : null
 }
+
+/** REL-FIX-070 (1): tira parênteses, as, satisfies, <T> e ! em volta da expressão (sem ts.skipOuterExpressions, fora de typescript.d.ts). */
+function unwrap(node: ts.Expression): ts.Expression {
+  if (ts.isParenthesizedExpression(node)
+    || ts.isAsExpression(node)
+    || ts.isSatisfiesExpression(node)
+    || ts.isTypeAssertionExpression(node)
+    || ts.isNonNullExpression(node)) return unwrap(node.expression)
+  return node
+}
+
+/** REL-FIX-070 (1): chamada que carrega módulo: import(…), require(…) e x.require(…) ou x['require'](…). */
+function loaderCall(callee: ts.Expression) {
+  return callee.kind === ts.SyntaxKind.ImportKeyword
+    || (ts.isIdentifier(callee) && callee.text === 'require')
+    || ((ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) && accessedName(callee) === 'require')
+}
+
+/** REL-FIX-070 (2): parâmetros que existem em execução (o parâmetro this, só de tipo, sai). */
+const realParameters = (fn: ts.SignatureDeclarationBase) => fn.parameters.filter((parameter) => !(ts.isIdentifier(parameter.name) && parameter.name.text === 'this'))
 
 function isFunctionLiteral(node: ts.Node): node is ts.ArrowFunction | ts.FunctionExpression {
   return ts.isArrowFunction(node) || ts.isFunctionExpression(node)
@@ -203,6 +224,7 @@ function collectBindings(sf: ts.SourceFile) {
 interface ErrorScope {
   name: string
   declaration: ts.Identifier
+  /** Nó lido: o corpo; nas fronteiras, a função inteira (parâmetros e corpo, REL-FIX-070 (3)). */
   body: ts.Node
   /** AC21 (b): escopo da fronteira do Next, onde valem também B1 a B3. */
   boundary?: boolean
@@ -308,27 +330,28 @@ function errorUseProblems(file: string, source: string): string[] {
     if ((ts.isMethodDeclaration(node) || ts.isPropertyDeclaration(node)) && BOUNDARY_METHODS.has(staticName(node.name) ?? '')) {
       const method = staticName(node.name)
       const fn = ts.isMethodDeclaration(node) ? node : node.initializer && isFunctionLiteral(node.initializer) ? node.initializer : null
-      const [parameter] = fn?.parameters ?? []
+      const [parameter] = fn ? realParameters(fn) : []
       if (!fn) bad(node, `${method} sem função literal`)
       else if (parameter && (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken)) bad(node, `${method} com parâmetro desestruturado ou com ...`)
-      else if (parameter && ts.isIdentifier(parameter.name) && fn.body) scopes.push({ name: parameter.name.text, declaration: parameter.name, body: fn.body })
+      else if (parameter && ts.isIdentifier(parameter.name) && fn.body) scopes.push({ name: parameter.name.text, declaration: parameter.name, body: fn })
       // REL-FIX-041 AC3 (D1): o 2º parâmetro de componentDidCatch (info, com a pilha de componentes) também é variável de erro.
-      const info = method === 'componentDidCatch' ? fn?.parameters[1] : undefined
+      const info = method === 'componentDidCatch' && fn ? realParameters(fn)[1] : undefined
       if (info && (!ts.isIdentifier(info.name) || info.dotDotDotToken)) bad(node, `${method} com 2º parâmetro desestruturado ou com ...`)
-      else if (info && ts.isIdentifier(info.name) && fn?.body) scopes.push({ name: info.name.text, declaration: info.name, body: fn.body })
+      else if (info && ts.isIdentifier(info.name) && fn?.body) scopes.push({ name: info.name.text, declaration: info.name, body: fn })
     }
     // AC21 (c): react-error-boundary.
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.moduleSpecifier.text === FORBIDDEN_BOUNDARY_MODULE) {
       bad(node, `import de ${FORBIDDEN_BOUNDARY_MODULE}`)
     }
     // REL-FIX-041 AC4 (D3): o pacote (ou subcaminho) por import de subcaminho, reexport, export *, import(), require e import = require.
+    // REL-FIX-070 (1): também com o texto embrulhado, require como membro e a chamada entre parênteses.
+    const loaded = ts.isCallExpression(node) && node.arguments[0] && loaderCall(unwrap(node.expression)) ? unwrap(node.arguments[0]) : null
     const moduleSpec = (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)
       ? node.moduleSpecifier.text
       : ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && ts.isStringLiteralLike(node.moduleReference.expression)
         ? node.moduleReference.expression.text
-        : ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
-          && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])
-          ? node.arguments[0].text
+        : loaded && ts.isStringLiteralLike(loaded)
+          ? loaded.text
           : null
     if (moduleSpec !== null && isForbiddenBoundaryModule(moduleSpec) && !(ts.isImportDeclaration(node) && moduleSpec === FORBIDDEN_BOUNDARY_MODULE)) {
       bad(node, `${FORBIDDEN_BOUNDARY_MODULE} por import de subcaminho, reexport, import() ou require`)
@@ -364,11 +387,14 @@ function errorUseProblems(file: string, source: string): string[] {
       && hasModifier(statement, ts.SyntaxKind.ExportKeyword) && hasModifier(statement, ts.SyntaxKind.DefaultKeyword))
     const [parameter] = fn?.parameters ?? []
     const pattern = parameter && ts.isObjectBindingPattern(parameter.name) ? parameter.name : undefined
-    const element = pattern?.elements.find((candidate) => staticName(candidate.propertyName ?? candidate.name) === 'error')
-    if (!fn?.body || !pattern || !element || !ts.isIdentifier(element.name) || pattern.elements.some((candidate) => candidate.dotDotDotToken)) {
+    // REL-FIX-070 (4): todo elemento cuja propriedade é error (não só o 1º); um que não seja identificador falha fechado.
+    const elements = pattern?.elements.filter((candidate) => staticName(candidate.propertyName ?? candidate.name) === 'error') ?? []
+    const errorNames = elements.map((element) => element.name).filter(ts.isIdentifier)
+    if (!fn?.body || !pattern || errorNames.length === 0 || errorNames.length !== elements.length
+      || pattern.elements.some((candidate) => candidate.dotDotDotToken)) {
       problems.push(`${file}: ${NEXT_BOUNDARY_PROBLEM}`)
     } else {
-      scopes.push({ name: element.name.text, declaration: element.name, body: fn.body, boundary: true })
+      for (const name of errorNames) scopes.push({ name: name.text, declaration: name, body: fn, boundary: true })
     }
   }
   if (file === FREE_LAB_APP) {
@@ -1214,7 +1240,8 @@ function assertClean(cases: Array<[string, string, string]>) {
 test('REL-FIX-041 AC1: error.ts e global-error.ts (sem JSX) são fronteira do Next, na raiz e aninhados', () => {
   const err = read(NEXT_ERROR)
   const gerr = read(NEXT_GLOBAL_ERROR)
-  // O fonte de error.tsx (JSX simples) ainda dá AST útil lido como .ts; o de global-error.tsx (<html>) não, e fica só como controle.
+  // O fonte de error.tsx (JSX simples) ainda dá AST útil lido como .ts; o de global-error.tsx (<html>) dá só fora do JSX: a troca
+  // no objeto do console.error é acusada (REL-FIX-070 AC6), a troca dentro do JSX (Ref: {error.digest}) não; aqui fica só como controle.
   for (const file of ['src/app/error.ts', 'src/app/x/error.ts', 'src/app/(g)/sub/error.ts', 'src/app/global-error.ts', 'src/app/x/global-error.ts']) {
     assert.deepEqual(errorUseProblems(file, err), [], `${file}: fonte real de error.tsx sem edição`)
     assert.deepEqual(errorUseProblems(file, gerr), [], `${file}: fonte real de global-error.tsx sem edição`)
@@ -1372,4 +1399,136 @@ test('REL-FIX-041 AC7: piso da lista do AC24 (b) e dos mínimos por pasta (A07, 
   for (const [dir, floor] of floors) {
     assert.ok(MIN_SCOPE_FILES[dir] >= floor, `mínimo de ${dir} abaixo de ${floor} (${MIN_SCOPE_FILES[dir]})`)
   }
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-070 (B-96): formas da iteração 3 (TEST-RF41-01 a 04, DOC-RF41-01)
+// ---------------------------------------------------------------------------
+
+const RF70_NEXT_TS = 'src/app/x/error.ts'
+const RF70_NEXT_TSX = 'src/app/x/error.tsx'
+const RF70_MODULE_PROBLEM = `${FORBIDDEN_BOUNDARY_MODULE} por import de subcaminho, reexport, import() ou require`
+const RF70_INFO = 'info: { componentStack?: string }'
+/** Fronteira do Next mínima em `.ts`: `params` é o parâmetro desestruturado e `value` o que vai ao createElement. */
+const nextTs = (params: string, value: string) =>
+  `'use client'\nimport { createElement } from 'react'\nexport default function E(${params}: { error: Error & { digest?: string } }) { return createElement('p', null, ${value}) }\n`
+const nextTsx = (params: string, value: string) =>
+  `'use client'\nexport default function E(${params}: { error: Error & { digest?: string } }) { return <p>{${value}}</p> }\n`
+
+/** AC5: refatorações legítimas R-L1 a R-L10; todas `[]` com e sem as regras da REL-FIX-070. */
+const RF70_LEGIT: ReadonlyArray<[string, string, string]> = [
+  ['R-L1 fonte real de error.tsx como src/app/error.tsx', NEXT_ERROR, read(NEXT_ERROR)],
+  ['R-L1 fonte real de error.tsx como src/app/x/error.ts', RF70_NEXT_TS, read(NEXT_ERROR)],
+  ['R-L2 getDerivedStateFromError(this: void) sem usar o erro', RF41_CLASS, boundary("  static getDerivedStateFromError(this: void) { return { msg: 'x' } }")],
+  ['R-L3 componentDidCatch(this: unknown, _e, _i) sem uso', RF41_CLASS, boundary('  componentDidCatch(this: unknown, _e: unknown, _i: unknown) {}')],
+  ["R-L4 getDerivedStateFromError(_e, msg = 'x')", RF41_CLASS, boundary("  static getDerivedStateFromError(_e: unknown, msg = 'x') { return { msg } }")],
+  ["R-L5 componentDidCatch(_e, _i, p = 'x') logando só p", RF41_CLASS, boundary("  componentDidCatch(_e: unknown, _i: unknown, p = 'x') { console.error('t', p) }")],
+  ['R-L6 { error, reset = () => undefined } com error.digest', RF70_NEXT_TS, nextTs('{ error, reset = () => undefined }', 'error.digest')],
+  ['R-L7 { error: e } com e.digest', RF70_NEXT_TS, nextTs('{ error: e }', 'e.digest')],
+  ['R-L8 { error, digest: d } com d', RF70_NEXT_TS, nextTs('{ error, digest: d }', 'd')],
+  ["R-L9 import(('./x')), module.require('react') e x.require('react-error-boundary-x')", RF41_MODULE,
+    "export const a = import(('./x'))\nexport const b = module.require('react')\nexport const c = x.require('react-error-boundary-x')\n"],
+  ["R-L10 import('react-error-boundary-x' as string) e { require: 1 }.require", RF41_MODULE,
+    "export const a = import('react-error-boundary-x' as string)\nexport const b = { require: 1 }.require\n"],
+]
+const rf70Legit = (...ids: string[]) => RF70_LEGIT.filter(([label]) => ids.some((id) => label.startsWith(`${id} `)))
+
+test('REL-FIX-070 AC1: react-error-boundary com literal embrulhado, require como membro e chamada entre parênteses', () => {
+  const pkg = "'react-error-boundary'"
+  assertAccused([
+    ['1a import((…))', RF41_MODULE, `export const m = import((${pkg}))\n`],
+    ['1b import(… as string)', RF41_MODULE, `export const m = import(${pkg} as string)\n`],
+    ['1c import(… satisfies string)', RF41_MODULE, `export const m = import(${pkg} satisfies string)\n`],
+    ['1d import(<string>…)', RF41_MODULE, `export const m = import(<string>${pkg})\n`],
+    ['1e import(…!)', RF41_MODULE, `export const m = import(${pkg}!)\n`],
+    ['1f module.require(…)', RF41_MODULE, `export const m = module.require(${pkg})\n`],
+    ["1g module['require'](…)", RF41_MODULE, `export const m = module['require'](${pkg})\n`],
+    ['1h require((…))', RF41_MODULE, `export const m = require((${pkg}))\n`],
+    ['1i require(… as string)', RF41_MODULE, `export const m = require(${pkg} as string)\n`],
+    ['1j import((subcaminho))', RF41_MODULE, "export const m = import(('react-error-boundary/dist/x'))\n"],
+    ['1k import((template))', RF41_MODULE, 'export const m = import((`react-error-boundary`))\n'],
+    ['1l (require)(…)', RF41_MODULE, `export const m = (require)(${pkg})\n`],
+    ['1m (module.require)(…)', RF41_MODULE, `export const m = (module.require)(${pkg})\n`],
+  ], RF70_MODULE_PROBLEM)
+  assertClean([...rf70Legit('R-L9', 'R-L10')])
+})
+
+test('REL-FIX-070 AC2: parâmetro this não desloca o parâmetro vigiado das fronteiras de classe', () => {
+  assertAccused([
+    ['2a getDerivedStateFromError(this: void, error)', RF41_CLASS,
+      boundary('  static getDerivedStateFromError(this: void, error: unknown) { return { msg: String(error) } }')],
+    ['c1 componentDidCatch(this: unknown, error) com console.error(error)', RF41_CLASS,
+      boundary('  componentDidCatch(this: unknown, error: unknown) { console.error(error) }')],
+  ], 'uso não permitido de error')
+  assertAccused([
+    ['2b componentDidCatch(this: unknown, _e, info)', RF41_CLASS,
+      boundary(`  componentDidCatch(this: unknown, _e: unknown, ${RF70_INFO}) { console.error('t', info.componentStack) }`)],
+    ['2c propriedade com function (this: unknown, _e, info)', RF41_CLASS,
+      boundary(`  componentDidCatch = function (this: unknown, _e: unknown, ${RF70_INFO}) { console.error('t', info.componentStack) }`)],
+  ], 'uso não permitido de info')
+  assertClean([...rf70Legit('R-L2', 'R-L3')])
+})
+
+test('REL-FIX-070 AC3: uso do erro no valor padrão de um parâmetro das fronteiras', () => {
+  assertAccused([
+    ['3a componentDidCatch(_e, info, pilha = info.componentStack)', RF41_CLASS,
+      boundary(`  componentDidCatch(_e: unknown, ${RF70_INFO}, pilha = info.componentStack) { console.error('t', pilha) }`)],
+    ['3b propriedade com seta e pilha = info.componentStack', RF41_CLASS,
+      boundary(`  componentDidCatch = (_e: unknown, ${RF70_INFO}, pilha = info.componentStack) => { console.error('t', pilha) }`)],
+  ], 'uso não permitido de info')
+  assertAccused([
+    ['3c getDerivedStateFromError(error, msg = String(error))', RF41_CLASS,
+      boundary('  static getDerivedStateFromError(error: unknown, msg = String(error)) { return { msg } }')],
+    ['3d getDerivedStateFromError(error, { a = String(error) } = {})', RF41_CLASS,
+      boundary('  static getDerivedStateFromError(error: unknown, { a = String(error) }: { a?: string } = {}) { return { msg: a } }')],
+    ['3e { error, m = error.message } em .ts', RF70_NEXT_TS, nextTs('{ error, m = error.message }', 'm')],
+    ['3f { error, m = error.message } em .tsx', RF70_NEXT_TSX, nextTsx('{ error, m = error.message }', 'm')],
+    ["c2 componentDidCatch(error = new Error('x'))", RF41_CLASS,
+      boundary("  componentDidCatch(error = new Error('x')) { console.error(error) }")],
+  ], 'uso não permitido de error')
+  assertClean([...rf70Legit('R-L4', 'R-L5', 'R-L6')])
+})
+
+test('REL-FIX-070 AC4: todo elemento error do padrão da fronteira do Next é variável de erro', () => {
+  for (const [file, next] of [[RF70_NEXT_TS, nextTs], [RF70_NEXT_TSX, nextTsx]] as const) {
+    assertAccused([
+      [`4a/4b { error, error: e } (${file})`, file, next('{ error, error: e }', 'e.message')],
+      [`4d { error, 'error': e } (${file})`, file, next("{ error, 'error': e }", 'e.message')],
+      [`4e { error, ['error']: e } (${file})`, file, next("{ error, ['error']: e }", 'e.message')],
+      [`c3 { error: e, error } (${file})`, file, next('{ error: e, error }', 'e.message')],
+    ], 'uso não permitido de e: e.message')
+    assertAccused([[`4c { error: e, error: f } (${file})`, file, next('{ error: e, error: f }', 'f.message')]], 'uso não permitido de f: f.message')
+  }
+  assertClean([...rf70Legit('R-L7', 'R-L8')])
+})
+
+test('REL-FIX-070 AC5: refatorações legítimas passam, a mensagem aponta a linha exata e o L9 diz onde ampliar', () => {
+  assertClean([...RF70_LEGIT])
+  const head = (problems: string[]) => problems.map((problem) => problem.split(';')[0])
+  // Uma forma por regra nova, com a ocorrência fora da 1ª linha: arquivo:linha exata e o motivo da regra.
+  assert.deepEqual(head(errorUseProblems(RF41_MODULE, "export const a = 1\n\nexport const m = import('react-error-boundary' as string)\n")),
+    [`${RF41_MODULE}:3: ${RF70_MODULE_PROBLEM}`], '1b')
+  assert.deepEqual(head(errorUseProblems(RF41_CLASS,
+    boundary(`  componentDidCatch(this: unknown, _e: unknown, ${RF70_INFO}) {\n    console.error('t', info.componentStack)\n  }`))),
+  [`${RF41_CLASS}:6: uso não permitido de info: info.componentStack`], '2b')
+  assert.deepEqual(head(errorUseProblems(RF41_CLASS,
+    boundary(`  componentDidCatch(\n    _e: unknown,\n    ${RF70_INFO},\n    pilha = info.componentStack,\n  ) {\n    console.error('t', pilha)\n  }`))),
+  [`${RF41_CLASS}:8: uso não permitido de info: info.componentStack`], '3a (linha do inicializador)')
+  assert.deepEqual(head(errorUseProblems(RF70_NEXT_TS,
+    "'use client'\nimport { createElement } from 'react'\nexport default function E({ error, error: e }: { error: Error }) {\n  return createElement('p', null, e.message)\n}\n")),
+  [`${RF70_NEXT_TS}:4: uso não permitido de e: e.message`], '4a')
+  // L9: o comentário de limites diz, por regra, onde ampliar; L1 a L8 continuam.
+  const header = read('tests/unit/guardrails/erros-nos-componentes.test.ts').split('\nimport ')[0]
+  for (const id of ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9']) assert.ok(header.includes(`\n// ${id}. `), `${id} fora do comentário de limites`)
+  const l9 = header.slice(header.indexOf('\n// L9. '))
+  for (const term of ['REL-FIX-070', '(1)', 'unwrap', 'satisfies', 'require', 'L6', '(2)', 'realParameters', '(3)', 'função inteira', '(4)', 'B1 a B3', 'ERROR_CONSUMERS', 'L8']) {
+    assert.ok(l9.includes(term), `L9 sem "${term}"`)
+  }
+})
+
+test('REL-FIX-070 AC6: global-error.tsx lido como .ts vê a troca no objeto do console.error (DOC-RF41-01)', () => {
+  const gerr = read(NEXT_GLOBAL_ERROR)
+  assertClean([['global-error.tsx sem edição como src/app/global-error.ts', 'src/app/global-error.ts', gerr]])
+  assertAccused([['digest: error.message no objeto do console.error', 'src/app/global-error.ts', mutate(gerr, 'digest: error.digest ??', 'digest: error.message ??')]],
+    'uso não permitido de error: error.message')
 })

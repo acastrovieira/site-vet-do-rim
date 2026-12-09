@@ -1,6 +1,6 @@
 # REL-FIX-068: Controle de peso: o spec prova que o motivo do aviso é legível e chega ao leitor de tela
 
-**Status:** Ready for Review
+**Status:** Done (2026-12-09; mesclada pelo PR #137, merge `03b4da1`; gate do `@qa` PASS; CI do PR: run `48388755075` (`pull_request`, cabeça `7970729`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2264 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped, os 8 testes de `weight-history-safety.spec.ts` na primeira tentativa; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** reforço de teste de navegador (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-94** do plano; achados **TEST-RF37-01** e **TEST-RF37-02** (low) do gate da `REL-FIX-037` (`docs/qa/gates/REL-FIX-037-controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d**
@@ -167,6 +167,7 @@ Acrescentar à linha B-94, depois de "Baixa prioridade": ` Story `REL-FIX-068` (
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-94: mutantes medidos vivos no código de hoje e protótipo da medida em cópia. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (8/10) — Status: Draft → Ready. AC2, AC3, AC5, AC6 reescritos, AC9 novo (isolamento), Q03 e Q04 na condição do gate (C1); protótipo e oito mutantes medidos no build de produção. |
 | 2026-12-09 | `@dev` (Dex) | Implementada (commit `0202098`): `esperarAvisoLegivel` com AC1 a AC4; oito mutantes vivos no spec antigo e mortos no novo (build de produção refeito a cada um); 80/80 no build de produção e 3 x 8/8 em `next dev`; lint, typecheck e `npm test` (2248) verdes. Status: Ready → Ready for Review. |
+| 2026-12-09 | orquestrador (`@devops`) | PR #137 mesclado (`03b4da1`); CI do PR: run `48388755075` (`pull_request`, cabeça `7970729`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2264 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped, os 8 testes de `weight-history-safety.spec.ts` na primeira tentativa; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48390546008` (`push`, `03b4da1`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2264 testes, "Piso de cobertura: OK.", "E2E Public" 224 passed e 4 skipped; Vercel: deployment de Production `8420983468` success (19:50 UTC) no commit. Plano atualizado (B-94 concluída); Status: Ready for Review → Done |
 
 ## File List (real)
 

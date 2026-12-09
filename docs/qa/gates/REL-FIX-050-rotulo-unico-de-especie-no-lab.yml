@@ -486,3 +486,26 @@ closure_rel_fix_058:
     (TEST-RF58-01 a 03: desestruturação em parâmetro de callback, @utility e var() em globals.css, CSS global
     importado pelo layout raiz) seguem na linha B-112. COND-RF50-02 (navegador e leitor de tela com o dono) segue
     pendente, junto da COND-RF54-02.
+
+closure_rel_fix_062:
+  data: '2026-12-09'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #130 (5028aa6), com o texto de closure_proposals do gate da REL-FIX-062 (escrito pelo @qa)'
+  itens: 'D6 do @po (exportação fora desta story; linha B-105); a trava "especie: pet.especie na exportação" do AC10 deste gate'
+  how: >-
+    B-105, story REL-FIX-062, decisão do dono de 2026-12-08 ("105 pode ser assim"). A rota
+    web/src/app/api/lab/export/route.ts monta especie: especieLabel(pet.especie); buildCsv e buildXlsx seguem
+    repassando o valor; CSV e XLSX saem com o rótulo curto do /lab (Cão, Gato, Suíno, Réptil...), vazio vira
+    travessão. O guardrail especie-paciente.test.ts troca a trava do AC10 deste gate: a exportação passa a ter
+    zero "especie: pet.especie," e exatamente uma "especie: especieLabel(pet.especie),", entra nos importadores
+    com uma chamada e segue na varredura "fora de escopo", descontados só o import exato e essa linha. Gate:
+    docs/qa/gates/REL-FIX-062-exportacao-do-lab-escreve-o-rotulo-da-especie.yml (PASS).
+  status: >-
+    D6 fechada: a exportação escreve o rótulo nos nove valores, nos dois formatos e em todas as linhas (teste
+    de rota com esperado à mão; sonda do @qa de antes contra depois: só a coluna muda). M10 a M14 e M19 a M21
+    seguem vermelhos com o guardrail novo.
+  residual: >-
+    Continuam com o valor cru, por decisão: o texto gravado no resultado do laudo (results-local,
+    exames-manuais), reference-values.ts, o enum, as rotas de pets e a função SQL. Pendentes com o dono:
+    COND-RF62-02 (abrir um arquivo exportado no Excel ou no LibreOffice) e COND-RF50-02 com a COND-RF54-02
+    (navegador e leitor de tela). Planilhas de terceiros com filtro sobre canino/felino precisam ser refeitas
+    (R1 da REL-FIX-062, aviso no corpo do PR).

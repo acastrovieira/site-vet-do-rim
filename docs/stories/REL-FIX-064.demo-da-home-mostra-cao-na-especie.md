@@ -101,3 +101,20 @@ Linha B-115 inteira, para o orquestrador (6 colunas, 7 barras):
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-115 a partir da decisão do dono de 2026-12-08 e 2026-12-09. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 10/10; Status Ready; "Decisões do `@po`" e texto do plano atualizados. |
 | 2026-12-09 | `@dev` (Dex) | Implementada (TDD, 3 mutantes mortos, gate verde); Status Ready for Review. |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-09. **Base:** `b094c4f`; **cabeça revisada:** `71b9cfc` (`d0514b7` código e teste). Gate proporcional, como pedido pelo dono.
+
+- **Escopo:** só `ProductDemo.tsx` (uma linha), o teste novo e esta story; nenhum teste antigo tocado; sem `only`/`skip`; sem caractere invisível nem emoji; "Canino" some de `web/src/components/marketing/`.
+- **ACs:** AC1 a AC4 cumpridos; AC3 conferido em `ProductDemo.tsx:199-202` (Creatinina, SDMA e UPC intactos).
+- **Mutantes** (cópia fora da árvore, apagada): M1, M2 (`'Gato'` e `'Cao'`), M3 (`'Cão'` em `SceneLaudo` com IRIS `'Canino'`; literal removido) mortos; próprios Q1 (`'Cão'` duplicado), Q2 (`'Cão'` em NFD), Q3 (`'canino'` minúsculo) e Q4 (marcador `SceneLaudo` renomeado) mortos.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2220/2220, "Piso de cobertura: OK.", `check:migrations` PASS (45 ativos).
+- **Achado:** TEST-RF64-01 (low, não bloqueia): o cabeçalho do teste diz "Acento só por escape" e a T1 pede escape, mas as linhas 23-24 usam acento literal (NFC; funciona e falha do lado seguro em NFD). Corrigir quando o arquivo for tocado.
+- **Condição:** COND-RF64-01, CI do PR verde na cabeça mesclada.
+- **Não executado:** navegador/E2E (fora de escopo), CI do PR (não há PR), CodeRabbit (indisponível aqui).
+- `[AUTO-DECISION]` Status não alterado (Ready for Review) → a missão proíbe marcar Done (motivo: instrução explícita).
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-064-demo-da-home-mostra-cao-na-especie.yml

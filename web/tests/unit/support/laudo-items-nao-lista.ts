@@ -40,8 +40,8 @@ export const DATA_EXIBIDA = '30/09/2025'
 export const UNIDADE_CREATININA = 'mg/dL'
 export const LABORATORIO_SINTETICO = 'Lab Sintetico'
 /** Linha do CSV da exportação para a creatinina, com e sem `unidades`. */
-export const LINHA_CSV_COM_UNIDADES = '2025-09-30,Bioquímica Renal,Creatinina,"2,1",mg/dL,,,—,canino,Lab Sintetico,bioquimica'
-export const LINHA_CSV_SEM_UNIDADES = '2025-09-30,Bioquímica Renal,Creatinina,"2,1",,,,—,canino,Lab Sintetico,bioquimica'
+export const LINHA_CSV_COM_UNIDADES = '2025-09-30,Bioquímica Renal,Creatinina,"2,1",mg/dL,,,—,Cão,Lab Sintetico,bioquimica'
+export const LINHA_CSV_SEM_UNIDADES = '2025-09-30,Bioquímica Renal,Creatinina,"2,1",,,,—,Cão,Lab Sintetico,bioquimica'
 
 /** `resultado_ia` sintético com creatinina 2,1 e o `extracao_local` pedido. */
 export function resultadoSintetico(

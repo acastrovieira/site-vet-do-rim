@@ -2,8 +2,9 @@
 // é sem acento e em minúsculas ("suino", "reptil"); `curto` é o texto das telas de leitura do `/lab`
 // (lista de pacientes, fichas do paciente e do tutor, tela de laudos, aviso do lançamento manual) e
 // `completo` é o da lista do formulário de cadastro. Módulo puro, sem dependência e sem diretiva:
-// entra no grafo do servidor e do cliente. Só devolve texto: não serve para gravar dado, montar
-// arquivo exportado nem escolher referência clínica (ali vai o valor cru).
+// entra no grafo do servidor e do cliente. Só devolve texto. A exportação do `/lab` usa o rótulo
+// só no arquivo (REL-FIX-062), único uso fora do `/lab`; gravar dado e escolher referência clínica
+// seguem com o valor cru.
 // Os nove valores, nesta ordem, são os de `ESPECIES` em src/app/api/pets/route.ts e
 // src/app/api/pets/[id]/route.ts e os da função SQL private.pet_payload_especie
 // (supabase/migrations/20261202120300_iter003_tutores_pets_write_rpc.sql); mudou a lista, muda

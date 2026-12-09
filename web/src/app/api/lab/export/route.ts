@@ -22,6 +22,7 @@ import {
   sortExportItemsMostRecentFirst,
 } from '@/lib/lab/export-selection'
 import { categoryKey, type ExamItem } from '@/lib/lab/export-format'
+import { especieLabel } from '@/lib/lab/especie-paciente'
 import { buildCsv } from '@/lib/lab/export-csv'
 import { buildXlsx } from '@/lib/lab/export-xlsx'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
@@ -186,7 +187,8 @@ export async function GET(request: Request) {
         ref_max: referenceMax,
         status_ref: status,
         data_coleta: collectionDate,
-        especie: pet.especie,
+        // REL-FIX-062 (B-105): o arquivo leva o rótulo do `/lab`, não o valor gravado.
+        especie: especieLabel(pet.especie),
         extracted_at: laudo.created_at,
         laudos_pdf: {
           nome_arquivo: laudo.nome_arquivo,

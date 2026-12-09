@@ -276,6 +276,35 @@ Cópia por `git archive` de `a277754` em `/tmp/claude-0/s/745113839148/scratchpa
 | `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | novo (AC7, 2 testes) |
 | `docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md` | Status, checkboxes, Dev Agent Record, Change Log |
 
+## QA Results
+
+**Revisor:** Quinn (`@qa`) · **Data:** 2026-12-09 · **Cabeça revisada:** `bed41cf` (base `origin/main` `9c5814d`) · **Gate:** `docs/qa/gates/REL-FIX-078-coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.yml`
+
+**Veredito: PASS** (iteração 1). AC1 a AC7 cumpridos, conferidos por execução própria.
+
+- **AC1:** comando de conferência (pacote `yaml` 2.9.0) → `divergencias: 0`. **AC2:** `grep -c '\.codex' AGENTS.md` → `0`; `Codex` só em `:1`, `:3` e `:51` (título, P2).
+- **AC3 a AC5 (escopo):** `git diff --name-only origin/main` = `core-config.yaml`, `AGENTS.md`, o teste novo e esta story; um hunk em `ideSync.targets` (`ide:` sem diff) e um em `AGENTS.md:51-55` (texto da P3); `.aiox-core/core`, `constitution.md`, `.aiox-core/infrastructure`, `.github`, `.claude`, `web/src` e `supabase` sem diff.
+- **YAML e consumidores:** `yaml` 2.9.0 com `uniqueKeys` sem erro nem aviso; `js-yaml` 4.3.2 (o leitor do `ide-sync/index.js:115`) carrega e liga só `claude-code`; `gemini` e `github-copilot` seguem presentes com `enabled: false` (o merge raso de `:117-118` não cai no padrão) e são pulados em `:180`, `:319` e `:424`.
+- **AGENTS.md:** `.aiox-core/development/agents/`, os 12 arquivos da lista e `.aiox-core/development/scripts/generate-greeting.js` existem.
+- **AC6:** `npm run lint` 0, `npm run typecheck` 0, `npm test` **2364/2364**, "Piso de cobertura: OK.".
+- **AC7 e mutantes:** M1 a M4 refeitos em cópia (`git archive`) e vermelhos. 22 formas próprias contra o leitor por texto, cada uma conferida com o `yaml` e o `js-yaml`: `True`, `"true"`, `yes`, `~`, comentário na linha, alvo duplicado, bloco em fluxo, alias, merge key, valor na linha seguinte e tab reprovam; recuo de 4, CRLF, comentários, linha em branco e ordem trocada passam sem falso positivo.
+
+**Achados (nenhum bloqueante):**
+
+- **RF78-01 (low):** chave de alvo com aspas (`"gemini":` ou `'github-copilot':`) com `enabled: true` sai da comparação: os dois testes ficam verdes, mas o alvo é ligado de fato. Vai para a D-07.
+- **RF78-02 (low):** `enabled` duplicado no mesmo alvo (true e depois false) passa; o YAML fica inválido e o `ide-sync` (catch de `:121-123`) cai no padrão do script, com todos os alvos ligados. Vai para a D-07.
+- **RF78-03 (info):** falsos positivos só do lado seguro (`False` nos dois blocos, `ide.configs` em fluxo), com mensagem clara.
+- **RF78-04 (info):** apagar a chave do alvo em `ide.configs` tira o alvo da comparação; é a definição do AC1/AC7 (o oráculo da story também dá 0).
+- **RF78-05 (low, aceito):** desvio do AC7 (texto em vez do pacote `yaml`) conferido: `guardrails-sem-import.test.ts:14` só permite `node:*` e `typescript`.
+- **RF78-06 (info):** `ide-sync validate` não rodou (sem `fs-extra`); estado de `.github/agents` desconhecido.
+
+**Condição (para o PR):** COND-RF78-01, CI verde com o total da base do main mais 2 e "Piso de cobertura: OK.".
+
+**Não executado:** CI do PR; `npm test` da base (2362 do `@dev`); `ide-sync validate`/`sync`; vermelho do TDD contra `9c5814d`; suíte inteira por mutante; E2E, build e `check:predeploy`; CodeRabbit (CLI só no WSL do dono).
+
+`[AUTO-DECISION]` Status mantido em Ready for Review (motivo: o `@qa` só edita QA Results; o orquestrador põe Done depois do merge).
+`[AUTO-DECISION]` `linha_nova` D-07 proposta para RF78-01 e RF78-02 (motivo: burla silenciosa do guardrail, conserto barato só no teste, sem mudar a regra de imports).
+
 ## Change Log
 
 | Data | Autor | Mudança |

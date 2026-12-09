@@ -9,11 +9,11 @@
 // L2. O corpo das funções da lista (U5) e das classes controladas (U4) não é lido: LaudoUserError carrega o que LaudoUploader.tsx puser nela (hoje texto fixo, photoErrorMessage(...) ou o error do servidor; corpo de resposta do servidor é a B-73).
 // L3. Só exceções são vigiadas: objeto de erro devolvido como dado ({ error } do Supabase, useQuery), eventos error/unhandledrejection, window.onerror e onError de componente de terceiro ficam fora.
 // L4. Fora também: ofuscação intencional (globalThis['con' + 'sole'], eval), atribuição de onStorageError por caminho que não seja objeto literal nem membro, e AbortSignal.reason (controller.signal.reason num catch sem parâmetro).
-// L5. Falsos positivos aceitos (falham fechado): sombra de nome, throw e, auxiliar fora da lista (isAbortError(e)), .catch(noop), .then(ok, falha), Promise.allSettled só contando, typeof v.then === 'function' (INFO-RF27-01), e a dica "use uma função da lista" também nos motivos estruturais.
+// L5. Falsos positivos aceitos (falham fechado): sombra de nome (fora das fronteiras, inclusive nome só de tipo; nas fronteiras o tipo não é lido, L9 (3)), throw e, auxiliar fora da lista (isAbortError(e)), .catch(noop), .then(ok, falha), Promise.allSettled só contando, typeof v.then === 'function' (INFO-RF27-01), e a dica "use uma função da lista" também nos motivos estruturais.
 // L6. Fronteiras de erro: só as do AC21 (classe com getDerivedStateFromError/componentDidCatch, error.tsx/global-error.tsx do Next, react-error-boundary proibida); outra biblioteca de fronteira cai no L3.
 // L7. Fora do alcance: src/app/api/**, src/lib/**, src/proxy.ts, src/types/**, src/content/**.
 // L8. Nome de fronteira (getDerivedStateFromError, componentDidCatch) ou o pacote react-error-boundary montados em tempo de execução (concatenação, variável não literal) ficam fora, como no L4; ler ou chamar esses nomes fora de chave de classe reprova também em uso legítimo (super.componentDidCatch), falha fechado (REL-FIX-041, decisão do @po).
-// L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira; (4) chave error repetida no padrão da fronteira do Next: nada a ampliar, todo elemento error é vigiado. Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
+// L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira, menos nó de tipo (typeOnly, TEST-RF70-02: anotação de parâmetro ou de retorno, typeof, genérico, assinatura em tipo literal, como reset: (error?: Error) => void, não é uso, porque tipo não existe em execução); expressão dentro de as, satisfies e <T>, a classe em extends e a instanciação f<T> continuam lidas; (4) chave error repetida no padrão da fronteira do Next: nada a ampliar, todo elemento error é vigiado. Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -122,6 +122,12 @@ function loaderCall(callee: ts.Expression) {
 /** REL-FIX-070 (2): parâmetros que existem em execução (o parâmetro this, só de tipo, sai). */
 const realParameters = (fn: ts.SignatureDeclarationBase) => fn.parameters.filter((parameter) => !(ts.isIdentifier(parameter.name) && parameter.name.text === 'this'))
 
+/**
+ * TEST-RF70-02: nó só de tipo (anotação, typeof, genérico, assinatura em tipo literal), que não existe em execução.
+ * ExpressionWithTypeArguments fica de fora: é expressão em `extends X` de classe e na instanciação `f<T>`.
+ */
+const typeOnly = (node: ts.Node) => ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)
+
 function isFunctionLiteral(node: ts.Node): node is ts.ArrowFunction | ts.FunctionExpression {
   return ts.isArrowFunction(node) || ts.isFunctionExpression(node)
 }
@@ -228,6 +234,8 @@ interface ErrorScope {
   body: ts.Node
   /** AC21 (b): escopo da fronteira do Next, onde valem também B1 a B3. */
   boundary?: boolean
+  /** TEST-RF70-02: fronteira lida pela função inteira; nó de tipo não é lido. */
+  wholeFunction?: boolean
 }
 
 function errorUseProblems(file: string, source: string): string[] {
@@ -333,11 +341,11 @@ function errorUseProblems(file: string, source: string): string[] {
       const [parameter] = fn ? realParameters(fn) : []
       if (!fn) bad(node, `${method} sem função literal`)
       else if (parameter && (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken)) bad(node, `${method} com parâmetro desestruturado ou com ...`)
-      else if (parameter && ts.isIdentifier(parameter.name) && fn.body) scopes.push({ name: parameter.name.text, declaration: parameter.name, body: fn })
+      else if (parameter && ts.isIdentifier(parameter.name) && fn.body) scopes.push({ name: parameter.name.text, declaration: parameter.name, body: fn, wholeFunction: true })
       // REL-FIX-041 AC3 (D1): o 2º parâmetro de componentDidCatch (info, com a pilha de componentes) também é variável de erro.
       const info = method === 'componentDidCatch' && fn ? realParameters(fn)[1] : undefined
       if (info && (!ts.isIdentifier(info.name) || info.dotDotDotToken)) bad(node, `${method} com 2º parâmetro desestruturado ou com ...`)
-      else if (info && ts.isIdentifier(info.name) && fn?.body) scopes.push({ name: info.name.text, declaration: info.name, body: fn })
+      else if (info && ts.isIdentifier(info.name) && fn?.body) scopes.push({ name: info.name.text, declaration: info.name, body: fn, wholeFunction: true })
     }
     // AC21 (c): react-error-boundary.
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.moduleSpecifier.text === FORBIDDEN_BOUNDARY_MODULE) {
@@ -394,7 +402,7 @@ function errorUseProblems(file: string, source: string): string[] {
       || pattern.elements.some((candidate) => candidate.dotDotDotToken)) {
       problems.push(`${file}: ${NEXT_BOUNDARY_PROBLEM}`)
     } else {
-      for (const name of errorNames) scopes.push({ name: name.text, declaration: name, body: fn, boundary: true })
+      for (const name of errorNames) scopes.push({ name: name.text, declaration: name, body: fn, boundary: true, wholeFunction: true })
     }
   }
   if (file === FREE_LAB_APP) {
@@ -476,7 +484,9 @@ function errorUseProblems(file: string, source: string): string[] {
   }
 
   for (const scope of scopes) {
+    // TEST-RF70-02: nas fronteiras a leitura é da função inteira (REL-FIX-070 (3)), sem descer em nó de tipo.
     const visit = (node: ts.Node) => {
+      if (scope.wholeFunction && typeOnly(node)) return
       if (ts.isIdentifier(node) && node.text === scope.name && !declarations.has(node) && !isNamePosition(node)) {
         if (!allowed(node, scope.name, scope.boundary)) {
           bad(node, `uso não permitido de ${scope.name}: ${node.parent.getText().replace(/\s+/g, ' ').slice(0, 90)}`)
@@ -1430,6 +1440,15 @@ const RF70_LEGIT: ReadonlyArray<[string, string, string]> = [
     "export const a = import(('./x'))\nexport const b = module.require('react')\nexport const c = x.require('react-error-boundary-x')\n"],
   ["R-L10 import('react-error-boundary-x' as string) e { require: 1 }.require", RF41_MODULE,
     "export const a = import('react-error-boundary-x' as string)\nexport const b = { require: 1 }.require\n"],
+  // TEST-RF70-02: nome só em posição de tipo nas fronteiras não é uso da variável de erro (tipo não existe em execução).
+  ['R-L11 { error, reset }: { …; reset: (error?: Error) => void } com error.digest', RF70_NEXT_TSX,
+    "'use client'\nexport default function E({ error, reset }: { error: Error & { digest?: string }; reset: (error?: Error) => void }) {\n  return <button onClick={() => reset()}>{error.digest}</button>\n}\n"],
+  ['R-L12 componentDidCatch(_e, info, cb: (info: unknown) => void = …)', RF41_CLASS,
+    boundary("  componentDidCatch(_e: unknown, info: unknown, cb: (info: unknown) => void = () => undefined) { cb('t') }")],
+  ['R-L13 tipo literal inline com membro error, assinatura de chamada e método', RF70_NEXT_TS,
+    "'use client'\nimport { createElement } from 'react'\nexport default function E({ error, retry }: { error: Error & { digest?: string }; retry: { (error: Error): void; again(error?: Error): void } }) {\n  return createElement('p', null, error.digest)\n}\n"],
+  ['R-L14 typeof error no retorno e genérico com (error: Error) => void', RF41_CLASS,
+    boundary("  static getDerivedStateFromError(error: unknown): { msg: string; origem?: typeof error; f?: Array<(error: Error) => void> } { return { msg: 'x' } }")],
 ]
 const rf70Legit = (...ids: string[]) => RF70_LEGIT.filter(([label]) => ids.some((id) => label.startsWith(`${id} `)))
 
@@ -1449,6 +1468,9 @@ test('REL-FIX-070 AC1: react-error-boundary com literal embrulhado, require como
     ['1k import((template))', RF41_MODULE, 'export const m = import((`react-error-boundary`))\n'],
     ['1l (require)(…)', RF41_MODULE, `export const m = (require)(${pkg})\n`],
     ['1m (module.require)(…)', RF41_MODULE, `export const m = (module.require)(${pkg})\n`],
+    // TEST-RF70-03 (Q2): embrulho aninhado; unwrap tira todos os níveis, não só o de fora.
+    ['1n import((… as string)) aninhado', RF41_MODULE, `export const m = import((${pkg} as string))\n`],
+    ['1o require((…)!) aninhado', RF41_MODULE, `export const m = require((${pkg})!)\n`],
   ], RF70_MODULE_PROBLEM)
   assertClean([...rf70Legit('R-L9', 'R-L10')])
 })
@@ -1498,6 +1520,8 @@ test('REL-FIX-070 AC4: todo elemento error do padrão da fronteira do Next é va
       [`c3 { error: e, error } (${file})`, file, next('{ error: e, error }', 'e.message')],
     ], 'uso não permitido de e: e.message')
     assertAccused([[`4c { error: e, error: f } (${file})`, file, next('{ error: e, error: f }', 'f.message')]], 'uso não permitido de f: f.message')
+    // TEST-RF70-03 (Q4): algum elemento error que não é identificador falha fechado (antes da REL-FIX-070 passava).
+    assertAccused([[`4f { error, error: { message } } (${file})`, file, next('{ error, error: { message } }', 'message')]], NEXT_BOUNDARY_PROBLEM)
   }
   assertClean([...rf70Legit('R-L7', 'R-L8')])
 })
@@ -1531,4 +1555,25 @@ test('REL-FIX-070 AC6: global-error.tsx lido como .ts vê a troca no objeto do c
   assertClean([['global-error.tsx sem edição como src/app/global-error.ts', 'src/app/global-error.ts', gerr]])
   assertAccused([['digest: error.message no objeto do console.error', 'src/app/global-error.ts', mutate(gerr, 'digest: error.digest ??', 'digest: error.message ??')]],
     'uso não permitido de error: error.message')
+})
+
+test('REL-FIX-070 TEST-RF70-02: as fronteiras não leem posição de tipo, mas seguem lendo toda expressão', () => {
+  assertClean([...rf70Legit('R-L11', 'R-L12', 'R-L13', 'R-L14')])
+  // Expressão dentro de as/satisfies, classe que estende o erro e instanciação error<T> continuam lidas.
+  assertAccused([
+    ['(error as Error).message', RF41_CLASS, boundary('  static getDerivedStateFromError(error: unknown) { return { msg: (error as Error).message } }')],
+    ['String(error satisfies unknown)', RF41_CLASS, boundary('  static getDerivedStateFromError(error: unknown) { return { msg: String(error satisfies unknown) } }')],
+    ['class extends (error as ErrorConstructor)', RF41_CLASS,
+      boundary('  static getDerivedStateFromError(error: unknown) { class X extends (error as ErrorConstructor) {} return { msg: new X().message } }')],
+    ['{ error, m = error<never> } no inicializador', RF70_NEXT_TS, nextTs('{ error, m = error<never> }', 'm')],
+    ['{ error, m = (error as Error).message satisfies string }', RF70_NEXT_TSX, nextTsx('{ error, m = (error as Error).message satisfies string }', 'm')],
+  ], 'uso não permitido de error')
+  assertAccused([
+    ['p = (info as { componentStack: string }).componentStack', RF41_CLASS,
+      boundary("  componentDidCatch(_e: unknown, info: unknown, p = (info as { componentStack: string }).componentStack) { console.error('t', p) }")],
+  ], 'uso não permitido de info')
+  // L9 (3) declara o caso de tipo.
+  const header = read('tests/unit/guardrails/erros-nos-componentes.test.ts').split('\nimport ')[0]
+  const l9 = header.slice(header.indexOf('\n// L9. '))
+  for (const term of ['nó de tipo', 'TEST-RF70-02', 'extends', 'f<T>']) assert.ok(l9.includes(term), `L9 sem "${term}"`)
 })

@@ -1,0 +1,74 @@
+# REL-FIX-064: Demonstração da página inicial: o cartão "Estadiamento IRIS" mostra "Cão" no campo "Espécie"
+
+**Status:** Draft
+**Tipo:** correção de texto (SDC) · **Data:** 2026-12-09
+**Origem:** item **B-115** (novo; ainda sem linha no plano).
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d**
+**Dependência:** `—`. Árvore do levantamento: `main` em `4de1224`, worktree `wt-b115`, branch `local/b115`.
+**Sem banco, sem migration, sem rota, sem E2E.** Troca um literal em `web/src/components/marketing/ProductDemo.tsx` e acrescenta um teste de unidade.
+
+## Problema
+
+Na demonstração da página inicial, o cartão "Estadiamento IRIS" (`SceneIRIS`) lista quatro campos. O de "Espécie" mostra **"Canino"** (`ProductDemo.tsx:200`: `{ label: 'Espécie', value: 'Canino' }`). O produto fala "Cão" e "Gato" (`REL-FIX-054`, B-110, na planilha pública e no `/lab`); a demonstração da home ficou de fora.
+
+É o único "Canino" de texto visível em `web/src/components/marketing/` (conferido por `grep` em `marketing/` e `marketing/home/`; não há "Felino" nem "Gato" ali). Os demais "Canino" de `web/src` são o valor gravado do Lab Free e uma citação bibliográfica, fora de escopo.
+
+## Decisão do dono (escrita, prevalece)
+
+Em **2026-12-08** o dono confirmou "Cão" na demonstração da página inicial. Em **2026-12-09** pediu que esse tipo de ajuste seja o mais prático e objetivo possível: **canino = Cão, felino = Gato**. Esta story não reabre o texto e não acrescenta nada além da troca.
+
+## Critérios de Aceitação
+
+- [ ] **AC1.** No cartão "Estadiamento IRIS" da demonstração da página inicial, o campo "Espécie" mostra **"Cão"**.
+- [ ] **AC2.** A palavra "Canino" deixa de aparecer no cartão (e, por consequência, em `ProductDemo.tsx`).
+- [ ] **AC3.** Os outros três campos do cartão (Creatinina `2.8 mg/dL`, SDMA `25 µg/dL`, UPC `0,3`) e as demais cenas ficam como estão.
+- [ ] **AC4.** `lint`, `typecheck` e `test` verdes.
+
+## Tarefas (TDD)
+
+- [ ] **T1 (vermelho).** Criar `web/tests/unit/demo-home-especie-cao.test.ts`. O teste lê o texto de `ProductDemo.tsx` (leitura de arquivo, sem importar `src/`; a função `SceneIRIS` não é exportada e a demonstração só chega nela por temporizador, por isso não há renderização). Recorta o corpo de `SceneIRIS` (de `function SceneIRIS(` até `function SceneLaudo(`) e afirma: (a) existe exatamente uma ocorrência de `label: 'Espécie', value: 'Cão'`; (b) `Canino` não aparece no recorte nem no arquivo inteiro; (c) o recorte foi achado (autoteste: não vazio e contém `Estadiamento IRIS`). Acento só por escape (`ã`, `é`), como em `lab-free-rotulo-especie.test.ts`. Rodar: falha em (a) e (b).
+- [ ] **T2 (verde).** Trocar `'Canino'` por `'Cão'` em `ProductDemo.tsx:200`. Rodar o teste novo e `npm test`: verde.
+- [ ] **T3.** Mutantes abaixo; `lint`, `typecheck` e `test` da raiz verdes. Marcar checkboxes e preencher a File List.
+
+## Testes existentes afetados
+
+Nenhum quebra, conferido por `grep` em `web/tests/`:
+
+- `web/tests/unit/guardrails/ui-e-textos.test.ts:83,93-95,224,232` lê `ProductDemo.tsx`, mas só confere `clearInterval`, `performance.now()`, `playing && canAnimate`, o aviso "Demonstração ilustrativa com dados fictícios" e a importação de `framer-motion`. Nenhuma linha fixa "Canino": segue verde sem edição.
+- `web/tests/unit/guardrails/especie-paciente.test.ts:991-994` (AC3 da `REL-FIX-054`) proíbe "Canino"/"Felino" só em `src/app/lab/`, `src/components/lab/` e no módulo de espécie; não alcança `marketing/`.
+- E2E (`web/tests/e2e/`): nenhum teste abre a demonstração da home nem procura "Canino" nela (os "Canino"/"canino" achados são do Lab Free e do `/lab`; "Estadiamento IRIS" nos E2E é link e título da ferramenta `/ferramentas`, não o cartão da demonstração).
+
+## Mutantes (3)
+
+| # | Mutação | Quem mata |
+|---|---|---|
+| M1 | Voltar `'Cão'` para `'Canino'` | (a) e (b) |
+| M2 | `'Cão'` vira `'Gato'` ou `'Cao'` (sem til) | (a) |
+| M3 | `'Cão'` acrescentado em outra cena e o cartão da IRIS continua `'Canino'` (ou o literal some do recorte) | (a) e (b), por causa do recorte de `SceneIRIS` |
+
+## Fora de escopo
+
+- A planilha pública (`lab-free`): já resolvida pela `REL-FIX-054`.
+- O `/lab` e qualquer outro texto, inclusive o nome do paciente e a raça da cena `SceneDashboard` ("Thor", "Labrador, 9a").
+- Guardrail novo de espécie para `marketing/`, tabela extensa de mutantes, E2E e navegador.
+- Plano, gates, `.aiox-core/`: o orquestrador cuida do plano.
+
+## File List prevista
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/components/marketing/ProductDemo.tsx` | `:200`, `'Canino'` para `'Cão'` |
+| `web/tests/unit/demo-home-especie-cao.test.ts` | novo (T1) |
+| `docs/stories/REL-FIX-064.demo-da-home-mostra-cao-na-especie.md` | checkboxes, File List real, Change Log |
+
+## Texto proposto para o plano
+
+Linha B-115 inteira, para o orquestrador (6 colunas, 7 barras):
+
+| B-115 | Demonstração da página inicial (`ProductDemo.tsx:200`, cartão "Estadiamento IRIS"), o campo "Espécie" mostra "Canino"; passa a mostrar "Cão" (decisão do dono de 2026-12-08; canino = Cão, felino = Gato). Story `REL-FIX-064` (Draft). Um literal e um teste de unidade; nenhum teste existente fixa o texto antigo | `@sm` `@po` `@dev` `@qa` | — | 0,05 d | `lint`, `typecheck` e `test` verdes; o teste novo falha antes da troca e passa depois; "Canino" some de `ProductDemo.tsx` |
+
+## Change Log
+
+| Data | Autor | Mudança |
+|---|---|---|
+| 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-115 a partir da decisão do dono de 2026-12-08 e 2026-12-09. |

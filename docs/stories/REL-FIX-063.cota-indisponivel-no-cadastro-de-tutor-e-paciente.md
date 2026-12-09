@@ -1,9 +1,9 @@
 # REL-FIX-063: Cadastro de tutor e de paciente e inativar paciente: quando a verificação do limite de operações está indisponível, a tela diz isso e deixa tentar de novo
 
-**Status:** Draft (2026-12-09)
+**Status:** Ready (2026-12-09; validada pelo `@po`, GO 9/10; "Decisões do `@po`" prevalecem sobre a proposta do `@sm`)
 **Tipo:** correção de texto e de trava do formulário (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-101** de `docs/plano-conclusao-2026-12.md:154` (aberto pela decisão D2 da `REL-FIX-046`, B-55).
-**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,15 d** (a da linha; ver "Estimativa": os três componentes não precisam mudar).
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,15 d** (a da linha, mantida pelo `@po` na D5; os três componentes não precisam mudar).
 **Dependência:** B-55 (`REL-FIX-046`, **Done**, mesclada pelo PR #111, `47b1831`). Árvore do levantamento: `main` em `e450a74`, worktree `wt-b101`, branch `local/b101`.
 **Sem banco, sem migration, sem mudança nas rotas, sem E2E.** Muda a biblioteca `web/src/lib/client-mutation.ts` e testes. Muda texto visível ao usuário e a condição que trava o formulário depois de uma falha, esta última sem tocar nos componentes.
 **Como foi conferido:** leitura do código mais **execução** (scripts e saídas em `sm-b101/` do rascunho da sessão, fora da árvore e não versionados): handlers reais de `POST /api/tutores`, `POST /api/pets`, `PATCH /api/pets/[id]` e `POST /api/pets/[id]/obito` com o harness de teste (cota indisponível injetada), a cadeia real `requestJsonMutation` → `isMutationOutcomeAmbiguous` → `isMutationRefusedBeforeWrite` → `getMutationErrorCopy`, e um protótipo do desenho em cópia `git archive HEAD` (Node v22.23.5) rodando os testes vizinhos. Nada foi aplicado na árvore.
@@ -112,7 +112,7 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
 ### Texto exato
 
 - **Mensagem (decisão do dono, 2026-12-08, caractere por caractere):** `O sistema não conseguiu verificar o limite de operações agora. Tente novamente em instantes.`
-- **Título (proposta do `@sm`, D1):** `Limite de operações temporariamente indisponível`, no padrão do título da autorização (`Autorização temporariamente indisponível`). Alternativa curta: `Limite de operações indisponível`.
+- **Título (fixado pelo `@po`, D1):** `Verificação do limite indisponível`. A proposta do `@sm` (`Limite de operações temporariamente indisponível`) fica rejeitada: ver D1.
 
 ### Efeito no piso de cobertura
 
@@ -125,8 +125,8 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
 
 ## Critérios de Aceitação
 
-1. **AC1 (texto da cota pela cadeia real, tutor e paciente):** no arquivo de teste `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts` (ampliado; ver AC7), `requestJsonMutation` com `fetcher` falso devolvendo **503** e o corpo `{ ok: false, error: 'Não foi possível validar o limite da operação.', code: 'RATE_LIMIT_UNAVAILABLE' }` (corpo exato das rotas) → `getMutationErrorCopy(result, 'tutor')` **e** `(result, 'paciente')` devolvem, por `assert.strictEqual` com literais escritos à mão (não importados), mensagem `O sistema não conseguiu verificar o limite de operações agora. Tente novamente em instantes.` e o título que o `@po` fixar na D1. A mensagem **não** contém `duplicad`, `Confira a lista`, `cadastro` nem `Nada foi salvo`, e é **idêntica** para tutor e paciente. O corpo é o de `PATCH /api/pets/[id]` também (a rota diz o mesmo texto de `error`).
-2. **AC2 (decide só pelo código, igualdade exata):** o mesmo texto da AC1 com status 503, 500, 502 e **sem status**, e com `error` do servidor vazio, ausente ou qualquer. `isMutationRefusedBeforeWrite` é **verdadeiro** só para `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` com `ok: false`, e **falso** para `rate_limit_unavailable`, `RATE_LIMIT_UNAVAILABLE_X`, `X_RATE_LIMIT_UNAVAILABLE`, `RATE_LIMIT`, `RATE_LIMITED`, `LOOKUP_FAILED`, `SAVE_FAILED`, `INTERNAL`, `DATABASE`, `FORBIDDEN`, `UNAUTHENTICATED`, para esses dois códigos com espaço nas pontas e para `ok: true` com qualquer um dos dois. O texto da autorização (`AUTHORIZATION_UNAVAILABLE`) **não muda** e continua com o mesmo `assert.strictEqual` do AC1 da `REL-FIX-046`, sem edição. **Guardrail de fonte** em `web/src/lib/client-mutation.ts`: o predicado na forma esperada (regex sobre o fonte) e a **contagem exata** de cada literal de código (no desenho recomendado: `'AUTHORIZATION_UNAVAILABLE'` 1 vez e `'RATE_LIMIT_UNAVAILABLE'` 2 vezes, no predicado e na escolha do texto); se o `@dev` escolher outro desenho, a contagem é a do desenho, fixada com `strictEqual` (nunca "pelo menos") e registrada no Dev Agent Record. Mata o ramo morto ou duplicado.
+1. **AC1 (texto da cota pela cadeia real, tutor e paciente):** no arquivo de teste `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts` (ampliado; ver AC7), `requestJsonMutation` com `fetcher` falso devolvendo **503** e o corpo `{ ok: false, error: 'Não foi possível validar o limite da operação.', code: 'RATE_LIMIT_UNAVAILABLE' }` (corpo exato das rotas) → `getMutationErrorCopy(result, 'tutor')` **e** `(result, 'paciente')` devolvem, por `assert.strictEqual` com literais escritos à mão (não importados), mensagem `O sistema não conseguiu verificar o limite de operações agora. Tente novamente em instantes.` e título `Verificação do limite indisponível` (D1). Mensagem e título **não** contêm `duplicad`, `Confira a lista`, `cadastro` nem `Nada foi salvo`, e são **idênticos** para tutor e paciente. **(`@po`)** O teste também prende que o título e a mensagem da cota são diferentes dos da autorização e de `Confirmação pendente`. O corpo é o de `PATCH /api/pets/[id]` também (a rota diz o mesmo texto de `error`).
+2. **AC2 (decide só pelo código, igualdade exata):** o mesmo texto da AC1 com status 503, 500, 502 e **sem status**, e com `error` do servidor vazio, ausente ou qualquer. `isMutationRefusedBeforeWrite` é **verdadeiro** só para `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` com `ok: false`, e **falso** para `rate_limit_unavailable`, `RATE_LIMIT_UNAVAILABLE_X`, `X_RATE_LIMIT_UNAVAILABLE`, `RATE_LIMIT`, `RATE_LIMITED`, `LOOKUP_FAILED`, `SAVE_FAILED`, `INTERNAL`, `DATABASE`, `FORBIDDEN`, `UNAUTHENTICATED`, para esses dois códigos com espaço nas pontas e para `ok: true` com qualquer um dos dois. O texto da autorização (`AUTHORIZATION_UNAVAILABLE`) **não muda** e continua com o mesmo `assert.strictEqual` do AC1 da `REL-FIX-046`, sem edição. **Guardrail de fonte** em `web/src/lib/client-mutation.ts`: o predicado na forma esperada (regex sobre o fonte) e a **contagem exata** de cada literal de código (no desenho recomendado: `'AUTHORIZATION_UNAVAILABLE'` 1 vez e `'RATE_LIMIT_UNAVAILABLE'` 2 vezes, no predicado e na escolha do texto); se o `@dev` escolher outro desenho, a contagem é a do desenho, fixada com `strictEqual` (nunca "pelo menos") e registrada no Dev Agent Record. Mata o ramo morto ou duplicado. **(`@po`)** A contagem é do literal entre aspas simples (como o guardrail da `REL-FIX-046` faz hoje); o comentário do predicado cita os códigos entre crases, que não contam. Medido no protótipo do `@po`: `'RATE_LIMIT_UNAVAILABLE'` 2 e `'AUTHORIZATION_UNAVAILABLE'` 1. A regex do predicado aceita a quebra de linha que o `@dev` escolher, mas exige os dois `===` e o `!result.ok`.
 3. **AC3 (os outros ambíguos mantêm "Confirmação pendente"; controle que passa antes e depois):** pela cadeia real, para tutor e paciente, continuam com título `Confirmação pendente` e a mensagem de hoje (literais à mão): 500 `DATABASE`; 500 `INTERNAL`; 503 corpo HTML (`INVALID_RESPONSE`); 503 JSON sem `code` (`REQUEST_FAILED`); 502 JSON sem `code`; `fetcher` que lança `AbortError` (`TIMEOUT`) e `TypeError` (`NETWORK`); 503 com `code` `rate_limit_unavailable`, `RATE_LIMIT_UNAVAILABLE_X` e `RATE_LIMIT`; e, como controle do que **não** é ambíguo, 429 `RATE_LIMITED` continua com o texto padrão (`Erro ao salvar tutor`/`Erro ao salvar paciente`). `isMutationOutcomeAmbiguous` devolve o mesmo que hoje para **todas** as entradas, e **continua verdadeiro** para 503 `RATE_LIMIT_UNAVAILABLE` e para 503 `AUTHORIZATION_UNAVAILABLE` (o lançamento manual depende disso).
 4. **AC4 (trava liberada só para os dois códigos, prova de comportamento sobre as funções reais):** tabela no teste novo que avalia, sobre `requestJsonMutation` + `isMutationOutcomeAmbiguous` + `isMutationRefusedBeforeWrite`, a expressão exata `isMutationOutcomeAmbiguous(r) && !isMutationRefusedBeforeWrite(r)` (a mesma dos componentes): **falso** para 503 `RATE_LIMIT_UNAVAILABLE` e 503 `AUTHORIZATION_UNAVAILABLE`; **verdadeiro** para 500 `DATABASE`, 500 `INTERNAL`, 503 sem `code`, 503 HTML, `TIMEOUT` e `NETWORK`; **falso** (sem trava) para 400 `VALIDATION`, 403 `FORBIDDEN` e 401 `UNAUTHENTICATED`, que já não eram ambíguos. Mais: os guardrails de fonte da `REL-FIX-046` AC4 e AC5 (forma exata da condição de trava em `TutorForm.tsx`, `PacienteForm.tsx` e `handleExcluirPet`) passam **sem edição**.
 5. **AC5 (inativar paciente consistente):** o texto da cota chega ao modal de inativar por `getMutationErrorCopy(result, 'paciente')` (AC1) e a condição de `handleExcluirPet` é a mesma de hoje (guardrail da `REL-FIX-046` AC5, sem edição); para `STATE_CONFLICT` e para os demais ambíguos o comportamento de hoje fica.
@@ -135,8 +135,8 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
    - `cadastro-autorizacao-indisponivel.test.ts`, AC2 (comportamento): `RATE_LIMIT_UNAVAILABLE` sai da lista de falsos e passa à de verdadeiros (`:110`);
    - `cadastro-autorizacao-indisponivel.test.ts`, AC2 (guardrail de fonte do literal único e da forma do predicado, `:125-133`): contagens e regex do AC2 desta story;
    - `cadastro-autorizacao-indisponivel.test.ts`, AC3 (`:137-139`): o caso `503 RATE_LIMIT_UNAVAILABLE` sai da lista "pendente" (vai para o AC1 desta story);
-   - `obito-error-vazio.test.ts:171`: a linha `[503, 'RATE_LIMIT_UNAVAILABLE', PENDENTE]` passa a esperar o título e a mensagem da cota (a escolha do óbito com `error` vazio chama `getMutationErrorCopy`; a condição de trava do óbito não muda).
-   O cabeçalho do arquivo é atualizado para citar a `REL-FIX-063`. O `@dev` registra a lista final; qualquer outro teste que caia é achado para o `@po`, não edição silenciosa.
+   - `obito-error-vazio.test.ts:171`: a linha `[503, 'RATE_LIMIT_UNAVAILABLE', PENDENTE]` passa a esperar o título e a mensagem da cota (a escolha do óbito com `error` vazio chama `getMutationErrorCopy`; a condição de trava do óbito não muda). **(`@po`, D3)** O esperado é uma constante nova no próprio arquivo, com os literais escritos à mão, junto das vizinhas (`GERAL`, `PENDENTE` e as demais), com comentário que cite a `REL-FIX-063`; a linha não é apagada nem trocada por outro código.
+   O cabeçalho do arquivo é atualizado para citar a `REL-FIX-063`. O `@dev` registra a lista final; qualquer outro teste que caia é achado para o `@po`, não edição silenciosa. **(`@po`, medido)** Com o protótipo do `@po`, `npm test` **completo** dá 2207 pass e **4 fail**, exatamente estes quatro (base: 2211/2211).
 8. **AC8 (mutantes mortos, registro no Dev Agent Record):** cada mutante da seção seguinte derruba pelo menos um teste; sobrevivente vira teste novo ou é declarado equivalente. Cada um desfeito antes do próximo, `git status --short` conferido.
 9. **AC9 (falha antes, passa depois):** o `@dev` registra a saída de `npm test` com os testes novos **falhando** contra o código sem a mudança (AC1, AC2, AC4) e **passando** depois; os controles do AC3 passam antes e depois.
 10. **AC10 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes; "Piso de cobertura: OK." (`src/lib/**` 93/92/92).
@@ -160,7 +160,7 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
 | M10 | Decidir pelo `error` do servidor ("limite") em vez do código | AC2 (`error` qualquer, `code` outro) |
 | M11 | Dar o texto da cota a `TIMEOUT`, `NETWORK` ou `INVALID_RESPONSE` | AC3 |
 | M12 | Mexer no texto: tirar "Tente novamente em instantes", trocar "limite de operações", acrescentar "Nada foi salvo", "não será duplicado" ou ponto final diferente | AC1 (`strictEqual` e `doesNotMatch`) |
-| M13 | Mensagem diferente para tutor e para paciente (por exemplo, com "cadastro" ou "lista") | AC1 (idêntica) |
+| M13 | Mensagem ou título diferente para tutor e para paciente (por exemplo, com "cadastro" ou "lista") | AC1 (idênticos) |
 | M14 | Predicado sem `!result.ok` | AC2 (`ok: true` com os códigos) |
 | M15 | `isMutationOutcomeAmbiguous` falso para `RATE_LIMIT_UNAVAILABLE` (em vez de crescer o predicado) | AC3 (continua verdadeiro) e `lancamento-manual-mensagem-erro` (linha 9, "LAB-FIX-013"), `server-error-text` (`AMBIGUO_COTA`) |
 | M16 | Em `TutorForm`, em `PacienteForm` ou em `handleExcluirPet` (cada um sozinho): `\|\|` no lugar do `&&` da trava, ou tirar `&& !isMutationRefusedBeforeWrite(result)` | Guardrails de fonte da `REL-FIX-046` AC4 e AC5 (forma exata, sem edição) |
@@ -168,11 +168,12 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
 | M18 | Deixar o ramo antigo da autorização duplicado além do novo | AC2 (contagem exata dos literais) |
 | M19 | Trocar `RATE_LIMIT_UNAVAILABLE` por `AUTHORIZATION_UNAVAILABLE` no predicado (cota sai, autorização fica) | AC1, AC2 |
 | M20 | Nas rotas, em cópia: chamar a RPC de gravação antes de `consumeClinicalRateLimit` | AC12 (sonda das rotas; o `@qa` repete); nenhum mutante de rota entra no diff |
+| M21 (`@po`) | Título da cota trocado (o da autorização, `Confirmação pendente`, a proposta antiga `Limite de operações temporariamente indisponível`, caixa diferente) | AC1 (`strictEqual` do título) |
 
 ## Tarefas (ordem TDD)
 
-- [ ] **1. Decisões do `@po`** (D1 a D5), em especial o título da D1.
-- [ ] **2. Testes primeiro (vermelhos).** Em `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts`: acrescentar AC1, AC2 e AC4 desta story e editar os três pontos do AC7; em `obito-error-vazio.test.ts`, a linha `:171`. Rodar e registrar os vermelhos esperados (AC1, AC2, AC4, AC7) e os verdes (AC3, AC6).
+- [x] **1. Decisões do `@po`** (D1 a D5), em especial o título da D1. Feito na validação (2026-12-09); ver "Decisões do `@po`".
+- [ ] **2. Testes primeiro (vermelhos).** Em `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts`: acrescentar AC1, AC2 e AC4 desta story e editar os três pontos do AC7; em `obito-error-vazio.test.ts`, a linha `:171` com a constante nova (D3). Rodar e registrar os vermelhos esperados (AC1, AC2, AC4, AC7) e os verdes (AC3, AC6).
 - [ ] **3. Biblioteca.** `client-mutation.ts`: predicado com os dois códigos, ramo de texto da cota, comentário do predicado; nada mais.
 - [ ] **4. Conferir sem editar** os testes do AC6 (lista de arquivos) e o guardrail do óbito.
 - [ ] **5. Sonda das rotas (AC12; registro, não entra no diff).** Repetir, em cópia fora da árvore, a prova de "503 de cota não grava" nas três rotas.
@@ -184,7 +185,7 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
 
 1. **Código lido do corpo.** Se uma camada fora do repositório devolver 5xx com esse `code` depois de uma gravação, a tela diria "tente novamente" e a pessoa poderia reenviar. Mitigação: o repositório não tem tal camada (`web/src/proxy.ts` não emite o código); o texto da cota **não afirma** que nada foi salvo; o pior efeito é um tutor ou paciente duplicado, visível na lista e sem desfazer pelo sistema (sem idempotência).
 2. **O texto do dono é mais curto que o da autorização.** Não diz "nesta tentativa" nem que os dados continuam na tela, embora a trava seja liberada (a pessoa não perde o que digitou). É o texto decidido; vira a D2 só para o `@po` confirmar que é isso mesmo.
-3. **Óbito com `error` vazio.** O ramo novo daria "Tente novamente em instantes" num caso em que o óbito ainda trava (condição do óbito não muda). O servidor real nunca manda `error` vazio para este código (executado: manda o texto da rota); o caso é sintético (`REL-FIX-033`/`035`). Mesma decisão aceita na `REL-FIX-046` (Risco 4). Efeito colateral real, **fora do escopo**: com o texto do servidor, o óbito ainda trava num 503 de cota, embora a rota recuse antes de gravar; o óbito é fluxo clínico irreversível e não está na linha B-101 (D3).
+3. **Óbito com `error` vazio.** O ramo novo daria "Tente novamente em instantes" num caso em que o óbito ainda trava (condição do óbito não muda). O servidor real nunca manda `error` vazio para este código (executado: manda o texto da rota); o caso é sintético (`REL-FIX-033`/`035`). Mesma decisão aceita na `REL-FIX-046` (Risco 4). Efeito colateral real, **fora do escopo**: com o texto do servidor, o óbito ainda trava num 503 de cota, embora a rota recuse antes de gravar; o óbito é fluxo clínico irreversível e não está na linha B-101 (D3: vira a linha nova **B-116**, proposta abaixo).
 4. **Liberar a trava só para dois códigos.** A trava dos demais 5xx fica como hoje (AC3, AC4, M5, M6, M8, M16). É o ponto que mais exige cuidado em revisão.
 5. **Um predicado, dois efeitos** (texto e trava). Se um dia crescer de novo, os dois acompanham, o que é desejado.
 6. **Acoplamento de teste ao texto.** Qualquer mudança de redação exige editar o literal escrito à mão (intencional, lição da `TEST-005`).
@@ -198,7 +199,7 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
 - Os textos dos outros ramos de `getMutationErrorCopy` ("Sessão expirada", "Acesso não autorizado", "Revise os dados informados", padrão, "Confirmação pendente") e o texto da autorização.
 - Banco, migration, E2E, plano e gates (o orquestrador).
 
-## Não conferido
+## Não conferido (registro do `@sm`; o `@po` rodou `npm test` completo, `tsc` e `eslint` do arquivo com o protótipo: ver "Validação do `@po`")
 
 - **Navegador:** texto na tela, faixa e botão (AC13). Nenhuma execução de componente React.
 - **Hospedagem** (Vercel) reexecutar sozinha um POST que já gravou: fora do repositório.
@@ -221,7 +222,7 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
 5. **O texto sugerido na linha** ("o sistema não conseguiu verificar o limite de operações agora") foi substituído pelo texto exato confirmado pelo dono, com a segunda frase "Tente novamente em instantes.".
 6. **"Depende da B-55":** a `REL-FIX-046` está Done e mesclada; a dependência está satisfeita.
 
-## Decisões abertas para o `@po`
+## Decisões abertas para o `@po` (propostas do `@sm`; histórico, decididas em "Decisões do `@po`")
 
 - **D1: título da cota.** `Limite de operações temporariamente indisponível` (recomendado, no padrão do título da autorização), a alternativa curta `Limite de operações indisponível`, ou outro? A mensagem é a do dono e não muda.
 - **D2: mensagem sem "nesta tentativa" e sem "os dados continuam".** O `@sm` recomenda manter o texto do dono como está (decisão registrada). Confirmar que o `@po` não quer reabrir com o dono para acrescentar essas duas frases (a tela do cadastro fica mais curta que a da autorização).
@@ -233,7 +234,7 @@ Ou seja: **quatro testes existentes precisam mudar**, todos por mudar o comporta
 
 0,15 d (testes 0,07, biblioteca 0,02, mutantes e sonda 0,03, gate 0,03). Opção C: 0,3 d.
 
-## Texto proposto para o plano (`docs/plano-conclusao-2026-12.md`)
+## Texto proposto para o plano (do `@sm`; substituído pelo do `@po`, abaixo)
 
 O plano não é tocado nesta story pelo `@sm`. Linha B-101 inteira, para o orquestrador (6 colunas, 7 barras):
 
@@ -263,8 +264,63 @@ Não tocam o diff: os três componentes, as rotas, `server-*.ts`, `ManualExamFor
 
 Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro a D1 (título) e a D3 (a linha do óbito e o óbito que ainda trava).
 
+## Validação do `@po` (2026-12-09, Pax)
+
+**Decisão: GO, 9/10. Status: Draft → Ready.** Régua: a linha B-101 do plano e a decisão escrita do dono de 2026-12-08 (texto exato da mensagem, sem o fecho "não será duplicado"; título não decidido pelo dono). As "Decisões do `@po`" abaixo prevalecem.
+
+**Checklist de 10 pontos**
+
+| # | Ponto | Resultado | Observação |
+|---|---|---|---|
+| 1 | Título claro | OK | Diz as três telas, o caso (verificação do limite indisponível) e o efeito (a tela diz e deixa tentar de novo). Longo, mas sem ambiguidade. |
+| 2 | Descrição completa | OK | Linguagem simples e código com arquivo:linha; reconferidos em `603e4cd`: `client-mutation.ts:101-108` (ambíguo), `:117-119` (predicado), `:121-139` (texto); rotas `pets/route.ts:48-52`, `tutores/route.ts:74-78`, `pets/[id]/route.ts:57-61`, mesmo corpo nas três; trava em `TutorForm.tsx:84`, `PacienteForm.tsx:119`, `TutorPetActions.tsx:172`; óbito em `:117` sem o predicado; `getMutationErrorCopy` chamado só em `TutorPetActions.tsx:132` e `:182`, `TutorForm.tsx:88` e `PacienteForm.tsx:123`; nenhum chamador de `PATCH /api/tutores/[id]` em `web/src`. |
+| 3 | ACs testáveis | OK depois de ajuste | AC1 com o título fixado (D1) e título idêntico para tutor e paciente; AC2 com a regra da contagem (aspas simples, comentário entre crases não conta); AC7 com a constante nova do óbito (D3) e a medição da suíte inteira. |
+| 4 | Escopo dentro e fora | OK | Só `client-mutation.ts` e dois arquivos de teste; componentes, rotas, óbito e lançamento manual fora. O óbito que trava vira B-116 (D3). |
+| 5 | Dependências | OK | B-55 (`REL-FIX-046`) Done e no `main` (`e450a74`). |
+| 6 | Estimativa | OK | 0,15 d mantida (D5). Palpite, não medido; o protótipo e a suíte inteira cabem folgados. |
+| 7 | Valor | OK | Tira a dúvida falsa e a trava com perda do que foi digitado numa falha de segundos, em três telas reais. |
+| 8 | Riscos | OK | Código lido do corpo, texto curto do dono, resíduo do óbito, trava liberada só para dois códigos: todos declarados e com mutante. |
+| 9 | Critério de pronto | OK | Vermelho antes e verde depois (AC9), 21 mutantes, lista fechada de testes que mudam (AC7), gate da raiz e piso (AC10), sonda repetida pelo `@qa` (AC12), navegador com o dono (AC13). |
+| 10 | Alinhamento e veracidade | Parcial | Tudo o que é decisivo confere por execução (abaixo). Faltas do rascunho: o título ficou aberto (o AC1 dependia dele) e a contagem de literais do AC2 não dizia o que conta; o controle de `POST /api/tutores` foi feito com corpo inválido (400). Corrigido no AC1, no AC2 e na sonda do `@po` (201 com corpo válido). |
+
+**Executor e gate:** `@dev` executa, `@qa` faz o gate e repete a sonda (AC12); story de biblioteca de cliente e testes, sem `@architect` nem `@data-engineer`. CodeRabbit: o CLI roda só no WSL do dono; não exigido (mesma prática das stories anteriores do plano).
+
+**Conferido por execução** (cópia `git archive HEAD` de `603e4cd` fora da árvore, `web/node_modules` por ligação simbólica; Node 22.23.5; dados sintéticos; scripts e saídas em `/tmp/claude-0/s/933048846366/scratchpad/po-b101/`, não versionados; a cópia foi apagada no fim)
+
+1. **As três rotas recusam antes de gravar.** Sonda própria com os handlers reais e o harness de `iter003-tutores-pets-routes.test.ts` (RPC `consume_clinical_rate_limit` com erro `08006`): `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]` (`status_paciente: 'inativo'`) dão **503** com `{"ok":false,"error":"Não foi possível validar o limite da operação.","code":"RATE_LIMIT_UNAVAILABLE"}`, **0** cliente service role criado, **0** RPC de gravação, só a RPC de cota. Controles com a cota liberada e corpo válido: **201** (`create_tutor`), **201** (`create_pet`) e **200** (`update_pet`), 1 cliente service role e 1 RPC de gravação cada. O óbito (fora de escopo) já tem a mesma prova na suíte: `api-handlers-pets-obito.test.ts:253-267` (503, `assertNothingWritten`), verde na base.
+2. **A cadeia de hoje cai em "Confirmação pendente".** Com o corpo exato de cada rota num `fetcher` falso de 503: `requestJsonMutation` dá `code=RATE_LIMIT_UNAVAILABLE status=503`, ambíguo **sim**, predicado **não**, condição de trava dos componentes **verdadeira**; `getMutationErrorCopy` dá `Confirmação pendente` com "Confira a lista de tutores" (tutor) e "Confira a lista de pacientes" (paciente).
+3. **Base:** `npm test` completo exit 0, **2211/2211**, "Piso de cobertura: OK." (`client-mutation.ts` 96,36% linhas, 95,83% ramos, 100% funções).
+4. **Protótipo do desenho (Opção A, com o título da D1), só em `client-mutation.ts`:** a cadeia passa a dar predicado **sim**, trava **falsa** e o título e a mensagem da cota, iguais para tutor e paciente, nas três rotas. `npm test` **completo**: 2211 testes, **2207 pass e 4 fail**, piso OK (`client-mutation.ts` 96,51%, 95,74%, 100%). Os quatro que caem são exatamente os do AC7: `REL-FIX-046 AC2` (comportamento), `REL-FIX-046 AC2` (guardrail do literal e da forma do predicado), `REL-FIX-046 AC3` (controle "pendente") e `REL-FIX-035 AC2` (linha `:171` do óbito). Nenhum outro. `tsc --noEmit` exit 0; `eslint src/lib/client-mutation.ts` exit 0. Contagem no fonte: `'RATE_LIMIT_UNAVAILABLE'` 2, `'AUTHORIZATION_UNAVAILABLE'` 1.
+5. **Mutantes que a story diz que testes existentes matam** (sobre o protótipo; `cadastro-autorizacao-indisponivel`, `obito-error-vazio`, `lancamento-manual-mensagem-erro` e `server-error-text`; protótipo: 102 pass e os 4 fail esperados):
+   - **M15** (`isMutationOutcomeAmbiguous` falso para a cota): 7 fail, 3 a mais que o protótipo: `REL-FIX-046 AC3` (`isMutationOutcomeAmbiguous` não muda), `LAB-FIX-013 AC4` (503 da cota no lançamento manual) e `REL-FIX-033 AC4` (ramo ambíguo do lançamento manual). **Morto**, como a story diz.
+   - **M17** (óbito ganha `&& !isMutationRefusedBeforeWrite(result)`): 6 fail, 2 a mais: `REL-FIX-046 AC6` (óbito intocado) e `REL-FIX-035 AC4 (c)`. **Morto**, como a story diz.
+   Os demais mutantes dependem dos testes novos e ficam com o `@dev` e o `@qa` (AC8).
+
+`[AUTO-DECISION]` Título da cota → `Verificação do limite indisponível` (motivo: curto, neutro e fiel à mensagem do dono, que fala em verificar o limite; ver D1).
+`[AUTO-DECISION]` Óbito que trava num 503 de cota → fora desta story, linha nova B-116 (motivo: não vem de graça pelo predicado; ver D3).
+`[AUTO-DECISION]` Mensagem do dono intocada, sem reabrir com o dono (motivo: decisão escrita; a trava liberada já preserva o que foi digitado; ver D2).
+
+## Decisões do `@po` (prevalecem sobre D1 a D5 do `@sm`)
+
+- **D1. Título: `Verificação do limite indisponível`.** Curto e neutro, e diz a mesma coisa que a mensagem do dono ("não conseguiu verificar o limite"). A proposta `Limite de operações temporariamente indisponível` fica rejeitada: pode ser lida como "o limite acabou" ou "a operação está bloqueada", o que é outro caso (429 `RATE_LIMITED`, com texto próprio); "temporariamente" já está dito em "Tente novamente em instantes". O título não veio do dono; se o dono quiser outro, muda só o literal do AC1 e do AC7 (M21 protege).
+- **D2. Mensagem do dono como está, caractere por caractere:** `O sistema não conseguiu verificar o limite de operações agora. Tente novamente em instantes.` Sem "nesta tentativa", sem "os dados continuam", sem "não será duplicado". Não se reabre com o dono: a decisão é escrita e a trava liberada já mantém os dados na tela.
+- **D3. Óbito.** (a) `obito-error-vazio.test.ts:171` é editada para esperar o título e a mensagem da cota, numa constante nova escrita à mão (AC7). É caso sintético: o servidor real sempre manda texto para este código, e o óbito usa `result.error` primeiro. Mesmo resíduo aceito na `REL-FIX-046` (D4 do `@po`). (b) **O óbito que trava num 503 de cota não entra.** Não vem de graça pelo predicado: a condição do óbito (`TutorPetActions.tsx:117`) não usa `isMutationRefusedBeforeWrite`, e mudá-la exige editar o componente e dois guardrails existentes que hoje proíbem exatamente isso (`REL-FIX-046 AC6` e `REL-FIX-035 AC4 (c)`, medido no M17), num fluxo clínico irreversível em que o dono decidiu "sem textos próprios no óbito" (`REL-FIX-035`). Vira a linha nova **B-116** (texto abaixo), a priorizar pelo orquestrador com o dono.
+- **D4. Um predicado para os dois códigos (Opção A).** A Opção C fica rejeitada (0,3 d, três componentes e três guardrails da `REL-FIX-046` sem ganho). A forma exata do `if` dentro do ramo do predicado fica com o `@dev`, presa pelo AC1, pelo AC2 e pela contagem de literais.
+- **D5. Estimativa: 0,15 d**, mantida. Palpite, não medido: uma função de biblioteca e testes; o protótipo do `@po` mostrou que só os quatro testes listados mudam.
+
+## Texto proposto para o plano (do `@po`; substitui o do `@sm`)
+
+Linha B-101 inteira, para o orquestrador (6 colunas, 7 barras):
+
+| B-101 | Cadastro de tutor e de paciente e inativar paciente, `RATE_LIMIT_UNAVAILABLE` (503) também cai em "Confirmação pendente" e trava o formulário, embora as três rotas respondam antes de gravar (`pets/route.ts:48-52`, `tutores/route.ts:74-78` e `PATCH /api/pets/[id]` em `pets/[id]/route.ts:57-61`; executado na `REL-FIX-046` e refeito na `REL-FIX-063` pelo `@sm` e pelo `@po`: 503, zero cliente service role, zero gravação). Estender `isMutationRefusedBeforeWrite` ao código da cota (os três pontos de trava já usam o predicado e não mudam) e dar texto próprio: mensagem decidida pelo dono em 2026-12-08, "O sistema não conseguiu verificar o limite de operações agora. Tente novamente em instantes.", sem o fecho "não será duplicado" (as rotas não têm idempotência: dois POST, dois registros; executado); título "Verificação do limite indisponível" (decisão do `@po`). Story `REL-FIX-063` (Ready, GO 9/10). O óbito que ainda trava num 503 de cota fica na B-116. Origem: `REL-FIX-046` (D2) | `@sm` `@po` `@dev` `@qa` | B-55 | 0,15 d | Teste com `status: 503` real pela cadeia `requestJsonMutation` para tutor e paciente com título e mensagem exatos; os outros ambíguos mantêm "Confirmação pendente"; trava liberada só para os dois códigos (tabela sobre as funções reais e guardrails de forma exata da `REL-FIX-046` sem edição); só os quatro testes existentes da lista fechada mudam; óbito e lançamento manual intocados; `lint`, `typecheck` e `test` verdes |
+
+Linha nova B-116, proposta para o orquestrador (6 colunas, 7 barras; o plano não é tocado por esta story):
+
+| B-116 | Registro de óbito, um 503 `RATE_LIMIT_UNAVAILABLE` trava o modal (`TutorPetActions.tsx:117`: trava quando o resultado é ambíguo ou `STATE_CONFLICT`, sem `isMutationRefusedBeforeWrite`) até recarregar a página, perdendo data, motivo e observações, embora `POST /api/pets/[id]/obito` recuse antes de gravar (cota em `obito/route.ts:50-61`, antes de `createServiceClient()` em `:117`; executado em `api-handlers-pets-obito.test.ts:253-267` e na sonda do `@sm` da `REL-FIX-063`). `AUTHORIZATION_UNAVAILABLE` tem a mesma ordem por leitura (`:44`), não executado. Decidir com o dono se o óbito, fluxo clínico irreversível, deixa de travar nesses dois códigos, mantendo o texto do servidor (`REL-FIX-035`: sem textos próprios no óbito); exige mudar o `REL-FIX-046 AC6` e o `REL-FIX-035 AC4 (c)`. Origem: `REL-FIX-063` (D3 do `@po`) | `@sm` `@po` `@dev` `@qa` | B-101 | 0,2 d (palpite) | Decisão do dono registrada; se aprovada, 503 de cota e de autorização no óbito sem trava, com o texto do servidor; os demais ambíguos do óbito e o `STATE_CONFLICT` continuam travando; guardrails do óbito atualizados por decisão, não apagados; `lint`, `typecheck` e `test` verdes |
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) a partir da linha B-101 do plano e da decisão do dono de 2026-12-08 (texto exato da cota). Execução: 503 antes de gravar nas três rotas (e no óbito), falta de idempotência, cadeia real de hoje, protótipo do desenho em cópia fora da árvore (4 testes existentes mudam; os componentes não). Aguarda `@po`. |
+| 2026-12-09 | `@po` (Pax) | Validação GO 9/10, Draft → Ready. Refeito por execução: as três rotas dão 503 sem cliente service role nem gravação (controles 201, 201 e 200); a cadeia de hoje dá "Confirmação pendente" com trava; protótipo com `npm test` completo derruba só os quatro testes do AC7 (2207/2211), `tsc` e `eslint` 0; M15 e M17 mortos por testes existentes. D1 a D5 decididas (título `Verificação do limite indisponível`; mensagem do dono intocada; óbito: linha `:171` editada e trava do óbito para a nova B-116; Opção A; 0,15 d). AC1, AC2 e AC7, mutantes (M13, M21), tarefas e texto da linha B-101 ajustados; linha B-116 proposta. |

@@ -666,11 +666,15 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     (`escapeKeyProblems`, regra A4p): aspa dupla de abertura onde um nó de YAML começa (`YAML_NODE`, item
 //     (ix)), depois de zero ou mais tags e âncoras, com `\` antes do fecho ou sem fechar na linha, reprova
 //     em TODA linha, inclusive comentário e `run:` (sem recorte); falsos positivos aceitos (falha alto,
-//     FP1 a FP11 fixados, hoje 0): aspas duplas de YAML com escape de propósito (`run: "echo a\nb"`,
+//     FP1 a FP12 fixados, hoje 0): aspas duplas de YAML com escape de propósito (`run: "echo a\nb"`,
 //     `path: "C:\tmp"`, `name: "a \"b\""`), JSON ou `[ "a\n" = x ]` em `run:` depois de `{`, `[`, `,` ou
 //     `:` colado, rótulo de `case` que abre a linha com `"` e barra, linha que abre com `"` sem fechar
-//     (heredoc, valor entre aspas que continua na linha de baixo) e `${{ !cancelled() && "a\b" }}` (`&&`
-//     lido como âncora); o conserto é aspas simples ou texto sem barra. NÃO é lido: a tag que produz a
+//     (heredoc, valor entre aspas que continua na linha de baixo), `${{ !cancelled() && "a\b" }}` (`&&`
+//     lido como âncora) e aspa dupla com barra logo depois de `": "` ou de `"- "` num texto de shell em
+//     `run:` (`curl -d '{"text": "linha\n"}'`, `jq -n '{"a": "b\n"}'`, `printf 'key: "%s\n"'`,
+//     `sed 's/a: "b"/a: "c\/"/'`, `- "\\server\share"` num heredoc), a classe mais plausível (a regra é
+//     "onde um nó de YAML começa", e `": "` e `"- "` o começam; FP12), hoje 0 linha assim nos workflows;
+//     o conserto é aspas simples ou texto sem barra. NÃO é lido: a tag que produz a
 //     chave sem a palavra e sem barra, `!!binary` (`!!binary dXNlcw==`), também `!<tag:yaml.org,2002:binary>`,
 //     `!!%62inary` e `%TAG` que redefine `!` (o pacote `yaml` 2.9.0 dá a chave `uses` no objeto, o PyYAML
 //     a chave em bytes; pendência B-79 do plano); as posições de nó que o item (ix) não lê (o passo inteiro
@@ -1163,6 +1167,8 @@ const USES_SOURCES: Array<[string, 'B' | 'FP' | 'C', 'passa' | 'morre', string[]
   ['CC6', 'C', 'passa', ['      - name: X', `        uses: ${OK}`, '        timeout-minutes: 5']],
   ['CC7', 'C', 'passa', [`      - uses: ${OK}`, 'env:', '  A: b']],
   ['CT3', 'B', 'passa', [`      - uses: ${OK}`, `      - uses : ${X}`]],
+  // REL-FIX-074 (AC1, mutante Q14 do gate da REL-FIX-030): continuação com `a: ` só no comentário; acusada a 3a linha.
+  ['CT4', 'B', 'passa', ['      - name: X', `        uses: ${OK}`, '          x # a: b']],
 ]
 
 test('REL-FIX-025 (AC5): o ci.yml real, sem acréscimo, não tem problema de uses', () => {
@@ -1577,6 +1583,8 @@ const ESCAPE_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
   ['FP9', 'FP', [`      - name: "a ${B}"b${B}""`]],
   ['FP10', 'FP', ['      - name: "a', '          b"']],
   ['FP11', 'FP', [`        if: \${{ !cancelled() && "a${B}b" == x }}`]],
+  // REL-FIX-074 (AC5, D1 do @po): aspa dupla com barra logo depois de `": "` num texto de shell em `run:`.
+  ['FP12', 'FP', ['        run: |', `          curl -fsS -d '{"text": "linha${B}n"}' "$URL"`]],
   ['C1', 'C', [`      - 'u''ses': ${X}`]],
   ['C2', 'C', ['        run: |', `          echo "a${B}nb"`]],
   ['C3', 'C', [`          printf "%s${B}n" "$a"`]],
@@ -1607,6 +1615,9 @@ const ESCAPE_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
   // Reforço do @dev (mutantes próprios vivos O11 e O4): tag literal com vírgula colada em `{` (só o ramo `!<…>`
   // de `YAML_PROPS` a lê; o pacote yaml e o PyYAML leem `uses`) e linha acusada com mais de 120 caracteres.
   ['PB11', 'B', [`      - {!<tag:yaml.org,2002:str> "u${B}x73es": ${X}}`]],
+  // REL-FIX-074 (AC2, mutante Q01 do gate da REL-FIX-030): tag local seguida de TABULAÇÃO (`\t` é escape do
+  // TypeScript, nunca literal); o pacote yaml 2.9.0 lê `uses`, o PyYAML recusa.
+  ['PB12', 'B', [`      - !x\t"u${B}x73es": ${X}`]],
   ['V-long', 'B', [`      - { name: Extra, "u${B}x73es": ${X}, if: "\${{ !cancelled() }}", with: { name: extra, path: web/test-results, retention-days: 7 } }`]],
 ]
 
@@ -1665,6 +1676,27 @@ for (const id of ['F16', 'E10b', 'V-long']) {
     )
   })
 }
+
+// REL-FIX-074 (AC3, mutantes Q15, Q15b e Q15c): N09 tem DUAS linhas acusadas pelo escape (`{ name: "Extra`,
+// aspa aberta, e `"u\x73es"`); a mensagem lista as duas, na ordem, antes do conserto.
+test('REL-FIX-074 (AC3): a falha de N09 lista as duas linhas acusadas do escape, na ordem', () => {
+  const lines = ESCAPE_SOURCES.find((source) => source[0] === 'N09')?.[2]
+  assert.ok(lines, 'N09 fora de ESCAPE_SOURCES')
+  assert.throws(
+    () => assertEscapeKeys([['ci.yml', withUsesSource(lines)]]),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const message = error.message
+      const first = `.github/workflows/ci.yml:${CI_LINES + 1}: ${lines[0].trim().slice(0, 120)}\n`
+      const second = `.github/workflows/ci.yml:${CI_LINES + 2}: ${lines[1].trim().slice(0, 120)}\n`
+      assert.ok(message.includes(first), `mensagem sem a primeira linha: ${message}`)
+      assert.ok(message.includes(second), `mensagem sem a segunda linha: ${message}`)
+      assert.ok(message.indexOf(first) < message.indexOf(second), `linhas fora de ordem: ${message}`)
+      assert.ok(message.indexOf(second) < message.indexOf('Conserto: escreva'), `conserto antes das linhas: ${message}`)
+      return true
+    },
+  )
+})
 
 // Reforço do @dev (mutante próprio vivo O8): uma linha acusada duas vezes (continuação de uma linha aprovada e
 // forma inválida ao mesmo tempo) sai uma vez só (AC4).

@@ -1,0 +1,178 @@
+schema: 1
+storyId: REL-FIX-074
+story: 'REL-FIX-074'
+title: 'Guardrail AC22 da REL-FIX-030: fontes CT4 e PB12, mensagem do escape com duas linhas acusadas e a classe ": " entre os falsos positivos do item (viii) (só teste, item B-88)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC11 cumpridos e conferidos pelo @qa por execução: o diff 8ce079e..HEAD toca só
+  web/tests/unit/guardrails/ci-workflows.test.ts (+35, -3) e a story; .github/, web/src, supabase/ e .aiox-core/ sem
+  diff; foldedFormProblems sem diff (3 ocorrências na base e na cabeça); as 3 linhas removidas são comentário do item
+  (viii). Gate local refeito: lint 0, typecheck 0, npm test 2335/2335 (base 8ce079e medida pelo @qa: 2331/2331),
+  "Piso de cobertura: OK.". Mutantes da story refeitos com script próprio: Q14, Q01, Q15, Q15b e Q15c vivos na base
+  (0/448) e mortos na cabeça (1/452 cada, pelo teste esperado); Q01b 8/448 e 8/452. 26 mutantes próprios nas regras
+  USES_NEXT, YAML_PROPS, na montagem da mensagem do escape e no ponto de nó depois de ": ": 11 morrem só por causa
+  desta story (vivos na base), 12 já morriam, 3 vivos e sem burla (INFO-RF74-01). CT4 e PB12 lidos com PyYAML 6.0.3
+  e yaml 2.9.0 como a story diz. A frase nova do (viii) é verdadeira: os 5 exemplos reprovam e os 2 controles passam
+  (sonda), e a FP12 a prende (morre quando as duas vias do ": " são tiradas juntas). Nenhum achado bloqueante.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T23:00:00Z'
+base: 8ce079e
+head: 5d01cb0
+branch: 'local/b88 (worktree wt/b88, sobre 8ce079e = main f559516 mais a REL-FIX-073/B-95, ainda em PR; sem push, sem PR)'
+commits_reviewed: >-
+  6a52f17 (story do @sm), 3e988b4 (validação do @po, GO 9/10), eb62104 (teste do @dev), 5d01cb0 (story do @dev).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results
+  (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça 5d01cb0 (Node v22.23.5).'
+  base: 'git archive 8ce079e do repositório inteiro em diretório de rascunho, web/node_modules por link: npm test 2331/2331, "Piso de cobertura: OK.". Apagado.'
+  copia: >-
+    git archive HEAD (5d01cb0) do repositório inteiro em diretório de rascunho fora da árvore, web/node_modules por
+    link, apagado no fim. Script próprio (não o do @dev): cada trecho tem de casar uma vez no arquivo (Q15, Q15b e Q15c,
+    cujo trecho aparece duas vezes, ancorados em "function escapeKeyProblems("); cada mutante aplicado também ao
+    arquivo de 8ce079e (base) para separar o que esta story mata do que já morria; node --test do arquivo inteiro;
+    restauração conferida por cmp no fim. Sem mutante: 452/452 (cerca de 0,7 s).
+  leitores: 'PyYAML 6.0.3 (yaml.safe_load, python3 -I) e pacote yaml 2.9.0 de web/node_modules (parseDocument, errors e toJS).'
+
+diff_scope: >-
+  git diff --stat 8ce079e..HEAD: web/tests/unit/guardrails/ci-workflows.test.ts (+35, -3) e a story (+344). Nada em
+  .github/, web/src, supabase/, .aiox-core/, outros testes, plano, STATUS ou docs/qa/gates (antes deste gate).
+  git diff -U0 do arquivo: 3 linhas "-", todas de comentário do item (viii) (FP1 a FP11; a linha do heredoc e do
+  ${{ !cancelled() && ... }}; a linha do "o conserto ... NÃO é lido: a tag que produz a", cujo texto "NÃO é lido"
+  segue igual numa linha nova). foldedFormProblems: 3 ocorrências na base e na cabeça, sem diff. Nenhuma linha "+"
+  com skip, only, todo, import ou console. Nomes de teste: os 448 da base estão todos na cabeça (comm, 0 sumidos) e
+  os 4 novos são CT4, FP12, PB12 e o teste REL-FIX-074 (AC3). Varredura por categoria (Cc fora o \n, Cf, Zl, Zp, Co,
+  Zs fora o espaço, U+0085, U+FEFF) no teste e na story: 0. A tabulação do PB12 é o escape \t (a sonda mostra o
+  caractere na linha acusada; nenhum literal no arquivo). Amostras sintéticas, sem PII. git status limpo antes deste gate.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/, sem aviso).'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: '2335/2335 (fail 0, cancelled 0, skipped 0, todo 0), "Piso de cobertura: OK.". Base 8ce079e 2331/2331 (medida pelo @qa); +4.'
+  arquivo_isolado: '452/452 na cópia (base 448/448).'
+
+mutations:
+  exigidos:
+    resumo: 'Q14, Q01 e Q15 (story) e Q15b, Q15c e Q01b (próprios do @sm) refeitos pelo @qa; batem com o Dev Agent Record.'
+    Q14_USES_NEXT_sem_ancora: 'base 0/448 (vivo); cabeça 1/452: REL-FIX-025 (AC4): CT4 (burla; regex antiga: passa) reprova.'
+    Q01_YAML_PROPS_so_espaco: 'base 0/448 (vivo); cabeça 1/452: REL-FIX-030 (AC9): PB12 (burla) reprova.'
+    Q15_escape_so_a_primeira: 'base 0/448 (vivo); cabeça 1/452: REL-FIX-074 (AC3): a falha de N09 lista as duas linhas acusadas do escape, na ordem.'
+    Q15b_so_a_ultima: 'base 0/448; cabeça 1/452, o mesmo teste do N09.'
+    Q15c_ordem_inversa: 'base 0/448; cabeça 1/452, o mesmo teste do N09.'
+    Q01b_YAML_PROPS_so_tabulacao: 'base 8/448, cabeça 8/452 (V-ltag, FP11, PB1, PB2, PB3, PB4, PB10, PB11): já morria.'
+  proprios_do_qa:
+    QA1_USES_NEXT_nome_com_qualquer_coisa_menos_dois_pontos: 'base 0/448 (vivo); cabeça 1/452: CT4. Morto pela story.'
+    QA2_USES_NEXT_pula_comentario: 'base 1/448, cabeça 1/452: FP-cmt (REL-FIX-025 AC7). Já morria.'
+    QA3_USES_NEXT_recuo_com_tabulacao: 'VIVO (0/448, 0/452). Sem burla: a linha seguinte recuada por tabulação é erro nos dois leitores (PyYAML ScannerError; yaml 2.9.0 TAB_AS_INDENT). INFO-RF74-01.'
+    QA4_USES_NEXT_sem_item: 'base 1/448, cabeça 1/452: CC3. Já morria.'
+    QA5_USES_NEXT_sem_fim_espaco_ou_fim_de_linha: 'base 1/448, cabeça 1/452: CT2. Já morria.'
+    QA6_USES_NEXT_nome_com_espaco_e_cerquilha: 'base 0/448 (vivo); cabeça 1/452: CT4. Morto pela story.'
+    QB1_YAML_PROPS_separador_termina_em_espaco: 'base 0/448 (vivo); cabeça 1/452: PB12. Morto pela story.'
+    QB2_YAML_PROPS_separador_comeca_com_espaco: 'base 0/448 (vivo); cabeça 1/452: PB12. Morto pela story.'
+    QB3_YAML_PROPS_separador_s_mais: 'VIVO (0/448, 0/452). Superconjunto de [ \t] (aceita também CR, U+2028, NBSP e outros como separador): só acusa mais, nenhuma burla. INFO-RF74-01.'
+    QB4_YAML_PROPS_uma_propriedade_so: 'base 4/448, cabeça 4/452 (FP11, PB1, PB2, PB3). Já morria.'
+    QB5_YAML_PROPS_sem_ancora: 'base 4/448, cabeça 4/452. Já morria.'
+    QB6_YAML_PROPS_tag_sem_nome: 'base 6/448, cabeça 7/452 (a PB12 entra na lista). Já morria.'
+    QB7_YAML_PROPS_sem_tag_literal: 'base 1/448, cabeça 1/452: PB11. Já morria.'
+    QC1_mensagem_join_com_espaco: 'base 0/448 (vivo); cabeça 1/452: teste do N09. Morto pela story.'
+    QC2_mensagem_so_a_primeira_em_assertEscapeKeys: 'base 0/448 (vivo); cabeça 1/452: teste do N09. Morto pela story.'
+    QC3_mensagem_em_ordem_inversa: 'base 0/448 (vivo); cabeça 1/452: teste do N09. Morto pela story.'
+    QC4_mensagem_so_a_ultima: 'base 0/448 (vivo); cabeça 1/452: teste do N09. Morto pela story.'
+    QC5_sem_quebra_antes_do_conserto: 'base 3/448, cabeça 4/452 (F16, E10b, V-long e o N09). Já morria.'
+    QC6_conserto_antes_das_linhas: 'base 0/448 (vivo); cabeça 1/452: teste do N09. Morto pela story.'
+    QC7_primeira_linha_repetida_no_comeco: 'base 1/448, cabeça 1/452: o AC22 dos workflows reais (problems[0] indefinido com lista vazia). Morre por acaso.'
+    QC7b_primeira_linha_repetida_no_fim: 'VIVO (0/448, 0/452). A mensagem do N09 sai com a 1a linha duas vezes; o teste novo confere presença, ordem e posição do conserto, não a quantidade. Só cosmético (a linha acusada continua lá). INFO-RF74-01.'
+    QC8_numero_da_segunda_linha_deslocado: 'base 0/448 (vivo); cabeça 1/452: teste do N09. Morto pela story.'
+    QC9_texto_da_segunda_linha_vazio: 'base 0/448 (vivo); cabeça 1/452: teste do N09. Morto pela story.'
+    QD1_YAML_AFTER_KEY_sem_aspa_dupla_antes_de_dois_pontos: 'base 6/448, cabeça 6/452 (A26, A49, A50, FP9 da 026, A66, FP3). Já morria; a FP12 não morre aqui porque YAML_AFTER_BLOCK com (?<=:) também lê o ": ".'
+    QD2_YAML_AFTER_BLOCK_sem_dois_pontos: 'base 23/448, cabeça 24/452 (o N09 entra). Já morria; a FP12 não morre aqui porque YAML_AFTER_KEY lê o `"text":`.'
+    QD3_QD1_e_QD2_juntos: 'base 29/448, cabeça 31/452, entre eles REL-FIX-030 (AC9): FP12 (falso positivo fixado) reprova. A FP12 prende a frase: tirando as duas vias pelas quais ": " começa nó, ela deixa de reprovar e o teste falha.'
+  balanco: '26 próprios: 11 mortos só por causa desta story (QA1, QA6, QB1, QB2, QC1 a QC4, QC6, QC8, QC9), 12 já morriam (QC7 por acaso), 3 vivos sem burla (QA3, QB3, QC7b).'
+
+probes:
+  nota: 'Sonda: um test( extra só na cópia, que imprime escapeKeyProblems e usesProblems para as linhas dentro de "        run: |" acrescentadas ao ci.yml real; apagada e conferida por cmp.'
+  frase_do_viii: >-
+    curl -d '{"text": "linha\n"}', jq -n '{"a": "b\n"}', printf 'key: "%s\n"', sed 's/a: "b"/a: "c\/"/' f e
+    - "\\server\share" dentro de um heredoc: os 5 acusados, na linha deles. Controles echo "linha\n" e
+    echo "a: b\n": nada acusado. A frase (exemplos, motivo "onde um nó de YAML começa", e "hoje 0") é verdadeira; o
+    "hoje 0" vale pelos testes AC22 (REL-FIX-030) e REL-FIX-030 (AC3) verdes sobre os 7 workflows.
+  CT4: 'usesProblems acusa só a 3a linha da fonte (x # a: b).'
+  PB12: 'escapeKeyProblems acusa a linha, com um caractere de tabulação real entre !x e a aspa.'
+
+readers:
+  CT4: 'PyYAML 6.0.3: uses = "<OK> x", sem erro. yaml 2.9.0: uses = "<OK> x", errors vazio. Confere com a story e com a linha B-88.'
+  PB12: 'PyYAML 6.0.3: ScannerError "while scanning a tag". yaml 2.9.0: uses = "actions/download-artifact@v4", errors vazio. Confere.'
+  QA3_recuo_com_tabulacao: 'PyYAML ScannerError; yaml 2.9.0 TAB_AS_INDENT (uses lido sem o texto da linha de baixo). Por isso QA3 não é burla.'
+  github_actions: 'não conferido.'
+
+ac_trace:
+  AC1: 'CUMPRIDO. CT4 com o texto exato, depois de CT3, rótulo passa; acusada a 3a linha (sonda); Q14 0/448 para 1/452 (também QA1 e QA6).'
+  AC2: 'CUMPRIDO. PB12 com o texto exato e \t como escape; Q01 0/448 para 1/452 (também QB1 e QB2); leitores conferidos.'
+  AC3: 'CUMPRIDO. Teste novo com N09, linhas CI_LINES + 1 e + 2 com \n, ordem e antes do conserto; Q15, Q15b, Q15c e QC1 a QC4, QC6, QC8, QC9 mortos. Ressalva INFO-RF74-01 (QC7b, linha repetida).'
+  AC4: 'CUMPRIDO. Frase com curl -d, jq -n, printf, sed e heredoc, motivo e "hoje 0", antes de "o conserto"; "NÃO é lido" intacto; conferida por sonda.'
+  AC5: 'CUMPRIDO. FP12 com o texto exato depois de FP11; "FP1 a FP12"; reprova no código e morre só no QD3.'
+  AC6: 'CUMPRIDO. Ver mutations.exigidos.'
+  AC7: 'CUMPRIDO. 3 linhas "-" de comentário; 448 nomes da base presentes; 452 verdes; nenhum skip, todo ou only; nenhuma fonte existente mudou.'
+  AC8: 'CUMPRIDO. AC22 (REL-FIX-025), AC22 (REL-FIX-030), REL-FIX-025 (AC5) e REL-FIX-030 (AC3) verdes; .github/ sem diff.'
+  AC9: 'CUMPRIDO. Nenhum import novo; sem console.; guardrails-sem-import.test.ts verde no npm test.'
+  AC10: 'CUMPRIDO contra 8ce079e (D4 do @po). Ver diff_scope.'
+  AC11: 'CUMPRIDO. lint 0, typecheck 0, 2335/2335 = 2331 + 4, piso OK; 0 invisível; sem PII; git status limpo.'
+
+seven_checks:
+  1_codigo: 'OK. Só fontes, um teste e comentário; formato igual ao das fontes vizinhas.'
+  2_testes: 'OK. Os 6 mutantes da story refeitos; 11 próprios vivos na base morrem com a story; os 3 vivos não abrem burla (INFO-RF74-01).'
+  3_acs: 'OK. AC1 a AC11.'
+  4_regressao: 'OK. Suíte inteira verde; nenhum teste antigo editado; foldedFormProblems (B-95) intacto.'
+  5_desempenho: 'N/A. Só teste; arquivo em menos de 1 s.'
+  6_seguranca: 'OK. Só teste; workflows intocados; sem PII; nenhum caractere invisível literal.'
+  7_documentacao: 'OK. Frase do (viii) verdadeira e presa pela FP12; story com Dev Agent Record e File List certos.'
+
+issues:
+  - id: INFO-RF74-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Três mutantes próprios ficam vivos sem abrir burla: QA3 (USES_NEXT aceita recuo por tabulação; os dois leitores dão
+      erro nessa forma), QB3 (YAML_PROPS com \s+, superconjunto que só acusa mais) e QC7b (a mensagem do escape repete a
+      primeira linha no fim; o teste do N09 confere presença, ordem e posição, não a quantidade, e a linha acusada
+      continua lá).
+    recommendation: 'Nenhuma ação própria. Se alguém mexer na montagem da mensagem do escape, pode contar as linhas no teste do N09 (exatamente duas).'
+
+conditions:
+  - id: COND-RF74-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável; no "Quality Gates", o total da base do main mais 4
+      e "Piso de cobertura: OK."; os testes REL-FIX-025 (AC4) CT4, REL-FIX-030 (AC9) PB12 e FP12 e REL-FIX-074 (AC3) ok;
+      .github/ e web/src sem diff no PR. Depois de rebase sobre um main com a B-95 (ou a B-79), medir de novo as contagens.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF74-01).'
+  - 'Rebase sobre o origin/main: não feito; o diff foi conferido contra 8ce079e (D4 do @po).'
+  - 'Como o GitHub Actions lê CT4, PB12 e a forma do QA3: não conferido.'
+  - 'Suíte inteira, tsc e eslint por mutante: só o arquivo ci-workflows.test.ts isolado (os mutantes mudam só ele).'
+  - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main, refazer o gate local, abrir o PR da B-88 e conferir COND-RF74-01.'
+  - 'Orquestrador: linha B-88 com closure_proposals.b_88_implementada. Sem linha nova (o único achado é info).'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador. O @qa NÃO editou o plano. A linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula (conferido por
+    script). Parte do texto proposto na story (seção "Texto proposto para o plano"), com o começo trocado pelo estado e
+    pelo gate; responsáveis, dependência, estimativa e critério iguais aos da story. Sem linha_nova.
+  b_88_implementada: |-
+    | B-88 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-074`, GO 9/10 do `@po`; gate do `@qa` PASS, `docs/qa/gates/REL-FIX-074-guardrail-ac22-da-030-fontes-ct4-e-pb12-mensagem-do-escape-e-falso-positivo-do-viii.yml`: AC1 a AC11 cumpridos; só `web/tests/unit/guardrails/ci-workflows.test.ts` (+35, -3 contra `8ce079e`; as 3 linhas removidas são comentário do item (viii)) e a story mudam, `.github/` e `web/src` sem diff; `npm test` 2335/2335 no worktree (base `8ce079e` 2331, medida pelo `@qa`), "Piso de cobertura: OK.", lint e typecheck 0; Q14, Q01, Q15, Q15b e Q15c refeitos pelo `@qa`, vivos na base e mortos na cabeça, e 11 mutantes próprios do `@qa` vivos na base também morrem; nenhuma pendência). Guardrail `AC22` da `REL-FIX-030` (B-70): lacunas de teste e de documentação achadas no gate do `@qa` (`docs/qa/gates/REL-FIX-030-guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.yml`, TEST-RF30-01, TEST-RF30-02 e DOC-RF30-02, low). A cabeça acusa tudo; a lacuna era um mutante futuro passar. Medido em cópia do repositório inteiro (PyYAML 6.0.3 e `yaml` 2.9.0; `ci-workflows.test.ts` 448/448): os mutantes Q01 (`YAML_PROPS` com só espaço depois da propriedade), Q14 (`USES_NEXT` sem a âncora `^`) e Q15 (o escape devolve só a primeira linha acusada) viviam (0/448 cada um). (1) Q14 aceitaria `          x # a: b` depois de `uses: <ação>@<SHA>` (o `yaml` 2.9.0 e o PyYAML leem `<ação>@<SHA> x`); Q01 aceitaria `- !x`, tabulação e `"u\x73es": actions/download-artifact@v4` (o `yaml` 2.9.0 lê `uses = …@v4`; o PyYAML recusa). (2) Nenhum teste da mensagem do escape tinha duas linhas acusadas (o AC7 pede uma linha por problema). (3) O item (viii) não citava, entre os falsos positivos aceitos do escape, a classe `": "` em `run:` (`curl -d '{"text": "linha\n"}'`, `jq -n '{"a": "b\n"}'`, `printf 'key: "%s\n"'`; as três reprovam, medido); hoje nenhum workflow tem linha assim. Conserto, só em `web/tests/unit/guardrails/ci-workflows.test.ts`: fontes B `CT4` (continuação com `# a: b`) e `PB12` (tag local seguida de tabulação, `\t` como escape do TypeScript), um teste da mensagem do escape com `N09` (duas linhas acusadas) e uma frase no (viii), presa pela fonte `FP12` (`curl -d` com `": "` e `\n`; D1 do `@po`); +4 testes no arquivo (448 → 452); cada um dos três mutantes deixa 1/452 vermelho, pelo teste novo esperado. Mesmo arquivo que a B-79: quem entrar depois mede de novo e resolve o conflito no item (viii). Como o GitHub Actions lê as formas não foi conferido. Baixa prioridade | `@dev` `@qa` | B-70 | 0,05 d | os mutantes Q01, Q14 e Q15 do gate da `REL-FIX-030` morrem, cada um por um teste novo; o (viii) cita a classe `": "` entre os falsos positivos aceitos, presa pela fonte `FP12`; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025`, da `REL-FIX-026`, da `REL-FIX-030` e da `REL-FIX-073` seguem sem afrouxar; no CI do PR, o total do "Quality Gates" é o da base do main mais 4 e "Piso de cobertura: OK."; lint, typecheck e test verdes |

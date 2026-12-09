@@ -1,0 +1,246 @@
+name: Backup Supabase
+
+# OPS-002 (E-06). Backup lógico diário do banco e do Storage, cifrado com age e enviado ao Google Drive.
+# Guia completo, segredos e restauração: docs/runbooks/backup-supabase.md
+#
+# O repositório é público: o dump NUNCA vira artefato nem commit, e nenhum passo imprime
+# URL, host, senha ou conteúdo de tabela. Só o arquivo já cifrado sai do runner.
+#
+# Horário: o cron do Actions é em UTC. 06:17 UTC = 03:17 em America/Sao_Paulo (UTC-3, sem horário de verão).
+# O minuto 17 foge do pico do início de hora, quando o GitHub atrasa ou descarta execuções agendadas.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'completo = backup de verdade; teste-drive = só envia um arquivo cifrado de teste ao Drive (sem tocar no banco)'
+        type: choice
+        options:
+          - completo
+          - teste-drive
+        default: completo
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-supabase
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Backup cifrado para o Google Drive
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DRIVE_ROOT: VetDoRim-Backups
+      DRIVE_REMOTE: gdrive
+      STORAGE_BUCKETS: laudos
+      MODE: ${{ inputs.mode }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar a Supabase CLI (versão fixada)
+        if: ${{ inputs.mode != 'teste-drive' }}
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: 2.107.0
+
+      - name: Instalar age e rclone (SHA-256 conferido)
+        run: |
+          set -euo pipefail
+          # O age do apt no ubuntu-latest é 1.2.1 e não cifra chave age1pq (padrão do age-keygen 1.4+).
+          # Release oficial fixado, com SHA-256, no mesmo modelo do rclone. O 1.4.0 trata age1pq nativo.
+          AGE_VERSION=v1.4.0
+          AGE_SHA256=63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tar.gz" "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-linux-amd64.tar.gz"
+          echo "${AGE_SHA256}  $RUNNER_TEMP/age.tar.gz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" "$RUNNER_TEMP/age/age-plugin-pq" /usr/local/bin/
+          RCLONE_VERSION=v1.76.0
+          RCLONE_SHA256=b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rclone.zip" "https://downloads.rclone.org/${RCLONE_VERSION}/rclone-${RCLONE_VERSION}-linux-amd64.zip"
+          echo "${RCLONE_SHA256}  $RUNNER_TEMP/rclone.zip" | sha256sum --check --status
+          unzip -q -o "$RUNNER_TEMP/rclone.zip" -d "$RUNNER_TEMP/rclone-dist"
+          sudo install -m 0755 "$RUNNER_TEMP"/rclone-dist/rclone-*/rclone /usr/local/bin/rclone
+          age --version
+          rclone version | head -n 1
+
+      - name: Conferir que os segredos obrigatórios existem (só os nomes)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          STORAGE_S3_ACCESS_KEY_ID: ${{ secrets.SUPABASE_STORAGE_S3_ACCESS_KEY_ID }}
+          STORAGE_S3_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_STORAGE_S3_SECRET_ACCESS_KEY }}
+          STORAGE_S3_ENDPOINT: ${{ secrets.SUPABASE_STORAGE_S3_ENDPOINT }}
+          STORAGE_S3_REGION: ${{ secrets.SUPABASE_STORAGE_S3_REGION }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_TOKEN: ${{ secrets.GDRIVE_TOKEN }}
+        run: |
+          set -euo pipefail
+          missing=0
+          check() {
+            if [ -z "${!1:-}" ]; then
+              echo "::error::Segredo ausente ou vazio: $2"
+              missing=1
+            fi
+          }
+          check BACKUP_AGE_RECIPIENT BACKUP_AGE_RECIPIENT
+          check GDRIVE_CLIENT_ID GDRIVE_CLIENT_ID
+          check GDRIVE_CLIENT_SECRET GDRIVE_CLIENT_SECRET
+          check GDRIVE_TOKEN GDRIVE_TOKEN
+          if [ "${MODE:-completo}" != 'teste-drive' ]; then
+            check SUPABASE_DB_URL SUPABASE_DB_URL
+            check STORAGE_S3_ACCESS_KEY_ID SUPABASE_STORAGE_S3_ACCESS_KEY_ID
+            check STORAGE_S3_SECRET_ACCESS_KEY SUPABASE_STORAGE_S3_SECRET_ACCESS_KEY
+            check STORAGE_S3_ENDPOINT SUPABASE_STORAGE_S3_ENDPOINT
+            check STORAGE_S3_REGION SUPABASE_STORAGE_S3_REGION
+          fi
+          [ "$missing" -eq 0 ] || exit 1
+          echo 'Todos os segredos obrigatórios estão presentes.'
+
+      - name: Gerar o dump do banco (roles, schema e dados)
+        if: ${{ inputs.mode != 'teste-drive' }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash web/scripts/backup/dump-supabase.sh "$RUNNER_TEMP/dump"
+
+      - name: Copiar os buckets do Storage (S3 do Supabase)
+        if: ${{ inputs.mode != 'teste-drive' }}
+        env:
+          RCLONE_CONFIG_SUPA_TYPE: s3
+          RCLONE_CONFIG_SUPA_PROVIDER: Other
+          RCLONE_CONFIG_SUPA_FORCE_PATH_STYLE: 'true'
+          RCLONE_CONFIG_SUPA_ENDPOINT: ${{ secrets.SUPABASE_STORAGE_S3_ENDPOINT }}
+          RCLONE_CONFIG_SUPA_REGION: ${{ secrets.SUPABASE_STORAGE_S3_REGION }}
+          RCLONE_CONFIG_SUPA_ACCESS_KEY_ID: ${{ secrets.SUPABASE_STORAGE_S3_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_SUPA_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_STORAGE_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dump/storage"
+          for bucket in $STORAGE_BUCKETS; do
+            # sem -v: nomes de arquivo do bucket não vão para o log público
+            rclone copy "SUPA:${bucket}" "$RUNNER_TEMP/dump/storage/${bucket}" --transfers 4 --retries 3 --low-level-retries 5
+            rclone check "SUPA:${bucket}" "$RUNNER_TEMP/dump/storage/${bucket}" --one-way --size-only
+            echo "Bucket ${bucket}: $(find "$RUNNER_TEMP/dump/storage/${bucket}" -type f | wc -l | tr -d ' ') arquivos copiados."
+          done
+
+      - name: Montar o pacote de teste (modo teste-drive)
+        if: ${{ inputs.mode == 'teste-drive' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dump/storage"
+          echo 'select 1;' > "$RUNNER_TEMP/dump/roles.sql"
+          echo 'select 2;' > "$RUNNER_TEMP/dump/schema.sql"
+          echo 'select 3;' > "$RUNNER_TEMP/dump/data.sql"
+          printf '"public"."teste"\t0\n' > "$RUNNER_TEMP/dump/row-counts.tsv"
+
+      - name: Compactar e cifrar com age
+        env:
+          AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          STAMP="$(date -u +%Y-%m-%dT%H%M%SZ)"
+          NAME="vetdorim-supabase_${STAMP}"
+          {
+            echo "BACKUP_NAME=${NAME}.tar.gz.age"
+            echo "BACKUP_DOW=$(date -u +%u)"
+            echo "BACKUP_DOM=$(date -u +%d)"
+          } >> "$GITHUB_ENV"
+          bash web/scripts/backup/pack-and-encrypt.sh "$RUNNER_TEMP/dump" "$RUNNER_TEMP/out" "$NAME"
+          rm -rf "$RUNNER_TEMP/dump"
+
+      - name: Enviar ao Google Drive e conferir (hash)
+        env:
+          RCLONE_CONFIG_GDRIVE_TYPE: drive
+          RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
+          RCLONE_CONFIG_GDRIVE_USE_TRASH: 'false'
+          RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "${MODE:-completo}" = 'teste-drive' ]; then
+            ROOT="${DRIVE_REMOTE}:${DRIVE_ROOT}/teste"
+            rclone copyto "$RUNNER_TEMP/out/$BACKUP_NAME" "$ROOT/$BACKUP_NAME" --retries 3
+            rclone check "$RUNNER_TEMP/out" "$ROOT" --include "$BACKUP_NAME" --one-way
+            rclone deletefile "$ROOT/$BACKUP_NAME"
+            echo 'Teste do Drive concluído: enviado, conferido e removido.' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ROOT="${DRIVE_REMOTE}:${DRIVE_ROOT}"
+          rclone copyto "$RUNNER_TEMP/out/$BACKUP_NAME" "$ROOT/daily/$BACKUP_NAME" --drive-chunk-size 64M --retries 3
+          rclone check "$RUNNER_TEMP/out" "$ROOT/daily" --include "$BACKUP_NAME" --one-way
+          # semanal: domingo (UTC). mensal: dia 01. Cópia dentro do próprio Drive (sem novo upload).
+          if [ "$BACKUP_DOW" = '7' ]; then
+            rclone copyto "$ROOT/daily/$BACKUP_NAME" "$ROOT/weekly/$BACKUP_NAME"
+          fi
+          if [ "$BACKUP_DOM" = '01' ]; then
+            rclone copyto "$ROOT/daily/$BACKUP_NAME" "$ROOT/monthly/$BACKUP_NAME"
+          fi
+          {
+            echo '### Backup concluído'
+            echo "- Arquivo: \`$BACKUP_NAME\`"
+            echo "- Tamanho: $(stat -c %s "$RUNNER_TEMP/out/$BACKUP_NAME") bytes (cifrado com age)"
+            echo '- Destino: Google Drive, pasta daily (e weekly/monthly quando é o dia)'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retenção (7 diários, 4 semanais, 6 mensais)
+        if: ${{ inputs.mode != 'teste-drive' }}
+        env:
+          RCLONE_CONFIG_GDRIVE_TYPE: drive
+          RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
+          RCLONE_CONFIG_GDRIVE_USE_TRASH: 'false'
+          RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_TOKEN }}
+        run: |
+          set -euo pipefail
+          ROOT="${DRIVE_REMOTE}:${DRIVE_ROOT}"
+          apply() {
+            local folder="$1" keep="$2" listing doomed count
+            listing="$(rclone lsf "$ROOT/$folder" --files-only 2>/dev/null || true)"
+            doomed="$(printf '%s\n' "$listing" | node web/scripts/backup/retention.mjs --keep "$keep" --protect "$BACKUP_NAME")"
+            count="$(printf '%s' "$doomed" | grep -c . || true)"
+            if [ "$count" -gt 10 ]; then
+              echo "::error::Retenção quer apagar $count arquivos em $folder (limite de segurança: 10). Confira a pasta no Drive."
+              exit 1
+            fi
+            printf '%s\n' "$doomed" | while IFS= read -r file; do
+              [ -n "$file" ] || continue
+              rclone deletefile "$ROOT/$folder/$file"
+              echo "Removido de $folder: $file"
+            done
+          }
+          apply daily 7
+          apply weekly 4
+          apply monthly 6
+
+      - name: Aviso de sucesso (opcional, dead-man switch)
+        if: ${{ success() && inputs.mode != 'teste-drive' }}
+        env:
+          HEALTHCHECK_PING_URL: ${{ secrets.HEALTHCHECK_PING_URL }}
+        run: |
+          if [ -n "${HEALTHCHECK_PING_URL:-}" ]; then
+            curl -fsS -m 10 --retry 3 -o /dev/null "$HEALTHCHECK_PING_URL" || echo '::warning::Não consegui avisar o monitor externo.'
+          fi
+
+      - name: Falha visível
+        if: ${{ failure() }}
+        env:
+          HEALTHCHECK_PING_URL: ${{ secrets.HEALTHCHECK_PING_URL }}
+        run: |
+          echo '::error title=BACKUP FALHOU::O backup do Supabase não foi concluído. Veja os passos acima; o GitHub também envia e-mail de workflow com falha.'
+          {
+            echo '### BACKUP FALHOU'
+            echo 'Nenhum arquivo novo foi confirmado no Drive. Abra o passo vermelho acima.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "${HEALTHCHECK_PING_URL:-}" ]; then
+            curl -fsS -m 10 -o /dev/null "${HEALTHCHECK_PING_URL%/}/fail" || true
+          fi

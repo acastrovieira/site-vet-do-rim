@@ -1,0 +1,73 @@
+name: Teste de restauração do backup
+
+# OPS-002 (E-06). Opcional. Uma vez por mês gera um dump novo do banco, restaura num Postgres
+# temporário do próprio runner e confere a contagem de linhas das tabelas do schema public.
+# Prova que o procedimento de restauração funciona; não toca no banco de produção além da leitura do dump.
+#
+# Por que não restaura o arquivo cifrado do Drive: a chave privada do age fica só com o dono e
+# nunca entra no GitHub. O arquivo cifrado em si é conferido pelo hash no envio (backup-supabase.yml).
+#
+# O repositório é público: nada do dump vai para log, artefato ou commit; só contagens.
+# Horário: 07:43 UTC = 04:43 em America/Sao_Paulo, dia 5 de cada mês (longe do backup diário das 06:17 UTC).
+
+on:
+  schedule:
+    - cron: '43 7 5 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-restore-test
+  cancel-in-progress: false
+
+jobs:
+  restore-test:
+    name: Restaurar num Postgres temporário e conferir
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar a Supabase CLI (versão fixada)
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: 2.107.0
+
+      - name: Gerar o dump de produção (somente leitura)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo '::error::Segredo ausente: SUPABASE_DB_URL'
+            exit 1
+          fi
+          bash web/scripts/backup/dump-supabase.sh "$RUNNER_TEMP/dump"
+
+      - name: Subir o Postgres temporário (mesma imagem do CI, major_version do config.toml)
+        run: supabase db start
+
+      - name: Restaurar e conferir a contagem de linhas
+        run: |
+          set -euo pipefail
+          bash web/scripts/backup/restore-check.sh "$RUNNER_TEMP/dump" 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+
+      - name: Parar o Postgres temporário
+        if: ${{ always() }}
+        run: supabase stop --no-backup || true
+
+      - name: Resumo
+        if: ${{ success() }}
+        run: |
+          echo 'Restauração testada - o dump de hoje restaura sem erro e as contagens batem.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Falha visível
+        if: ${{ failure() }}
+        run: |
+          echo '::error title=TESTE DE RESTAURAÇÃO FALHOU::O dump de hoje não restaurou limpo no Postgres temporário. Veja o passo vermelho acima.'
+          echo '### TESTE DE RESTAURAÇÃO FALHOU' >> "$GITHUB_STEP_SUMMARY"

@@ -1297,3 +1297,100 @@ test.describe('REL-FIX-059 aviso verdadeiro de outra aba e segundo retorno à ab
     })
   }
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-065 (B-113, TEST-RF59-01 a 03): o aviso VERDADEIRO "Dados atualizados em outra aba" em
+// três situações que o bloco `REL-FIX-059` não cobre: (1) a outra aba grava só um exame (sem
+// paciente novo); (2) A exclui um paciente na lista e a outra aba cadastra; (3) o aviso fica ao
+// trocar de tela (D5 da `REL-FIX-047`: uma vez mostrado, fica até recarregar). Dados fictícios.
+// ---------------------------------------------------------------------------
+
+test.describe('REL-FIX-065 aviso verdadeiro de outra aba sem paciente novo, depois de excluir e ao trocar de tela', () => {
+  test('AC1: B grava só um exame (sem paciente novo); A, na lista, mostra o aviso', async ({ context, page: pageA }) => {
+    const errors = collectPageErrors(pageA)
+    await declineAnalyticsConsent(context)
+    await openFreeLab(pageA)
+    await createFreePatient(pageA)
+    await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+    await expect.poll(() => storedRevision(pageA), { message: 'pré-condição: A gravou a revisão 1' }).toBe(1)
+    await expectNoOtherTabNotice(pageA)
+
+    const pageB = await context.newPage()
+    const errorsB = collectPageErrors(pageB)
+    await openFreeLab(pageB)
+    await pageB.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true }).click()
+    await expect(pageB.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
+    const dialog = await fillUreiaExam(pageB)
+    await dialog.getByRole('button', { name: /Salvar Exame/i }).click()
+    await expect(dialog).toBeHidden()
+    await expect(pageB.getByRole('rowheader', { name: /Ureia/ })).toBeVisible()
+    await expect.poll(() => storedRevision(pageB), { message: 'pré-condição: B gravou a revisão 2 (só um exame)' }).toBe(2)
+
+    await expectOtherTabNotice(pageA)
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+    await expectNoOtherTabNotice(pageB)
+    expect(errors).toEqual([])
+    expect(errorsB).toEqual([])
+  })
+
+  test('AC2: A exclui um paciente na lista e B cadastra; A mostra o aviso', async ({ context, page: pageA }) => {
+    const errors = collectPageErrors(pageA)
+    await declineAnalyticsConsent(context)
+    await openFreeLab(pageA)
+    await createFreePatient(pageA)
+    await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await pageA.getByRole('button', { name: 'Excluir paciente Rex E2E', exact: true }).click()
+    const confirm = pageA.getByRole('dialog')
+    await expect(confirm).toBeVisible()
+    await confirm.getByRole('button', { name: 'Excluir', exact: true }).click()
+    await expect(confirm).toBeHidden()
+    await expect(pageA.getByRole('button', { name: /Cadastrar Primeiro Paciente/i })).toBeVisible()
+    await expect.poll(() => storedRevision(pageA), { message: 'pré-condição: A gravou a revisão 2 (exclusão)' }).toBe(2)
+    await expectNoOtherTabNotice(pageA)
+
+    const pageB = await context.newPage()
+    const errorsB = collectPageErrors(pageB)
+    await openFreeLab(pageB)
+    const dialog = await fillSondaPatient(pageB)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => storedRevision(pageB), { message: 'pré-condição: B gravou a revisão 3' }).toBe(3)
+
+    await expectOtherTabNotice(pageA)
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+    await expectNoOtherTabNotice(pageB)
+    expect(errors).toEqual([])
+    expect(errorsB).toEqual([])
+  })
+
+  test('AC3: o aviso verdadeiro continua na tela ao abrir paciente e ao voltar para a lista', async ({ context, page: pageA }) => {
+    const errors = collectPageErrors(pageA)
+    await declineAnalyticsConsent(context)
+    await openFreeLab(pageA)
+    await createFreePatient(pageA)
+    await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+    await expectNoOtherTabNotice(pageA)
+
+    const pageB = await context.newPage()
+    const errorsB = collectPageErrors(pageB)
+    await openFreeLab(pageB)
+    const dialog = await fillSondaPatient(pageB)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => storedRevision(pageB), { message: 'pré-condição: B gravou a revisão 2' }).toBe(2)
+
+    await expectOtherTabNotice(pageA)
+    // Abrir paciente (handleSelectPatient) não apaga o aviso.
+    await pageA.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true }).click()
+    await expect(pageA.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
+    await expectOtherTabNotice(pageA)
+    // Voltar para a lista (handleBack) também não apaga o aviso.
+    await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+    await expectOtherTabNotice(pageA)
+    expect(errors).toEqual([])
+    expect(errorsB).toEqual([])
+  })
+})

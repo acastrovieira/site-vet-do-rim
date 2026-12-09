@@ -1,10 +1,10 @@
 # REL-FIX-061 — Lista de pacientes do `/lab` não carrega em produção: o embed `tutores(nome)` é ambíguo (duas FKs de `pets` para `tutores`); dica explícita de FK e guardrail que trava a regressão
 
-**Status:** Draft (2026-12-09, `@sm`)
-**Tipo:** correção de defeito em produção (SDC): **uma linha de `web/src`**, um guardrail novo de teste e, se o `@po` aceitar a D1, uma linha de log. **Sem migration.**
+**Status:** Ready (2026-12-09, GO 9/10 do `@po`; Draft do `@sm` no mesmo dia)
+**Tipo:** correção de defeito em produção (SDC): **um arquivo de `web/src`** (a dica de FK e, pela D1 do `@po`, o log do código do erro) e um guardrail novo de teste. **Sem migration.**
 **Base da medição:** `main` em `e450a74` (Node 22.23.5, `typescript` 5.9.3, `@supabase/postgrest-js` e `@supabase/supabase-js` 2.105.4, de `web/node_modules`).
 **Origem:** item **B-114** (novo; ainda não está em `docs/plano-conclusao-2026-12.md`: ver "Texto proposto para o plano"). Defeito confirmado pelo dono em produção.
-**Executor:** `@dev` (correção e guardrail) e `@qa` (mutantes e gate) · **Estimativa:** **0,35 d** (palpite, não medido; o protótipo do guardrail já existe em cópia).
+**Executor:** `@dev` (correção e guardrail) e `@qa` (mutantes e gate) · **Estimativa:** **0,35 d** (palpite, não medido; os protótipos do guardrail e do log já existem em cópia; D5 do `@po`).
 **Dependência:** nenhuma.
 **Numeração:** `REL-FIX-061` indicada pelo orquestrador.
 **CodeRabbit:** o CLI só roda no WSL do dono; não exigido aqui (mesma prática das stories anteriores do plano).
@@ -84,7 +84,7 @@ Cruzamento com `supabase/migrations/`: os sete nomes `fk_*_same_clinic` e `fk_tr
 
 Desbloqueia a lista de pacientes em produção (o dono não vê pacientes pela lista) e fecha a classe de defeito: embed sem dica entre tabelas com FK simples e FK de tenancy, que o `tsc` e os testes com Supabase simulado não enxergam.
 
-## Desenho recomendado (proposta do `@sm`; "Decisões do `@po`", quando houver, prevalecem)
+## Desenho recomendado (proposta do `@sm`; as "Decisões do `@po`", abaixo, prevalecem)
 
 ### 1. Correção: `tutores!fk_pets_tutor_same_clinic(nome)`
 
@@ -114,12 +114,12 @@ Registrar, no ramo de erro da lista, só o código em forma segura: `console.err
 
 Todos testáveis sem banco. O comportamento em produção só se confirma depois do deploy, pelo dono (ver "Não conferido").
 
-1. **AC1 — correção.** `web/src/app/lab/pacientes/page.tsx` embute o tutor com dica de FK: o literal do `.select(` contém `tutores!fk_pets_tutor_same_clinic(nome)` (D2). Nenhuma outra linha da consulta muda (colunas, `count: 'exact'`, ordem, filtro por `clinic_id`, `ilike`, `range`). O `typecheck` continua verde sem editar o `as`.
-2. **AC2 — guardrail dos embeds (D3).** Teste novo `web/tests/unit/guardrails/embeds-postgrest.test.ts` (sem banco, só `node:*` e `typescript`): (a) lê os pares e FKs de `web/src/types/database.generated.ts` por AST; (b) varre os `.select(` literais de `web/src` e `supabase/functions` e **reprova**: embed com mais de uma FK entre as tabelas e sem dica, embed entre tabelas sem FK conhecida e dica que não é nome de FK do par; (c) **passa** com o código corrigido (`web/src` sem falso positivo); (d) **autoteste** com fonte de exemplo: reprova `tutores(nome)` em `pets`, `tutores!nao_existe(nome)`, dica de outro par, alias sem dica (`t:tutores(nome)`), `...tutores(nome)`, `pets(nome)` a partir de `laudos_pdf`, `pets(...)` a partir de `tutores`, embed aninhado ambíguo em crase de várias linhas, `.insert(...).select(...)` e `await`; passa `tutores!fk_pets_tutor_same_clinic(nome)`, `select('id, nome')` e `select(variavel)`.
+1. **AC1 — correção (D2 do `@po`: FK simples).** `web/src/app/lab/pacientes/page.tsx` embute o tutor com dica de FK: o literal do `.select(` contém `tutores!pets_tutor_id_fkey(nome)`, com um comentário curto logo acima da consulta dizendo que a dica escolhe a FK simples `pets_tutor_id_fkey` porque a escolha depende do modelo de vínculo pet-tutor (a composta `fk_pets_tutor_same_clinic` pode mudar no redesenho futuro do vínculo) e que a clínica continua garantida pelo filtro `clinic_id` e pela RLS. Nenhuma outra linha da consulta muda (colunas, `count: 'exact'`, ordem, filtro por `clinic_id`, `ilike`, `range`). O `typecheck` continua verde sem editar o `as`.
+2. **AC2 — guardrail dos embeds (D3; ajustado pelo `@po`).** Teste novo `web/tests/unit/guardrails/embeds-postgrest.test.ts` (sem banco, só `node:*` e `typescript`, com o cabeçalho padrão de guardrail textual e uma linha `// Tema:`): (a) lê os pares e FKs de `web/src/types/database.generated.ts` por AST; (b) varre os `.select(` cujo primeiro argumento é literal (aspas simples, duplas ou crase sem `${}`) de `web/src` **e de `supabase/functions`** (o protótipo do `@sm` não varre `supabase/functions`: mutante P4 do `@po` vivo nele) e **reprova**: embed com mais de uma FK entre as tabelas e sem dica, embed entre tabelas sem FK conhecida, dica que não é nome de FK do par e embed com `.from(...)` não literal; a mensagem cita arquivo, a linha do `.select` (não a do início da cadeia: o protótipo diz `:48` para o `.select` da linha 50), o par e o motivo; (c) **passa** com o código corrigido (`web/src` e `supabase/functions` sem falso positivo); (d) **autoteste** com fonte de exemplo: reprova `tutores(nome)` em `pets`, `tutores!nao_existe(nome)`, dica de outro par, alias sem dica (`t:tutores(nome)`), `...tutores(nome)`, `tutores!inner(nome)` (modificador não é dica), `tutores!tutor_id(nome)` (dica por coluna, D3), `pets(nome)` a partir de `laudos_pdf`, `pets(...)` a partir de `tutores`, embed aninhado ambíguo em crase de várias linhas, `.insert(...).select(...)`, `await`, aspas duplas e `.from(variavel)` com embed; passa `tutores!pets_tutor_id_fkey(nome)`, `tutores!fk_pets_tutor_same_clinic(nome)` (as duas FKs do par são aceitas), `tutores!pets_tutor_id_fkey!inner(nome)`, `...tutores!pets_tutor_id_fkey(nome)`, `select('id, nome')` e `select(variavel)`; (e) **limites escritos no comentário do teste** (D6): `.select(variavel)` e concatenação (`'id, ' + 'tutores(nome)'`) não são lidos; o par vem do gerado (FK que falta no gerado não é vista); dica na outra FK do mesmo par passa (M4, equivalente hoje; o comentário do teste diz que a FK escolhida na página depende do modelo de vínculo pet-tutor, D2); `.rpc()` fora; agregado do PostgREST com parênteses (`count()`) reprova como embed sem FK conhecida (falha fechado).
 3. **AC3 — as FKs de tenancy que o guardrail usa existem em migration.** Teste: todo `foreignKeyName` do gerado que casa `^fk_.*_same_clinic$` ou `fk_triagens_pet_tutor_same_clinic` aparece em texto em `supabase/migrations/*.sql`.
-4. **AC4 — log seguro, só se a D1 for aceita.** O ramo de erro da lista chama `console.error` com um objeto cujo **único** campo é `code: safeLogCode(...)` (nunca `error`, `error.message`, `query`, `q` nem dado de paciente); teste por AST do arquivo da página. Se a D1 for recusada, o AC4 sai e o `hasQueryError` fica como está.
-5. **AC5 — verde com o código corrigido.** `npm test` = contagem da base mais os testes novos (o protótipo tem 3; o `@dev` registra o real), "Piso de cobertura: OK."; `lint` e `typecheck` verdes; o único arquivo de `web/src` com diferença é a página (e, só se D1, nada além dela).
-6. **AC6 — vermelho contra os mutantes.** Em cópia, um por vez, com `npm test` completo, cada mutante "deve morrer" da tabela abaixo deixa pelo menos um teste vermelho; o equivalente M4 e os limites declarados ficam vivos e escritos.
+4. **AC4 — log seguro do erro da lista (D1 aceita pelo `@po`).** Em `page.tsx`: `import { safeLogCode } from '@/lib/safe-log-code'`; o tipo de `error` no `as` passa de `Error | null` a `{ code?: unknown } | null`; logo depois de `hasQueryError`, `if (error) console.error('[Pacientes] list_query_failed', { code: safeLogCode(error.code) })`. Teste por AST do arquivo da página (no mesmo arquivo do guardrail): a página tem **exatamente uma** chamada `console.*`, que é `console.error` com dois argumentos, o rótulo literal e um objeto cujo **único** campo é `code: safeLogCode(error.code)` (nunca `error`, `error.message`, `query`, `q` nem dado de paciente). `hasQueryError` e o aviso da tela não mudam.
+5. **AC5 — verde com o código corrigido.** `npm test` = **2211** (base medida pelo `@po` em `98d5e07`, igual a `e450a74` em código) mais os testes novos (o protótipo do `@po` com o AC4 dá **2215/2215**; o `@dev` registra o real), "Piso de cobertura: OK."; `lint` e `typecheck` verdes; o único arquivo de `web/src` com diferença é `src/app/lab/pacientes/page.tsx`.
+6. **AC6 — vermelho contra os mutantes.** Em cópia, um por vez, com `npm test` completo, cada mutante "deve morrer" da tabela abaixo (M1 a M3, M5 a M7, M9, M10 e P1 a P4, P7, P10 a P13 do `@po`) deixa pelo menos um teste vermelho; M4, M8 e P9 ficam vivos e escritos como limites.
 7. **AC7 — escopo e higiene.** Sem migration (`supabase/` com 0 bytes de diferença, `supabase/migration-integrity.json` intacto); sem `.aiox-core/`, plano nem gates editados pelo `@dev`; nenhum `skip`, `only` ou `todo`; `guardrails-sem-import.test.ts` e o cabeçalho de guardrail textual verdes; nenhum caractere invisível, marca combinante nem emoji literal nos arquivos e na story; dados de exemplo sintéticos; sem PII em log, mensagem ou teste.
 
 ## Mutantes que `@dev` e `@qa` devem matar
@@ -132,23 +132,41 @@ Cada um aplicado **em cópia** (`git archive HEAD` fora da árvore), um por vez,
 | M1 | Tirar a dica de `page.tsx` (`tutores(nome)`) | 1 teste vermelho | morrer (AC2) |
 | M2 | Dica com nome inexistente (`tutores!fk_nao_existe(nome)`) | 1 teste vermelho | morrer (AC2; o `tsc` não pega: dá `{ nome: string }[]`) |
 | M3 | Dica de FK de outro par (`tutores!fk_triagens_pet_same_clinic(nome)`) | 1 teste vermelho | morrer (AC2) |
-| M4 | Dica na outra FK do par (`tutores!pets_tutor_id_fkey(nome)`) | **vivo** (3 de 3 verdes) | **continua vivo**: equivalente em resultado (D2) |
+| M4 | Dica na outra FK do par (com a D2 do `@po`: `tutores!fk_pets_tutor_same_clinic(nome)`) | **vivo** (3 de 3 verdes; refeito pelo `@po` nos dois sentidos) | **continua vivo**: equivalente em resultado hoje (D2) |
 | M5 | Embed novo ambíguo: `from('laudos_pdf').select('id, pets(nome)')` num arquivo de `web/src` | 1 teste vermelho | morrer (AC2) |
 | M6 | Alias sem dica: `t:tutores(nome)` | 1 teste vermelho | morrer (AC2) |
 | M7 | `database.generated.ts` sem a FK `pets_tutor_id_fkey` (gerado defasado) e página sem dica | o teste de varredura passa (o par deixa de ser ambíguo); o **autoteste** fica vermelho (1 teste) | morrer pelo autoteste (que usa o gerado de verdade); limite escrito |
 | M8 | `.select(colunas)` com variável contendo `tutores(nome)` | vivo (autoteste mostra `select(variavel)` sem problema) | **continua vivo** (limite escrito) |
-| M9 | (só se D1) `console.error(..., { code: safeLogCode(error.code), message: error.message })` ou `{ error }` | não medido (AC4 ainda não existe) | morrer (AC4) |
-| M10 | (só se D1) remover o `console.error` | não medido | morrer (AC4) |
+| M9 | `console.error(..., { code: safeLogCode(error.code), message: ... })`, `{ error }`, `{ code: String(error.code) }`, terceiro argumento `query` ou `console.warn(error)` a mais | `@po`, protótipo do AC4: 1 teste vermelho em cada uma das cinco formas | morrer (AC4) |
+| M10 | Remover o `console.error` | `@po`: 1 teste vermelho | morrer (AC4) |
 
-Não medidos pelo `@sm`: os mutantes com `npm test` completo, `lint` e `typecheck` (só `tsc` da página, três estados, e o arquivo do guardrail); M9 e M10 (dependem da D1).
+**Mutantes próprios do `@po`** (medidos em cópia só no arquivo do guardrail, protótipo do `@sm` com o cabeçalho padrão, página com a dica composta; M1 a M4, M6, P1 e P2 refeitos com a página na dica simples da D2: mesmos resultados, e o M4 vira "dica na composta", vivo):
+
+| # | Alteração | Protótipo | Deve |
+|---|---|---|---|
+| P1 | `tutores!inner(nome)` (modificador sem dica) | 1 vermelho (`2 FKs sem dica`) | morrer (AC2) |
+| P2 | `tutores!tutor_id(nome)` (dica por coluna) | 1 vermelho (`dica tutor_id não é FK do par`) | morrer (AC2, D3) |
+| P3 | `from('triagens').select(` com crase de duas linhas e `pets(nome)` em `src/lib` | 1 vermelho (`3 FKs sem dica`) | morrer (AC2) |
+| P4 | `from("pets").select("id, tutores(nome)")` num `.ts` de `supabase/functions/parse-laudo/` | **vivo** (o protótipo não varre `supabase/functions`) | morrer (AC2 b) |
+| P5 | `from('pets').select('count()')` (agregado) | 1 vermelho (`pets -> count: nenhuma FK conhecida`) | falso positivo aceito, falha fechado (limite escrito, D6) |
+| P6 | `tutores!fk_pets_tutor_same_clinic!inner(nome)` | verde | passar (sem falso positivo) |
+| P7 | `from(t).select('id, tutores(nome)')` com `t` variável | 1 vermelho (`embed sem .from('tabela') literal`) | morrer (AC2) |
+| P8 | `...tutores!fk_pets_tutor_same_clinic(nome)` | verde | passar (sem falso positivo) |
+| P9 | `select('id, ' + 'tutores(nome)')` | vivo | **continua vivo** (limite escrito, como M8) |
+| P10 | aspas duplas sem dica em `src/lib` | 1 vermelho | morrer (AC2) |
+| P11 | `nome::text, tutores(nome)` | 1 vermelho | morrer (AC2) |
+| P12 | `from('tutores').select('id, pets(nome)')` (outro sentido) | 1 vermelho | morrer (AC2) |
+| P13 | `tutor(nome)` (tabela inexistente) | 1 vermelho (`nenhuma FK conhecida`) | morrer (AC2) |
+
+Não medidos pelo `@sm`: os mutantes com `npm test` completo, `lint` e `typecheck` (só `tsc` da página, três estados, e o arquivo do guardrail); M9 e M10 (dependem da D1). Medido pelo `@po`: M0 e M1 (a mesma página) com `npm test` completo (2213 pass, 1 fail, piso OK); M2 a M7 e P1 a P13 só no arquivo do guardrail; M9 e M10 no protótipo do AC4.
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T0 Base.** Árvore limpa; `npm test`, `lint` e `typecheck` verdes sobre o `main`; registrar `main` e contagem (base do plano: 2211 em `d8e3bbf`; **não medida** em `e450a74` pelo `@sm`).
-- [ ] **T1 Vermelho.** Escrever o guardrail (AC2) e o teste de FKs em migration (AC3) **sem** corrigir a página: o teste de varredura reprova `page.tsx` com `pets -> tutores: 2 FKs sem dica`; o autoteste e o AC3 verdes.
-- [ ] **T2 Correção (AC1).** Acrescentar `!fk_pets_tutor_same_clinic` ao embed. Verde: `npm test`, `lint`, `typecheck`.
-- [ ] **T3 Log (AC4, só se D1).** Teste por AST vermelho primeiro (a página ainda sem o `console.error`), depois a linha e o tipo de `error`.
-- [ ] **T4 Vermelho contra mutantes (AC6).** M1 a M8 (e M9 e M10 se D1), um por vez em cópia; registrar quantos testes caem; restaurar e conferir com `cmp`.
+- [ ] **T0 Base.** Árvore limpa; `npm test`, `lint` e `typecheck` verdes sobre o `main`; registrar `main` e contagem (base medida pelo `@po` em cópia de `98d5e07`: **2211/2211**, piso OK).
+- [ ] **T1 Vermelho.** Escrever o guardrail (AC2, com o cabeçalho padrão: sem ele `guardrails-sem-import.test.ts` reprova, medido pelo `@po` com o protótipo) e o teste de FKs em migration (AC3) **sem** corrigir a página: o teste de varredura reprova `page.tsx` com `pets -> tutores: 2 FKs sem dica`; o autoteste e o AC3 verdes.
+- [ ] **T2 Correção (AC1).** Acrescentar `!pets_tutor_id_fkey` ao embed e o comentário do modelo de vínculo (D2). Verde: `npm test`, `lint`, `typecheck`.
+- [ ] **T3 Log (AC4, D1 aceita).** Teste por AST vermelho primeiro (a página ainda sem o `console.error`), depois o `import`, o tipo de `error` e a linha.
+- [ ] **T4 Vermelho contra mutantes (AC6).** M1 a M10 e P1 a P13, um por vez em cópia; registrar quantos testes caem; restaurar e conferir com `cmp`.
 - [ ] **T5 Higiene (AC7).** `git diff --stat` só nos arquivos da File List; nenhum `export` novo no teste; `guardrails-sem-import.test.ts` verde.
 - [ ] **T6** `@dev` preenche o Dev Agent Record e a File List implementada; o gate é do `@qa`; o dono confere em produção depois do deploy (ver "Não conferido").
 
@@ -158,7 +176,7 @@ Não medidos pelo `@sm`: os mutantes com `npm test` completo, `lint` e `typechec
 - **R2. Falso positivo por dica de coluna.** O guardrail só aceita nome de FK como dica; quem usar `tutores!tutor_id(nome)` (válido no tipo) reprova. Saída: lista de exceção comentada ou aceitar nome de coluna que pertença a uma única FK do par (D3).
 - **R3. Falso positivo por tabela sem FK conhecida.** Embed de view, função relacionada ou tabela fora do gerado reprova alto. Hoje não há. Saída igual à do R2.
 - **R4. Gerado defasado.** O par vem de `database.generated.ts`; se o banco ganhar uma FK e o tipo gerado não for regenerado, o guardrail não vê a ambiguidade (M7 só mostra o caso inverso). Mitigação existente: a regeneração do tipo acompanha a migration (fluxo do projeto; não conferido nesta story).
-- **R5. Nome da FK acoplado.** Renomear `fk_pets_tutor_same_clinic` exige migration nova (invariante 1) e atualizar a página; o guardrail e o AC3 avisam.
+- **R5. Nome da FK acoplado.** A dica fica acoplada a `pets_tutor_id_fkey` (nome padrão do Postgres, não escrito em migration; confere com a lista do dono e o gerado). Renomear ou remover essa FK exige migration nova (invariante 1), regenerar o gerado e atualizar a página; o guardrail reprova a dica que deixou de ser FK do par. Se o redesenho do vínculo remover a FK composta, o par deixa de ser ambíguo e a dica continua válida.
 - **R6. Estimativa.** 0,35 d é palpite; o protótipo pesa 120 linhas, mas o `@qa` refaz uns dez mutantes com `npm test` completo (de 30 a 150 s cada, conforme a carga).
 - **R7. O `as` da página continua escondendo erro de tipo.** Fora de escopo (D4): o guardrail cobre a classe; tirar o `as` mudaria o tipo de `error` e `count` e não foi medido.
 
@@ -185,26 +203,26 @@ Não medidos pelo `@sm`: os mutantes com `npm test` completo, `lint` e `typechec
 ## Invariantes respeitados
 
 1. **Migrations append-only:** nenhuma migration; `supabase/` com 0 bytes de diferença.
-2. **Tenancy por `clinic_id` + membership:** a dica escolhe a FK composta (`clinic_id, tutor_id`), a de tenancy; o filtro `clinic_id` e a RLS da página não mudam.
+2. **Tenancy por `clinic_id` + membership:** a dica escolhe a FK simples (D2 do `@po`); a garantia de clínica não depende da dica: o filtro `clinic_id`, a RLS de `pets` e `tutores` e a FK composta validada no banco não mudam.
 3. **Service role:** não usado.
 4. **Cron:** não tocado.
 5. **Calculadoras:** não tocadas.
 6. **Nada em produção sem runbook:** a story não executa nada em produção; a conferência pós-deploy é do dono.
-7. **Sem PII em logs:** o log opcional (D1) leva só um código curto, forçado por `safeLogCode`; AC4 proíbe `message`, `error` e dado de paciente.
+7. **Sem PII em logs:** o log da D1 (aceita pelo `@po`) leva só um código curto, forçado por `safeLogCode`; AC4 proíbe `message`, `error` e dado de paciente.
 - Gate de saída: `lint`, `typecheck` e `test` verdes. Constituição: Art. III (story antes do código), Art. IV (cada afirmação vem de leitura, de execução em cópia ou está em "Não conferido"), Art. V.
 
 ## File List (prevista)
 
 | Arquivo | Mudança |
 |---|---|
-| `web/src/app/lab/pacientes/page.tsx` | dica de FK no embed (AC1); se D1, `console.error` com `safeLogCode` e tipo de `error` (AC4) |
-| `web/tests/unit/guardrails/embeds-postgrest.test.ts` | novo: guardrail dos embeds, autoteste e teste das FKs em migration (AC2, AC3); se D1, o teste do AC4 (no mesmo arquivo ou em `ui-e-textos.test.ts`, a critério do `@dev`) |
+| `web/src/app/lab/pacientes/page.tsx` | dica de FK no embed (AC1); `import` de `safeLogCode`, tipo de `error` e `console.error` só com o código (AC4, D1) |
+| `web/tests/unit/guardrails/embeds-postgrest.test.ts` | novo: guardrail dos embeds, autoteste, teste das FKs em migration e teste do log da lista (AC2, AC3, AC4) |
 | `docs/stories/REL-FIX-061.embed-de-tutores-na-lista-de-pacientes-precisa-de-dica-de-fk.md` | esta story (File List, caixas, Dev Agent Record) |
-| `docs/plano-conclusao-2026-12.md` | só a linha B-114 (quem edita é o orquestrador; ver "Texto proposto para o plano") |
+| `docs/plano-conclusao-2026-12.md` | só a linha B-114 (quem edita é o orquestrador; ver "Texto proposto para o plano (do `@po`)") |
 
 **Sem mudança:** `supabase/`, `web/src/types/`, `.aiox-core/`, `web/tests/coverage-floor.json`, gates, os demais testes.
 
-## Decisões abertas para o `@po` (propostas do `@sm`)
+## Decisões abertas para o `@po` (propostas do `@sm`; histórico, decididas em "Decisões do `@po`")
 
 - **D1. Registrar o código do erro da lista em log.** Recomendado: **dentro** (AC4): uma linha com `safeLogCode`, sem PII. Alternativa: fora (o `hasQueryError` fica mudo; o próximo defeito parecido volta a depender de SQL em produção).
 - **D2. Qual FK na dica.** Recomendado: `fk_pets_tutor_same_clinic` (composta, de tenancy). Alternativa: `pets_tutor_id_fkey`. O guardrail aceita as duas (M4 vivo, equivalente); se o `@po` quiser **fixar** a composta, acrescentar uma regra "a dica de `pets` -> `tutores` é a FK com `clinic_id` nas colunas" (cerca de 6 linhas; não medida).
@@ -212,7 +230,7 @@ Não medidos pelo `@sm`: os mutantes com `npm test` completo, `lint` e `typechec
 - **D4. Tirar o `as { ... }` da página** para o `tsc` pegar a classe sozinho. Recomendado: **fora** (muda o tipo de `error` e `count`, não medido; o guardrail cobre).
 - **D5. Estimativa.** Recomendado: **0,35 d** (0,25 d sem a D1).
 
-## Texto proposto para o plano (do `@sm`)
+## Texto proposto para o plano (do `@sm`; substituído pelo do `@po`, abaixo)
 
 Linha **nova**, depois da B-113 (`docs/plano-conclusao-2026-12.md:163`); nenhuma outra linha muda. Seis colunas, sete barras, nenhuma barra dentro de célula (conferido por script).
 
@@ -241,8 +259,64 @@ Linha **nova**, depois da B-113 (`docs/plano-conclusao-2026-12.md:163`); nenhuma
 
 - **Condição:** nenhuma antes do `@po`; depois do `@qa`, o `@devops` confere o CI do PR; o dono confere a lista em produção depois do deploy.
 
+## Validação do `@po` (2026-12-09, Pax)
+
+**Decisão: GO, 9/10. Status: Draft → Ready.** Régua: o defeito relatado pelo dono (aviso na lista com clínica ativa; duas FKs validadas de `pets` para `tutores`) e a orientação do orquestrador (custo do guardrail contra o risco; desenho proporcional; sem migration). As "Decisões do `@po`" abaixo prevalecem.
+
+**Checklist de 10 pontos**
+
+| # | Ponto | Resultado | Observação |
+|---|---|---|---|
+| 1 | Título claro | OK | Diz a tela, a causa (embed ambíguo, duas FKs) e o desenho (dica e guardrail). |
+| 2 | Descrição completa | OK | Linguagem simples e código com arquivo:linha, reconferidos: `.select` em `page.tsx:50`, o tipo de `error` (`Error` ou `null`) em `:70`, `hasQueryError` em `:74`; FKs em `database.generated.ts:529` e `:536`; a composta em `20260718100000_tenancy_expand.sql:343` e `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:304`; `tutores(` só na página. |
+| 3 | ACs testáveis | OK depois de ajuste | Todos por unidade, sem banco. Ajustes: AC1 (FK simples e comentário, D2), AC2 (varre `supabase/functions` de verdade, linha do `.select` na mensagem, autoteste ampliado, limites escritos), AC4 (forma exata do log, D1), AC5 (base 2211 medida), AC6 (P1 a P13). |
+| 4 | Escopo dentro e fora | OK | Uma página e um arquivo de teste; sem migration; o redesenho do vínculo pet-tutor e o `as` da página ficam fora. |
+| 5 | Dependências | OK | Nenhuma; `main` `e450a74`. |
+| 6 | Estimativa | OK | 0,35 d (D5); protótipos do guardrail e do log já medidos em cópia. |
+| 7 | Valor | OK | Prioridade alta: a tela principal do `/lab` não carrega em produção. |
+| 8 | Riscos | OK depois de ajuste | R5 reescrito para a FK simples (D2). Custo do guardrail pesado abaixo. |
+| 9 | Critério de pronto | OK | Vermelho na página de hoje, verde com a dica; mutantes; `lint`, `typecheck`, `test`; conferência do dono depois do deploy. |
+| 10 | Alinhamento e veracidade | Parcial | Números do `@sm` conferem por execução. Duas falhas: o desenho diz que `supabase/functions` entra na varredura, mas o protótipo não varre (P4 vivo); e o protótipo não tem o cabeçalho de guardrail textual (com ele em `npm test`, `guardrails-sem-import.test.ts` reprova: 2213 pass, 1 fail). Corrigidos no AC2 e na T1. `PGRST201` segue não conferido e sai do texto do plano. |
+
+**Executor e gate:** `@dev` executa, `@qa` faz o gate; story de código de aplicação e teste, sem schema (sem `@data-engineer`). CodeRabbit: o CLI roda só no WSL do dono; não exigido (mesma prática das stories anteriores).
+
+**Reprodução por execução** (cópia `git archive HEAD` de `98d5e07` fora da árvore, `web/node_modules` por ligação simbólica; Node 22.23.5; scripts e saídas em `/tmp/claude-0/s/933048846366/scratchpad/po-b114/`, não versionados; dados sintéticos)
+
+1. **Tipo gerado:** sonda com o cliente de `requireLabClinicContext` e `tsc --noEmit`: `tutores(nome)` dá `SelectQueryError<"Could not embed because more than one relationship was found for 'tutores' and 'pets' ...">`; `!fk_pets_tutor_same_clinic` e `!pets_tutor_id_fkey` dão `{ nome: string }`; `!fk_nao_existe` e `!fk_triagens_pet_same_clinic` dão `{ nome: string }[]` (o tipo não acusa dica errada). Na página, `tsc` 0 erros sem dica, com a dica e com dica inexistente: o `as` esconde. Confere com o `@sm`.
+2. **Base:** `npm test` **2211/2211**, piso OK.
+3. **Protótipo do `@sm` com o cabeçalho padrão** (`npm test` completo): página de hoje **2213 pass, 1 fail** (`src/app/lab/pacientes/page.tsx:48 pets -> tutores: 2 FKs sem dica`); com a dica composta **2214/2214**; piso OK nos dois; `eslint` do teste e da página 0. Arquivo sozinho: 0,76 s de relógio.
+4. **Sem falso positivo:** 48 `.select(` em `web/src` (um único com `(`, o da página) e 2 em `supabase/functions` (`"role"`, `"clinic_id"`), todos em uma linha. Seis pares ambíguos no gerado (`pairs.mjs` do `@sm`), iguais aos da story.
+5. **Mutantes do `@sm`:** M1, M2, M3, M5, M6 com 1 vermelho; M4 vivo; M7 (gerado sem `pets_tutor_id_fkey`, página sem dica) morre pelo autoteste. Mutantes do `@po`: tabela P1 a P13 acima (P4 vivo no protótipo: lacuna do AC2 corrigida; P5 falso positivo fechado aceito; P9 limite).
+6. **D1 em cópia:** página com `import` de `safeLogCode`, `error: { code?: unknown } | null` e `if (error) console.error('[Pacientes] list_query_failed', { code: safeLogCode(error.code) })`, mais o teste por AST (cerca de 25 linhas): `npm test` **2215/2215**, piso OK, `tsc` 0, `npm run lint` 0; M9 (cinco formas) e M10 com 1 vermelho cada. Logar sem o `if (error)` não compila (`error` pode ser nulo).
+7. **D2 em cópia:** a mesma versão com `tutores!pets_tutor_id_fkey(nome)`: `npm test` **2215/2215**, piso OK, `tsc` 0, `eslint` 0; M1, M2, M3, M6, P1 e P2 com 1 vermelho; a dica na composta (M4) vive.
+
+**Custo do guardrail contra o risco (pedido do orquestrador).** Risco: defeito real em produção na tela principal do `/lab`, invisível ao `tsc` (por causa do `as`) e aos testes (Supabase simulado); seis pares de tabelas com mais de uma FK no gerado, de modo que qualquer embed novo entre eles repete o defeito. Custo: cerca de 140 linhas num arquivo só, menos de 1 s, zero falso positivo hoje, sem lista de exceção. Alternativas mais baratas não cobrem a classe: um teste que só procura a dica na página (cerca de 5 linhas) não pega o próximo embed; tirar o `as` (D4) não protege outras páginas com `as`. Conclusão: guardrail **proporcional**, sem os extras do protótipo que não pagam: nada de regra que fixe qual FK do par usar (a escolha fica no comentário, D2), nada de lista de exceção antecipada (D3), e os casos que custariam mais código ficam como limites escritos (D6).
+
+`[AUTO-DECISION]` Guardrail da classe dentro da story → risco real, custo pequeno, alternativas baratas não cobrem a classe (motivo: proporção medida).
+`[AUTO-DECISION]` Log do código dentro (D1) → três linhas e um teste curto; dá o diagnóstico pelo log se a correção não bastar (R1), sem depender de SQL do dono em produção (motivo: medido verde, sem PII).
+`[AUTO-DECISION]` FK simples na dica (D2) → informação do dono via orquestrador: o vínculo pet-tutor será redesenhado e a composta pode mudar; a simples tende a sobreviver; hoje o resultado é o mesmo (motivo: menor acoplamento ao modelo de vínculo).
+`[AUTO-DECISION]` Sem linha B-116 → nada sai do escopo para outra story; o redesenho do vínculo é decisão do dono, não item derivado desta correção.
+
+## Decisões do `@po` (prevalecem sobre D1 a D5 do `@sm`)
+
+- **D1. Log do código do erro: dentro** (AC4). Forma exata no AC4; rótulo `[Pacientes] list_query_failed`; só quando `error` existe; nunca `message`, `error`, `query` nem dado de paciente. A lista de tutores (`src/app/lab/tutores/page.tsx`, mesmo `hasQueryError` mudo) fica como está: não tem embed nem defeito conhecido.
+- **D2. Dica na FK simples `pets_tutor_id_fkey`**, não na composta (muda a recomendação do `@sm`). Motivo: o dono informou (pelo orquestrador) que pretende redesenhar o vínculo, com pet-tutor como vínculo principal e o acesso de veterinário e clínica concedido pelo tutor e mutável ao longo da vida do paciente; esse redesenho pode remover ou mudar `fk_pets_tutor_same_clinic`, e a FK simples tende a sobreviver. Hoje as duas dão o mesmo tutor (a composta é validada no banco), e a garantia de clínica vem do filtro `clinic_id`, da RLS e da própria FK composta, não da dica. O guardrail aceita as duas FKs do par (sem regra que fixe uma: M4 vivo e equivalente hoje); o comentário da página e o do teste dizem que a escolha depende do modelo de vínculo pet-tutor. Medido: tipo `{ nome: string }`, `npm test` 2215/2215, `tsc` e `eslint` 0.
+- **D3. Dica só por nome de FK.** Dica por coluna (`tutores!tutor_id`) e modificador sozinho (`!inner`, `!left`) reprovam (P1, P2). Sem lista de exceção agora: quem precisar dela cria na story que precisar.
+- **D4. O `as` da página fica** (fora de escopo; o guardrail cobre a classe). O tipo de `error` muda só no que a D1 pede.
+- **D5. Estimativa: 0,35 d.** Palpite, não medido.
+- **D6. Limites escritos no comentário do teste, sem regra:** `.select(variavel)` e concatenação (M8, P9); FK que falta no gerado (R4); dica na outra FK do mesmo par (M4); `.rpc()`; agregado com parênteses (`count()`) reprova como embed sem FK conhecida, falha fechado (P5).
+- **D7. Mensagem do guardrail com a linha do `.select`** (não a do início da cadeia), para o aviso apontar a linha a corrigir.
+- **Condição:** nenhuma antes do `@dev`; depois do `@qa`, o `@devops` confere o CI do PR (Node 22.18.0 da CI não conferido); depois do deploy, o dono abre `/lab/pacientes` com a clínica ativa (lista, busca `?q=` e segunda página) antes de a story ir a Done. Navegador local: nada a conferir (a página depende do banco real).
+
+## Texto proposto para o plano (do `@po`; substitui o do `@sm`)
+
+Linha **nova**, depois da B-113 (`docs/plano-conclusao-2026-12.md:163`); nenhuma outra linha muda. Seis colunas, sete barras, nenhuma barra dentro de célula (conferido por script).
+
+| B-114 | **Prioridade alta (defeito em produção).** Lista de pacientes do `/lab` mostra "Não foi possível carregar os pacientes" com clínica ativa (relato do dono): a consulta de `web/src/app/lab/pacientes/page.tsx:50` embute `tutores(nome)` e `pets` tem duas FKs validadas para `tutores` em produção (`fk_pets_tutor_same_clinic`, composta, e `pets_tutor_id_fkey`, simples; consulta somente leitura do dono), o que torna o embed ambíguo; o `typecheck` e os testes não pegaram (Supabase simulado; o `as { ... }` da página esconde o `SelectQueryError` que o tipo gerado já produz, medido: `tsc` 0 erros com e sem a dica). Story `REL-FIX-061` (Ready, GO 9/10 do `@po` em 2026-12-09). Varredura dos 50 `.select(` de `web/src` e `supabase/functions`: este é o único embed do projeto; seis pares de tabelas têm mais de uma FK no gerado, sem uso em código. Desenho: (1) dica `tutores!pets_tutor_id_fkey(nome)`, a FK simples, porque a escolha depende do modelo de vínculo pet-tutor que o dono pretende redesenhar (a composta pode mudar; hoje as duas dão o mesmo tutor, e a clínica segue garantida pelo filtro `clinic_id` e pela RLS); (2) guardrail sem banco `web/tests/unit/guardrails/embeds-postgrest.test.ts` que lê os pares do `database.generated.ts` por AST e reprova embed ambíguo sem dica, dica que não é FK do par, embed sem FK conhecida e embed com `.from` não literal, em `web/src` e `supabase/functions`; (3) log só do código do erro da lista, `safeLogCode(error.code)`. Medido pelo `@po` em cópia: base 2211/2211; vermelho na página de hoje; versão final 2215/2215, piso OK, `lint` e `typecheck` 0; tirar a dica, dica inexistente, dica de outro par, embed novo ambíguo e log com mensagem mortos. Sem migration (a FK redundante não é removida). O comportamento em produção só se confirma depois do deploy, pelo dono | `@sm` `@po` `@dev` `@qa` | — | 0,35 d | Lista de pacientes com a dica na FK simples, `npm test` com o guardrail verde e vermelho contra tirar a dica, dica inexistente, dica de outro par, embed novo ambíguo e log com mais que o código; `lint`, `typecheck` e `test` verdes; depois do deploy, o dono abre `/lab/pacientes` com a clínica ativa e vê a lista (e a busca e a segunda página) |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-09 | 0.1 | Draft criado a partir do defeito confirmado pelo dono (B-114): embed ambíguo `tutores(nome)` na lista de pacientes; varredura de embeds; protótipo de guardrail medido em cópia | `@sm` (River) |
+| 2026-12-09 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready; D1 a D7 do `@po` (D2: dica na FK simples `pets_tutor_id_fkey`, pelo redesenho futuro do vínculo pet-tutor informado pelo dono); AC1, AC2, AC4 a AC6, mutantes P1 a P13, tarefas, riscos e plano ajustados | `@po` (Pax) |

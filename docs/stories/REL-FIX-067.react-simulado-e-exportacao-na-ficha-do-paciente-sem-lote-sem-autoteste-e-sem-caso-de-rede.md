@@ -1,6 +1,6 @@
 # REL-FIX-067: React simulado dos testes de componente sem lote e sem autoteste, e `ExportDownloadLinks` sem caso de queda de conexão nem de segunda tentativa
 
-**Status:** Ready (2026-12-09; escrita pelo `@sm`, validada pelo `@po` com GO 9/10)
+**Status:** Ready for Review (2026-12-09; escrita pelo `@sm`, validada pelo `@po` com GO 9/10, implementada pelo `@dev`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-90** de `docs/plano-conclusao-2026-12.md:145` (achados `TEST-LF16-03` e `TEST-LF16-04`, severidade low, do gate da iteração 2 do `@qa` da `LAB-FIX-016`, `docs/qa/gates/LAB-FIX-016-exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido).
@@ -96,11 +96,11 @@ Mutantes S07 (`trocarGlobais`) e N13 do gate original não pertencem a este item
 
 ## Tarefas
 
-- [ ] 1. `stubs/react.mjs`: render agrupado por microtarefa e comentários do cabeçalho (AC1).
-- [ ] 2. Autoteste do stub (AC2).
-- [ ] 3. `Chamada.rejeitar` e casos `(h)`, `(i)`, `(j)` (AC3).
-- [ ] 4. Refazer os mutantes da tabela, um por vez, e registrar no Dev Agent Record (AC4).
-- [ ] 5. `lint`, `typecheck`, `test`; conferir `git diff` contra AC5.
+- [x] 1. `stubs/react.mjs`: render agrupado por microtarefa e comentários do cabeçalho (AC1).
+- [x] 2. Autoteste do stub (AC2).
+- [x] 3. `Chamada.rejeitar` e casos `(h)`, `(i)`, `(j)` (AC3).
+- [x] 4. Refazer os mutantes da tabela, um por vez, e registrar no Dev Agent Record (AC4).
+- [x] 5. `lint`, `typecheck`, `test`; conferir `git diff` contra AC5.
 
 ## Riscos e notas
 
@@ -113,14 +113,14 @@ Mutantes S07 (`trocarGlobais`) e N13 do gate original não pertencem a este item
 
 Nenhuma mudança agora. Quando a story for implementada e passar no gate, o `@qa` propõe a linha B-90 como "Implementada ... aguardando CI do PR e merge".
 
-## File List (prevista)
+## File List
 
 | Arquivo | Mudança |
 |---|---|
 | `web/tests/unit/support/componente/stubs/react.mjs` | render agrupado por microtarefa, cabeçalho |
 | `web/tests/unit/support-componente-react-simulado.test.ts` | novo: autoteste do stub |
 | `web/tests/unit/lab-export-download-links-comportamento.test.ts` | `Chamada.rejeitar` e casos `(h)`, `(i)`, `(j)` |
-| `web/tests/unit/support/componente/componente.ts` | opcional: só o comentário que descreve o stub (AC1, D2) |
+| `web/tests/unit/support/componente/componente.ts` | só o comentário que descreve o stub (AC1, D2) |
 | `docs/stories/REL-FIX-067.react-simulado-e-exportacao-na-ficha-do-paciente-sem-lote-sem-autoteste-e-sem-caso-de-rede.md` | esta story |
 
 ## Change Log
@@ -129,6 +129,7 @@ Nenhuma mudança agora. Quando a story for implementada e passar no gate, o `@qa
 |---|---|---|
 | 2026-12-09 | Story criada em Draft a partir do B-90 e do gate da `LAB-FIX-016` | `@sm` |
 | 2026-12-09 | Validada GO (9/10), Status: Draft → Ready; Decisões do `@po` D1 a D5, AC1 com condição da flag e texto do cabeçalho, seção Dev Agent Record | `@po` |
+| 2026-12-09 | Implementada em TDD (commit `ad75b8a`): stub com lote, autoteste do stub, casos `(h)`, `(i)`, `(j)`; mutantes conferidos; Status: Ready → Ready for Review | `@dev` |
 
 ## Checklist do `@sm` (story-draft-checklist)
 
@@ -143,7 +144,47 @@ Nenhuma mudança agora. Quando a story for implementada e passar no gate, o `@qa
 
 ## Dev Agent Record
 
-(a preencher pelo `@dev`: mutantes da tabela, um por vez, com contagens; `lint`, `typecheck`, `npm test`)
+**Agente:** `@dev` (Dex) · **Data:** 2026-12-09 · **Worktree:** `wt/b90`, branch `local/b90`, base `dbe5f9d`.
+
+**TDD.** Testes escritos antes do stub novo. Com o stub antigo (render síncrono), nos quatro arquivos: 35 testes, 33 passam, 2 falham (autoteste casos 3 e 4, que exigem o lote). Com o stub novo: 35 de 35 (AC6).
+
+**Implementação.**
+- `stubs/react.mjs`: `setState` com valor novo atualiza o valor e chama `agendarRender(instancia)`: flag `renderAgendado` mais `queueMicrotask`; a microtarefa sai sem renderizar se a flag já foi limpa ou se a instância foi desmontada (`if (!instancia.renderAgendado || !instancia.montado) return`). `renderizar()` limpa a flag no início, então o primeiro render e `renderizarDeNovo()` seguem síncronos e absorvem um render agendado. Mantive a guarda `if (instancia.renderAgendado) return` (redundante, D3). Cabeçalho reescrito conforme o AC1 (render do `setState` só depois de uma microtarefa; quem lê a árvore precisa de `await`).
+- `componente.ts`: só o comentário do cabeçalho.
+- Autoteste novo `support-componente-react-simulado.test.ts`, 5 casos, importa o stub pelo mesmo cast `as unknown as` de `componente.ts`; `typecheck` e `lint` verdes com ele.
+- `lab-export-download-links-comportamento.test.ts`: `Chamada.rejeitar`, `TEXTO.network` (literal à mão), casos `(h)`, `(i)` (CSV depois XLSX) e `(j)` (503 e de novo CSV). Nenhum caso existente alterado; `(f)` fica.
+
+**Mutantes (AC4).** Cópia da árvore de trabalho fora do worktree (sem `node_modules`, com link), um mutante por vez, aplicado por substituição exata (conferida ocorrência única), arquivos restaurados antes do próximo, base 35/35 antes e depois; cópia apagada ao fim. Quatro arquivos: autoteste, `lab-export-download-links-comportamento`, `use-accessible-dialog-foco-inicial`, `lab-export-download-links`.
+
+| # | Resultado | Falham |
+|---|---|---|
+| N02 | morto (12) | `(a)` x2, `(c)` x2, `(d)` x2, `(e)`, `(f)`, `(g)`, `(h)`, `(i)`, `(j)` |
+| N07 | morto (1) | `(h)` |
+| S06 | morto (2) | autoteste 1 e 2 (o protótipo dava 1; o caso 2 também confere a limpeza antes do efeito sem lista) |
+| S06+Q23 | morto (2) | autoteste 1 e 2 |
+| Q23 | morto (12); sem o `(f)` (`--test-skip-pattern`): morto (11) | os mesmos do N02 |
+| N03 | morto (12) | os mesmos do N02 |
+| N04a | morto (2) | `(i)`, `(j)` |
+| S01 | morto (14) | os 12 do N02 e autoteste 1 e 2 |
+| S02 | morto (3) | `(g)`, autoteste 1, `use-accessible-dialog` `(e)` |
+| S03 | morto (2) | `(b)`, autoteste 5 |
+| S04 | morto (14) | `(a)` x2, `(b)`, `(c)` x2, `(d)` x2, `(e)`, `(f)`, `(h)`, `(i)`, `(j)`, autoteste 1 e 3 |
+| S05 (`renderizar()` no lugar da contagem) | morto (1) | autoteste 4 |
+| S08 | morto (10) | `(g)`, autoteste 1 e 2, `use-accessible-dialog` (7 casos) |
+| L1 | morto (2) | autoteste 3 e 4 |
+| L2 | morto (1) | autoteste 4 |
+| D3: sem a guarda `if (instancia.renderAgendado) return` | vivo (35/35), equivalente pela D3 | — |
+| D3: sem `controllerRef.current = null` no `finally` | vivo (35/35), equivalente pela D3 | — |
+
+**Gate de saída (AC7), da raiz do worktree:** `npm run lint` verde; `npm run typecheck` verde; `npm test` verde, **2253 testes, 2253 passam, 0 falham** (base 2245 + 8), "Piso de cobertura: OK.".
+
+**Escopo (AC5).** `git diff --stat` do commit de teste: só `web/tests/unit/lab-export-download-links-comportamento.test.ts`, `web/tests/unit/support/componente/componente.ts`, `web/tests/unit/support/componente/stubs/react.mjs` e o arquivo novo do autoteste. Nada em `web/src`, `support/characterization/`, `support/render/`, `coverage-floor.json`, `package.json`, `supabase/`, `.github/`, `.aiox-core/`, plano ou STATUS.
+
+**Sem PII (AC8).** Só dados sintéticos (o UUID e o nome de arquivo sintéticos que o arquivo já usava); sem log novo.
+
+**Não executado:** CodeRabbit (CLI só no WSL do dono); E2E (fora do escopo da story).
+
+**Decisões autônomas:** `[AUTO-DECISION]` manter a guarda redundante do agendamento → mantida (reason: D3 permite; deixa o agendamento legível e não muda comportamento). `[AUTO-DECISION]` formato do segundo clique em `(j)` → mesmo formato (CSV), enquanto `(i)` usa o outro (reason: cobrir as duas variações sem caso extra).
 
 ## QA Results
 

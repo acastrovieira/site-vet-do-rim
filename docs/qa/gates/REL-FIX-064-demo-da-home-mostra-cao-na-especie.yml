@@ -1,0 +1,89 @@
+schema: 1
+storyId: REL-FIX-064
+story: 'REL-FIX-064'
+title: 'Demonstração da página inicial: o cartão "Estadiamento IRIS" mostra "Cão" no campo "Espécie" (item B-115)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC4 cumpridos e conferidos pelo @qa: um literal trocado em ProductDemo.tsx:200 ('Canino' para 'Cão'),
+  um teste de unidade novo (3 testes), nenhum teste existente tocado. 3 mutantes da story (5 variantes) e 4 próprios
+  mortos; gate local verde (npm test 2220/2220, "Piso de cobertura: OK."). Um achado low, não bloqueante
+  (TEST-RF64-01: comentário do teste diz "Acento só por escape", mas o teste usa acento literal).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T12:00:00Z'
+base: b094c4f
+head: 71b9cfc
+branch: 'local/b115 (worktree wt-b115, sobre o main 4de1224; sem push, sem PR)'
+commits_reviewed: >-
+  d0514b7 (código e teste), 71b9cfc (story).
+diff_scope: >-
+  git diff b094c4f..HEAD --name-only: web/src/components/marketing/ProductDemo.tsx (1 linha),
+  web/tests/unit/demo-home-especie-cao.test.ts (novo, 30 linhas) e a story. Nenhum teste antigo tocado; sem only,
+  skip ou todo; nenhum caractere invisível nem emoji nas linhas acrescentadas (não ASCII só µ, á, ã, ç, é, ê, ó,
+  todos letras; arquivos em NFC). "Canino" não aparece mais em web/src/components/marketing/.
+ac_trace:
+  AC1: 'ProductDemo.tsx:200 { label: ''Espécie'', value: ''Cão'' }; teste AC1 (ocorrência única no recorte de SceneIRIS).'
+  AC2: 'grep sem "Canino" em ProductDemo.tsx e em marketing/; teste AC2 (recorte e arquivo inteiro).'
+  AC3: 'Diff de uma linha; Creatinina 2.8 mg/dL, SDMA 25 µg/dL e UPC 0,3 intactos (conferido em :199-202); demais cenas sem mudança.'
+  AC4: 'lint 0, typecheck 0, test 2220/2220, refeitos pelo @qa.'
+mutations:
+  ambiente: 'Cópia por git archive fora da árvore, apagada no fim; node --test só no teste novo (base: 3/3).'
+  M1_canino_de_volta: 'morto por AC1 e AC2'
+  M2a_gato: 'morto por AC1'
+  M2b_cao_sem_til: 'morto por AC1'
+  M3a_cao_em_SceneLaudo_e_IRIS_canino: 'morto por AC1 e AC2'
+  M3b_literal_removido_do_recorte: 'morto por AC1'
+  Q1_cao_duplicado_no_cartao: 'morto por AC1 (contagem exata 1)'
+  Q2_cao_em_NFD: 'morto por AC1'
+  Q3_canino_minusculo: 'morto por AC1'
+  Q4_marcador_SceneLaudo_renomeado: 'morto pelo autoteste do recorte e por AC1'
+gates_run_by_qa:
+  lint: 'exit 0'
+  typecheck: 'exit 0'
+  test: '2220/2220 (fail 0, skipped 0, todo 0), "Piso de cobertura: OK."'
+  check_migrations: 'PASS, 45 ativos (sem migration na story)'
+seven_checks:
+  code_review: 'OK: troca de um literal, sem lógica nova.'
+  unit_tests: 'OK: 3 testes novos, vermelho descrito pelo @dev e coerente com M1.'
+  acceptance_criteria: 'OK: AC1 a AC4.'
+  no_regressions: 'OK: suíte inteira verde, nenhum teste existente editado.'
+  performance: 'N/A: texto estático.'
+  security: 'N/A: sem rota, banco, dado ou PII.'
+  documentation: 'OK com ressalva: TEST-RF64-01 (comentário do teste).'
+issues:
+  - id: TEST-RF64-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      A T1 pede "Acento só por escape (ã, é), como em lab-free-rotulo-especie.test.ts" e o cabeçalho de
+      demo-home-especie-cao.test.ts afirma "Acento só por escape", mas as linhas 23-24 usam 'Espécie' e 'Cão' com
+      acento literal (UTF-8, NFC). Sem efeito na correção: o arquivo e o componente estão em NFC e uma troca para NFD
+      faz o teste falhar (fecha do lado seguro, Q2). É só a convenção dos testes vizinhos e um comentário que não
+      confere.
+    suggested_action: >-
+      Na próxima vez que o arquivo for tocado, trocar os acentos das linhas 23-24 por é e ã (ou tirar a
+      frase do comentário). Não bloqueia o merge.
+conditions:
+  - id: COND-RF64-01
+    texto: >-
+      CI do PR verde na cabeça mesclada, na primeira tentativa, sem teste instável nem repetido; falha em
+      demo-home-especie-cao.test.ts ou em guardrails/ui-e-textos.test.ts bloqueia o merge.
+    status: aberta (@devops)
+not_executed:
+  - 'Navegador e E2E: fora de escopo pela story; a cena IRIS só aparece por temporizador, sem renderização no teste.'
+  - 'CI do PR: não há PR (COND-RF64-01).'
+  - 'CodeRabbit: CLI em WSL indisponível neste ambiente.'
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador aplicar no plano. O @qa não editou o plano. 6 colunas e 7 barras, sem barra vertical no
+    texto.
+  b_115_nova: >-
+    | B-115 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-064`, GO 10/10 do `@po`; gate do `@qa` PASS: AC1 a AC4 cumpridos; 3 mutantes da story e 4 próprios mortos; `npm test` 2220/2220, "Piso de cobertura: OK."; um achado low, TEST-RF64-01, comentário do teste diz "acento só por escape" e o teste usa acento literal), demonstração da página inicial (`ProductDemo.tsx:200`, cartão "Estadiamento IRIS"), o campo "Espécie" mostrava "Canino"; passa a mostrar "Cão" (decisão do dono de 2026-12-08; canino = Cão, felino = Gato). Um literal e um teste de unidade; nenhum teste existente fixa o texto antigo | `@sm` `@po` `@dev` `@qa` | — | 0,05 d | `lint`, `typecheck` e `test` verdes; o teste novo falha antes da troca e passa depois; "Canino" some de `ProductDemo.tsx` |
+next_steps:
+  - '@devops: PR de local/b115 e COND-RF64-01.'
+  - 'Orquestrador: acrescentar a linha B-115 ao plano; Done depois do merge.'

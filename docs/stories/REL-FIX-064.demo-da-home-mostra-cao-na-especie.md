@@ -1,6 +1,6 @@
 # REL-FIX-064: Demonstração da página inicial: o cartão "Estadiamento IRIS" mostra "Cão" no campo "Espécie"
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de texto (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-115** (novo; ainda sem linha no plano).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d**
@@ -19,16 +19,16 @@ Em **2026-12-08** o dono confirmou "Cão" na demonstração da página inicial. 
 
 ## Critérios de Aceitação
 
-- [ ] **AC1.** No cartão "Estadiamento IRIS" da demonstração da página inicial, o campo "Espécie" mostra **"Cão"**.
-- [ ] **AC2.** A palavra "Canino" deixa de aparecer no cartão (e, por consequência, em `ProductDemo.tsx`).
-- [ ] **AC3.** Os outros três campos do cartão (Creatinina `2.8 mg/dL`, SDMA `25 µg/dL`, UPC `0,3`) e as demais cenas ficam como estão.
-- [ ] **AC4.** `lint`, `typecheck` e `test` verdes.
+- [x] **AC1.** No cartão "Estadiamento IRIS" da demonstração da página inicial, o campo "Espécie" mostra **"Cão"**.
+- [x] **AC2.** A palavra "Canino" deixa de aparecer no cartão (e, por consequência, em `ProductDemo.tsx`).
+- [x] **AC3.** Os outros três campos do cartão (Creatinina `2.8 mg/dL`, SDMA `25 µg/dL`, UPC `0,3`) e as demais cenas ficam como estão.
+- [x] **AC4.** `lint`, `typecheck` e `test` verdes.
 
 ## Tarefas (TDD)
 
-- [ ] **T1 (vermelho).** Criar `web/tests/unit/demo-home-especie-cao.test.ts`. O teste lê o texto de `ProductDemo.tsx` (leitura de arquivo, sem importar `src/`; a função `SceneIRIS` não é exportada e a demonstração só chega nela por temporizador, por isso não há renderização). Recorta o corpo de `SceneIRIS` (de `function SceneIRIS(` até `function SceneLaudo(`) e afirma: (a) existe exatamente uma ocorrência de `label: 'Espécie', value: 'Cão'`; (b) `Canino` não aparece no recorte nem no arquivo inteiro; (c) o recorte foi achado (autoteste: não vazio e contém `Estadiamento IRIS`). Acento só por escape (`ã`, `é`), como em `lab-free-rotulo-especie.test.ts`. Rodar: falha em (a) e (b).
-- [ ] **T2 (verde).** Trocar `'Canino'` por `'Cão'` em `ProductDemo.tsx:200`. Rodar o teste novo e `npm test`: verde.
-- [ ] **T3.** Mutantes abaixo; `lint`, `typecheck` e `test` da raiz verdes. Marcar checkboxes e preencher a File List.
+- [x] **T1 (vermelho).** Criar `web/tests/unit/demo-home-especie-cao.test.ts`. O teste lê o texto de `ProductDemo.tsx` (leitura de arquivo, sem importar `src/`; a função `SceneIRIS` não é exportada e a demonstração só chega nela por temporizador, por isso não há renderização). Recorta o corpo de `SceneIRIS` (de `function SceneIRIS(` até `function SceneLaudo(`) e afirma: (a) existe exatamente uma ocorrência de `label: 'Espécie', value: 'Cão'`; (b) `Canino` não aparece no recorte nem no arquivo inteiro; (c) o recorte foi achado (autoteste: não vazio e contém `Estadiamento IRIS`). Acento só por escape (`ã`, `é`), como em `lab-free-rotulo-especie.test.ts`. Rodar: falha em (a) e (b).
+- [x] **T2 (verde).** Trocar `'Canino'` por `'Cão'` em `ProductDemo.tsx:200`. Rodar o teste novo e `npm test`: verde.
+- [x] **T3.** Mutantes abaixo; `lint`, `typecheck` e `test` da raiz verdes. Marcar checkboxes e preencher a File List.
 
 ## Testes existentes afetados
 
@@ -75,9 +75,29 @@ Linha B-115 inteira, para o orquestrador (6 colunas, 7 barras):
 
 | B-115 | Demonstração da página inicial (`ProductDemo.tsx:200`, cartão "Estadiamento IRIS"), o campo "Espécie" mostra "Canino"; passa a mostrar "Cão" (decisão do dono de 2026-12-08; canino = Cão, felino = Gato). Story `REL-FIX-064` (Ready, GO 10/10 do `@po`). Um literal e um teste de unidade; nenhum teste existente fixa o texto antigo | `@sm` `@po` `@dev` `@qa` | — | 0,05 d | `lint`, `typecheck` e `test` verdes; o teste novo falha antes da troca e passa depois; "Canino" some de `ProductDemo.tsx` |
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO com TDD. **Base:** `b094c4f` (sobre `main` `4de1224`), branch `local/b115`. Commit do código: `d0514b7`.
+
+- **Base:** `npm test` 2217/2217.
+- **Vermelho (T1):** teste novo contra o código de hoje: autoteste do recorte passa; (a) AC1 e (b) AC2 falham.
+- **Verde (T2):** `'Canino'` para `'Cão'` em `ProductDemo.tsx:200`; os 3 testes passam.
+- **Mutantes** (cópia fora da árvore, apagada no fim): M1 (`'Canino'` de volta) morto por (a) e (b); M2 (`'Gato'` e `'Cao'`) morto por (a); M3 (`'Cão'` acrescentado em `SceneLaudo` com a IRIS em `'Canino'`) morto por (a) e (b); M3 (literal removido do recorte) morto por (a).
+- **Gate local:** `lint` 0, `typecheck` 0, `test` 2220/2220 (2217 + 3), "Piso de cobertura: OK.", `check:migrations` 0.
+- Nenhum teste existente editado; sem banco, migration, rota ou E2E.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/components/marketing/ProductDemo.tsx` | `:200`, `'Canino'` para `'Cão'` |
+| `web/tests/unit/demo-home-especie-cao.test.ts` | novo: recorte de `SceneIRIS`, AC1 e AC2 (3 testes) |
+| `docs/stories/REL-FIX-064.demo-da-home-mostra-cao-na-especie.md` | checkboxes, Dev Agent Record, File List, Change Log, Status |
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-115 a partir da decisão do dono de 2026-12-08 e 2026-12-09. |
 | 2026-12-09 | `@po` (Pax) | Validada: GO 10/10; Status Ready; "Decisões do `@po`" e texto do plano atualizados. |
+| 2026-12-09 | `@dev` (Dex) | Implementada (TDD, 3 mutantes mortos, gate verde); Status Ready for Review. |

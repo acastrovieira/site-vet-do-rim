@@ -1,0 +1,199 @@
+schema: 1
+storyId: REL-FIX-067
+story: 'REL-FIX-067'
+title: 'React simulado dos testes de componente com lote por microtarefa e autoteste; ExportDownloadLinks com caso de queda de conexão e de segunda tentativa (item B-90)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS (APPROVED). AC1 a AC8 cumpridos e conferidos por execução. Só teste: o diff contra origin/main (b80bd70) toca
+  quatro arquivos de web/tests/unit (o stub stubs/react.mjs, o comentário de componente.ts, três casos novos e o
+  rejeitar do fetch falso no teste de comportamento, um autoteste novo com 5 casos) e a story; nada em web/src,
+  support/characterization, support/render, coverage-floor.json, package.json, supabase, .github, .aiox-core, plano
+  ou STATUS. Nenhum caso existente alterado nem removido; o (f) fica; o outro consumidor do stub
+  (use-accessible-dialog-foco-inicial.test.ts) passa sem edição. Gate local verde: lint 0, typecheck 0, npm test
+  2253/2253 (base b80bd70 medida pelo @qa: 2245; +8), "Piso de cobertura: OK.". Dos 15 mutantes da tabela da story,
+  refeitos em cópia nos quatro arquivos, todos morrem com as contagens do @dev (N02 12, N07 1, S06 2, S06+Q23 2, Q23
+  12 e 11 sem o (f), N03 12, N04a 2, S05 1, L1 2, L2 1). Os dois declarados equivalentes pelo @po (D3) seguem vivos e o
+  @qa concorda com a equivalência. Dos 12 mutantes próprios, 10 morrem; 2 vivos contra o stub, ambos low, não
+  bloqueantes: TEST-RF67-01 (a microtarefa sem conferir a flag, que o AC1 e o cabeçalho do stub afirmam, não é
+  coberta pelo autoteste) e TEST-RF67-02 (desmonte que roda só a primeira limpeza, defeito possível do stub anterior a
+  esta story). Os dois caem com um caso curto cada, provado por sonda do @qa na cópia.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T18:00:00Z'
+base: b80bd70
+head: bc4e01c
+main: b80bd70
+branch: 'local/b90 (worktree wt/b90, sobre o main b80bd70, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  07bad37 (story Draft, @sm), dbe5f9d (story validada pelo @po, GO 9/10), ad75b8a (testes e stub, @dev) e bc4e01c
+  (story do @dev). merge-base com origin/main: b80bd70.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review) → mantido (reason: o briefing limita o @qa ao gate e à seção
+  QA Results; o orquestrador põe Done depois do merge).
+
+environment:
+  copias: >-
+    Mutantes: cópia git archive HEAD (bc4e01c) em /tmp/claude-0/s/745113839148/scratchpad/b90-qa/tree, com
+    web/node_modules por ligação simbólica; um mutante por vez, aplicado por substituição exata com ocorrência única
+    conferida, arquivo restaurado depois de cada um; quatro arquivos rodados com node --test (o autoteste,
+    lab-export-download-links-comportamento, use-accessible-dialog-foco-inicial, lab-export-download-links; 35 testes
+    na cabeça). Base: outra cópia de b80bd70 com npm test completo. Sonda de dois testes temporários só na cópia.
+    Cópias apagadas no fim. O worktree não recebeu mutação nem sonda.
+
+diff_scope:
+  comando: 'git diff origin/main...HEAD --name-status'
+  arquivos:
+    - 'A docs/stories/REL-FIX-067.react-simulado-e-exportacao-na-ficha-do-paciente-sem-lote-sem-autoteste-e-sem-caso-de-rede.md'
+    - 'M web/tests/unit/lab-export-download-links-comportamento.test.ts (+TEXTO.network, Chamada.rejeitar, fetch falso com rejeitar, casos (h), (i), (j) no fim)'
+    - 'A web/tests/unit/support-componente-react-simulado.test.ts (5 casos)'
+    - 'M web/tests/unit/support/componente/componente.ts (só comentário do cabeçalho)'
+    - 'M web/tests/unit/support/componente/stubs/react.mjs (agendarRender por queueMicrotask, flag renderAgendado, cabeçalho)'
+  protegidos: >-
+    git diff --stat origin/main...HEAD -- web/src web/tests/unit/support/characterization web/tests/unit/support/render
+    web/tests/coverage-floor.json web/package.json supabase .github .aiox-core docs/plano-conclusao-2026-12.md
+    docs/STATUS.md: vazio.
+  linhas_removidas: >-
+    Todas justificadas, nenhuma afrouxa: o tipo Chamada e o fetch falso ganham rejeitar (suporte do arquivo, nenhum
+    caso existente mudou); o comentário de componente.ts e o cabeçalho do stub reescritos; instancia.renderizar() do
+    setter vira agendarRender(instancia). Casos (a) a (g) sem diff.
+  only_skip: 'Nenhum only, skip, todo nem console nas linhas acrescentadas; npm test: skipped 0, cancelled 0.'
+  caracteres: 'Nenhum caractere invisível, de controle bidirecional ou de uso privado nas linhas acrescentadas (varredura por regex).'
+  consumidores_do_stub: >-
+    grep em web/tests, web/src e web/scripts: stubs/react.mjs só é importado por componente-hooks.mjs (via
+    componente.ts) e pelo autoteste novo; componente.ts é usado por lab-export-download-links-comportamento.test.ts e
+    use-accessible-dialog-foco-inicial.test.ts. Este último não tem diff e passa (todos os seus casos na rodada dos quatro arquivos
+    e na suíte inteira). support/characterization tem stub próprio, não tocado.
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0'
+  typecheck: 'npm run typecheck: exit 0'
+  test: 'npm test: 2253 tests, 2253 pass, 0 fail, 0 cancelled, 0 skipped; "Piso de cobertura: OK."'
+  base: 'npm test em cópia de b80bd70: 2245/2245, "Piso de cobertura: OK." (2253 = 2245 + 5 do autoteste + 3 do componente).'
+  cabeca_quatro_arquivos: '35/35; sem o (f) por --test-skip-pattern: 34/34.'
+  arvore: 'git status --short vazio antes do gate (fora o gate e a QA Results deste commit).'
+
+mutations:
+  regra: 'Morto = pelo menos 1 teste vermelho nos quatro arquivos. Contagens do @qa.'
+  da_story:
+    - {id: N02, aplicacao: 'efeito de limpeza com [busy]', resultado: 'morto, 12 ((a) x2, (c) x2, (d) x2, (e), (f), (g), (h), (i), (j))'}
+    - {id: N07, aplicacao: "network sem aviso (&& result.kind !== 'network')", resultado: 'morto, 1 ((h))'}
+    - {id: S06, aplicacao: 'stub sem a limpeza anterior antes de reexecutar o efeito', resultado: 'morto, 2 (autoteste 1 e 2)'}
+    - {id: S06+Q23, aplicacao: 'S06 mais efeito sem lista', resultado: 'morto, 2 (autoteste 1 e 2)'}
+    - {id: Q23, aplicacao: 'efeito sem lista', resultado: 'morto, 12; sem o (f) (--test-skip-pattern): morto, 11, inclusive (g), (h), (i), (j)'}
+    - {id: N03, aplicacao: 'efeito com [notice]', resultado: 'morto, 12'}
+    - {id: N04a, aplicacao: 'busyRef.current = false fora do finally', resultado: 'morto, 2 ((i), (j))'}
+    - {id: S05, aplicacao: 'setState depois do desmonte renderiza no lugar de contar', resultado: 'morto, 1 (autoteste 4)'}
+    - {id: L1, aplicacao: 'setter volta a instancia.renderizar() síncrono', resultado: 'morto, 2 (autoteste 3 e 4)'}
+    - {id: L2, aplicacao: 'microtarefa sem conferir montado', resultado: 'morto, 1 (autoteste 4)'}
+  nao_refeitos: 'S01, S02, S03, S04 e S08: medidos pelo @dev; o @qa refez os nove pedidos pelo orquestrador mais N03 e matou variantes próprias equivalentes em forma (Q2, Q22).'
+  equivalentes_d3:
+    - id: D3a
+      aplicacao: 'stub sem a guarda if (instancia.renderAgendado) return'
+      resultado: 'vivo (35/35 e 37/37 com a sonda)'
+      julgamento: >-
+        Concordo: equivalente. Sem a guarda, cada setState enfileira uma microtarefa; a primeira renderiza e zera a
+        flag, as seguintes saem pela conferência da flag. Mesmo se um efeito do render reagendar, a microtarefa
+        pendente renderiza o estado novo uma vez e a do reagendamento sai; o número de renders entre dois await não
+        muda. A equivalência depende da conferência da flag na microtarefa: sem a guarda e sem a conferência (Q3) o
+        autoteste 3 cai. Ver TEST-RF67-01 sobre a conferência sozinha.
+    - id: D3b
+      aplicacao: 'componente sem controllerRef.current = null no finally'
+      resultado: 'vivo (35/35)'
+      julgamento: >-
+        Concordo: equivalente em comportamento. O finally só roda depois de runExportDownload resolver;
+        web/src/lib/lab/export-download.ts não registra ouvinte de abort (só lê signal.aborted nas linhas 141, 143, 150,
+        152 e 169), então o abort() do desmonte sobre um controlador já terminado não dispara mensagem, setState nem
+        requisição; um novo clique sobrescreve o ref antes de qualquer uso.
+  proprios_do_qa:
+    - {id: Q1, aplicacao: 'microtarefa sem conferir a flag (if (!instancia.montado) return), guarda mantida', resultado: 'VIVO, 35/35. TEST-RF67-01'}
+    - {id: Q2, aplicacao: 'renderizar() não limpa renderAgendado', resultado: 'morto, 9'}
+    - {id: Q3, aplicacao: 'sem a guarda e sem a conferência da flag', resultado: 'morto, 1 (autoteste 3)'}
+    - {id: Q4, aplicacao: 'setTimeout no lugar de queueMicrotask', resultado: 'morto, 9'}
+    - {id: Q5, aplicacao: 'setter sem o Object.is (valor igual renderiza)', resultado: 'morto, 1 (autoteste 3)'}
+    - {id: Q7, aplicacao: 'setter ignora a forma de função (updater)', resultado: 'morto, 1 (autoteste 3)'}
+    - {id: Q11, aplicacao: "componente: network com warning: false (classe neutra)", resultado: 'morto, 1 ((h))'}
+    - {id: Q13, aplicacao: 'componente: setBusy(false) fora do finally', resultado: 'morto, 9'}
+    - {id: Q15, aplicacao: 'useState sem inicial preguiçoso', resultado: 'morto, 1 (autoteste 3)'}
+    - {id: Q16, aplicacao: 'desmontar não põe montado = false', resultado: 'morto, 1 (autoteste 4)'}
+    - {id: Q22, aplicacao: 'agendarRender não marca a flag (microtarefa nunca renderiza)', resultado: 'morto, 14'}
+    - {id: Q24, aplicacao: 'desmontar roda só a primeira limpeza (break no laço)', resultado: 'VIVO, 35/35. TEST-RF67-02'}
+  sonda: >-
+    Dois testes temporários só na cópia: (s1) setState(1), renderizarDeNovo() no mesmo instante e await: renders 2,
+    arvore 1; (s2) dois useEffect com limpeza e lista vazia: o desmonte registra as duas limpezas em ordem. Cabeça
+    37/37; Q1 derruba só s1, Q24 derruba só s2, D3a segue vivo (37/37).
+
+seven_checks:
+  requisitos: 'PASS. AC1 a AC8 rastreados abaixo.'
+  padroes: 'PASS. lint 0; node:test e node:assert/strict; esperados à mão; cast as unknown as igual ao de componente.ts.'
+  testes: 'PASS. +8 testes; mutantes da story mortos; dois próprios vivos low (TEST-RF67-01, TEST-RF67-02).'
+  funcional: 'PASS. Nenhuma mudança de produto; o componente segue igual (web/src sem diff).'
+  seguranca: 'PASS. Só teste; sem rede, sem segredo, sem log.'
+  desempenho: 'PASS. Só teste; o lote por microtarefa não acrescenta espera por tempo (sem timer real); tempo não medido.'
+  documentacao: 'PASS. Cabeçalho do stub e comentário de componente.ts descrevem o lote e a necessidade de await; Dev Agent Record completo.'
+
+ac_trace:
+  AC1: 'Cumprido. agendarRender com flag e queueMicrotask; microtarefa sai se a flag foi limpa ou a instância desmontada; renderizar() limpa a flag; montar e renderizarDeNovo síncronos; cabeçalhos atualizados. L1, L2, Q2, Q3, Q4, Q22 morrem; a conferência da flag sozinha (Q1) não tem teste: TEST-RF67-01.'
+  AC2: 'Cumprido. Cinco casos, esperados à mão, só node:* e o stub; S05, S06, L1, L2, Q5, Q7, Q15, Q16 morrem por eles.'
+  AC3: 'Cumprido. (h), (i), (j) com os dublês e o literal TEXTO.network escrito à mão (igual a EXPORT_MESSAGES.network); globais restaurados por comComponente.'
+  AC4: 'Cumprido. Mutantes da tabela refeitos pelo @qa, todos mortos com as contagens do @dev.'
+  AC5: 'Cumprido. Nenhum caso existente alterado; (f) fica; protegidos sem diff.'
+  AC6: 'Cumprido. 35/35 nos quatro arquivos.'
+  AC7: 'Cumprido. lint 0, typecheck 0, npm test 2253/2253 (2245 + 8), "Piso de cobertura: OK.".'
+  AC8: 'Cumprido. Só dados sintéticos já usados no arquivo (UUID e nome de arquivo sintéticos); sem log novo.'
+
+issues:
+  - id: TEST-RF67-01
+    severity: low
+    finding: >-
+      A microtarefa do stub conferir a flag antes de renderizar (afirmado no AC1 e no cabeçalho de stubs/react.mjs: "não
+      renderiza ... nem se um render síncrono já aconteceu") não tem teste. Q1 (if (!instancia.montado) return, guarda
+      mantida) passa nos quatro arquivos (35/35) e na prática dá um render a mais quando um setState e um
+      renderizarDeNovo acontecem no mesmo instante (sonda s1: renders 3 no lugar de 2). Hoje nenhum teste de
+      componente depende disso; é uma divergência do lote do React que um teste futuro poderia herdar sem ver.
+    suggested_owner: '@dev'
+    recommendation: >-
+      Caso curto no autoteste: setState, renderizarDeNovo() no mesmo instante, await; renders 2 e árvore com o valor
+      novo. Não bloqueia: os mutantes exigidos pelo AC4 caem e a D3 segue válida (Q3 cai).
+  - id: TEST-RF67-02
+    severity: low
+    finding: >-
+      O desmonte do stub roda as limpezas de todos os efeitos, mas o autoteste só usa um efeito com limpeza; Q24
+      (break depois da primeira limpeza) passa nos quatro arquivos (35/35). Defeito possível do stub anterior a esta
+      story (desmontar() não mudou), fora da tabela do AC4. Um componente com dois efeitos com limpeza (a B-93 pretende
+      ampliar o mesmo suporte para LocalExtractionReview) teria a segunda limpeza ignorada sem ninguém ver.
+    suggested_owner: '@dev'
+    recommendation: >-
+      Caso curto no autoteste com dois efeitos com limpeza e o registro das duas no desmonte (sonda s2). Cabe na B-93,
+      que mexe no mesmo stubs/react.mjs, ou numa linha nova (closure_proposals.linha_nova_proposta).
+
+conditions:
+  - id: COND-RF67-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main de então): todos os jobs success (ou skipped
+      previsto), "Quality Gates" com a contagem do main de então mais 8 e "Piso de cobertura: OK.".
+
+not_executed:
+  - 'CodeRabbit: CLI só no WSL do dono; não executado.'
+  - 'E2E Playwright: fora do escopo (nenhuma mudança de produto); não executado.'
+  - 'S01, S02, S03, S04 e S08 da tabela: não refeitos pelo @qa (medidos pelo @dev).'
+  - 'check:migrations: não executado (nenhum arquivo de supabase/ no diff).'
+
+producao: 'Nada em produção; só teste.'
+
+next_steps:
+  - 'Orquestrador: rebase, PR pelo @devops, COND-RF67-01.'
+  - 'Depois do merge: trocar a linha B-90 do plano por closure_proposals.b_90_implementada; decidir se TEST-RF67-01 e TEST-RF67-02 entram na B-93 ou em linha nova (closure_proposals.linha_nova_proposta).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano. A linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por script); responsáveis,
+    dependência, estimativa e critério são os da linha atual do plano. A linha nova é opcional e tem id a definir.
+  b_90_implementada: |-
+    | B-90 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-067`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC8 cumpridos; só teste, nada em `web/src`, `support/characterization/` e `support/render/` sem diff, nenhum caso existente alterado e o `use-accessible-dialog-foco-inicial.test.ts` passa sem edição; `npm test` 2253 de 2253 (base 2245 + 8), "Piso de cobertura: OK.", `lint` e `typecheck` verdes; refeitos em cópia, N02, N07, S06, S06 com Q23, N03, N04a, S05, L1 e L2 morrem e Q23 segue morto com e sem o caso (f); os dois vivos declarados equivalentes pelo `@po` conferidos; dos 12 mutantes próprios do `@qa`, 10 morrem e 2 ficam vivos contra o stub, low: TEST-RF67-01, a microtarefa sem conferir a flag, e TEST-RF67-02, o desmonte que roda só a primeira limpeza). Exportação na ficha do paciente, só teste, pendências low do gate da iteração 2 do `@qa` da `LAB-FIX-016` (B-41, TEST-LF16-03 e TEST-LF16-04), em `web/tests/unit/`: o React simulado de `web/tests/unit/support/componente/stubs/react.mjs` renderizava dentro de cada `setState`, sem o lote do React, e não tinha autoteste; por isso um `useEffect` de `web/src/components/lab/ExportDownloadLinks.tsx` com a lista `[busy]` no lugar de `[]` passava no `lint` e na suíte inteira, e o stub sem a limpeza anterior antes de reexecutar um efeito passava sozinho. Entregue: renders agrupados por microtarefa no stub (`queueMicrotask` com flag; primeiro render e `renderizarDeNovo()` seguem síncronos), autoteste do stub em `web/tests/unit/support-componente-react-simulado.test.ts` (5 casos) e três casos no teste de comportamento (`fetch` que rejeita com o aviso de rede; segundo clique depois de sucesso, no outro formato, e depois de falha 503); sem mudar `web/src`. Nenhum defeito existia. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-41 | 0,1 d | Os mutantes N02, S06 e N07 listados no gate da iteração 2 da `LAB-FIX-016` caem na suíte, e Q23 segue morto com e sem o caso (f); a cabeça segue verde com o stub novo; nenhum teste existente afrouxado; `support/characterization/` e `support/render/` sem diff; `lint`, `typecheck` e `test` verdes |
+  linha_nova_proposta: |-
+    | B-<n> | React simulado dos testes de componente, o que sobra do gate da `REL-FIX-067` (B-90), só teste, em `web/tests/unit/support-componente-react-simulado.test.ts`: (1) TEST-RF67-01 (low): a microtarefa de `web/tests/unit/support/componente/stubs/react.mjs` sem conferir a flag de agendamento passa nos quatro arquivos e dá um render a mais quando um `setState` e um `renderizarDeNovo()` acontecem no mesmo instante; (2) TEST-RF67-02 (low): o desmonte que roda só a primeira limpeza passa, porque o autoteste só tem um efeito com limpeza. Um caso curto no autoteste para cada; sem mudar `web/src`. Pode entrar na B-93, que amplia o mesmo stub. Baixa prioridade | `@dev` `@qa` | B-90 | 0,05 d | Teste que falha com a microtarefa sem conferir a flag e com o desmonte que roda só a primeira limpeza e passa no stub de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

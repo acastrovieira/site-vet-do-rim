@@ -188,4 +188,12 @@ Nenhuma mudança agora. Quando a story for implementada e passar no gate, o `@qa
 
 ## QA Results
 
-(a preencher pelo `@qa`)
+**Revisor:** Quinn (`@qa`) · **Data:** 2026-12-09 · **Gate:** `docs/qa/gates/REL-FIX-067-react-simulado-e-exportacao-na-ficha-do-paciente-sem-lote-sem-autoteste-e-sem-caso-de-rede.yml` · **Veredito: PASS**
+
+- **Escopo:** `git diff origin/main...HEAD` (merge-base `b80bd70`) toca só o stub, o comentário de `componente.ts`, o teste de comportamento (`rejeitar` e casos `(h)`, `(i)`, `(j)` no fim), o autoteste novo e esta story. Nada em `web/src` nem nos protegidos do AC5. Casos `(a)` a `(g)` sem diff; `use-accessible-dialog-foco-inicial.test.ts` sem diff e verde.
+- **Gate local refeito:** `npm run lint` 0, `npm run typecheck` 0, `npm test` 2253 de 2253, "Piso de cobertura: OK.". Base `b80bd70` medida em cópia: 2245 (+8).
+- **Mutantes da story refeitos em cópia** (quatro arquivos, um por vez): N02 (12), N07 (1), S06 (2), S06+Q23 (2), Q23 (12; sem o `(f)`: 11), N03 (12), N04a (2), S05 (1), L1 (2), L2 (1): todos mortos, contagens iguais às do `@dev`. S01 a S04 e S08 não refeitos.
+- **D3:** os dois vivos seguem vivos; concordo com a equivalência (o `finally` só roda depois do download, e `export-download.ts` não escuta `abort`; sem a guarda, a conferência da flag na microtarefa descarta o render extra, e sem os dois o autoteste 3 cai).
+- **Mutantes próprios:** 12, 10 mortos. Vivos, low, não bloqueantes: **TEST-RF67-01** (a microtarefa sem conferir a flag, afirmada no AC1 e no cabeçalho do stub, passa: render a mais com `setState` e `renderizarDeNovo()` no mesmo instante) e **TEST-RF67-02** (desmonte que roda só a primeira limpeza passa; defeito possível anterior a esta story). Cada um cai com um caso curto, provado por sonda na cópia. Proposta de linha nova (ou dentro da B-93) no gate.
+- **Não executado:** CodeRabbit (WSL do dono), E2E (fora do escopo), `check:migrations` (sem `supabase/` no diff).
+- **Status:** mantido em Ready for Review; o orquestrador marca Done depois do merge (COND-RF67-01: CI do PR verde).

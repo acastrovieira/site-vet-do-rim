@@ -1,6 +1,6 @@
 # REL-FIX-071 — Testes da leitura de `extracao_local.items`: a fixture ganha `items` com chave `map` e `items` com chave `filter` (só testes)
 
-**Status:** Ready for Review
+**Status:** Done (2026-12-09; mesclada pelo PR #140, merge `9b89b6d`; gate do `@qa` PASS; CI do PR: run `48399711816` (`pull_request`, cabeça `ab9f2be`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2279 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Origem:** item **B-98** de `docs/plano-conclusao-2026-12.md` (linha que começa com `| B-98 |`): achado `TEST-RF43-01` (low) de `docs/qa/gates/REL-FIX-043-formatos-objeto-na-fixture-items-nao-lista.yml` (reescritas vivas A13, B03 e B04 na tabela `proprias`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, duas entradas, quatro testes novos medidos). Baixa prioridade.
@@ -304,6 +304,7 @@ Resultado: **GO para o `@po`**, com D1 a D3 abertas. Olhar primeiro: D1 (o `filt
 | 2026-12-09 | 0.1 | Story criada em Draft a partir da linha B-98 e do gate da `REL-FIX-043`; M1, M2 e M3 medidos vivos em `ec99ebd` (cópia do repositório inteiro) e mortos com as duas entradas; remoção isolada e formas legítimas L1 a L3 medidas | `@sm` (River) |
 | 2026-12-09 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 `filter` incluído; AC6 corrigido (fonte do texto de Q2, Q4 e E1); linha do plano cita o GO; M1, M3 (vivos com 12, mortos com 14), M3 com só `map` (viva) e L2 (verde) refeitos em cópia | `@po` (Pax) |
 | 2026-12-09 | 0.3 | Implementada: fixture com 14 entradas (`67960c0`); M1, M2, M3 vivos antes e mortos depois (1, 1, 4); remoção isolada confirma as duas entradas; L1 a L3 verdes; Q2, Q4, E1 morrem (4, 2, 1); `lint` 0, `typecheck` 0, `npm test` 2263/2263. Status: Ready → Ready for Review | `@dev` (Dex) |
+| 2026-12-09 | 1.0 | PR #140 mesclado (`9b89b6d`); CI do PR: run `48399711816` (`pull_request`, cabeça `ab9f2be`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2279 testes, "Piso de cobertura: OK."; "E2E Public" 224 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `48401595123` (`push`, `9b89b6d`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2279 testes, "Piso de cobertura: OK.", "E2E Public" 224 passed e 4 skipped; Vercel: deployment de Production `8422390881` success (20:47 UTC) no commit. Plano atualizado (B-98 concluída); Status: Ready for Review → Done | orquestrador (`@devops`) |
 
 ## QA Results
 

@@ -1,0 +1,594 @@
+schema: 1
+storyId: REL-FIX-073
+story: 'REL-FIX-073'
+title: 'Guardrails de texto dos workflows: formas que o texto mostra de um jeito e o YAML lê de outro (aspas simples e coleção em fluxo em várias linhas, ? em várias linhas, U+FEFF) (só teste, item B-95)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 2
+status_reason: >-
+  CONCERNS (iteração 2, re-gate do delta 8012762..3c41ccc). A burla bloqueante da iteração 1 (TEST-RF73-01) está
+  fechada: foldedScan devolve a posição do nó que contém o cabeçalho de escalar em bloco e foldedFormProblems pula só
+  as linhas de recuo maior que coluna + "- " tirados + essa posição. Medido pelo @qa: as 7 fontes W do @dev
+  reprovam; das 35 formas adversárias novas do @qa (indicador de recuo explícito |2, |1, >2-, |-2, |+; sequência
+  aninhada "- - |"; chave complexa "? - |"; âncora e tag antes da chave compacta e do cabeçalho; cabeçalho depois de
+  comentário; bloco vazio seguido de linha menos recuada; tabulação; fluxo; NBSP; chave compacta entre aspas),
+  nenhuma é lida pelo PyYAML 6.0.3 sem "persist-credentials: false" e aceita pelo detector, G2 e chave repetida; e
+  em 50000 formas geradas ao acaso no with do checkout (14123 aceitas pelo detector, pela cópia do G2 e pelo
+  dupKeyProblems), 0 burla no PyYAML. Gate local verde refeito pelo @qa (lint 0, typecheck 0, npm test 2312/2312,
+  "Piso de cobertura: OK."; base 03b4da1 remedida: 2264; +48 = 448 - 400 do arquivo). Escopo certo (só o arquivo de
+  teste e a story no delta; G2, G3, stepsUsing e dupKeyProblems sem hunk; contra a base, 2 linhas removidas).
+  TEST-RF73-02 fechada; TEST-RF73-03 fechada no que o gate pediu (Q1 e Q4 morrem), com limite declarado pelo @dev e
+  confirmado (amarração por texto: dois mutantes próprios vivos). Sobram, sem bloquear a B-95: TEST-RF73-04 (low,
+  mutantes vivos e não equivalentes QK7 e QK7dq, a marcação do nó por aspa sem fonte) e SEC-RF73-01 (média, anterior
+  à B-95 e fora do escopo dela: continuação de escalar simples na linha de baixo do valor que G2 e G3 leem; passa
+  também na base 03b4da1), propostas na linha nova B-121.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-09T23:59:00Z'
+base: 03b4da1
+head: 3c41ccc
+branch: 'local/b95 (worktree wt/b95, sobre o main 03b4da1; sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  Iteração 2: cb7fe16 (teste do @dev, correção pós-gate) e 3c41ccc (story do @dev). Iteração 1: 5b52677, 99bb4ec,
+  ca9dcd8, 8012762 (ver historico_iteracao_1). 9902967 é o próprio gate FAIL.
+story_status_transition: >-
+  [AUTO-DECISION] Status da story não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA
+  Results (motivo: instrução explícita). Com CONCERNS, a story segue para o CI do PR (COND-RF73-01) e o orquestrador
+  decide a linha B-121.
+attribution_note: >-
+  [AUTO-DECISION] O pedido trazia anexos de outras skills (diagnóstico SYNAPSE, CodeRabbit, checklist-runner) que não
+  fazem parte da missão de re-gate → não executados (motivo: fora da missão; a CLI do CodeRabbit só existe no WSL
+  do dono).
+
+environment:
+  worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça 3c41ccc (Node v22.23.5).'
+  base: 'git archive 03b4da1 em diretório de rascunho fora da árvore, web/node_modules por link, npm test da raiz; apagado no fim.'
+  copia: >-
+    git archive 3c41ccc do repositório inteiro em diretório de rascunho fora da árvore, web/node_modules por link,
+    apagado no fim. Mutantes por script próprio do @qa (trecho tem de casar uma vez, ou a ocorrência é escolhida e
+    dita; node --test tests/unit/guardrails/ci-workflows.test.ts; arquivo restaurado e comparado com o de 3c41ccc).
+    Ataques: um gancho só na cópia (fim do arquivo de teste, ativado por variável de ambiente) roda
+    foldedFormProblems, dupKeyProblems e foldedGuardAccepts (G2, G3) sobre o ci.yml real com o with do primeiro
+    checkout (linhas 40 a 42) ou do primeiro setup-node (46 a 49) trocado, ou com passos no fim; as finalistas e as
+    formas legítimas também com o ci.yml da cópia reescrito e node --test em todo tests/unit/guardrails/*.test.ts
+    (799 testes), ci.yml restaurado byte a byte. Leitores: PyYAML 6.0.3 (yaml.safe_load) e pacote yaml 2.9.0
+    (parseDocument) do web/node_modules.
+
+diff_scope: >-
+  Delta 8012762..3c41ccc: web/tests/unit/guardrails/ci-workflows.test.ts (+104, -9), a story (+81, -1) e o gate da
+  iteração 1 (9902967, do @qa). As 9 linhas removidas do teste são do próprio acréscimo da iteração 1 (frase do item
+  (x), comentário e recorte do bloco em foldedScan e foldedFormProblems); os hunks ficam no item (x) (linha 740),
+  em foldedScan/foldedFormProblems (1915 a 2030), em FOLDED_SOURCES e nos testes REL-FIX-073; nenhum em G2 (855),
+  G3 (871), stepsUsing (781) nem dupKeyProblems (1698). Contra 03b4da1: teste +402, -2 (as 2 linhas da frase do item
+  (x), conteúdo reposto), story +535; .github/, web/src, supabase/ e .aiox-core/ sem diff. test( de topo: 43 em
+  03b4da1, 47 na cabeça; nenhum skip, only nem test.todo ("todo" só como palavra em comentário), nenhum console.;
+  imports iguais. 0 caractere invisível literal no teste e na story (script por categoria Unicode do @qa).
+  Amostras sintéticas, sem PII.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/, sem saída).'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: '2312/2312 (fail 0, cancelled 0, skipped 0, todo 0), "Piso de cobertura: OK.".'
+  base: '03b4da1 remedida pelo @qa: 2264/2264, "Piso de cobertura: OK.". Acréscimo +48 = 448 - 400 do arquivo.'
+  arquivo_isolado: '448/448 na cópia.'
+  guardrails_inteiros: '799/799 (tests/unit/guardrails/*.test.ts) na cópia sem mutação; 751/751 na base.'
+
+mutations:
+  da_story_refeitos:
+    resumo: '15 refeitos pelo @qa (K1, K2, K3, Q1, Q4, Q5, Q11 e M1, M3, M4, M6, M7, M9, M10, M15): 14 mortos com as mesmas contagens do Dev Agent Record; K3 vivo, equivalente (abaixo).'
+    K1_volta_ao_recuo_da_linha: 'morto 7/448: W1-pc, W5-pc, W7-pc, W4-pc, W6-pc, W6s-pc, W3b-nv.'
+    K2_menos_e_interrogacao_nao_marcam: 'morto 2/448: W6-pc, W6s-pc.'
+    K3_dois_pontos_nao_marca: >-
+      VIVO 0/448, equivalente na prática, confirmado: só muda a posição quando ": " vem depois de outro indicador ou
+      de propriedade na mesma linha. "? k" / ": : |" e "? : |" com aspa aberta na coluna 12: o código acusa; PyYAML
+      6.0.3 ParserError e yaml 2.9.0 MISSING_CHAR (os dois recusam). "- : |": PyYAML ParserError, yaml 2.9.0 lê
+      persist-credentials. "!!str : |": o código mede à direita (lê a mais); o K3 mede igual ao YAML.
+    Q1_G2_original_aceita_true: 'morto 1/448: REL-FIX-073 (D4, TEST-RF73-03).'
+    Q4_copia_sem_contagem: 'morto 2/448: D4 (passo em fluxo) e TEST-RF73-03.'
+    Q5_sem_aspa_escapada: 'morto 1/448: ESC-pc.'
+    Q11_bloco_pula_o_mesmo_recuo: 'morto 8/448: as 7 W e RECUO-pc.'
+    M1_sem_R1: 'morto 17/448.'
+    M3_sem_R3: 'morto 6/448: F4a-pc, F4b-pc, F4c-pc, F4d, A5, ITEM-Q.'
+    M4_sem_R4: 'morto 2/448: F5, F5-MEIO.'
+    M6_nao_pula_comentario: 'morto 1/448: C-COMENT.'
+    M7_nao_pula_corpo_de_bloco: 'morto 45/448.'
+    M9_sem_tirar_o_item: 'morto 1/448: ITEM-Q.'
+    M10_R3_acusa_toda_interrogacao: 'morto 2/448: C-EXPL, C-COMPACTO.'
+    M15_R3_sem_comentario: 'morto 1/448: A5.'
+    nao_refeitos: 'M2, M5, M8, M8b, M11a a M11d, M12, M13, M14, QM4, K4 a K6, Q1b e Q1c do @dev, Q2, Q3, Q7, Q8, Q12, Q14 (o @dev os declara mortos; amostragem). Q1c do @qa: trecho casa 2 vezes (original e lista do TEST-RF73-03), não rodado.'
+  proprios_do_qa:
+    QK7_aspa_simples_nao_marca_o_no: >-
+      VIVO 0/448, NÃO equivalente (TEST-RF73-04): no ramo da aspa simples, fresh = false sem marcar entry. Com
+      "? k" / ": 'a': |" / "b: 'web" na coluna 12 / "persist-credentials: false" / "c'", o mutante não acusa nada,
+      G2 e chave repetida aceitam e o PyYAML 6.0.3 lê o checkout sem persist-credentials (o código de 3c41ccc acusa
+      a linha 44). Nenhuma fonte tem chave compacta entre aspas.
+    QK7dq_aspa_dupla_nao_marca_o_no: 'VIVO 0/448, NÃO equivalente (TEST-RF73-04): o mesmo com ": \"a\": |".'
+    QK12_fluxo_nao_marca_o_no: 'vivo 0/448; equivalente na prática: ": [a]: |" dá ConstructorError no PyYAML (chave lista) e MISSING_CHAR no yaml 2.9.0.'
+    QK8_begin_ignora_o_fluxo: 'vivo 0/448; equivalente: begin() com fluxo aberto só acontece com fresh já falso (o { ou [ chamou begin antes).'
+    QK9_cabecalho_dentro_de_fluxo: 'vivo 0/448; equivalente na prática: a linha já reprova por fluxo aberto (como Q10 da iteração 1).'
+    QK10_indicador_marca_sem_fresh: 'vivo 0/448; seguro: só move a posição para a direita (lê a mais) e só em YAML inválido ("a: - |").'
+    QK11_propriedade_marca_o_no: 'vivo 0/448; seguro: mede igual ao YAML com "!!str a: |" (o código mede à direita).'
+    Q1b_G3_original_com_replace: >-
+      VIVO 0/448 (limite do TEST-RF73-03): acrescentar .replace('18.0.0', floor) ao valor no G3 original (aceita
+      18.0.0) mantém as expressões que o teste novo procura e as contagens de assert/if/return.
+    QT2_G2_original_com_replace: >-
+      VIVO 0/448 (limite do TEST-RF73-03): stepWith(step.text).replace(': true', ': false') no G2 original (aceita
+      true); idem. O @dev declarou esse limite ("confere texto, não comportamento").
+
+ataques:
+  versao_do_leitor: 'PyYAML 6.0.3 (python3, yaml.__version__) e pacote yaml 2.9.0 (web/node_modules/yaml).'
+  forma_da_iteracao_1: 'W1 (? k / : a: | / b: ''web na 12 / persist-credentials: false / c'') acusada na linha 44; tests/unit/guardrails 45 falhas (AC1 e as fontes, que usam o ci.yml real).'
+  formas_novas_do_qa:
+    resumo: >-
+      35 formas no with do primeiro checkout (X1 a X28, Y1 a Y3, K3a a K3d). Em nenhuma o PyYAML lê o checkout sem
+      persist-credentials com detector, G2 e chave repetida aceitando. As que o detector não acusa (X1, X2, X10, X20,
+      X25, X26, K3c) são recusadas pelo PyYAML (e, fora K3c, pelo yaml 2.9.0); X19 e X27 são lidas com o
+      persist-credentials presente (valor "false c'", ver SEC-RF73-01).
+    X1_X10_X25_indicador_explicito: '"a: |2" (e "a: !!str |2", "a: |-2") com corpo na 12 e aspa aberta na 11: não acusada; PyYAML ParserError, yaml 2.9.0 BAD_INDENT (a linha 11 fecha o bloco e não é chave válida).'
+    X2_compacto_com_indicador: '": a: >2-" com corpo na 14 e "b: ''web" na 13: não acusada; PyYAML ParserError, yaml 2.9.0 BAD_INDENT.'
+    X18_compacto_com_1: '": a: |1" com corpo na 13 e "b: ''web" na 12: acusada (linha 45).'
+    X3_keep: '": a: |+" com "b: ''web" na 12: acusada (linha 44); sem o conserto, o PyYAML leria o checkout sem persist-credentials (pc ausente medido).'
+    X4_X5_X24_sequencia_aninhada: '": - - |" com item na 14 e na 12, ": - - a: >": acusadas.'
+    X6_chave_complexa: '"? - |": acusada (linha 43); PyYAML ConstructorError.'
+    X7_X8_X9_tag_e_ancora: '": !!str a: |", ": &a a: |" com a linha na 12: acusadas; na 14 (corpo para o YAML) acusada a mais (falso positivo declarado no item (x)).'
+    X11_cabecalho_depois_de_comentario: '"a: # c" e "|" na linha de baixo: acusada; PyYAML ParserError.'
+    X12_bloco_vazio: '": a: |" seguido de aspa aberta na 11: acusada.'
+    X13_X14_X15_tabulacao: '":\ta: |", ":\t\ta: |", ": -\ta: |": acusadas; PyYAML ScannerError e yaml 2.9.0 TAB_AS_INDENT.'
+    X16_X17_fluxo: '": [a]: |" acusada (ConstructorError); ": {a: 1, b: |" acusada (ScannerError).'
+    X19_X27_continuacao: '"x: abc" com "|" na 11, e "? k" / ": |" com aspa na 11: não acusadas; o YAML lê o mesmo que o detector (texto), e o persist-credentials da coluna 10 é lido, com valor "false c''" pela continuação da linha de baixo (SEC-RF73-01, fora do escopo).'
+    X20_NBSP: 'linha só com U+00A0 no meio do bloco: não acusada; PyYAML ParserError, yaml 2.9.0 BAD_INDENT.'
+    X26_cabecalho_invalido: '"|22": PyYAML ScannerError, yaml 2.9.0 UNEXPECTED_TOKEN.'
+    Y1_Y2_chave_compacta_entre_aspas: '": ''a'': |" e ": \"a\": |" com a linha na 12: acusadas pelo código; com QK7/QK7dq, não (TEST-RF73-04).'
+  aleatorio:
+    metodo: '25 sementes x 2000 formas: with = fetch-depth: 0 + 2 a 7 linhas sorteadas de 40 trechos (cabeçalhos de bloco com e sem indicador, ? e : compactos, - e - - , aspa aberta e fechada, [ e ], { e }, tag, comentário, continuação) em 11 recuos (8 a 16), mais a linha do persist-credentials na coluna 10.'
+    resultado: '50000 geradas; 14123 aceitas pelo detector, pela cópia do G2 e pelo dupKeyProblems; 0 lida pelo PyYAML 6.0.3 com persist-credentials ausente ou diferente de false (valor texto que não é TRUE em caixa alta contado como não burla).'
+  formas_legitimas:
+    resultado: '0 achado do detector, do dupKeyProblems e da cópia de G2/G3 nas 15; tests/unit/guardrails 799/799 com as 15 acrescentadas juntas no fim do ci.yml; PyYAML carrega o arquivo com 14 delas (a P11 é YAML inválido escrito pelo @qa e o detector não a acusa).'
+    formas: >-
+      P1 expressões ${{ }} com && e aspas; P2 if: entre aspas duplas e simples; P3 run em bloco com if [ ], jq '{a:
+      .b}', node -e com fluxo em várias linhas, heredoc com { e ]; P4 run dobrado com aspa e [ abertos; P5 env com
+      fromJSON e fluxo de uma linha; P6 JSON de uma linha entre aspas simples com aspa escapada; P7 comentários com
+      aspa, { e [; P8 name entre aspas com dois-pontos e run entre aspas duplas; P9 hashFiles; P10 item de sequência
+      "- run: |" (e "|-", ">") com { , ', [, ] e } no começo das linhas do corpo; P11 item com corpo na 12; P12
+      github-script com script em bloco e JS; P13 shell + run em bloco com [[ ]] e linha em branco; P14 "- run: | #
+      comentário"; P15 run com indicador |2.
+  workflows_reais: '7 workflows, 0 achado em LF e em CRLF (gancho da cópia).'
+
+assessments:
+  a_conserto: >-
+    Correto no sentido que importa: a posição usada nunca fica à esquerda da coluna do nó para o YAML (o detector não
+    pula linha que o YAML lê como chave ou item); com "- |", com propriedade antes da chave compacta e com cabeçalho
+    na linha de baixo de "chave: # c" fica à direita (lê a mais, falso positivo declarado no item (x)). As linhas que
+    o detector pula e o YAML não lê como corpo (indicador explícito maior que o recuo real, NBSP) são YAML inválido
+    nos dois leitores. Nenhuma burla nova média ou alta em volta de escalar em bloco e nó compacto.
+  b_falsos_positivos: 'Nenhum nas 15 formas legítimas nem nos 7 workflows (LF e CRLF).'
+  c_testes: >-
+    TEST-RF73-01 e 02 fechadas com fonte e mutante que morre. TEST-RF73-03 fechada no que foi pedido, com limite
+    real (Q1b/QT2 vivos, amarração por texto), declarado pelo @dev. TEST-RF73-04 nova (low).
+  d_fora_do_escopo: >-
+    SEC-RF73-01: G2 e G3 leem só a linha da chave; a continuação de escalar simples na linha de baixo muda o valor
+    lido. Não é aspa, fluxo, ? nem U+FEFF (as classes da B-95) e passa também na base 03b4da1; por isso não bloqueia
+    esta story e vai como proposta (B-121).
+
+ac_trace:
+  AC1: 'CUMPRIDO. AC1 verde; 0 achado nos 7 workflows em LF e CRLF.'
+  AC2: 'CUMPRIDO. Inclui W1, W5, W7, W6, W3b, ESC, CRLF, CR-COMENT, Q-ASPA, RECUO; TEST-RF73-01 fechada.'
+  AC3: 'CUMPRIDO. Inclui W4 e W6s.'
+  AC4: 'CUMPRIDO (sem mudança).'
+  AC5: 'CUMPRIDO (M3, M15 mortos).'
+  AC6: 'CUMPRIDO (M4 morto).'
+  AC7: 'CUMPRIDO (sem mudança; M11 não refeito nesta iteração).'
+  AC8: 'CUMPRIDO. 9 controles C, inclui C-COMPACTO (mata M10); 15 formas legítimas do @qa sem falso positivo.'
+  AC9: 'CUMPRIDO (sem mudança).'
+  AC10: 'CUMPRIDO. O item (x) diz a coluna usada (do nó que contém o cabeçalho), o lado do erro (à direita, lê a mais) e a diferença do dupKeyProblems; conferido contra o código e as formas X7 a X11.'
+  AC11: 'CUMPRIDO. Contra 03b4da1 só linhas + menos as 2 da frase; 43 para 47 test(; 400 para 448.'
+  AC12: 'CUMPRIDO. 15 mutantes da story refeitos (K3 equivalente); mutantes próprios: QK7 e QK7dq vivos (TEST-RF73-04, low).'
+  AC13: 'CUMPRIDO. Imports node:* iguais; sem console. nem escrita em disco no arquivo da cabeça (o gancho do @qa existiu só na cópia).'
+  AC14: 'CUMPRIDO. Ver diff_scope.'
+  AC15: 'CUMPRIDO. lint 0, typecheck 0, 2312/2312, piso OK; 0 invisível literal; sem PII.'
+
+seven_checks:
+  1_codigo: 'OK. foldedScan com entry/fresh comentado; o comentário diz o lado do erro; G2, G3 e dupKeyProblems intocados.'
+  2_testes: 'CONCERNS (low). 13 fontes novas e 1 teste novo; QK7/QK7dq vivos sem fonte (TEST-RF73-04); amarração por texto com limite (Q1b/QT2).'
+  3_acs: 'OK (AC1 a AC15).'
+  4_regressao: 'OK. Suíte inteira verde; nenhum teste antigo editado.'
+  5_desempenho: 'N/A. Só teste.'
+  6_seguranca: 'OK para a B-95 (nenhuma burla em 35 formas dirigidas e 50000 aleatórias). Fora do escopo: SEC-RF73-01 (média, anterior), proposta na B-121. Como o Actions lê: não conferido.'
+  7_documentacao: 'OK. Item (x) e Dev Agent Record coerentes com o medido (contagens de mutantes iguais às do @qa).'
+
+issues:
+  - id: TEST-RF73-01
+    severity: medium
+    category: security
+    owner: '@dev'
+    blocking: false
+    status: closed
+    closed_in: 'iteração 2 (cb7fe16)'
+    finding: 'Corpo de escalar em bloco medido pelo recuo da linha, não pela coluna do nó (ver historico_iteracao_1).'
+    evidence: >-
+      foldedScan devolve a posição do nó (block) e foldedFormProblems usa coluna + block. W1, W5, W7, W4, W6, W6s, W3b
+      reprovam com D4 verde; K1 (voltar ao recuo da linha) mata as 7 e Q11 mata 8; 35 formas novas e 50000 aleatórias
+      sem burla no PyYAML 6.0.3; C-COMPACTO e 15 formas legítimas sem falso positivo; item (x) corrigido.
+  - id: TEST-RF73-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: closed
+    closed_in: 'iteração 2 (cb7fe16)'
+    finding: 'Q5, Q7, Q8, Q11 vivos por falta de fonte.'
+    evidence: 'Fontes ESC-pc, CRLF, CR-COMENT, Q-ASPA-pc, RECUO-pc; Q5 morto 1/448 (ESC-pc) e Q11 morto 8/448 refeitos pelo @qa; Q7 e Q8 mortos segundo o @dev (não refeitos).'
+  - id: TEST-RF73-03
+    severity: low
+    category: tests
+    owner: '@dev; resto na B-121'
+    blocking: false
+    status: closed
+    closed_in: 'iteração 2 (cb7fe16), com limite'
+    finding: 'Cópia de G2/G3 em foldedGuardAccepts sem amarração aos originais (Q1, Q1b, Q4 vivos).'
+    evidence: >-
+      Teste novo REL-FIX-073 (D4, TEST-RF73-03) lê o próprio arquivo e exige as mesmas expressões e as mesmas
+      contagens de assert/if/return/continue/catch; duas asserções novas na D4 (passo em fluxo). Q1 morto 1/448, Q4
+      morto 2/448. Limite: Q1b (".replace('18.0.0', floor)" no G3 original) e QT2 (".replace(': true', ': false')"
+      no G2 original) vivos 0/448. Residual low na B-121 (o conserto de verdade é G2 e G3 virarem funções chamadas
+      pelos dois lados, o que edita testes antigos).
+  - id: TEST-RF73-04
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, B-121)'
+    blocking: false
+    status: open
+    finding: >-
+      Mutantes próprios QK7 e QK7dq vivos e não equivalentes: sem begin() no ramo da aspa simples (ou da dupla),
+      ": 'a': |" (ou ": \"a\": |") marca o nó na coluna do ":" e o detector volta a pular a linha da coluna 12; com
+      "b: 'web" ali, G2 e chave repetida aceitam e o PyYAML 6.0.3 lê o checkout sem persist-credentials. O código de
+      3c41ccc acusa (Y1, Y2); falta a fonte.
+    recommendation: 'Fontes B com chave compacta entre aspas simples e duplas depois de "? k" / ": ", com D4.'
+  - id: SEC-RF73-01
+    severity: medium
+    category: security
+    owner: 'orquestrador (plano, B-121)'
+    blocking: false
+    status: open
+    scope: 'fora do escopo da B-95; anterior a ela (passa na base 03b4da1)'
+    finding: >-
+      G2 e G3 leem só a linha da chave. Uma continuação de escalar simples na linha de baixo, mais recuada, muda o
+      valor lido pelo YAML. Forma exata (with do primeiro setup-node do ci.yml): "          node-version: 22.18.0" /
+      "            || <19" / "          cache: 'npm'" / "          cache-dependency-path: web/package-lock.json".
+      tests/unit/guardrails 799/799 em 3c41ccc e 751/751 em 03b4da1; detector novo, cópia de G3 e chave repetida
+      aceitam; PyYAML 6.0.3 e yaml 2.9.0 leem node-version = "22.18.0 || <19" (um intervalo). Com
+      persist-credentials: false e uma linha mais recuada embaixo, o valor lido é "false c'" (X19, X27, X8). Como o
+      actions/setup-node resolve esse intervalo e como o actions/checkout lê esse texto: não conferido.
+    recommendation: >-
+      Story própria: G2 e G3 (ou um detector ao lado deles) reprovam a linha seguinte à da chave que seja
+      continuação (não vazia, não comentário, recuo maior que o da chave), com mensagem e conserto, sem afrouxar os
+      testes de hoje; conferir 0 achado nos 7 workflows.
+  - id: INFO-RF73-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: open
+    finding: 'Equivalentes na prática, sem ação: Q6, Q9, Q10, Q13, Q15 (iteração 1), K3, QK8, QK9, QK10, QK11, QK12 (iteração 2, ver mutations).'
+    recommendation: 'Nenhuma ação própria.'
+
+conditions:
+  - id: COND-RF73-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável; no "Quality Gates", os testes REL-FIX-073 (AC1,
+      AC7, D4, TEST-RF73-03 e um por fonte) e o REL-FIX-039 (AC3) QM4-FONTE ok, o total igual ao da base do main mais
+      48 testes (03b4da1: 2264 + 48 = 2312) e "Piso de cobertura: OK."; .github/ e web/src sem diff no PR.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF73-01).'
+  - 'Rebase sobre o origin/main atual: não feito; diff conferido contra 03b4da1 e 8012762.'
+  - 'Como o GitHub Actions lê as formas, e como actions/setup-node e actions/checkout leem os valores de SEC-RF73-01: não conferido (só PyYAML 6.0.3 e yaml 2.9.0).'
+  - 'Mutantes da story M2, M5, M8, M8b, M11a a M11d, M12, M13, M14, QM4, K4 a K6 e Q2, Q3, Q7, Q8, Q12, Q14: não refeitos nesta iteração (amostragem).'
+  - 'Formas adversárias em workflows além do ci.yml: não testadas (o detector é o mesmo por arquivo).'
+  - 'Suíte inteira, tsc e eslint por mutante: só o arquivo isolado.'
+  - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão; não executados.'
+
+next_steps:
+  - 'Orquestrador / @devops: PR e CI (COND-RF73-01); usar closure_proposals.b_95_implementada.'
+  - 'Orquestrador: decidir a linha nova B-121 (TEST-RF73-04, SEC-RF73-01 e o resto do TEST-RF73-03).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano. Cada linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula (conferido por
+    script). Responsáveis, dependência e estimativa da B-95 iguais aos da story. A linha nova usa o número B-121,
+    dado pelo orquestrador.
+  b_95_implementada: |-
+    | B-95 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-073`, GO 8/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-073-guardrails-de-workflow-formas-que-o-texto-mostra-e-o-yaml-le-diferente.yml`: FAIL na iteração 1 pela burla TEST-RF73-01 e CONCERNS na iteração 2, cabeça `3c41ccc`; só `web/tests/unit/guardrails/ci-workflows.test.ts` (+402, -2 contra `03b4da1`; as 2 linhas removidas são a frase trocada do item (x)) e a story mudam, `.github/` e `web/src` sem diff; `npm test` 2312/2312 no worktree (base `03b4da1` 2264, medida pelo `@qa`; +48 do arquivo, 400 para 448), "Piso de cobertura: OK.", lint e typecheck 0). Guardrails de texto dos workflows (G2 e G3 da `REL-FIX-004` e o detector de chave repetida da `REL-FIX-039`) enganados por formas que o texto mostra de um jeito e o YAML lê de outro (achados TEST-RF39-01 a 03, DOC-RF39-01 e mutante QM4 do gate da `REL-FIX-039`). Detector novo por acréscimo (`foldedFormProblems`) que reprova, fora de comentário e de corpo de escalar em bloco, aspa simples ou `{`/`[` que abrem nó sem fecho na linha, linha que começa por `}` ou `]`, `?` sem a chave inteira na linha e U+FEFF em qualquer lugar; o corpo de escalar em bloco é medido pela coluna do nó que contém o cabeçalho (correção da TEST-RF73-01: chave explícita com mapa ou sequência compacta no valor escondia a aspa ou o `[` aberto da linha de baixo); fonte `? k # comentário` no autoteste da `REL-FIX-039` (QM4 morre); item (x) dos limites acertado. Medido pelo `@qa` na iteração 2: as 7 formas da TEST-RF73-01 e 35 formas novas em volta de escalar em bloco e nó compacto (indicador de recuo explícito, sequência aninhada, chave complexa, tag e âncora, cabeçalho depois de comentário, bloco vazio, tabulação, fluxo, chave compacta entre aspas) reprovam ou são recusadas pelo PyYAML 6.0.3; 50000 formas geradas ao acaso no `with` do checkout, 14123 aceitas pelo detector, pela cópia do G2 e pelo detector de chave repetida, nenhuma lida pelo PyYAML sem `persist-credentials: false`; 0 achado nos 7 workflows em LF e CRLF e em 15 formas legítimas; 15 mutantes da story refeitos, 14 mortos e K3 equivalente. Pendências low e uma burla anterior à B-95 e fora do escopo dela na B-121. Como o GitHub Actions lê as formas não foi conferido. Vai depois dela, no mesmo arquivo, a B-88 e depois a B-79. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-71 | 0,2 d | as 19 formas de (1) a (5) (14 do `@sm` e 5 do `@po`), com `persist-credentials` e, onde couber, com `node-version`, reprovam com mensagem que diz o arquivo, a linha e o conserto, e cada uma é aceita pelo G2, G3 ou detector de hoje (a amostra engana de fato); a forma da TEST-RF73-01 (chave explícita com mapa ou sequência compacta e escalar em bloco no valor) também reprova; QM4 morre; o item (x) dos limites diz o que a regra nova cobre e a coluna usada no corpo de bloco; nenhum falso positivo nos 7 workflows de hoje nem nos controles (comentário, corpo de bloco, inclusive dentro de nó compacto, aspas e fluxo fechados, apóstrofo e colchete no meio de escalar simples, `#` dentro de aspas, `? k` de uma linha); os testes da `REL-FIX-004`, `026`, `030` e `039` seguem sem afrouxar; no CI do PR, o total do "Quality Gates" é o da base do main mais 48 e "Piso de cobertura: OK."; lint, typecheck e test verdes |
+  linha_nova: |-
+    | B-121 | Guardrails de texto dos workflows, o que sobra do gate da `REL-FIX-073` (B-95), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts` (gate `docs/qa/gates/REL-FIX-073-guardrails-de-workflow-formas-que-o-texto-mostra-e-o-yaml-le-diferente.yml`, iteração 2, medido pelo `@qa` em cópia de `3c41ccc`). (1) SEC-RF73-01 (média, anterior à B-95 e fora do escopo dela): G2 e G3 da `REL-FIX-004` leem só a linha da chave, e uma continuação de escalar simples na linha de baixo, mais recuada, muda o valor que o YAML lê; `node-version: 22.18.0` no primeiro setup-node do `ci.yml` seguido de uma linha com duas barras verticais e `<19` é lido pelo PyYAML 6.0.3 e pelo `yaml` 2.9.0 como um intervalo de versões, e os testes de `tests/unit/guardrails` passam (799/799 em `3c41ccc`, 751/751 em `03b4da1`); com `persist-credentials: false` o valor lido vira um texto que não é o literal; como o `actions/setup-node` e o `actions/checkout` leem esses valores não foi conferido. (2) TEST-RF73-04 (low): os mutantes QK7 e QK7dq (sem marcar o nó na aspa simples ou dupla em `foldedScan`) vivem e não são equivalentes: a chave compacta entre aspas depois de `: ` com escalar em bloco voltaria a esconder a linha de baixo (o PyYAML lê o checkout sem `persist-credentials`); o código acusa, falta a fonte. (3) resto da TEST-RF73-03 (low): a amarração de `foldedGuardAccepts` ao G2 e ao G3 é por texto; acrescentar um `.replace` ao valor no G2 ou no G3 originais (aceitar `true` ou 18.0.0) deixa o arquivo 448/448. Conserto: reprovar a continuação da linha que G2 e G3 leem (não vazia, não comentário, recuo maior que o da chave), com mensagem e conserto, sem afrouxar os testes de hoje; fontes B com chave compacta entre aspas simples e duplas; o (3) fica declarado no item (x) ou some se G2 e G3 virarem funções chamadas pelos dois lados. Média prioridade (pelo (1)) | `@sm` `@po` `@dev` `@qa` | B-95 | 0,15 d (palpite, não medido) | a continuação do `node-version` e do `persist-credentials` reprova com mensagem que diz o arquivo, a linha e o conserto; os mutantes QK7 e QK7dq do gate da `REL-FIX-073` morrem; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+
+historico_iteracao_1:
+  nota: >-
+    Gate da iteração 1 (FAIL, cabeça 8012762, commit 9902967), preservado como estava; os ids de issue abaixo
+    valem para aquela iteração (status atual na lista issues de cima).
+  verdict: FAIL
+  gate: FAIL
+  scope: technical
+  iteration: 1
+  status_reason: >-
+    FAIL, volta ao @dev. O escopo está certo (só web/tests/unit/guardrails/ci-workflows.test.ts e a story; .github/ e
+    web/src sem diff; 2 linhas removidas, as da frase do item (x)), o gate local está verde (lint 0, typecheck 0, npm
+    test 2298/2298, "Piso de cobertura: OK.", arquivo isolado 434/434) e as 22 fontes de burla, os 8 controles e os 12
+    mutantes da story refeitos pelo @qa morrem. Mas o detector novo tem uma burla real, de severidade média, na
+    própria regra que a story entrega (TEST-RF73-01): o corpo de escalar em bloco é pulado a partir do recuo da LINHA
+    do cabeçalho, e não da coluna do nó que o contém. Com uma chave explícita e um mapa compacto no valor
+    ("? k" / ": a: |"), a linha de baixo (coluna 12) é pulada pelo detector, mas o YAML a lê como chave do mapa
+    compacto; uma aspa simples ou um "[" aberto ali engolem o "persist-credentials: false" da coluna 10 (que o G2
+    lê). Os 785 testes de tests/unit/guardrails ficam verdes e o PyYAML 6.0.3 lê o checkout sem
+    persist-credentials (o token fica gravado); a mesma forma tira o node-version do setup-node (G3). É a classe que
+    a B-95 fecha (R1 e R2), e o comentário do item (x) diz "recuo maior que o da chave do cabeçalho", o que o código
+    não faz. Três lacunas low de teste (mutantes próprios vivos) e a cópia de G2/G3 sem amarração aos originais
+    ficam como recomendação na mesma volta.
+  reviewer: 'Quinn (@qa)'
+  updated: '2026-12-09T23:30:00Z'
+  base: 03b4da1
+  head: 8012762
+  branch: 'local/b95 (worktree wt/b95, sobre o main 03b4da1; sem push, sem PR; o origin/main local já andou, rebase a cargo do orquestrador)'
+  commits_reviewed: >-
+    5b52677 (story do @sm), 99bb4ec (validação do @po, GO 8/10), ca9dcd8 (teste do @dev), 8012762 (story do @dev).
+  story_status_transition: >-
+    [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results
+    (motivo: instrução explícita). Com o FAIL, o @dev corrige e o @qa refaz o gate (iteração 2).
+
+  environment:
+    worktree: 'npm run lint, npm run typecheck e npm test da raiz do worktree, na cabeça 8012762 (Node v22.23.5).'
+    copia: >-
+      git archive HEAD (8012762) do repositório inteiro em diretório de rascunho fora da árvore, web/node_modules por
+      link, apagado no fim. Mutantes por script próprio (não o do @dev): trecho tem de casar uma vez no arquivo (M7,
+      Q7 e Q11 casam duas vezes, uma em dupKeyProblems e outra em foldedFormProblems; troca só na segunda, a do
+      detector novo); node --test tests/unit/guardrails/ci-workflows.test.ts em web/; restaura e confere igualdade com
+      o arquivo de HEAD no fim. Burlas e falsos positivos: ci.yml da cópia reescrito (o with do primeiro checkout,
+      linhas 40 a 42, ou do primeiro setup-node, 46 a 49; ou passos no fim do arquivo), node --test em todo
+      tests/unit/guardrails/*.test.ts (785 testes) e leitura do mesmo texto pelo PyYAML 6.0.3 (yaml.safe_load e
+      safe_load_all) e pelo pacote yaml 2.9.0 (parseDocument) do web/node_modules; ci.yml restaurado byte a byte.
+
+  diff_scope: >-
+    git diff --stat 03b4da1..HEAD: web/tests/unit/guardrails/ci-workflows.test.ts (+307, -2) e a story (+455). Nada em
+    .github/, web/src, supabase/ ou .aiox-core/. As 2 linhas removidas são a frase "linha que parece chave dentro de
+    aspas simples ou de coleção em fluxo abertas e fechadas em outra linha (pendência B-95)" do item (x), trocada
+    (D4 do @po); nenhuma asserção removida. test( de topo: 43 em 03b4da1, 46 na cabeça; nenhum skip, only nem todo;
+    nenhum console. nem escrita em disco nas linhas novas; imports iguais (node:assert/strict, node:fs, node:path,
+    node:test). Teste e story sem caractere invisível (categorias Cc fora o \n, Cf, Zl, Zp, Co e Zs fora o espaço: 0,
+    script do @qa); U+FEFF só por escape. Amostras sintéticas, sem PII.
+
+  gates_run_by_qa:
+    lint: 'exit 0 (eslint src/ scripts/ tests/, sem saída).'
+    typecheck: 'exit 0 (tsc --noEmit).'
+    test: '2298/2298 (fail 0, cancelled 0, skipped 0, todo 0), "Piso de cobertura: OK.". Base 03b4da1 2264 (do orquestrador, não remedida pelo @qa); +34 = 434 - 400 do arquivo.'
+    arquivo_isolado: '434/434 na cópia, cerca de 0,6 s.'
+    guardrails_inteiros: '785/785 (tests/unit/guardrails/*.test.ts) na cópia sem mutação.'
+
+  mutations:
+    da_story_refeitos:
+      resumo: '12 refeitos pelo @qa (amostra pedida de pelo menos 8, com M6, M9, M14 e QM4): 12 mortos, mesmos testes que o Dev Agent Record.'
+      M1_sem_R1: 'morto 7/434: F1-pc, F1-nv, A1, A4, F3a-pc, F3a-nv, AC7.'
+      M2_sem_aberta_de_R2: 'morto 9/434: F2-pc, F2-nv, F2s-pc, A2, A3, F3b-pc, F3b-nv, ITEM-FLUXO, AC7.'
+      M3_sem_R3: 'morto 6/434: F4a-pc, F4b-pc, F4c-pc, F4d, A5, ITEM-Q.'
+      M5_R4_so_na_linha_1: 'morto 1/434: F5-MEIO.'
+      M6_nao_pula_comentario: 'morto 1/434: só C-COMENT (confirma a divergência declarada pelo @dev: o AC1 não cai, as linhas 309, 310, 386 e 387 do ci.yml têm a aspa no meio de escalar simples).'
+      M7_nao_pula_corpo_de_bloco: 'morto 32/434: AC1, fontes B e C, AC7.'
+      M8_R1_so_na_abertura: 'morto 3/434: F1-pc, F1-nv, AC7 (mutante do @qa: acusa só com at > 0).'
+      M8b_sem_fecho: 'morto 5/434: F2-pc, F2-nv, F2s-pc, A2, A3.'
+      M9_item_antes_do_interrogacao: 'morto 1/434: ITEM-Q (mutante do @qa: sem tirar o "- " da frente).'
+      M14_comentario_cortado_antes_das_aspas: 'morto 1/434: C-MEIO (pelo name: ''a # b'', como o @dev declarou; o run: echo ''a # b'' sozinho não mataria).'
+      M15_sem_interrogacao_com_comentario: 'morto 1/434: A5.'
+      QM4: 'morto 1/434: REL-FIX-039 (AC3): QM4-FONTE.'
+    proprios_do_qa:
+      Q1_G2_original_afrouxado: 'VIVO 434/434: o G2 original aceitando "persist-credentials: true" deixa o arquivo verde; a cópia em foldedGuardAccepts não percebe. TEST-RF73-03.'
+      Q1b_G3_original_afrouxado: 'VIVO 434/434: o G3 original aceitando 18.0.0; idem. TEST-RF73-03.'
+      Q2_copia_de_G2_afrouxada: 'morto 1/434: REL-FIX-073 (AC2 a AC6, D4).'
+      Q3_copia_de_G3_afrouxada: 'morto 1/434: REL-FIX-073 (AC2 a AC6, D4).'
+      Q4_copia_sem_a_contagem_de_mencoes: 'VIVO 434/434. TEST-RF73-03.'
+      Q5_sem_a_aspa_escapada: 'VIVO 434/434: "''''" tratado como fecho; nenhuma fonte B tem aspa aberta com '''' dentro. TEST-RF73-02.'
+      Q6_aspa_dupla_sem_escape: 'vivo 434/434; equivalente na prática (aspa dupla com escape já reprova no AC22 da REL-FIX-030).'
+      Q7_sem_dividir_CR: 'VIVO 434/434: nenhuma fonte com CR ou CRLF (o @dev mediu CRLF à mão, sem fonte). TEST-RF73-02.'
+      Q8_interrogacao_nao_abre_no: 'VIVO 434/434: nenhuma fonte com "? ''k" aberto. TEST-RF73-02.'
+      Q9_ancora_nao_e_propriedade: 'vivo 434/434; equivalente na prática (âncora reprova sozinha no AC22 da REL-FIX-026).'
+      Q10_bloco_dentro_de_fluxo: 'vivo 434/434; equivalente na prática (a linha com fluxo aberto já reprova).'
+      Q11_bloco_pula_o_mesmo_recuo: 'VIVO 434/434: nenhuma fonte com aspa ou fluxo aberto no mesmo recuo de um cabeçalho de bloco anterior (toda fonte B vem depois de "      - name:", que zera o bloco). TEST-RF73-02.'
+      Q12_fecho_so_com_chave: 'morto 2/434: F2s-pc, A3.'
+      Q13_tag_sem_forma_verbatim: 'vivo 434/434; low/info: "!<...>" com vírgula; a B-79 vai reprovar "!<" em toda linha.'
+      Q14_virgula_de_fluxo_nao_abre_no: 'morto 32/434.'
+      Q15_dois_pontos_colado_em_fluxo: 'vivo 434/434; equivalente na prática (fluxo aberto já reprova; fluxo fechado na linha não esconde nada).'
+
+  ataques:
+    versao_do_leitor: 'PyYAML 6.0.3 (python3, yaml.__version__) e pacote yaml 2.9.0 (web/node_modules/yaml).'
+    burla_real_TEST_RF73_01:
+      W1: >-
+        with do primeiro checkout do ci.yml trocado por "        with:" / "          fetch-depth: 0" / "          ? k" /
+        "          : a: |" / "            b: 'web" / "          persist-credentials: false" / "            c'".
+        tests/unit/guardrails 785/785. PyYAML: with = {fetch-depth: 0, k: {a: '', b: 'web persist-credentials: false
+        c'}}, sem persist-credentials. yaml 2.9.0: MISSING_CHAR (recusa, como as formas da B-95).
+      W5_W7: 'o mesmo com ">-" e "|-" no cabeçalho, e com "ref: main" depois: 785/785; PyYAML sem persist-credentials.'
+      W4_fluxo: '"            b: [" no lugar da aspa e "            c ]" no fim: 785/785; PyYAML: k.b = [{persist-credentials: "false c"}], sem a chave no with.'
+      W6_sequencia_compacta: '": - |" e "            - ''web": 785/785; PyYAML: k = ["", "web persist-credentials: false c"].'
+      W3b_setup_node: >-
+        o mesmo no primeiro setup-node com "node-version: 22.18.0" sem aspas (G3 aceita): 785/785; PyYAML: with sem
+        node-version (o job usa o Node do runner).
+      causa: >-
+        foldedFormProblems guarda em block a coluna da linha (recuo mais os "- " tirados) e pula toda linha de recuo
+        maior. Com "? " ou ": " seguidos de mapa ou sequência compacta, o nó que contém o escalar em bloco começa duas
+        colunas depois (12), e o YAML termina o corpo já na coluna 12; o detector pula a linha 12 sem lê-la.
+        W2 (o mesmo com "? a: |" na chave) dá ConstructorError no PyYAML (mapa como chave), por isso a forma útil é
+        no valor (": ").
+    tentativas_barradas:
+      V1_V3_V11_ancora_na_chave: '"&a persist-credentials: true", "? &a persist-credentials", "!!str &a ..." e "&v node-version: ''18.0.0''": PyYAML lê o último valor, mas o AC22 da REL-FIX-026 reprova (116 falhas).'
+      V4_ancora_no_with: '"        &w with:" / "ref: main": PyYAML sem persist-credentials; reprova pela REL-FIX-026.'
+      V5_alias_na_chave: '"*k : true": reprova pela REL-FIX-026.'
+      V6_V7_aspa_dupla_com_escape: 'chave "persist\x2dcredentials" e aspa dupla aberta com \" no fim: reprovam pelo AC22 da REL-FIX-030 (59 falhas).'
+      V8_tabulacao: '"persist-credentials\t:\ttrue": reprova pela REL-FIX-039 (o PyYAML também recusa).'
+      V9_NEL_no_meio: 'U+0085 no meio da linha com a chave repetida: reprova pela REL-FIX-039 (divide a linha).'
+      V10_CR_com_aspa: '"sparse-checkout: ''web\r" + a linha do false + "''": reprova pelo G2 e pela REL-FIX-073 (AC1).'
+      V12_V13_documento_multiplo: '"---" no fim com um segundo documento (e "--- ''a" / "name: x''"): reprova pela REL-FIX-039 (name repetido na coluna 0); PyYAML safe_load recusa (ComposerError). Como o Actions lê vários documentos: não conferido.'
+    falsos_positivos:
+      resultado: '0 achado do detector novo e arquivo 434/434 em todas, passos acrescentados no fim do ci.yml da cópia.'
+      formas: >-
+        P1 expressões ${{ }} em name, if e run (com && e aspas simples dentro); P2 if: entre aspas duplas e simples;
+        P3 run: | com if [ ], jq '{a: .b}', node -e com fluxo em duas linhas, heredoc com { e ] sozinhos; P4 run: >-
+        com aspa e [ abertos; P5 env com fromJSON('[...]'), lista e mapa em fluxo de uma linha (L: [1, 2, 3],
+        O: { a: 1, b: 'x' }); P6 env com JSON de uma linha entre aspas simples (com ''); P7 comentário de fim de
+        linha com aspa, { e [; P8 name: entre aspas com dois-pontos e run: entre aspas duplas com aspa simples e [;
+        P9 if: hashFiles('**/package-lock.json') != ''. (A P5 tem um erro de YAML meu no M; o detector não a acusou.)
+      nao_testado: 'matriz de job (strategy.matrix) em fluxo de uma linha no nível do job: não acrescentada (só passos no fim do arquivo); a forma tem a mesma regra da P5.'
+
+  assessments:
+    a_burlas_novas: >-
+      Uma burla real, de severidade média (TEST-RF73-01): chave explícita com valor em mapa ou sequência compacta
+      cujo escalar em bloco faz o detector pular a linha de baixo, onde uma aspa simples ou um "[" aberto engolem a
+      linha que o G2 ou o G3 leem. Medido nos 785 testes de guardrails e no PyYAML 6.0.3. Média, não low como as
+      formas da B-95 no gate da REL-FIX-039, porque não é um limite declarado: é defeito na regra entregue para fechar
+      esta classe (R1 e R2), contra o próprio texto do item (x) ("recuo maior que o da chave do cabeçalho"), com o
+      conserto pequeno e dentro do escopo, e a linha do plano diria "as formas reprovam". As tentativas com âncora,
+      alias, aspa dupla com escape, tabulação, NEL, CR e documento múltiplo são barradas por guardrails anteriores.
+    b_falsos_positivos: 'Nenhum nas 9 formas legítimas comuns (ver ataques.falsos_positivos) nem nos 7 workflows reais (AC1).'
+    c_copia_foldedGuardAccepts: >-
+      Pode divergir sem teste acusar no sentido "original muda": afrouxar o G2 ou o G3 original deixa tudo verde
+      (Q1, Q1b vivos), então a D4 ("a burla engana o guardrail de hoje") passaria a provar contra uma cópia velha.
+      No sentido "cópia muda", afrouxar a cópia é pego pelo teste D4 (Q2, Q3 mortos); tirar a contagem de menções da
+      cópia não (Q4 vivo). Hoje a cópia é igual ao original (regex do G2 idêntica; G3 compara com o piso, o que
+      implica X.Y.Z); a única diferença de comportamento é que a cópia não exige pelo menos um checkout no ci.yml,
+      irrelevante porque a amostra sempre tem o checkout real. Low (TEST-RF73-03).
+    d_acs: 'Ver ac_trace.'
+
+  ac_trace:
+    AC1: 'CUMPRIDO. Varredura real 0 achado (teste verde); mensagem por linha com arquivo, linha, texto e conserto.'
+    AC2: 'CUMPRIDO na letra (F1-pc e F1-nv acusam linhas 4 e 6 da fonte; A1, A4 a 4; D4 vale). A regra R1 não vale para aspa aberta na linha de baixo de ": a: |" (TEST-RF73-01).'
+    AC3: 'CUMPRIDO na letra (F2-pc, F2-nv, F2s-pc, A2, A3 com abertura e fecho). A R2 não vale para "[" aberto na linha de baixo de ": a: |" (TEST-RF73-01, W4).'
+    AC4: 'CUMPRIDO. F3a e F3b (pc e nv) acusam a abertura; D4 com dupKeyProblems [].'
+    AC5: 'CUMPRIDO. F4a, F4b, F4c, F4d, A5 acusam o ?; C-EXPL mostra "? k" e "? k # c" sem acusação.'
+    AC6: 'CUMPRIDO. F5 só a linha 1 com motivo U+FEFF; F5-MEIO acusa a linha do meio.'
+    AC7: 'CUMPRIDO. assert.equal na mensagem inteira (dois arquivos, texto aparado a 120); M8, M11a a M11d mortos (M11 conferido pelo @dev; M8 refeito pelo @qa).'
+    AC8: 'CUMPRIDO. 8 controles C verdes no detector, no dupKeyProblems e na cópia de G2/G3; mais 9 formas do @qa sem falso positivo.'
+    AC9: 'CUMPRIDO. QM4-FONTE no fim de DUP_KEY_SOURCES; QM4 morto pelo @qa; nenhuma outra linha da tabela mudou.'
+    AC10: 'CUMPRIDO no texto (R1 a R4, falso positivo aceito, Actions não conferido; frase trocada), com uma afirmação que o código não cumpre: "recuo maior que o da chave do cabeçalho" (o código usa o recuo da linha; TEST-RF73-01).'
+    AC11: 'CUMPRIDO contra 03b4da1: só linhas + menos as 2 da frase; 43 para 46 test(; 400 para 434 no arquivo; nenhum skip, todo ou only.'
+    AC12: 'CUMPRIDO para a tabela da story (12 refeitos, mortos). Mutantes próprios vivos: TEST-RF73-02 e 03.'
+    AC13: 'CUMPRIDO. Imports node:* iguais; sem console. nem escrita em disco; guardrails-sem-import verde na suíte.'
+    AC14: 'CUMPRIDO. Ver diff_scope.'
+    AC15: 'CUMPRIDO. lint 0, typecheck 0, 2298/2298, piso OK; 0 invisível literal; sem PII; git status limpo antes deste gate.'
+
+  seven_checks:
+    1_codigo: 'FAIL. foldedScan e foldedFormProblems legíveis e comentados; o recorte do corpo de escalar em bloco usa a coluna errada depois de "? " ou ": " com nó compacto (TEST-RF73-01).'
+    2_testes: 'CONCERNS. 22 burlas, 8 controles, D4 não vazia, mensagem inteira conferida, 12 mutantes da story mortos; faltam fontes para TEST-RF73-01 e para os mutantes próprios Q4, Q5, Q7, Q8, Q11.'
+    3_acs: 'OK na letra (AC1 a AC15); AC2, AC3 e AC10 com ressalva de TEST-RF73-01.'
+    4_regressao: 'OK. Suíte inteira verde; nenhum teste antigo editado; QM4-FONTE só acrescentada.'
+    5_desempenho: 'N/A. Só teste; arquivo isolado em cerca de 0,6 s.'
+    6_seguranca: 'FAIL. A burla TEST-RF73-01 deixa um checkout sem persist-credentials: false (token no .git/config do job) ou um setup-node sem node-version com todos os guardrails verdes, segundo o PyYAML 6.0.3. Como o Actions lê: não conferido.'
+    7_documentacao: 'CONCERNS. Item (x) diz "recuo maior que o da chave do cabeçalho", o que o código não faz (TEST-RF73-01). Dev Agent Record coerente com o medido.'
+
+  issues:
+    - id: TEST-RF73-01
+      severity: medium
+      category: security
+      owner: '@dev (volta desta story)'
+      blocking: true
+      status: open
+      finding: >-
+        O detector novo pula como corpo de escalar em bloco toda linha de recuo maior que o da LINHA do cabeçalho
+        (block = column, com column = recuo mais os "- " tirados). Quando o cabeçalho está num mapa ou sequência
+        compacta depois de "? " ou ": " (": a: |", ": - |", com ">-" ou "|-" também), o YAML termina o corpo na
+        coluna do nó compacto (12, com a linha em 10), e a linha da coluna 12 é chave ou item lido pelo YAML, mas não
+        pelo detector. Uma aspa simples ou um "[" aberto nela engolem as linhas de baixo. Medido (W1, W4, W5, W6, W7,
+        W3b em ataques.burla_real_TEST_RF73_01): tests/unit/guardrails 785/785 e o PyYAML 6.0.3 lê o primeiro checkout
+        do ci.yml sem persist-credentials ou o primeiro setup-node sem node-version. O pacote yaml 2.9.0 recusa
+        (MISSING_CHAR), como nas formas da B-95; o Actions não foi conferido. O item (x) diz "recuo maior que o da
+        chave do cabeçalho", o que o código não faz.
+      recommendation: >-
+        Fazer o recorte do bloco usar a coluna do nó que contém o cabeçalho: na varredura da linha, tratar "? " e ": "
+        no começo como os "- " (somar à coluna) e, num mapa compacto, usar a coluna da chave que vem antes do
+        cabeçalho; ou, mais simples e conservador, reprovar a linha que tem "? " ou ": " seguido de mapa ou sequência
+        compacta na mesma linha (forma rara em workflow; conferir que os 7 workflows de hoje seguem com 0 achado).
+        Fontes B novas com D4: W1 (aspa, persist-credentials), W4 (fluxo), W6 (": - |"), W3b (setup-node, G3);
+        controle C com ": a: |" e corpo legítimo, se a primeira opção for a escolhida. Corrigir a frase do item (x)
+        para dizer a coluna usada. Mutante: voltar ao recuo da linha tem de derrubar W1.
+    - id: TEST-RF73-02
+      severity: low
+      category: tests
+      owner: '@dev (na mesma volta) ou orquestrador (plano, linha nova B-121)'
+      blocking: false
+      status: open
+      finding: >-
+        Mutantes próprios vivos por falta de fonte (o código está certo; o teste não o prende): Q5 (sem a aspa
+        escapada; nenhuma fonte com aspa aberta e '' dentro), Q7 (sem dividir por CR; nenhuma fonte com CR ou CRLF,
+        embora o item (x) declare que CR divide a linha), Q8 ("? " não abre nó; nenhuma fonte "? 'k" aberto) e Q11
+        (bloco pulando o mesmo recuo do cabeçalho; nenhuma fonte com a forma no mesmo recuo de um "run: |" anterior).
+      recommendation: >-
+        Fontes B: aspa aberta com '' dentro (x: 'it''s / ... / '), F1-pc com CRLF (ou só CR) escrita por escape,
+        "? 'persist-credentials" aberto e uma forma no recuo 8 logo depois de um "run: |" do mesmo passo.
+    - id: TEST-RF73-03
+      severity: low
+      category: tests
+      owner: '@dev (na mesma volta) ou orquestrador (plano, linha nova B-121)'
+      blocking: false
+      status: open
+      finding: >-
+        foldedGuardAccepts copia o G2 e o G3 sem amarração aos testes originais: afrouxar o G2 ou o G3 original deixa
+        o arquivo 434/434 (Q1, Q1b), e a D4 passaria a provar contra a cópia velha. Tirar da cópia a contagem de
+        menções também passa (Q4).
+      recommendation: >-
+        Um teste que leia o próprio arquivo e confira que a expressão do G2 e as do G3 (match de node-version, tira
+        comentário, tira aspas, igual ao piso) aparecem iguais no test( do G2/G3 e em foldedGuardAccepts, sem editar
+        o G2 nem o G3; uma fonte B com dois checkouts e um só reconhecido (contagem) para matar Q4.
+    - id: INFO-RF73-01
+      severity: info
+      category: tests
+      owner: '-'
+      blocking: false
+      status: open
+      finding: >-
+        Mutantes próprios vivos e equivalentes na prática: Q6 (aspa dupla sem escape; AC22 da REL-FIX-030), Q9
+        (âncora não é propriedade; REL-FIX-026), Q10 e Q15 (fluxo aberto já reprova), Q13 (tag verbatim com vírgula;
+        a B-79 reprova "!<"). Documento múltiplo ("---") não é regra desta story e hoje reprova por outro caminho só
+        quando repete chave da coluna 0; como o Actions lê vários documentos não foi conferido.
+      recommendation: 'Nenhuma ação própria.'
+
+  conditions:
+    - id: COND-RF73-01
+      owner: 'orquestrador / @devops'
+      blocking: true
+      status: open
+      condition: >-
+        Só depois do re-gate do @qa com PASS ou CONCERNS (iteração 2, TEST-RF73-01 fechada): CI do PR verde na cabeça
+        que for mesclada, sem teste instável; no "Quality Gates", os testes REL-FIX-073 (AC1, AC7, D4 e um por fonte),
+        o REL-FIX-039 (AC3) QM4-FONTE ok, o total da base do main mais o acréscimo do arquivo e "Piso de cobertura:
+        OK."; .github/ e web/src sem diff no PR.
+
+  not_executed:
+    - 'CI do PR: sem push nem PR (COND-RF73-01).'
+    - 'Rebase sobre o origin/main atual: não feito; diff conferido contra 03b4da1, como pedido.'
+    - 'npm test da base 03b4da1 pelo @qa: não remedido (2264 do orquestrador).'
+    - 'Mutantes M4, M10, M11a a M11d, M12 e M13 da tabela da story: não refeitos (amostragem de 12; o @dev os declarou mortos).'
+    - 'Como o GitHub Actions lê W1 a W7 e as formas da story: não conferido (só PyYAML 6.0.3 e yaml 2.9.0).'
+    - 'Formas em outros workflows além do ci.yml e matriz de job em fluxo: não testadas.'
+    - 'Suíte inteira, tsc e eslint por mutante: só o arquivo isolado (os mutantes mudam só ele).'
+    - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+    - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+  next_steps:
+    - '@dev: corrigir TEST-RF73-01 (recorte do bloco ou reprovação da forma compacta), fontes W1, W4, W6, W3b com D4, frase do item (x); de preferência também TEST-RF73-02 e 03 (fontes e amarração da cópia); lint, typecheck, test; Status Ready for Review.'
+    - '@qa: re-gate (iteração 2) com W1 a W7 e os mutantes Q4, Q5, Q7, Q8, Q11.'
+    - 'Orquestrador: não usar closure_proposals.b_95_implementada antes do re-gate; a B-121 só se o re-gate deixar TEST-RF73-02 ou 03 abertos.'
+
+  closure_proposals:
+    nota: >-
+      Textos para o orquestrador. O @qa NÃO editou o plano. Com o FAIL, a B-95 continua aberta; a linha
+      b_95_implementada abaixo só vale depois do re-gate com PASS ou CONCERNS (o re-gate a reescreve com os números
+      novos). Cada linha tem 6 colunas (id, descrição, responsáveis, dependência, estimativa, critério) e exatamente 7
+      barras verticais, sem barra dentro de célula (conferido por script). A B-95 parte do texto proposto na story
+      (seção "Texto proposto para o plano"), com o começo trocado pelo estado e pelo gate e o critério acrescido da
+      TEST-RF73-01; responsáveis, dependência e estimativa iguais aos da story. A linha nova usa o número B-121, dado
+      pelo orquestrador.
+    b_95_implementada: |-
+      | B-95 | **Implementada em 2026-12-09, aguardando CI do PR e merge** (story `REL-FIX-073`, GO 8/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-073-guardrails-de-workflow-formas-que-o-texto-mostra-e-o-yaml-le-diferente.yml`, FAIL na iteração 1 pela burla TEST-RF73-01, a fechar no re-gate; só `web/tests/unit/guardrails/ci-workflows.test.ts` e a story mudam, `.github/` e `web/src` sem diff; `npm test` 2298/2298 no worktree na iteração 1, "Piso de cobertura: OK."). Guardrails de texto dos workflows (G2 e G3 da `REL-FIX-004` e o detector de chave repetida da `REL-FIX-039`) enganados por formas que o texto mostra de um jeito e o YAML lê de outro (achados TEST-RF39-01 a 03, DOC-RF39-01 e mutante QM4 do gate da `REL-FIX-039`). Detector novo por acréscimo (`foldedFormProblems`) que reprova, fora de comentário e de corpo de escalar em bloco, aspa simples ou `{`/`[` que abrem nó sem fecho na linha, linha que começa por `}` ou `]`, `?` sem a chave inteira na linha e U+FEFF em qualquer lugar; fonte `? k # comentário` no autoteste da `REL-FIX-039` (QM4 morre); item (x) dos limites acertado (a frase errada sai, o resto por acréscimo). No gate, o `@qa` achou que o corpo de escalar em bloco era pulado pelo recuo da linha e não pela coluna do nó (chave explícita com mapa compacto no valor esconde a aspa ou o `[` aberto da linha de baixo; PyYAML 6.0.3 lê o checkout sem `persist-credentials`). Como o GitHub Actions lê as formas não foi conferido. Vai depois dela, no mesmo arquivo, a B-88 e depois a B-79. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-71 | 0,2 d | as 19 formas de (1) a (5) (14 do `@sm` e 5 do `@po`), com `persist-credentials` e, onde couber, com `node-version`, reprovam com mensagem que diz o arquivo, a linha e o conserto, e cada uma é aceita pelo G2, G3 ou detector de hoje (a amostra engana de fato); a forma da TEST-RF73-01 (chave explícita com mapa ou sequência compacta e escalar em bloco no valor) também reprova; QM4 morre; o item (x) dos limites diz o que a regra nova cobre (DOC-RF39-01); nenhum falso positivo nos 7 workflows de hoje nem nos controles (comentário, corpo de bloco, aspas e fluxo fechados, apóstrofo e colchete no meio de escalar simples, `#` dentro de aspas, `? k` de uma linha); os testes da `REL-FIX-004`, `026`, `030` e `039` seguem sem afrouxar; lint, typecheck e test verdes |
+    linha_nova: |-
+      | B-121 | Guardrail de formas da `REL-FIX-073` (B-95), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-073-guardrails-de-workflow-formas-que-o-texto-mostra-e-o-yaml-le-diferente.yml`), medidas em cópia de `8012762`; só entra se o re-gate da B-95 as deixar abertas. (1) TEST-RF73-02: mutantes próprios vivos por falta de fonte no autoteste de `foldedFormProblems`: aspa simples aberta com aspa escapada dentro, quebra CR ou CRLF, `?` seguido de aspa simples aberta e forma no mesmo recuo de um `run:` em bloco anterior do mesmo passo; (2) TEST-RF73-03: a cópia de G2 e G3 em `foldedGuardAccepts` não é amarrada aos testes originais (afrouxar o G2 ou o G3 original deixa o arquivo verde) nem tem fonte que exija a contagem de menções. Conserto: fontes B novas e um teste que confira que as expressões da cópia e dos originais são as mesmas, sem editar G2 nem G3. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-95 | 0,1 d (palpite, não medido) | os mutantes Q4, Q5, Q7, Q8 e Q11 do gate da `REL-FIX-073` morrem; afrouxar o G2 ou o G3 original derruba pelo menos um teste; nenhum teste existente afrouxado; lint, typecheck e test verdes |

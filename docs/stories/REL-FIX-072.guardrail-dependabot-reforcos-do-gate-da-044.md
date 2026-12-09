@@ -1,6 +1,6 @@
 # REL-FIX-072 — Guardrail do `dependabot.yml`: reforços do gate da `REL-FIX-044` (lista inteira na mensagem, número da junção no bloco certo, asserções 3 e 4 do G1, ligação à linha do `test(`, peças de `caseNote`) (só teste)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC) · **Data:** 2026-12-09
 **Base da medição:** `origin/main` em `f0d4a9c` (Node v22.23.5; `web/node_modules` do repositório): `npm test` **2264/2264**, "Piso de cobertura: OK." (1 min 4 s); `web/tests/unit/guardrails/dependabot.test.ts` **22/22** isolado (cerca de 0,36 s).
 **Origem:** item **B-99** de `docs/plano-conclusao-2026-12.md:152`; achados **TEST-RF44-01**, **TEST-RF44-02**, **INFO-RF44-01** e **INFO-RF44-02** do gate `docs/qa/gates/REL-FIX-044-guardrail-dependabot-mensagem-numero-e-motivo.yml` (`issues:`, linhas 218 a 268).
@@ -139,15 +139,15 @@ Controles que já morrem: tirar `caixa exata`, `Conserto: ` da nota de `patterns
 
 Todos em `web/tests/unit/guardrails/dependabot.test.ts`; amostras sintéticas; `\u00a0` e qualquer caractere invisível só por escape.
 
-- [ ] **AC1 (lista inteira na falha de (i); TEST-RF44-01).** Teste novo confere, para R4, R12 e R7, a lista da falha de (i) **inteira**: a quantidade de entradas, o número, o texto e o motivo de cada uma, na ordem, e que não há outra além delas (R4: linhas 13 a 20; R12: 14 e 15; R7: 63). Para R4 em CRLF (cada `\n` de R4 trocado por `\r\n`; `achados 0`), confere 60 entradas, números 1 a 60 em ordem. Mata MX1 a MX7.
-- [ ] **AC2 (lista inteira na recusa; TEST-RF44-01).** Teste novo confere que a mensagem do G1 para o arquivo real em CRLF traz as 60 entradas, números 1 a 60 em ordem, cada uma com o motivo `caractere proibido (...)`, sem teto. R3 (11, 42 e 55) segue como está. Mata MX4 a MX6 e MX8 a MX10.
-- [ ] **AC3 (junção só no bloco certo; TEST-RF44-02).** A busca do número da linha que só a regra do nome recusa passa a procurar **só nas linhas do bloco `groups:` do item `/web`** (depois de `    groups:` e até a primeira linha não vazia **e não comentário** (`/^\s*#/`, as que `withoutComments` tira antes de `groupsOf`) sem 5 espaços de recuo, como `groupsOf` vê o bloco), mantendo o filtro de 6 espaços e o conjunto de linhas já usadas. Amostras novas: O12 (`- x` sob `ignore:` antes de `groups:`) dá a linha 8; O12b (`- x` sob `labels:` de outro item) dá a linha 10; O12c dá a linha 8 (mata MX11); O12e (comentário) dá a linha 7; O12f (comentário de 2 espaços dentro do bloco) dá a linha 9 (hoje 6; mata MX13c). Em todas, o `unrecognized` é o de hoje e todo `number` de `details` é inteiro de 1 até o total de linhas (asserção explícita: nunca 0 nem negativo). O comentário de `analyze` (`:301-303`) e a nota do limite declarado passam a dizer o que vale (a região). Se o `@dev` não provar que a região é sempre achada quando `groupsOf` devolve nomes, a busca cai no arquivo inteiro (nunca número 0 ou negativo) e ele registra isso. Mata MX11 a MX13 e MX13c; J1, J2 e J3 seguem iguais.
-- [ ] **AC4 (asserções 3 e 4 do G1 com texto ruim; INFO-RF44-01).** Teste novo chama `g1` com (a) o arquivo real com o grupo `development-minor-patch` renomeado para `dev-minor-patch` (troca de `      development-minor-patch:` por `      dev-minor-patch:`, conferida, casa uma vez) e confere a mensagem inteira da asserção 3: `o analisador não leu o grupo development-minor-patch do bloco npm de /web`, `(grupos lidos: [production-minor-patch, dev-minor-patch])`, `indentação mudou?` e o `FIX`; (b) o arquivo real com `    multi-ecosystem-group: infra` antes de `    groups:` e confere a mensagem da asserção 4 (`não pode ter multi-ecosystem-group (fora do escopo da REL-FIX-010)`). Em ambos, a falha é a da asserção esperada e não a da 1 nem a da 2 (conferido pelo começo da mensagem). Mata MX14 a MX19.
-- [ ] **AC5 (`unquoted` lido; INFO-RF44-01).** Teste novo confere que `analyze(texto).unquoted` é `['development-minor-patch']` para o arquivo real com a exclusão sem aspas (`- @playwright/test`) e `[]` para a exclusão entre aspas duplas e entre aspas simples (formas legítimas). Mata MX20. A asserção 6 do `g1` fica como está (D1).
-- [ ] **AC6 (ligação à linha do `test(`; INFO-RF44-01).** A ligação (`REL-FIX-044 AC5 (ligação)`) passa a conferir também que a **linha inteira** do `test(` do G1 é a esperada, sem opção entre o nome e `() =>` (ou que existe exatamente uma linha assim). Acréscimo de asserção; as três de hoje ficam. Mata MX24 a MX26 (MX27 morre junto pela linha inteira, mas não é exigido; D5 do `@po`).
-- [ ] **AC7 (mensagem de falha certa e onde ampliar).** Cada asserção nova diz o **motivo certo** e **onde ampliar**: nomeia o caso (R4, CRLF, O12, ...), mostra esperado e lido, e aponta a função (`detailList`, `webItemLines`, `analyze` na junção, `g1`, `caseNote`) ou a tabela onde acrescentar mais um caso. Nenhuma asserção nova depende de a lista estar certa para dizer que está certa (a lista esperada é literal no teste, não `detailList(analyze(...).details)`, que um mutante em `detailList` alteraria igual nos dois lados).
-- [ ] **AC8 (peças de `caseNote` com contexto; INFO-RF44-02).** Teste novo confere, na nota de `patterns` e na de `exclude-patterns`, cada frase da nota com contexto (por exemplo `que casa @playwright/test sem caixa: o Dependabot compara sem caixa (WildcardMatcher, dependabot-core d516f7f)` e `que só exclui @playwright/test sem caixa: o teste compara a exclusão com caixa exata, de propósito (alarme falso aceito); não afrouxe o teste.`, mais os dois consertos), de modo que sair uma das duas `sem caixa` da nota de `patterns` reprove. O limite de 600 caracteres e o acréscimo vazio sem caso de caixa (REL-FIX-040 AC4) ficam. Mata MX28 a MX30 (e MX31 a MX36, D2).
-- [ ] **AC9 (formas legítimas continuam passando).** Nenhum dos itens abaixo muda de resultado:
+- [x] **AC1 (lista inteira na falha de (i); TEST-RF44-01).** Teste novo confere, para R4, R12 e R7, a lista da falha de (i) **inteira**: a quantidade de entradas, o número, o texto e o motivo de cada uma, na ordem, e que não há outra além delas (R4: linhas 13 a 20; R12: 14 e 15; R7: 63). Para R4 em CRLF (cada `\n` de R4 trocado por `\r\n`; `achados 0`), confere 60 entradas, números 1 a 60 em ordem. Mata MX1 a MX7.
+- [x] **AC2 (lista inteira na recusa; TEST-RF44-01).** Teste novo confere que a mensagem do G1 para o arquivo real em CRLF traz as 60 entradas, números 1 a 60 em ordem, cada uma com o motivo `caractere proibido (...)`, sem teto. R3 (11, 42 e 55) segue como está. Mata MX4 a MX6 e MX8 a MX10.
+- [x] **AC3 (junção só no bloco certo; TEST-RF44-02).** A busca do número da linha que só a regra do nome recusa passa a procurar **só nas linhas do bloco `groups:` do item `/web`** (depois de `    groups:` e até a primeira linha não vazia **e não comentário** (`/^\s*#/`, as que `withoutComments` tira antes de `groupsOf`) sem 5 espaços de recuo, como `groupsOf` vê o bloco), mantendo o filtro de 6 espaços e o conjunto de linhas já usadas. Amostras novas: O12 (`- x` sob `ignore:` antes de `groups:`) dá a linha 8; O12b (`- x` sob `labels:` de outro item) dá a linha 10; O12c dá a linha 8 (mata MX11); O12e (comentário) dá a linha 7; O12f (comentário de 2 espaços dentro do bloco) dá a linha 9 (hoje 6; mata MX13c). Em todas, o `unrecognized` é o de hoje e todo `number` de `details` é inteiro de 1 até o total de linhas (asserção explícita: nunca 0 nem negativo). O comentário de `analyze` (`:301-303`) e a nota do limite declarado passam a dizer o que vale (a região). Se o `@dev` não provar que a região é sempre achada quando `groupsOf` devolve nomes, a busca cai no arquivo inteiro (nunca número 0 ou negativo) e ele registra isso. Mata MX11 a MX13 e MX13c; J1, J2 e J3 seguem iguais.
+- [x] **AC4 (asserções 3 e 4 do G1 com texto ruim; INFO-RF44-01).** Teste novo chama `g1` com (a) o arquivo real com o grupo `development-minor-patch` renomeado para `dev-minor-patch` (troca de `      development-minor-patch:` por `      dev-minor-patch:`, conferida, casa uma vez) e confere a mensagem inteira da asserção 3: `o analisador não leu o grupo development-minor-patch do bloco npm de /web`, `(grupos lidos: [production-minor-patch, dev-minor-patch])`, `indentação mudou?` e o `FIX`; (b) o arquivo real com `    multi-ecosystem-group: infra` antes de `    groups:` e confere a mensagem da asserção 4 (`não pode ter multi-ecosystem-group (fora do escopo da REL-FIX-010)`). Em ambos, a falha é a da asserção esperada e não a da 1 nem a da 2 (conferido pelo começo da mensagem). Mata MX14 a MX19.
+- [x] **AC5 (`unquoted` lido; INFO-RF44-01).** Teste novo confere que `analyze(texto).unquoted` é `['development-minor-patch']` para o arquivo real com a exclusão sem aspas (`- @playwright/test`) e `[]` para a exclusão entre aspas duplas e entre aspas simples (formas legítimas). Mata MX20. A asserção 6 do `g1` fica como está (D1).
+- [x] **AC6 (ligação à linha do `test(`; INFO-RF44-01).** A ligação (`REL-FIX-044 AC5 (ligação)`) passa a conferir também que a **linha inteira** do `test(` do G1 é a esperada, sem opção entre o nome e `() =>` (ou que existe exatamente uma linha assim). Acréscimo de asserção; as três de hoje ficam. Mata MX24 a MX26 (MX27 morre junto pela linha inteira, mas não é exigido; D5 do `@po`).
+- [x] **AC7 (mensagem de falha certa e onde ampliar).** Cada asserção nova diz o **motivo certo** e **onde ampliar**: nomeia o caso (R4, CRLF, O12, ...), mostra esperado e lido, e aponta a função (`detailList`, `webItemLines`, `analyze` na junção, `g1`, `caseNote`) ou a tabela onde acrescentar mais um caso. Nenhuma asserção nova depende de a lista estar certa para dizer que está certa (a lista esperada é literal no teste, não `detailList(analyze(...).details)`, que um mutante em `detailList` alteraria igual nos dois lados).
+- [x] **AC8 (peças de `caseNote` com contexto; INFO-RF44-02).** Teste novo confere, na nota de `patterns` e na de `exclude-patterns`, cada frase da nota com contexto (por exemplo `que casa @playwright/test sem caixa: o Dependabot compara sem caixa (WildcardMatcher, dependabot-core d516f7f)` e `que só exclui @playwright/test sem caixa: o teste compara a exclusão com caixa exata, de propósito (alarme falso aceito); não afrouxe o teste.`, mais os dois consertos), de modo que sair uma das duas `sem caixa` da nota de `patterns` reprove. O limite de 600 caracteres e o acréscimo vazio sem caso de caixa (REL-FIX-040 AC4) ficam. Mata MX28 a MX30 (e MX31 a MX36, D2).
+- [x] **AC9 (formas legítimas continuam passando).** Nenhum dos itens abaixo muda de resultado:
   - o `.github/dependabot.yml` real: `g1` passa, `fileShapeDetails` e `analyze().details` vazios;
   - R5, R10 e R11 (falha de (i) sem linha recusada): mensagem sem a cabeça `Linhas fora da forma`;
   - R1, R2 e R3 e a mensagem sem `details` igual à de hoje (REL-FIX-044 AC4);
@@ -155,16 +155,16 @@ Todos em `web/tests/unit/guardrails/dependabot.test.ts`; amostras sintéticas; `
   - O12e: comentário `# - x` antes de `groups:` não é confundido com a linha recusada;
   - `unrecognized` e `fileShapeProblems` iguais, em tipo e conteúdo, nos textos que o arquivo já lê (as fontes da REL-FIX-029, P1 a P21, K1 a K15, J1 a J3, R1 a R12), conferido pelos testes existentes e, na junção, pelas verificações `misplaced` e `unlisted` do AC1/AC2 da REL-FIX-044 (cada número aponta a linha mostrada; os textos de `details` sem repetir são os de `unrecognized`);
   - `caseNote` sem caso de caixa devolve cadeia vazia; nota de grupo com até 600 caracteres.
-- [ ] **AC10 (mutantes).** Cada mutante exigido (MX1 a MX20, MX13c, MX24 a MX26, MX28 a MX36; D2 do `@po`) é refeito pelo `@dev` e pelo `@qa` em cópia do **repositório inteiro** (não só `web/`), com o trecho casando **uma vez** na base e a troca na primeira ocorrência (a do código), e fica vermelho contra o mutante e verde no código. MX27 (não exigido, D5) e os controles que já morrem seguem como estão. O `@dev` declara no Dev Agent Record o que for equivalente, com a prova.
-- [ ] **AC11 (escopo).** `git diff origin/main..HEAD --name-only` lista só `web/tests/unit/guardrails/dependabot.test.ts` e esta story. `.github/dependabot.yml`, `web/src`, `supabase/`, outros testes e PRs do Dependabot sem diff. Nenhuma tabela existente editada (`shapeSources`, `shapeSourcesIteration2`, `caseSamples`, `realVariants`, a tabela do AC3 da REL-FIX-044); testes existentes só ganham asserção (a ligação, AC6), nenhum perde, relaxa, pula ou ganha `only`/`skip`/`todo`. O código do arquivo muda só na busca do número da junção (e no comentário dela). Só `node:*` nos imports.
-- [ ] **AC12 (gate de saída).** Da raiz do worktree: `npm run lint`, `npm run typecheck` e `npm test` verdes, "Piso de cobertura: OK."; `npm test` = **2264 + N** testes, com N = número de `test(` novos pelo diff (o desenho pede 4 testes novos mais a asserção da ligação, 2268; outro valor, justificado no Dev Agent Record). `dependabot.test.ts` isolado: 22 + N, em menos de 1 s.
-- [ ] **AC13 (higiene).** Sem PII; sem caractere invisível literal (conferido por ponto de código no arquivo e na story); sem `console.`; amostras sintéticas.
+- [x] **AC10 (mutantes).** Cada mutante exigido (MX1 a MX20, MX13c, MX24 a MX26, MX28 a MX36; D2 do `@po`) é refeito pelo `@dev` e pelo `@qa` em cópia do **repositório inteiro** (não só `web/`), com o trecho casando **uma vez** na base e a troca na primeira ocorrência (a do código), e fica vermelho contra o mutante e verde no código. MX27 (não exigido, D5) e os controles que já morrem seguem como estão. O `@dev` declara no Dev Agent Record o que for equivalente, com a prova.
+- [x] **AC11 (escopo).** `git diff origin/main..HEAD --name-only` lista só `web/tests/unit/guardrails/dependabot.test.ts` e esta story. `.github/dependabot.yml`, `web/src`, `supabase/`, outros testes e PRs do Dependabot sem diff. Nenhuma tabela existente editada (`shapeSources`, `shapeSourcesIteration2`, `caseSamples`, `realVariants`, a tabela do AC3 da REL-FIX-044); testes existentes só ganham asserção (a ligação, AC6), nenhum perde, relaxa, pula ou ganha `only`/`skip`/`todo`. O código do arquivo muda só na busca do número da junção (e no comentário dela). Só `node:*` nos imports.
+- [x] **AC12 (gate de saída).** Da raiz do worktree: `npm run lint`, `npm run typecheck` e `npm test` verdes, "Piso de cobertura: OK."; `npm test` = **2264 + N** testes, com N = número de `test(` novos pelo diff (o desenho pede 4 testes novos mais a asserção da ligação, 2268; outro valor, justificado no Dev Agent Record). `dependabot.test.ts` isolado: 22 + N, em menos de 1 s.
+- [x] **AC13 (higiene).** Sem PII; sem caractere invisível literal (conferido por ponto de código no arquivo e na story); sem `console.`; amostras sintéticas.
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1 (vermelho).** Escrever os testes novos do AC1, AC2, AC4, AC5, AC6 e AC8 e as amostras O12, O12b, O12c e O12e do AC3. Contra o código de hoje: AC3 (O12, O12b) vermelho pelo motivo certo (número 6 em vez de 8 e 10); AC1, AC2, AC4, AC5, AC6 e AC8 passam contra o código de hoje (testam a mensagem e o `g1`, que estão certos) e valem pelos mutantes: cada um é conferido no T3.
-- [ ] **T2 (verde).** Corrigir a busca do número da junção (AC3) e o comentário do limite; rodar o arquivo isolado e `npm test`.
-- [ ] **T3 (mutantes).** Refazer os mutantes do AC10 na cópia (repositório inteiro, `web/node_modules` por link, sem commitar nada); apagar a cópia. Conferir `lint`, `typecheck` e `test` da raiz. Marcar checkboxes, File List, Dev Agent Record, Change Log.
+- [x] **T1 (vermelho).** Escrever os testes novos do AC1, AC2, AC4, AC5, AC6 e AC8 e as amostras O12, O12b, O12c e O12e do AC3. Contra o código de hoje: AC3 (O12, O12b) vermelho pelo motivo certo (número 6 em vez de 8 e 10); AC1, AC2, AC4, AC5, AC6 e AC8 passam contra o código de hoje (testam a mensagem e o `g1`, que estão certos) e valem pelos mutantes: cada um é conferido no T3.
+- [x] **T2 (verde).** Corrigir a busca do número da junção (AC3) e o comentário do limite; rodar o arquivo isolado e `npm test`.
+- [x] **T3 (mutantes).** Refazer os mutantes do AC10 na cópia (repositório inteiro, `web/node_modules` por link, sem commitar nada); apagar a cópia. Conferir `lint`, `typecheck` e `test` da raiz. Marcar checkboxes, File List, Dev Agent Record, Change Log.
 
 ## Riscos
 
@@ -195,11 +195,11 @@ Todos em `web/tests/unit/guardrails/dependabot.test.ts`; amostras sintéticas; `
 
 Só teste, sem migration, sem `web/src`, sem credencial, sem produção (invariantes 1 a 4, 6 e 7 do `CLAUDE.md`: nada a tocar). O arquivo de configuração do Dependabot e os PRs dele ficam como estão. Sem PII: todas as amostras são sintéticas.
 
-## File List (prevista)
+## File List
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/dependabot.test.ts` | testes novos (AC1, AC2, AC4, AC5, AC8), amostras O12, O12b, O12c e O12e (AC3), asserção a mais na ligação (AC6); busca do número da junção só no bloco `groups:` do item `/web` e o comentário dela |
+| `web/tests/unit/guardrails/dependabot.test.ts` | modificado: 4 testes novos (`REL-FIX-072 AC1, AC2`, `AC3`, `AC4, AC5`, `AC8`), amostras O12, O12b, O12c, O12e e O12f (AC3), asserção a mais na ligação (AC6); função `webGroupsRegion` e busca do número da junção só no bloco `groups:` do item `/web` (com queda no arquivo inteiro) e o comentário dela |
 | `docs/stories/REL-FIX-072.guardrail-dependabot-reforcos-do-gate-da-044.md` | checkboxes, Dev Agent Record, File List, Change Log |
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
@@ -293,7 +293,80 @@ Conferido por execução pelo `@po` em cópia própria de `git archive HEAD` (`c
 
 ## Dev Agent Record
 
-(a preencher pelo `@dev`)
+**Agente:** `@dev` (Dex) · **Data:** 2026-12-09 · **Worktree:** `/home/user/wt/b99`, branch `local/b99` · Node v22.23.5, `web/node_modules` do repositório por link.
+
+### O que mudou (um arquivo: `web/tests/unit/guardrails/dependabot.test.ts`)
+
+- **Código do arquivo (só a busca da junção, AC3).** Função nova `webGroupsRegion(text)`, logo acima de `analyze`: devolve os índices, no texto cru, das linhas que o `groupsOf` lê no bloco `groups:` do item npm de `/web`. Refaz o `updateItems` linha a linha sobre as linhas que não são comentário (`/^\s*#/`, o mesmo filtro de `withoutComments`; os índices crus ficam guardados), acha `updates:`, o fim do corpo (próxima linha de coluna 0), os itens (`  - `), o item npm de `/web` (mesmo `scalar`/`unquote`) e, nele, o laço do `groupsOf` (depois de `    groups:`, pula linha vazia, para na primeira sem 5 espaços). Em `analyze`, a busca do número usa a mesma condição de hoje (`!used.has(at) && /^ {6}\S/.test(raw) && shown(raw.trim()) === line`) primeiro só na região e, se não achar, no arquivo inteiro. Comentário de `analyze` (antes `:301-303`) reescrito para dizer a região.
+- **Testes novos (4 `test(`):** `REL-FIX-072 AC1, AC2` (listas inteiras de (i) para R4, R12, R7 e R4 em CRLF, e da recusa para o arquivo real em CRLF; esperado literal por `listEntry`, não `detailList`); `REL-FIX-072 AC3` (O12, O12b, O12c, O12e, O12f com `unrecognized` e `details` inteiros, mais a asserção de número inteiro de 1 até o total de linhas em O12 a O12f e J1 a J3); `REL-FIX-072 AC4, AC5` (`g1` com `dev-minor-patch` e com `multi-ecosystem-group: infra`, mensagem inteira; `analyze().unquoted` sem aspas, aspas duplas e aspas simples); `REL-FIX-072 AC8` (`caseNote` com texto inteiro para nota de `patterns`, de `exclude-patterns` e as duas juntas).
+- **Asserção a mais num teste existente (AC6):** a ligação `REL-FIX-044 AC5 (ligação)` confere a linha inteira do `test(` do G1. As três asserções de antes ficam.
+- **Apoio do teste:** `ownMessage` corta a mensagem do `AssertionError` na primeira quebra: o Node 22 acrescenta `\n\n0 !== 1\n` à mensagem própria do `assert.equal` (visto na primeira execução vermelha); as mensagens do G1 não têm `\n` cru, então a comparação por igualdade vale para o texto inteiro do G1.
+- Nenhuma tabela existente editada; nenhum teste existente perdeu, relaxou, pulou ou ganhou `only`/`skip`/`todo`; imports só `node:*` (sem mudança). `.github/dependabot.yml`, `web/src`, `supabase/` e PRs do Dependabot sem diff.
+
+### TDD (executado)
+
+- **T1 (vermelho):** com os testes novos e o código de hoje, 23/26: `AC3` vermelho pelo motivo certo (O12 com `- x` na linha 6, esperado 8, na saída do `deepEqual`); `AC1, AC2` e `AC4, AC5` vermelhos por causa do sufixo `0 !== 1` / `true !== false` que o Node acrescenta à mensagem (defeito do teste, não do código): corrigido com `ownMessage`; depois disso só o `AC3` vermelho (25/26).
+- **T2 (verde):** com `webGroupsRegion` e a busca em duas etapas, **26/26** isolado.
+- **T3:** mutantes abaixo; gate da raiz abaixo.
+
+### Mutantes (executados; AC10)
+
+Cópia do **repositório inteiro** (`git archive HEAD` de `77df40d` mais o arquivo de teste novo, `web/node_modules` por link) em `/tmp/claude-0/s/745113839148/scratchpad/b99-dev/` (apagada no fim). Script: para cada mutante, o trecho tem de casar **uma vez** no arquivo da base `f0d4a9c` (para os trechos do código novo, MX12, MX13 e MX13c, uma vez na parte de código do arquivo novo), a troca vale para a primeira ocorrência e ela tem de estar acima do primeiro `test(` (exceto MX24 a MX27, que mudam a linha do `test(` do G1, trecho único); roda `node --test tests/unit/guardrails/dependabot.test.ts` em `web/`, restaura e confere por igualdade de conteúdo e por `cmp` com o worktree. Rodado duas vezes (a segunda depois de trocar 5 U+00A0 literais por escape, AC13); mesmo resultado. "Morto" = saída diferente de 0 e ao menos 1 falha.
+
+| Id | Resultado | Teste que reprova |
+|---|---|---|
+| MX1 a MX10 | **morto** cada um (25/26, 1 falha) | `REL-FIX-072 AC1, AC2` |
+| MX11 | **morto** (25/26) | `REL-FIX-072 AC3` (O12c) |
+| MX12 (busca só no arquivo inteiro: `find((at) => region.has(at))` vira `find(() => true)`) | **morto** (25/26) | `REL-FIX-072 AC3` |
+| MX13 (região = item `/web` inteiro: `position <= groupsAt || ` sai e o `break` vira `if (false) break`) | **morto** (25/26) | `REL-FIX-072 AC3` |
+| MX13b (controle) | **morto** (25/26) | `REL-FIX-044 AC1, AC2` |
+| MX13c (sem pular comentário: `(/^\s*#/.test(line) ? [] : [at])` vira `(false ? [] : [at])`) | **morto** (25/26); O12f dá linha **6** (não 0: a região fica vazia e a busca cai no arquivo inteiro), esperado 9 | `REL-FIX-072 AC3` |
+| MX14 a MX20 | **morto** cada um (25/26) | `REL-FIX-072 AC4, AC5` |
+| MX24 (`{ skip: true }`) | **morto** (24 pass, 1 falha, 1 pulado, saída 1) | `REL-FIX-044 AC5 (ligação)` |
+| MX25 (`{ todo: true }`) | **morto** (24 pass, 1 falha, 1 todo, saída 1) | ligação |
+| MX26 (`{ skip: 'x' }`) | **morto** (24 pass, 1 falha, 1 pulado, saída 1) | ligação |
+| MX27 (não exigido, D5) | morto (25/26) | ligação |
+| MX28 a MX36 | **morto** cada um (25/26) | `REL-FIX-072 AC8` |
+
+Exigidos: **33 de 33 mortos** (MX1 a MX20, MX13c, MX24 a MX26, MX28 a MX36). Controles que já morriam, refeitos: `slice(0, -1)` e `slice(1)` na (i) (24/26), `slice(0, 1)` em `detailList` (23/26), `slice(0, -1)` na recusa (23/26), `unquoted` sem exigir "sem aspas" (23/26), `test.skip(` no G1 (24 pass, 1 falha, 1 pulado): todos mortos. Não refeitos: `test.todo(`, `test.only(`, nome do G1 trocado, `slice(0, Math.max(1, length - 1))` na recusa e os controles de `caseNote` da tabela do `@sm`.
+
+**Equivalentes declarados (vivos, 26/26, executados):**
+
+- **Região até o fim do item** (o `break` do laço vira `if (false) break`): equivalente por construção, como a story previa. As linhas que só a regra do nome recusa vêm do bloco `groups:` e o laço as percorre na ordem; a primeira linha da região com o texto procurado e ainda não usada está dentro do bloco, antes de qualquer linha de fora.
+- **Sem a queda no arquivo inteiro** (`const index = inRegion >= 0 ? inRegion : find(() => true)` vira `const index = inRegion`): equivalente nos textos que o arquivo lê, porque a região é feita das mesmas linhas que o `groupsOf` lê (mesmo filtro de comentário, mesma `updates:`, mesmo corte do corpo, mesmo `slice(4)` da primeira linha do item, mesmo `scalar`, mesmo laço), então todo nome recusado está nela. Não provei formalmente que a réplica de `updateItems` linha a linha é idêntica à versão por regex multilinha em todo texto possível (argumento: `^updates:\s*$` com `m` só casa numa linha que, sozinha, casa o mesmo padrão; o que o `\s*` come a mais são linhas só de espaço, sem item nem coluna 0). Por isso a queda fica (AC3: "nunca número 0 ou negativo"); o MX13c mostra que ela age quando a região falha (linha 6 em vez de 0).
+
+### Gate de saída (executado da raiz do worktree, depois da troca do U+00A0)
+
+- `npm run lint`: verde (sem saída do ESLint).
+- `npm run typecheck`: verde (`tsc --noEmit` sem erro).
+- `npm test`: **2268/2268** (pass 2268, fail 0, skipped 0, todo 0, cerca de 48 s), "**Piso de cobertura: OK.**". 2264 + 4 `test(` novos (o `grep -c '^test('` do arquivo foi de 22 para 26).
+- `dependabot.test.ts` isolado: **26/26**, cerca de 0,2 a 0,4 s.
+
+### Higiene (AC13, executado)
+
+Ponto de código no arquivo de teste e na story: nenhum caractere de categoria Cc, Cf, Zs (fora o espaço), Zl, Zp ou Co (o `\u00a0` das amostras está por escape; 5 literais da primeira versão foram trocados). `console.`: 0 ocorrências. Amostras sintéticas; sem PII.
+
+### Escopo (AC11)
+
+`git diff f0d4a9c..HEAD --name-only` (base da branch; conferido depois do segundo commit): só o arquivo de teste e esta story. O `origin/main` local já avançou para `03b4da1` (PR #137, `f0d4a9c` é ancestral dele), então `git diff origin/main..HEAD` lista também 11 arquivos de outros itens mesclados depois da base (stories, gates e E2E das REL-FIX-065, 068 e 069, `docs/STATUS.md`, plano); nenhum é desta branch. O `@qa` deve comparar com `f0d4a9c` ou com `git diff origin/main...HEAD` (três pontos). A correção mora no arquivo de teste, como o `@po` registrou; nada em `web/src` nem em `.github/`.
+
+### Não executado
+
+- CodeRabbit (CLI só no WSL do dono; mesma prática das stories anteriores).
+- E2E (não se aplica: só teste unitário).
+- `npm test` completo com cada mutante (só o arquivo isolado).
+- Outras versões do Node e outros sistemas.
+- Os passos de diagnóstico do SYNAPSE e o `checklist-runner` como skill: o checklist de DoD foi aplicado à mão (abaixo).
+
+### DoD (story-dod-checklist, aplicado pelo `@dev`)
+
+Requisitos (AC1 a AC13) atendidos e conferidos por execução; padrões do arquivo seguidos (mensagens em português, esperado literal, só `node:*`); testes novos e mutantes; lint, typecheck e test verdes; story atualizada (checkboxes, File List, Change Log); sem dependência nova; sem documentação de usuário a mudar. Pendente fora do `@dev`: gate do `@qa`.
+
+`[AUTO-DECISION]` Forma da região → refazer `updateItems` e `groupsOf` linha a linha guardando o índice cru, em vez de mudar `updateItems`/`groupsOf` (motivo: AC11 permite mudar só a busca da junção; as funções lidas pelos outros testes ficam iguais).
+`[AUTO-DECISION]` Queda no arquivo inteiro → mantida (motivo: AC3 pede nunca 0; a prova de que a região sempre tem a linha é argumento, não demonstração formal).
+`[AUTO-DECISION]` Mensagem do `AssertionError` → comparar só até a primeira quebra (`ownMessage`) (motivo: o Node 22 acrescenta `actual !== expected` à mensagem própria; as do G1 não têm quebra crua, então nada do G1 fica de fora).
+`[AUTO-DECISION]` AC8 por texto inteiro de `caseNote` → uma igualdade por nota em vez de peças soltas (motivo: cobre cada frase com contexto e as três `sem caixa` de uma vez; mata MX28 a MX36).
+`[AUTO-DECISION]` Linhas de entrada da lista em CRLF → montadas do texto (`linha crua sem recuo` + `\u000d`) e não literais uma a uma (motivo: R4 da story, 60 entradas; a montagem não usa `shown` nem `detailList`).
 
 ## Change Log
 
@@ -301,6 +374,7 @@ Conferido por execução pelo `@po` em cópia própria de `git archive HEAD` (`c
 |---|---|---|
 | 2026-12-09 | `@sm` (River) | Rascunho (Draft) do item B-99 a partir do gate da `REL-FIX-044`; mutantes medidos em `f0d4a9c`; protótipo descartável em cópia; Status Draft. |
 | 2026-12-09 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. D1 a D5 e C1 a C4: região da junção pula comentário (O12f, MX13c; sem o pulo, linha 0, medido), nome do grupo renomeado fixado, MX27 não exigido, MX31 a MX36 exigidos, R4 em CRLF, estimativa 0,2 d; texto da linha B-99 corrigido. |
+| 2026-12-09 | `@dev` (Dex) | Implementada em TDD: 4 testes novos, asserção da linha do `test(` na ligação, `webGroupsRegion` (região da junção, pula comentário, queda no arquivo inteiro); 33 de 33 mutantes exigidos mortos; `npm test` 2268/2268, lint e typecheck verdes. Status: Ready → Ready for Review. |
 
 ## QA Results
 

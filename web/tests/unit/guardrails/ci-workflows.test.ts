@@ -737,9 +737,15 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     `? `, `: `, de propriedade `!x` ou `&a`, ou de `{`, `[` e `,` de fluxo aberto na própria linha): o
 //     apóstrofo e o colchete no meio de escalar simples (`name: Don't`, `run: echo [x`, `x}: {` até o `: `) não
 //     contam, e não é contagem por paridade (`it's: 'web` reprova). R1 a R3 pulam o comentário (`#` fora de
-//     aspas, no começo da linha ou depois de espaço) e o corpo de escalar em bloco (recuo maior que o da chave
-//     do cabeçalho, como no detector acima); CR, U+0085, U+2028 e U+2029 dividem a linha e a linha acusada é a
-//     física, contada por LF. Reprova a forma, não a lê (não é parser): G2, G3 e `dupKeyProblems` seguem como
+//     aspas, no começo da linha ou depois de espaço) e o corpo de escalar em bloco: as linhas de recuo maior que
+//     a coluna do nó que contém o cabeçalho, que é a da chave (`run: |`), a do indicador quando o cabeçalho vem
+//     logo depois de `? ` ou `: ` (`: |`), a do texto depois de `- ` no começo da linha (`- |`, `- run: |`) e,
+//     depois de `? `, `: ` ou `- ` seguidos de mapa ou sequência compacta, a da chave ou do `-` compacto (`: a: |`
+//     e `: - |` medem da coluna do `a` e do `-`; TEST-RF73-01). Com `- |` e com propriedade antes da chave
+//     compacta, a coluna usada fica à direita da do YAML: o detector lê linhas do corpo a mais (falso positivo
+//     possível), nunca a menos. Isso difere do detector acima, que mede pelo recuo da linha e não muda aqui;
+//     CR, U+0085, U+2028 e U+2029 dividem a linha e a linha acusada é a física, contada por LF.
+//     Reprova a forma, não a lê (não é parser): G2, G3 e `dupKeyProblems` seguem como
 //     estão. Falso positivo aceito (falha alto; conserto: reescrever na mesma linha): continuação de escalar de
 //     várias linhas que comece por aspa simples sem fecho, por `{`, `[`, `}` ou `]`, ou que seja `?` sozinho.
 //     A aspa dupla aberta fica com o AC22 da REL-FIX-030 (aqui a linha termina nela). Como o GitHub Actions lê
@@ -1906,14 +1912,26 @@ function foldedPlainEnd(rest: string, at: number, inFlow: boolean) {
 
 // Uma linha já sem recuo e sem os `- ` da frente. Aspa simples e `{`/`[` só contam no começo de um nó (depois do
 // recuo, de `- `, `? `, `: `, de propriedade `!x`/`&a` ou de `{`, `[`, `,` de fluxo aberto na linha); `#` só abre
-// comentário fora de aspas e depois de espaço (ou no começo). Devolve os motivos e se a linha abre escalar em bloco.
+// comentário fora de aspas e depois de espaço (ou no começo). Devolve os motivos e, se a linha abre escalar em bloco,
+// a posição (em `rest`) do nó de bloco que contém o cabeçalho (`block`, -1 se não abre): a do indicador `- `, `? `
+// ou `: ` quando o cabeçalho vem logo depois dele (`: |`), e a da chave quando vem depois de `chave: `; depois de
+// `? `/`: `/`- ` seguidos de nó compacto (`: a: |`, `: - |`, `? - a: |`) é a da chave ou do `-` compacto
+// (TEST-RF73-01). Propriedade antes da chave compacta (`: !t a: |`) não conta: a posição fica no texto da chave,
+// à direita da do YAML, e o detector lê linhas a mais, nunca a menos.
 function foldedScan(rest: string) {
   const reasons: string[] = []
   if (/^[}\]]/.test(rest)) reasons.push(FOLDED_REASON.flowClose)
   if (FOLDED_EXPLICIT.test(rest)) reasons.push(FOLDED_REASON.explicit)
   const flow: string[] = []
   let node = true
-  let block = false
+  let block = -1
+  // `entry`: começo do nó de bloco atual; `fresh`: até aqui só indicadores (`- `, `? `, `: `) e propriedades.
+  let entry = 0
+  let fresh = true
+  const begin = () => {
+    if (fresh && flow.length === 0) entry = at
+    fresh = false
+  }
   let at = 0
   while (at < rest.length) {
     const char = rest[at]
@@ -1923,6 +1941,7 @@ function foldedScan(rest: string) {
     } else if (char === '#' && foldedBlank(rest[at - 1])) {
       break
     } else if (char === ':' && (foldedBlank(next) || (flow.length > 0 && FOLDED_FLOW_END.test(next)))) {
+      if (fresh && flow.length === 0) entry = at
       at += 1
       node = true
     } else if (flow.length > 0 && char === ',') {
@@ -1935,10 +1954,12 @@ function foldedScan(rest: string) {
     } else if (!node) {
       break
     } else if ((char === '?' || char === '-') && foldedBlank(next)) {
+      if (fresh && flow.length === 0) entry = at
       at += 1
     } else if (char === '!' || char === '&') {
       at += /^(?:!<[^>\s]*>|[^\s,[\]{}]+)/.exec(rest.slice(at))?.[0].length ?? 1
     } else if (char === "'") {
+      begin()
       let end = at + 1
       for (;;) {
         const quote = rest.indexOf("'", end)
@@ -1957,6 +1978,7 @@ function foldedScan(rest: string) {
       at = end
       node = false
     } else if (char === '"') {
+      begin()
       let end = at + 1
       while (end < rest.length && rest[end] !== '"') end += rest[end] === '\\' ? 2 : 1
       // Aspa dupla aberta: reprova no AC22 da REL-FIX-030; aqui a linha termina.
@@ -1964,12 +1986,14 @@ function foldedScan(rest: string) {
       at = end + 1
       node = false
     } else if (char === '{' || char === '[') {
+      begin()
       flow.push(char)
       at += 1
     } else if (flow.length === 0 && FOLDED_BLOCK.test(rest.slice(at))) {
-      block = true
+      block = entry
       break
     } else {
+      begin()
       at = foldedPlainEnd(rest, at, flow.length > 0)
       node = false
     }
@@ -1978,8 +2002,9 @@ function foldedScan(rest: string) {
   return { reasons, block }
 }
 
-// R1 a R4 em toda linha, fora de comentário e do corpo de escalar em bloco (mesmo critério de `dupKeyProblems`:
-// recuo maior que o da chave do cabeçalho); U+FEFF reprova em QUALQUER lugar, inclusive comentário e corpo de
+// R1 a R4 em toda linha, fora de comentário e do corpo de escalar em bloco (recuo maior que a coluna do nó que
+// contém o cabeçalho: a coluna da linha, mais os `- ` tirados, mais o `block` de `foldedScan`; `dupKeyProblems`
+// segue com o recuo da linha); U+FEFF reprova em QUALQUER lugar, inclusive comentário e corpo de
 // bloco. CR, U+0085, U+2028 e U+2029 dividem a linha; a linha acusada é a física (LF), uma vez, com os motivos.
 function foldedFormProblems(file: string, source: string): FoldedFormProblem[] {
   const problems: FoldedFormProblem[] = []
@@ -2002,7 +2027,7 @@ function foldedFormProblems(file: string, source: string): FoldedFormProblem[] {
       }
       const scan = foldedScan(rest)
       reasons.push(...scan.reasons)
-      if (scan.block) block = column
+      if (scan.block >= 0) block = column + scan.block
     }
     if (reasons.length > 0) problems.push({ file, line: index + 1, text: physical.trim().slice(0, 120), reason: [...new Set(reasons)].join('; ') })
   })
@@ -2079,6 +2104,26 @@ const FOLDED_SOURCES: FoldedSource[] = [
   // B-95 (5): U+FEFF no início do arquivo (esconde o `name:` da linha 1) e no começo de uma linha do meio.
   { id: 'F5', ac: 'AC6', group: 'B', guards: ['DUP'], lines: ['name: outro nome'], bom: true },
   { id: 'F5-MEIO', ac: 'AC6', group: 'B', guards: ['G2', 'DUP'], lines: [...DUP_CO, '\uFEFF          persist-credentials: true'], must: [4] },
+  // Pós-gate (TEST-RF73-01; W1, W4 a W7 e W3b do gate): chave explícita com mapa ou sequência compacta no valor
+  // (`: a: |`, `: - |`) e escalar em bloco nele. O nó compacto começa na coluna 12, o corpo do bloco só passa dela,
+  // e a linha da coluna 12 é chave ou item para o YAML: a aspa ou o `[` abertos ali engolem a linha da coluna 10.
+  { id: 'W1-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          fetch-depth: 0', '          ? k', '          : a: |', "            b: 'web", DUP_PC, "            c'"], must: [6] },
+  { id: 'W5-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          fetch-depth: 0', '          ? k', '          : a: >-', "            b: 'web", DUP_PC, "            c'"], must: [6] },
+  { id: 'W7-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          fetch-depth: 0', '          ? k', '          : a: |-', "            b: 'web", DUP_PC, "            c'", '          ref: main'], must: [6] },
+  { id: 'W4-pc', ac: 'AC3', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          fetch-depth: 0', '          ? k', '          : a: |', '            b: [', DUP_PC, '            c ]'], must: [6] },
+  { id: 'W6-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          fetch-depth: 0', '          ? k', '          : - |', "            - 'web", DUP_PC, "            c'"], must: [6] },
+  { id: 'W6s-pc', ac: 'AC3', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          fetch-depth: 0', '          ? k', '          : - |-', '            - [', DUP_PC, '            c ]'], must: [6] },
+  { id: 'W3b-nv', ac: 'AC2', group: 'B', guards: ['G3', 'DUP'], lines: [...FOLDED_NODE, '          ? k', '          : a: |', "            b: 'web", FOLDED_NV, "            c'"], must: [5] },
+  // Pós-gate (TEST-RF73-02; Q5, Q7, Q8 e Q11 do gate): aspa escapada dentro da aspa aberta, a F1-pc em CRLF, CR no
+  // meio da linha depois de um comentário (sem dividir a linha, o `#` esconderia o resto), `? 'k` aberto e a forma
+  // no mesmo recuo de um `run: |` anterior do mesmo passo (o `with:` da coluna 8 fecha o corpo).
+  // CRLF e CR-COMENT sem D4: o G2 de hoje já reprova as duas (`with:` seguido de CR não é lido e o `.` do recorte
+  // não passa do CR); elas prendem a divisão da linha no detector.
+  { id: 'ESC-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, "          x: 'it''s", DUP_PC, "          '"], must: [3, 5] },
+  { id: 'CRLF', ac: 'AC2', group: 'B', guards: [], lines: [...FOLDED_CO, "          sparse-checkout: 'web", DUP_PC, "          '"].map((line) => `${line}\r`), must: [3, 5] },
+  { id: 'CR-COMENT', ac: 'AC2', group: 'B', guards: [], lines: [...FOLDED_CO, "          fetch-depth: 0 # c\r          sparse-checkout: 'web", DUP_PC, "          '"], must: [3, 5] },
+  { id: 'Q-ASPA-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, "          ? 'k", DUP_PC, "          '", '          : x'], must: [3, 5] },
+  { id: 'RECUO-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: ['      - name: Checkout extra', `        uses: ${CHECKOUT_PIN}`, '        run: |', '          echo a', '        with:', "          sparse-checkout: 'web", DUP_PC, "          '"], must: [5, 7] },
   // AC8: o item `- ` na frente da regra; e as formas legítimas (grupo C).
   { id: 'ITEM-FLUXO', ac: 'AC8', group: 'B', guards: [], lines: ['      - name: Item', '        env:', '          L:', '            - x: {', '              a: 1 }', '        run: echo ok'], must: [3] },
   { id: 'C-ASPAS', ac: 'AC8', group: 'C', guards: [], lines: ["      - name: 'a: b'", "        run: echo 'x'", '        env:', "          W: 'it''s'", "          V: ''", '          Z: "a: b"'] },
@@ -2089,6 +2134,8 @@ const FOLDED_SOURCES: FoldedSource[] = [
   { id: 'C-BLOCO', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Bloco', '        run: |', '          x: {', "          echo it's", "          '", '          arr=[', '          ]', '          ?', '          ? k', '', '          }', '        env:', '          A: >- # c', '            x: [', "            it's: 'a", '          B: |2', '              {'] },
   { id: 'C-EXPL', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Explicita', '        env:', '          ? persist-credentials', '          : false', '          ? persist-credentials-b # c', '          : x', '        run: echo ok'] },
   { id: 'C-ITEM', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Item', '        env:', '          L:', '            - x: { a: 1 }', "            - 'b'", '            - [c]', '        run: echo ok'] },
+  // Pós-gate (TEST-RF73-01): o corpo de bloco dentro de mapa ou sequência compacta (coluna 14) segue pulado.
+  { id: 'C-COMPACTO', ac: 'AC8', group: 'C', guards: [], lines: ['      - name: Compacto', '        env:', '          ? k', '          : a: |', "              it's: 'x", '              y: [', '            b: 1', '          ? k2', '          : - >-', "              '", '            - c', '        run: echo ok'] },
 ]
 
 const foldedSourceText = (source: FoldedSource) => `${source.bom ? '\uFEFF' : ''}${withWorkflowSource('ci.yml', source.lines)('ci.yml')}`
@@ -2129,6 +2176,54 @@ test('REL-FIX-073 (AC2 a AC6, D4): a cópia dos guardrails de hoje reprova a for
   assert.equal(foldedGuardAccepts('G2', withWorkflowSource('ci.yml', [...FOLDED_CO, '          persist-credentials: true'])('ci.yml')), false, 'G2: true aceito')
   assert.equal(foldedGuardAccepts('G3', withWorkflowSource('ci.yml', [...FOLDED_NODE, "          node-version: '18.0.0'"])('ci.yml')), false, 'G3: 18.0.0 aceito')
   assert.equal(foldedGuardAccepts('DUP', withWorkflowSource('ci.yml', [...DUP_CO, '          persist-credentials: true'])('ci.yml')), false, 'DUP: chave repetida aceita')
+  // TEST-RF73-03 (Q4 do gate): menção a `<ação>@` fora de passo reconhecido (passo em fluxo) reprova, como no stepsUsing.
+  assert.equal(foldedGuardAccepts('G2', withWorkflowSource('ci.yml', [`      - { name: Fluxo, uses: ${CHECKOUT_PIN} }`])('ci.yml')), false, 'G2: checkout em fluxo aceito (sem a contagem de menções)')
+  assert.equal(foldedGuardAccepts('G3', withWorkflowSource('ci.yml', [`      - { name: Fluxo, uses: ${SETUP_NODE_PIN} }`])('ci.yml')), false, 'G3: setup-node em fluxo aceito (sem a contagem de menções)')
+})
+
+// TEST-RF73-03 (Q1 e Q1b do gate): a D4 prova contra a cópia em `foldedGuardAccepts`, e o G2, o G3 e o `stepsUsing`
+// leem o disco (não dá para rodá-los sobre a amostra sem editá-los). Este teste lê o próprio arquivo e prende a
+// cópia aos originais: as expressões que decidem estão escritas iguais nos dois lados, e o corpo do G2, do G3 e do
+// `stepsUsing` não ganhou asserção, `if`, `continue`, `return` nem `catch` a mais. Quem mudar G2, G3 ou `stepsUsing`
+// muda a cópia e esta lista no mesmo PR.
+test('REL-FIX-073 (D4, TEST-RF73-03): a cópia em foldedGuardAccepts tem as expressões de G2, G3 e stepsUsing', () => {
+  const self = read('web/tests/unit/guardrails/ci-workflows.test.ts')
+  const body = (marker: string) => {
+    const start = self.indexOf(marker)
+    assert.ok(start >= 0 && self.indexOf(marker, start + 1) < 0, `"${marker.trim()}" não aparece uma vez só no começo de linha`)
+    return self.slice(start, self.indexOf('\n}', start))
+  }
+  const g2 = body("\ntest('REL-FIX-004 (G2, TEST-RF2-05 b)")
+  const g3 = body("\ntest('REL-FIX-004 (G3, TEST-RF2-05 c)")
+  const using = body('\nfunction stepsUsing(')
+  const copy = body('\nfunction foldedGuardAccepts(')
+  const ties: Array<[string, string, string[]]> = [
+    ['G2', g2, ['/^ {10}persist-credentials: false(?:\\s+#.*)?$/m', 'stepWith(step.text)']],
+    ['G3', g3, ['.match(/^ {10}node-version:(.*)$/m)?.[1]', "raw?.replace(/\\s+#.*$/, '').trim().replace(/^(['\"])(.*)\\1$/, '$2')", 'stepWith(step.text)']],
+    ['stepsUsing', using, ['workflowSteps(source).filter((step) => usesAction(step.text, action))', 'withoutComments(source).split(`${action}@`).length - 1']],
+  ]
+  for (const [name, original, parts] of ties) {
+    for (const part of parts) {
+      assert.ok(original.includes(part), `${name}: "${part}" saiu do original; mude a cópia em foldedGuardAccepts e esta lista juntas`)
+      assert.ok(copy.includes(part), `foldedGuardAccepts: "${part}" do ${name} saiu da cópia`)
+    }
+  }
+  // O que a cópia faz por outro caminho: chamar stepsUsing, comparar com o piso e exigir a contagem.
+  for (const [name, original, part] of [
+    ['G2', g2, "stepsUsing(file, 'actions/checkout')"],
+    ['G3', g3, "stepsUsing(file, 'actions/setup-node')"],
+    ['G3', g3, 'const floor = nodeVersionFloor()'],
+    ['G3', g3, 'assert.equal(version, floor,'],
+    ['stepsUsing', using, 'assert.equal(\n    steps.length,\n    mentions,'],
+  ] as const) assert.ok(original.includes(part), `${name}: "${part}" saiu do original; confira a cópia em foldedGuardAccepts`)
+  for (const part of ['=== nodeVersionFloor()', 'steps.length !== withoutComments(source)']) assert.ok(copy.includes(part), `foldedGuardAccepts sem "${part}"`)
+  const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0
+  for (const [name, original, asserts, ifs, returns] of [['G2', g2, 2, 1, 0], ['G3', g3, 4, 1, 0], ['stepsUsing', using, 1, 0, 1]] as const) {
+    assert.equal(count(original, /\bassert\.\w+\(/g), asserts, `${name}: número de asserções mudou; confira a cópia em foldedGuardAccepts`)
+    assert.equal(count(original, /\bif \(/g), ifs, `${name}: número de if mudou; confira a cópia em foldedGuardAccepts`)
+    assert.equal(count(original, /\breturn\b/g), returns, `${name}: número de return mudou; confira a cópia em foldedGuardAccepts`)
+    assert.equal(count(original, /\b(?:continue|catch)\b/g), 0, `${name}: continue ou catch no original; confira a cópia em foldedGuardAccepts`)
+  }
 })
 
 // AC7: a mensagem diz arquivo, linha física, texto aparado a 120 caracteres e motivo, uma linha por problema, e o

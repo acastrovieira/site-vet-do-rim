@@ -169,7 +169,7 @@ Fonte: [plano, "Decisões pendentes do dono"](plano-iteracao-2026-12.md).
 
 | # | Decisão | Bloqueia |
 |---|---|---|
-| 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
+| 4 | Prazos de retenção de laudos e cadastros — **proposta do dono recebida em 2026-12-10** ([rascunho ADR-007](architecture/drafts/ADR-007-retencao-de-dados-proposta-do-dono.md)); falta a validação jurídica, condição posta pelo próprio dono, e as respostas às perguntas do rascunho | Implementação de purge e eliminação (E-02 a E-04); o desenho pode começar |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |
 | ~~ITER-003 D14~~ | ~~Qual membership vira `clinic_admin` (PROD-2)~~ — **decidida em 2026-12-05** (ver "Registradas") | — |
 | ITER-003 D15 | Confirmar, passo a passo, PROD-3 (`DROP` de `public.subscriptions` e `public.current_user_is_admin()`), PROD-4 (bucket `assets`) e V-02 (projeto legado na Vercel) | Só a execução de cada passo (runbook, passo 11) |

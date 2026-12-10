@@ -40,3 +40,4 @@ Notas do orquestrador sobre as respostas:
 - "Como retomar" pede um fluxo de reativação que não existe hoje (não verificado no código); o `@pm` define no desenho.
 - Com "última edição do paciente" como marco, qualquer edição do cadastro reinicia os 10 anos. Laudo novo sem edição do paciente reinicia ou não: confirmar com o dono no desenho.
 - Seguem abertas as perguntas 4 a 8 e a pergunta sobre a E-05.
+- **E-mails de aviso (D9, 2026-12-10):** o dono pretende usar a conta Gmail institucional do Vet do Rim, por SMTP, como remetente de todos os e-mails do sistema (avisos, acompanhamentos). Ressalvas do orquestrador, a decidir com o `@devops` antes de configurar: remetente `@gmail.com` não permite SPF/DKIM/DMARC do domínio próprio (a D9 do runbook ITER-003 §8.3 pede isso); o Gmail tem limite diário de envio (valor não conferido); a senha de app nunca entra na conversa nem no repositório.

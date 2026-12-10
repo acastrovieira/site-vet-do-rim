@@ -27,3 +27,16 @@
 
 - E-02 (retenção e purge auditado), E-03 (eliminação e anonimização; "proibir cascata" coincide com a revisão das FKs `RESTRICT`) e E-04 podem ser **desenhadas** com estes prazos como parâmetros; **nenhum purge é implementado ou executado** antes da validação jurídica e da aprovação deste ADR.
 - Nada aqui autoriza escrita em produção.
+
+## Respostas do dono (2026-12-10)
+
+- **Pergunta 1 (implantes):** regra para o futuro, no prontuário de acompanhamento de bypass ureteral. Nada a implementar hoje; entra como requisito quando esse prontuário existir.
+- **Pergunta 2 ("último atendimento"):** conta a **última edição do paciente**. Óbito: não respondido.
+- **Pergunta 3 (conta inativa):** medida pelo **último login**; vale para veterinário e tutor. Aos 24 meses a conta é **bloqueada** (não eliminada). E-mails de aviso 30 dias, 7 dias e 1 dia antes; no dia do bloqueio, e-mail informando o bloqueio e como retomar o acesso, se o usuário quiser.
+
+Notas do orquestrador sobre as respostas:
+
+- Os quatro e-mails por conta dependem de envio transacional pelo app; hoje só existem os e-mails do Supabase Auth, com limite baixo até o SMTP próprio (D9, E-07). O desenho da E-02 deve tratar isso como dependência.
+- "Como retomar" pede um fluxo de reativação que não existe hoje (não verificado no código); o `@pm` define no desenho.
+- Com "última edição do paciente" como marco, qualquer edição do cadastro reinicia os 10 anos. Laudo novo sem edição do paciente reinicia ou não: confirmar com o dono no desenho.
+- Seguem abertas as perguntas 4 a 8 e a pergunta sobre a E-05.

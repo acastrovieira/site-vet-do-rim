@@ -6,10 +6,12 @@
 // lista (`items` parecido com lista e `items` com chave `find`).
 // Story REL-FIX-071 (B-98): acrescenta `items` com chave `map` e `items` com chave
 // `filter` (reescritas `items?.map?.(…)` e `items?.filter?.(…)` não passam em silêncio).
-// Story REL-FIX-084 (B-122): acrescenta duas entradas, `items` com as chaves dos
-// métodos de lista que não alteram a lista e `items` com as chaves dos que alteram
-// (reescritas com `forEach`, `some`, `reduce`, `flatMap`, `toReversed`, `push`,
-// `sort`, `reverse`, `splice` etc. no lugar de `Array.isArray` não passam em silêncio).
+// Story REL-FIX-084 (B-122): acrescenta três entradas de `items` com chaves de
+// métodos de `Array.prototype`: os que não alteram a lista, os que alteram e todos
+// juntos. Reescritas que, no lugar de `Array.isArray`, chamam um desses métodos em
+// `items` (`items.find(…)`, `items?.forEach?.(…)`, `items?.sort?.()`), com ou sem
+// guarda pela presença de um ou mais deles (`items?.push ?`, `'find' in items`),
+// lançam para essas entradas e não passam em silêncio.
 // Dados sintéticos: nenhum nome real, UUID real, texto de laudo ou caminho de storage.
 
 /** Marca "sem a chave `extracao_local`" (diferente de `extracao_local: undefined`). */
@@ -25,7 +27,9 @@ export const SEM_EXTRACAO_LOCAL = Symbol('sem-extracao-local')
  * `fill`, `pop`, `push`, `reverse`, `shift`, `sort`, `splice`, `unshift`). Juntas,
  * cobrem todos os métodos de `Array.prototype` fora `toString` e `toLocaleString`
  * (que `Object.prototype` já tem); todas as chaves têm valor `'x'` (verdadeiro e
- * não chamável). Método novo de `Array.prototype` entra à mão na entrada da sua família.
+ * não chamável). Método novo de `Array.prototype` entra à mão na entrada da sua família
+ * e na entrada `items com todas as chaves de métodos de lista`, que repete as 36 num
+ * objeto só (reescrita que exige chaves das duas famílias ao mesmo tempo).
  * O item do formato parecido com lista é uma creatinina com unidade diferente de
  * `mg/dL`, para que uma leitura que o trate como lista apareça na tabela.
  * A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem
@@ -44,6 +48,7 @@ export const FORMATOS_NAO_LISTA: ReadonlyArray<readonly [rotulo: string, extraca
   ['items com chave filter', { reviewed: true, items: { filter: 'x' } }],
   ['items com chaves de métodos de lista', { reviewed: true, items: { find: 'x', map: 'x', filter: 'x', forEach: 'x', some: 'x', every: 'x', reduce: 'x', reduceRight: 'x', flatMap: 'x', flat: 'x', slice: 'x', at: 'x', entries: 'x', values: 'x', keys: 'x', findIndex: 'x', findLast: 'x', findLastIndex: 'x', includes: 'x', indexOf: 'x', join: 'x', concat: 'x', lastIndexOf: 'x', toReversed: 'x', toSorted: 'x', toSpliced: 'x', with: 'x' } }],
   ['items com chaves de métodos que alteram a lista', { reviewed: true, items: { copyWithin: 'x', fill: 'x', pop: 'x', push: 'x', reverse: 'x', shift: 'x', sort: 'x', splice: 'x', unshift: 'x' } }],
+  ['items com todas as chaves de métodos de lista', { reviewed: true, items: { find: 'x', map: 'x', filter: 'x', forEach: 'x', some: 'x', every: 'x', reduce: 'x', reduceRight: 'x', flatMap: 'x', flat: 'x', slice: 'x', at: 'x', entries: 'x', values: 'x', keys: 'x', findIndex: 'x', findLast: 'x', findLastIndex: 'x', includes: 'x', indexOf: 'x', join: 'x', concat: 'x', lastIndexOf: 'x', toReversed: 'x', toSorted: 'x', toSpliced: 'x', with: 'x', copyWithin: 'x', fill: 'x', pop: 'x', push: 'x', reverse: 'x', shift: 'x', sort: 'x', splice: 'x', unshift: 'x' } }],
   ["extracao_local: 'x'", 'x'],
   ['extracao_local: 7', 7],
   ['extracao_local: true', true],

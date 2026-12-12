@@ -211,3 +211,30 @@ post_merge:
     Gate PASS. TEST-RF67-01 e TEST-RF67-02 (low, lacunas do autoteste do stub) viraram a linha B-117 do plano. COND-RF67-01 cumprida: CI do PR verde na cabeça mesclada 150d24b e CI do main verde em 62dffd3.
   nota: >-
     Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.
+
+closure_rel_fix_080:
+  data: '2026-12-12'
+  story: 'REL-FIX-080 (B-117)'
+  gate: 'docs/qa/gates/REL-FIX-080-autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.yml (CONCERNS, não bloqueante)'
+  pr: 148
+  merge: '8edb32e'
+  fecha:
+    - id: TEST-RF67-01
+      status: closed
+      como: >-
+        Caso REL-FIX-080 AC1 (6) no autoteste: setState e renderizarDeNovo() no mesmo instante, await, renders 2.
+        Q1 (microtarefa sem conferir a flag) vivo na base (35/35) e morto na cabeça só pelo (6), nos quatro
+        arquivos e no npm test inteiro.
+    - id: TEST-RF67-02
+      status: closed
+      como: >-
+        Caso REL-FIX-080 AC2 (7): três efeitos com [] (limpeza, sem limpeza, limpeza), as duas limpezas em ordem
+        no desmonte. Q24 (só a primeira limpeza) e Q27 (ordem inversa) vivos na base e mortos na cabeça só pelo (7).
+  acrescentado: >-
+    Caso (8) do @po (PO1, flag limpa no fim do render; PO2, montado = false depois das limpezas) e reforço (9) do
+    @dev (DEV2, DEV7, QA12: setState depois do desmonte ignorado e contado), aceito pelo @po com o AC6 em base + 4.
+  resta: >-
+    Nada da REL-FIX-067. Achados novos do gate da REL-FIX-080, todos low e fora do escopo da B-117: TEST-RF80-01
+    (microtarefa não distinguida de tarefa), TEST-RF80-02 (limpeza de efeito sem lista no desmonte), TEST-RF80-03
+    (lista de dependências com mais de um item) e TEST-RF80-04 (renderizarDeNovo depois do desmonte; montado antes
+    da primeira limpeza em qualquer posição de hook), propostos como linha nova do plano (B-124).

@@ -325,3 +325,23 @@ closure_proposals:
         (microtarefa não distinguida de tarefa), TEST-RF80-02 (limpeza de efeito sem lista no desmonte), TEST-RF80-03
         (lista de dependências com mais de um item) e TEST-RF80-04 (renderizarDeNovo depois do desmonte; montado antes
         da primeira limpeza em qualquer posição de hook), propostos como linha nova do plano (B-NN).
+
+post_merge:
+  data: '2026-12-12'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 148
+  merge: '8edb32e'
+  ci_do_pr: >-
+    run `48981802250` (`pull_request`, cabeça `37a6197`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2368 testes, "Piso de cobertura: OK."; "E2E Public" 226 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48982691360` (`push`, `8edb32e`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2368 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped; Vercel: deployment de Production `8496449078` success (13:59 UTC) no commit.
+  achados: >-
+    Gate CONCERNS, não bloqueante. COND-RF80-01 cumprida: CI do PR verde na cabeça mesclada com a base do main
+    mais 4 (2368) e "Piso de cobertura: OK."; CI do main verde em 8edb32e. COND-RF80-02 cumprida: o @po manteve o
+    reforço (9) e anotou o AC6 em base + 4 (seção "Decisão do @po sobre o gate" da story). DOC-RF80-01 fechado por
+    essa anotação. TEST-RF80-01 a TEST-RF80-04 (low) abertos na B-124 (linha nova do plano), por decisão do @po,
+    sem iteração 2.
+  closure: 'Bloco closure_rel_fix_080 colado no gate da REL-FIX-067, com o residual apontando para a B-124.'
+  nota: >-
+    Os hashes citados neste gate são os da branch local; os commits foram levados para a branch do PR por
+    cherry-pick, com o mesmo conteúdo.

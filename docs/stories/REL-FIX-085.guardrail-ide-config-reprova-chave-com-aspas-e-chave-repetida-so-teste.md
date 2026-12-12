@@ -1,6 +1,6 @@
 # REL-FIX-085 — Guardrail do `core-config.yaml`: o leitor por texto passa a reprovar chave com aspas, chave repetida e as formas irmãs (só teste)
 
-**Status:** Ready (2026-12-12; validada pelo `@po`, GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o desenho e as propostas do `@sm`)
+**Status:** Ready for Review (2026-12-12; implementada pelo `@dev`, aguardando o gate do `@qa`; validada pelo `@po`, GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o desenho e as propostas do `@sm`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **D-07** de `docs/plano-conclusao-2026-12.md:200` (o que sobra do gate da `REL-FIX-078`, D-05): achados `RF78-01` e `RF78-02` (ambos low) de `docs/qa/gates/REL-FIX-078-coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.yml` (`issues:` em `:128-153`; mutantes do `@qa` Q5b, Q8 e Q9 em `:87`, `:90` e `:91`; linha proposta em `closure_proposals.linha_nova`, `:227-228`). Story de origem: `docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md` (Done, no `main`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,2 d** (decisão 6 do `@po`; a linha do plano diz 0,1 d; palpite, não medido). Baixa prioridade.
@@ -151,16 +151,16 @@ Todos em `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (e na story)
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-078` (AC7 e a tabela de mutantes) e o gate dela (`issues:` `RF78-01` e `RF78-02`), `ide-config-e-agents-md.test.ts` inteiro (108 linhas) e `guardrails-sem-import.test.ts:14`.
-- [ ] Base: arquivo 2/2, pasta `guardrails` e `npm test` na cabeça do worktree (hoje 2, 913 e 2438); cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] Refatorar sem mudar comportamento: `ideConfigs` e `ideSyncTargets` com parâmetro de texto (padrão: o arquivo real); os 2 testes de hoje verdes e **sem edição**.
-- [ ] **Vermelho (AC1, AC2, AC3):** testes `REL-FIX-085` com as amostras da tabela contra o leitor de hoje; ver vermelho (as amostras passam hoje, o teste afirma que reprovam).
-- [ ] **Verde:** regra de forma, repetição por bloco e comentário só depois de espaço (D1); AC5: arquivo real e controles verdes.
-- [ ] AC4 (obrigatório, decisão 3 do `@po`): regra nos níveis raiz, `ide` e `ideSync`; partição de linhas, linha ignorável e recuo como o YAML; AC6: comentário de limites no cabeçalho.
-- [ ] AC7 a AC11: `git diff -U0`, contagens, `rg` dos invisíveis, arquivos tocados.
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
-- [ ] Mutantes do AC8 (A e B) e M1 a M4: cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem; apagar a cópia.
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-078` (AC7 e a tabela de mutantes) e o gate dela (`issues:` `RF78-01` e `RF78-02`), `ide-config-e-agents-md.test.ts` inteiro (108 linhas) e `guardrails-sem-import.test.ts:14`.
+- [x] Base: arquivo 2/2, pasta `guardrails` e `npm test` na cabeça do worktree (hoje 2, 913 e 2438); cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
+- [x] Refatorar sem mudar comportamento: `ideConfigs` e `ideSyncTargets` com parâmetro de texto (padrão: o arquivo real); os 2 testes de hoje verdes e **sem edição**.
+- [x] **Vermelho (AC1, AC2, AC3):** testes `REL-FIX-085` com as amostras da tabela contra o leitor de hoje; ver vermelho (as amostras passam hoje, o teste afirma que reprovam).
+- [x] **Verde:** regra de forma, repetição por bloco e comentário só depois de espaço (D1); AC5: arquivo real e controles verdes.
+- [x] AC4 (obrigatório, decisão 3 do `@po`): regra nos níveis raiz, `ide` e `ideSync`; partição de linhas, linha ignorável e recuo como o YAML; AC6: comentário de limites no cabeçalho.
+- [x] AC7 a AC11: `git diff -U0`, contagens, `rg` dos invisíveis, arquivos tocados.
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
+- [x] Mutantes do AC8 (A e B) e M1 a M4: cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem; apagar a cópia.
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -339,9 +339,143 @@ Template e executor: formato da casa (como `REL-FIX-078`); executor `@dev`, gate
 - P20 não foi rodado contra o teste de hoje (só nos protótipos e no `js-yaml`). Formas fora da tabela (tags `!!`, `yes`/`no`, chaves fora de ASCII, `\u2028`) não medidas por mim.
 - CI, outros Node e CodeRabbit: não executados.
 
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | 108 → 322 linhas (`git diff --numstat 1d4348e`: +231 −17). Comentário de método, limites e custo no cabeçalho (AC6); `isIgnorable`, `indentOf` e a partição de linhas como o YAML (AC4b); `show` (escape do que não é ASCII visível na mensagem); `directChildren` com nome do bloco, regra de forma, de recuo, de repetição e de comentário; `ideConfigs` e `ideSyncTargets` com parâmetro de texto (padrão: o arquivo real) e a regra na raiz, em `ide` e em `ideSync` (AC4a); auxiliares `variant`, `section`, `rejection`, `unrejected`; 5 testes novos `REL-FIX-085 AC1` a `AC5`. Os 2 testes de hoje sem edição |
+| `docs/stories/REL-FIX-085.guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.md` | status, caixas, File List, Dev Agent Record, Change Log |
+
+Nada em `.aiox-core/` (nem `core-config.yaml`), `web/src`, `.github/`, `supabase/` nem em outro teste.
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), Claude Opus 5.5, 2026-12-12, modo YOLO. Worktree `wt-d07`, branch `local/d07`, sobre `f0514cd` (base `1d4348e`). Node v22.23.5. Evidências fora da árvore: `/tmp/claude-0/s/720494000742/scratchpad/dev-d07/` (saídas de vermelho, verde, mutantes, gate e os scripts).
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `e668637` | `test(ide): amostras do guardrail do core-config.yaml (aspas, chave repetida, níveis do caminho) em vermelho [D-07]` (refatoração dos leitores com parâmetro de texto, sem mudar comportamento, mais os 5 testes) |
+| `a7bba30` | `test(ide): guardrail do core-config.yaml reprova chave com aspas, chave repetida e as formas irmãs [D-07]` (a regra) |
+| `4338f38` | `test(ide): reforço das amostras do guardrail do core-config.yaml contra mutantes próprios [D-07]` (R1 a R4, ver "Mutantes próprios") |
+| (este) | `docs(story): REL-FIX-085 implementada, aguardando gate do @qa [D-07]` |
+
+### Contagens (antes → depois)
+
+| Medida | Antes (`f0514cd`) | Depois |
+|---|---|---|
+| `grep -c '^test('` do arquivo | 2 | 7 |
+| `grep -c 'assert\.'` do arquivo | 10 | 26 |
+| arquivo isolado (`node --test`) | 2/2 | 7/7 |
+| pasta `web/tests/unit/guardrails/*.test.ts` | 913/913 | 918/918 |
+| `npm test` da raiz | 2438/2438, "Piso de cobertura: OK." | **2443/2443**, 0 skipped, 0 todo, "Piso de cobertura: OK." (`src/lib/**` 95,06% linhas; `src/app/api/**` 93,95% linhas) |
+
+`skip`, `todo` e `only` no arquivo: 0. Imports: só `node:assert/strict`, `node:fs`, `node:path` e `node:test` (AC9); `guardrails-sem-import.test.ts` verde sem edição (dentro dos 918).
+
+### Vermelho e verde
+
+- **Vermelho** (`e668637`, leitor de hoje com o parâmetro de texto): 3/7. Passam os 2 de hoje e `AC5`; caem `AC1` (RF78-01a/b/c, F1, F10, F13a/b, F19, F23, F24 "passou"; F26 reprova sem o bloco na mensagem), `AC2` (RF78-02a, F16, F17, F14b, F12 com aspas "passou"; RF78-02b e F14a só por divergência; F12 sem aspas só pela mensagem antiga do `childBlock`, "chave gemini repetida no recuo 4"), `AC3` (F20 "passou"; F20b só por divergência) e `AC4` (as 15 "passou"). É o resultado da tabela da story.
+- **Verde** (`a7bba30`): 7/7.
+
+### Linhas trocadas (AC7)
+
+`git diff -U0 1d4348e` do arquivo: 17 linhas `-`, todas na lista do AC7 (números da base): `:21` `isIgnorable` e `:22` `indentOf` (AC4b, estritos); `:41`, `:44` a `:47` `directChildren` (assinatura com nome do bloco e `deeper`; o `continue` de recuo diferente e o `if (match)` que pulava a linha viram reprovação); `:57` `configLines` vira `yamlLines` (`\r\n`, `\r` ou `\n`); `:59`, `:60`, `:62`, `:65` (`ideConfigs`) e `:71`, `:72`, `:74`, `:76`, `:81` (`ideSyncTargets`): parâmetro de texto e nome do bloco nas chamadas. Nenhuma troca afrouxa: toda linha que a leitura de hoje aceitava e o novo leitor também aceita dá o mesmo valor (AC5); as demais reprovam. Os 2 testes de hoje (`:87-108` da base) não aparecem no diff.
+
+### Mutantes (cada um sozinho, cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; cópia conferida igual ao `HEAD` depois de cada rodada)
+
+**A) Arquivo de configuração** (`falhou/total` do arquivo; mensagem = a do teste de hoje `(a)`, que lê o arquivo mutado; os testes novos também caem porque as amostras deixam de achar o trecho no arquivo mutado):
+
+| Mutante | Falhou | Mensagem |
+|---|---|---|
+| RF78-01a | 7/7 | `bloco ideSync.targets: fora de "chave: valor" sem aspas:     "gemini":` |
+| RF78-01b | 7/7 | `bloco ideSync.targets: fora de "chave: valor" sem aspas:     'gemini':` |
+| RF78-01c | 7/7 | `bloco ideSync.targets: fora de "chave: valor" sem aspas:     'github-copilot':` |
+| RF78-02a | 7/7 | `bloco ideSync.targets.gemini: chave enabled repetida` |
+| RF78-02b | 5/7 | idem |
+| F1 | 7/7 | `bloco ideSync.targets: ... gemini :` |
+| F10 | 7/7 | `bloco ideSync.targets: ... ? gemini` |
+| F12 | 7/7 | `bloco ideSync.targets: ... "gemini":` |
+| F13a / F13b | 6/7 | `bloco ide.configs: ... "gemini": true` / `'gemini': true` |
+| F14a / F14b | 6/7 | `bloco ide.configs: chave gemini repetida` |
+| F16 | 7/7 | `bloco ideSync.targets.gemini: chave enabled repetida` |
+| F17 | 7/7 | `bloco ideSync.targets.codex: chave path repetida` |
+| F19 | 7/7 | `bloco ideSync.targets.gemini: ... enabled:false` |
+| F20 / F20b | 7/7 | `ideSync.targets.gemini.enabled não é true/false: false#x` / `true#x` |
+| F23 | 7/7 | `bloco ideSync.targets: ... <<: *ext` |
+| F24 | 6/7 | `bloco ide.configs: ... gemini : true` |
+| F26 | 7/7 | `bloco (raiz): ... \u{9}enabled: false` |
+| F25 | 7/7 | `bloco (raiz): ... "ideSync":` |
+| P1 / P1b | 7/7 | `bloco ideSync: ... "targets":` / `targets :` |
+| P1c | 6/7 | `bloco ide: ... "configs": {}` |
+| P1d | 7/7 | `bloco ideSync: chave enabled repetida` |
+| P2 | 7/7 | `bloco (raiz): ... ---` |
+| P3 | 7/7 | `bloco (raiz): chave mcp repetida` |
+| P4 | 7/7 | `bloco ideSync: ... targets:#x` |
+| P4b | 7/7 | `bloco (raiz): ... ideSync:#x` |
+| P5 | 4/7 | `vscode: ideSync true x ide.configs false` (divergência real) |
+| P5b | 5/7 | `bloco ideSync.targets.gemini: chave enabled repetida` |
+| P6 | 6/7 | `bloco ide.configs: ... \u{a0}# x` |
+| P6b | 7/7 | `bloco (raiz): ... \u{a0}` |
+| P7 | 7/7 | `bloco (raiz): ... ? ideSync` |
+| P7b | 7/7 | `bloco (raiz): ... "ide\u0053ync": {}` (os seis caracteres do escape) |
+
+Todas as amostras também estão nos testes `REL-FIX-085 AC1` a `AC4` (sobre o arquivo real com um trecho trocado), com a mensagem conferida.
+
+**B) Guardrail** (só o arquivo de teste mutado; `falhou/total`, testes que caem, primeira falha):
+
+| Mutante | Falhou | Cai | Primeira falha |
+|---|---|---|---|
+| G1 sem forma em `ide.configs` | 2/7 | AC1, AC4 | `F13a: passou` |
+| G2 sem forma em `ideSync.targets` | 2/7 | AC1, AC2 | `RF78-01a: passou` |
+| G3 sem forma no corpo | 1/7 | AC1 | `F19: mensagem sem bloco ideSync.targets.gemini:` (cai em `readBoolean`) |
+| G4 sem repetição no corpo | 2/7 | AC2, AC4 | `RF78-02a: passou` |
+| G5 sem repetição em `ide.configs` | 1/7 | AC2 | `F14a: mensagem sem bloco ide.configs: chave gemini repetida` |
+| G6 sem repetição de alvo | 1/7 | AC2 | `F12: mensagem sem bloco ideSync.targets: chave gemini repetida` (só a mensagem antiga do `childBlock`) |
+| G7 `:\s*` de volta | 2/7 | AC1, AC4 | `F19: passou` |
+| G8 corte em qualquer `#` | 1/7 | AC3 | `F20: passou` |
+| G9 aspas aceitas na chave | 3/7 | AC1, AC2, AC4 | `RF78-01a: ... ideSync.targets.gemini sem corpo` |
+| G10a mensagem sem a chave | 2/7 | AC2, AC4 | `RF78-02a: mensagem sem ...` |
+| G10b mensagem sem o bloco | 2/7 | AC2, AC4 | idem |
+| G11 texto padrão `''` | 2/7 | os 2 de hoje | `core-config.yaml sem o bloco ide:` |
+| G12 sem a regra na raiz | 2/7 | AC1, AC4 | `F26: mensagem sem bloco (raiz):` |
+| G13 sem a regra em `ide` e `ideSync` | 1/7 | AC4 | `P1: passou` (G13a só `ide`: `P1c: passou`; G13b só `ideSync`: `P1: passou`) |
+| G14 `/\r?\n/` de volta | 1/7 | AC4 | `P5: mensagem sem vscode: ideSync true x ide.configs false` |
+| G15 `isIgnorable` com `\s` | 1/7 | AC4 | `P6: passou` |
+
+**Mutantes próprios:** X1 `indentOf` com `trimStart` 2/7 (AC1, AC4); X6 `show` sem escape 2/7 (AC1, AC4); X7 raiz sem filtrar linhas ignoráveis 7/7. **Vivos na primeira rodada:** X2 (linha mais funda aceita em todo nível), X3 (sem a checagem de recuo), X4 (sem checar valor na linha do nome do alvo), X5 (valor com `trim()`, que come NBSP). Não equivalentes: conferi com o `js-yaml` 4.3.2 que as formas que só eles deixam passar quebram o `ide-sync` (R1, R2 e R3 lançam "bad indentation"; R4 lê `enabled` como o texto `false` + NBSP, ligado). Reforço em `4338f38`: R1 (recuo menor no corpo), R2 (linha mais funda em `ide.configs`) e R3 (NBSP antes do `#` no nome do alvo) no AC1, R4 (`enabled: false` + NBSP) no AC3. Depois do reforço: X2 1/7 (`R2: passou`), X3 1/7 (R1), X4 1/7 (`R3: passou`), X5 1/7 (`R4: passou`). **0 vivos.**
+
+**C) Legítimos:** F28, F29, F30, F33, P10, P11, P17, P20, recuo de 4 (`ide.configs` e `ideSync.targets`, nomes e corpos), ordem trocada (bloco `gemini` inteiro movido para antes de `claude-code`) e o arquivo real: verdes no `REL-FIX-085 AC5`, mesmo mapa de hoje (9 chaves, 7 alvos, só `claude-code` ligado).
+
+**D) Controles da REL-FIX-078:** M1 6/7 (`gemini: ideSync true x ide.configs false`); M2 3/7 (`github-copilot: ideSync true x ide.configs false`); M3 1/7 (o `(b)`: `AGENTS.md:52: - Skills: \`.codex/skills\``); M4 6/7 (`core-config.yaml sem ide.configs`). Todos vermelhos.
+
+**Limite e custo declarados (AC6), medidos na cópia:** P3b e P19 passam (0/7) e P18 deixa os 2 testes de hoje verdes (só o `AC1` cai, porque a amostra F23 deixa de achar o trecho): é o limite D-08. P8 (`%YAML`), P9 (BOM) e P16 (`<<` legítimo em `ide`) reprovam com `bloco (raiz)` / `bloco ide` e a linha: é o custo.
+
+### Gate local (raiz do worktree, depois do último commit de código)
+
+`npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` 2443/2443, "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 arquivos ativos, nenhuma migration tocada). AC11: `rg -nP` com o padrão do AC11 nos dois arquivos tocados: 0 achados; TAB e CR literais no arquivo de teste: 0 (só escapes `\t`, `\r`, `\u{00A0}`).
+
+### Desvios em relação à story
+
+1. **F26 reprova em `(raiz)`, não em `ideSync.targets`.** Com o recuo contado só por espaço (AC4b), `\tenabled: false` começa na coluna 0: fecha o bloco `ideSync` e a raiz reprova a linha. A mensagem tem o bloco e a linha (`\u{9}enabled: false`); o G3 morre por F19.
+2. **F12 com aspas reprova pela forma** (`bloco ideSync.targets: fora de "chave: valor" sem aspas: "gemini":`), não por "chave repetida": a linha com aspas não chega a ser lida como chave. Para o AC2 conferir a mensagem de repetição de alvo (e matar o G6), acrescentei **F12 sem aspas** (alvo `gemini` repetido), dentro do "com ou sem aspas" do AC2.
+3. **A mensagem cita o conteúdo da linha, não o número.** Os blocos são listas de linhas sem número (`childBlock` de hoje); a linha vem com o que não é ASCII visível como escape (`\u{9}`, `\u{a0}`, `\u{feff}`), para TAB, NBSP e BOM aparecerem. A mensagem de recuo é `bloco X: recuo fora do nível: <linha>`; a de alvo com valor, `bloco ideSync.targets: alvo <nome> com valor na linha do nome`.
+4. **Quatro amostras a mais** (R1 a R4) dentro de `AC1` e `AC3`, por mutantes próprios vivos; nenhum teste de topo a mais (continuam 5).
+5. **A refatoração dos leitores entrou no commit vermelho** (precisa dela para as amostras compilarem); o comportamento de hoje ficou igual nele (os 2 testes de hoje e o `AC5` verdes no vermelho).
+6. **AC10:** `git diff --stat origin/main` mostra também arquivos de outras stories porque o `origin/main` local andou depois de `1d4348e`; contra a base `1d4348e` o diff tem só o arquivo de teste e esta story.
+
+### Não conferido
+
+- CodeRabbit (CLI só no WSL do dono), CI do GitHub e Node diferente de v22.23.5.
+- `ide-sync` de verdade não executado; o dano das formas R1 a R4 foi conferido só com o `js-yaml` 4.3.2 (o leitor que o `ide-sync` usa), não com o `yaml` 2.9.0.
+- Formas fora das tabelas (tags `!!`, `yes`/`no`, chave fora de ASCII, `\u2028` como quebra) não medidas por mim; `\u2028` dentro de uma linha lida reprova pela forma (o `.` da regex não o aceita), mas não fiz amostra.
+- Tempos: máquina compartilhada, não valem como medida.
+- O rebase sobre o `main` atual fica com o orquestrador; o total de 2443 vale para a base `1d4348e`.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-12 | `@sm` (River) | Story criada em Draft a partir da linha D-07 do plano e do gate da `REL-FIX-078` (RF78-01, RF78-02); cerca de 40 variantes medidas em cópia, protótipo descartável da regra, 7 decisões para o `@po`, 7 divergências com o plano |
 | 2026-12-12 | `@po` (Pax) | Validada: **GO 8/10**, Draft → Ready. Ataque por execução em cópia (24 formas novas, P1 a P20): 15 burlas do desenho A + B' (níveis raiz, `ide`, `ideSync` não avaliados; `\r` sozinho, NBSP e BOM). AC4 obrigatório e reescrito (regra nos níveis do caminho e partição como o YAML); AC5 com legítimos medidos; AC6 com o limite e o custo; AC7 com totais exatos (arquivo 2 → 7, pasta 913 → 918, `npm test` 2438 → 2443); AC8 inclui AC4; mutantes G12 a G15; estimativa 0,2 d; 7 decisões; linha nova D-08 proposta |
+| 2026-12-12 | `@dev` (Dex) | Implementada em TDD (`e668637` vermelho, `a7bba30` verde, `4338f38` reforço): regra de forma, recuo, repetição e comentário nos seis níveis, partição como o YAML, comentário de limites; arquivo 2 → 7 testes, pasta 913 → 918, `npm test` 2438 → 2443, piso OK, lint e typecheck verdes; mutantes A, B e D vermelhos, 4 próprios vivos reforçados; Ready → Ready for Review |

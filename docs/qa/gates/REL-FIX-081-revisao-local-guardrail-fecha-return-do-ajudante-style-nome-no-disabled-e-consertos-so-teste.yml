@@ -1,0 +1,369 @@
+schema: 1
+storyId: REL-FIX-081
+story: 'REL-FIX-081'
+title: 'Revisão local do laudo: o guardrail do aviso e do botão fecha o return de ajudante de render e de IIFE, o <style> que esconde o aviso, o global do DOM no disabled e diz como ampliar as listas (item B-118, só teste)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC13 cumpridos e conferidos por execução própria. Só teste: o diff contra c888ad3
+  toca web/tests/unit/guardrails/leitura-local-erros.test.ts e a story; nada em web/src, .github, supabase,
+  .aiox-core nem web/tests/unit/support. As 4 linhas "-" do arquivo são as autorizadas pelo @po (texto de conserto)
+  e nenhuma afrouxa asserção. Gate local refeito na raiz do worktree: lint 0, typecheck 0, npm test 2369/2369 (base
+  2364 + 5), "Piso de cobertura: OK.", check:migrations PASS. Vermelho refeito (verificadores vazios e consertos
+  antigos: caem AC1 a AC4, AC5 verde por desenho). Os 21 mutantes da story, montados pelo @qa com receita própria a
+  partir do fonte real (tsc 0 e eslint 0 em todos), caem no teste REL-FIX-081 do seu AC, na asserção "fonte real",
+  com a mensagem do verificador, nas mesmas contagens do @dev. 25 mutantes próprios do código dos verificadores: 19
+  mortos, 4 vivos equivalentes ou cobertos por verificador antigo e 2 vivos que viram achado (TEST-RF81-04). Seis
+  achados low, nenhum bloqueante: X01 do @dev confirmado como burla real que cai só pela montagem (TEST-RF81-01);
+  folha de estilo por caminho indireto (createElement, tag dinâmica, dangerouslySetInnerHTML espalhado:
+  TEST-RF81-02); botão travado só com o nome disabled (reatribuição, alias de outra prop, tautologia: TEST-RF81-03);
+  composição de rf81Problems sem autoteste (TEST-RF81-04); montador dos mutantes que derruba AC1 a AC4 juntos por
+  âncora de texto e mascara o C02 (TEST-RF81-05); mensagem de 312 caracteres em renomeação do componente
+  (TEST-RF81-06).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-12T18:00:00Z'
+base: c888ad3
+head: ab7d4eb
+branch: 'local/b118 (worktree wt-b118, sobre origin/main dbbffd5; sem push, sem PR)'
+commits_reviewed: >-
+  a772033 (testes vermelhos, @dev), 7a3795b (verificadores e consertos, @dev), e5021b9 (reforço do mutante V08,
+  @dev), ab7d4eb (story do @dev). Base de comparação c888ad3 (story validada pelo @po, GO 8/10).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): o @qa só edita QA Results (motivo: instrução da missão). O
+  orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'npm run lint, typecheck, test e check:migrations da raiz do worktree, na cabeça ab7d4eb (Node v22.23.5).'
+  copias: >-
+    Três cópias git archive HEAD (ab7d4eb) do repositório inteiro, fora da árvore, com web/node_modules por link:
+    cp e cp3 para as formas do componente (aplicadas uma por vez, restauradas e conferidas por cmp), cp2 para os
+    mutantes do arquivo de teste (restaurado e conferido por cmp). Por forma: tsc --noEmit -p . do web/, eslint do
+    componente, node --test do arquivo do guardrail (32 testes) e uma sonda (cópia do arquivo de teste numa pasta à
+    parte, fora do glob da pasta guardrails, mais um teste QAPROBE que imprime os três verificadores novos e os
+    antigos rf69Problems, retryButtonProblems e alertHidingProblems). Nada aplicado na árvore. Evidências fora do
+    repositório, em qa-b118/ no rascunho da sessão (forms*/, runs/, vmut.log, devmut.log, red-qa.log, gate-*.log).
+  formas_montadas: >-
+    As formas da story foram montadas por script próprio do @qa (troca de trecho com contagem 1 conferida), não pelo
+    rf81Mutants do teste: prova independente do montador do @dev.
+
+diff_scope: >-
+  git diff c888ad3..HEAD --name-only: docs/stories/REL-FIX-081...md e
+  web/tests/unit/guardrails/leitura-local-erros.test.ts (+530 -4 no teste). Nada em web/src, .github/,
+  package.json, supabase/, .aiox-core/ nem web/tests/unit/support/. Linhas "-" do teste (git diff -U0), uma a uma:
+  (1) último argumento de finding no achado "atributo de ... usa phase" passa de rule.fix a PHASE_VALUE_FIX (só
+  texto; a condição rule.phase e o push seguem iguais); (2) ALERT_PATH_FIX, (3) BUTTON_PATH_FIX e (4) PHASE_CALL_FIX
+  trocam só o texto (o de PHASE_CALL_FIX perde "quatro em extract() e três em saveReviewedResults()" e ganha "ou
+  amplie PHASE_PLACES na mesma mudança"; nenhuma asserção compara esse texto). Nenhuma afrouxa asserção. Os 27
+  test( antigos com mesmos nomes e ordem (diff dos nomes vazio); test( 27 para 32; assert. 83 para 110; nenhum
+  skip, only nem todo; imports :6-10 idênticos (md5); nenhum console.*, writeFileSync nem import novo nas linhas
+  "+". rg dos invisíveis do AC11 sem achado nos dois arquivos. guardrails-sem-import e erros-nos-componentes verdes
+  sem edição (33/33). git status limpo antes deste gate.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/).'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: >-
+    2369/2369 (fail 0, skipped 0, todo 0), "Piso de cobertura: OK."; src/lib/** 93/98 arquivos, linhas 95.06%,
+    branches 94.40%, funções 94.87% (pisos 93, 92, 92); src/app/api/** 21/21, 93.95%, 91.94%, 95.12% (pisos 91, 84,
+    94). Base: 2364/2364 medida pelo @qa na cópia cp2 com o arquivo de teste de c888ad3 (node --test da suíte
+    inteira, sem cobertura); 2369 = 2364 + 5.
+  pasta_guardrails: '848/848 na cabeça; 843/843 com o arquivo de c888ad3.'
+  arquivo: '32/32 na cabeça; 27/27 em c888ad3 (contagem do @dev confere).'
+  check_migrations: 'Migration integrity PASS: 45 active file(s).'
+
+red_green:
+  vermelho_refeito: >-
+    Cópia do arquivo com os três verificadores devolvendo [] e os quatro textos de conserto antigos: 4/32, caem
+    REL-FIX-081 AC1 ("ajudante com <fieldset disabled> em volta da chamada no botão: o verificador não acusou
+    nada"), AC2 ("<style> aberto: ..."), AC3 ("disabled || !length: ...") e AC4 ("M1: conserto de (l) sem citar
+    PATH_ATTRIBUTES"); AC5 verde por desenho; os 27 antigos verdes.
+  verde: 'Fonte real de hoje: [] nos três verificadores novos e nos antigos (sonda); arquivo 32/32.'
+
+mutations:
+  story_21_refeitos: >-
+    Todos com tsc 0 e eslint 0 (S04: 1 aviso @next/next/no-css-tags, exit 0). Falhou/total do arquivo e o teste
+    do AC na asserção "fonte real", com a mensagem do verificador: H01 8/32 (l) "no return de função anônima"; H02
+    4/32 (k) idem; H03 7/32 (k) "botaoExtrair()"; H04 9/32 (l) "avisoErro()"; H05 8/32 (k) "BotaoExtrair()"; H06
+    10/32 (l) "em avisoErro()"; A03 6/32 (l) "sem export"; A04 2/32 (l) "return antecipado ... if (error) return
+    null"; A08 3/32 e A08b 4/32 (l) "CallExpression entre o alerta e o return: createPortal"; S01, S03 2/32 (l)
+    "<style>"; S02 2/32 "dangerouslySetInnerHTML"; S04 2/32 "<link>"; D01 a D03 6/32 (k) "usa length/status/closed";
+    D04 e D05 8/32 "usa event/window"; D08 5/32 (k) "disabled ligado fora dos parâmetros"; C05 3/32 (k) no AC1 e no
+    AC3. Nenhum cai com "nó não encontrado", "trecho não encontrado", "não acusou nada" nem "esperado (l), veio (k)"
+    no teste do seu AC. Contagens iguais às do Dev Agent Record.
+  amostra_dos_24_do_dev: >-
+    V08 sobre 7a3795b: VIVO 0/32 (confirma o furo achado pelo @dev); V08 sobre a cabeça: morto 1/32 (AC1 "if
+    (phase === 'saved') return null repetido: o verificador não acusou nada"). V03, V13, V18, V20 e V21: mortos
+    (2, 1, 2, 1, 1 de 32), com as mensagens do @dev. V24: morto 1/32 por TypeError ("Cannot read properties of
+    undefined (reading 'modifiers')"). Morte válida: o @qa montou V24b, a mesma mutação com encadeamento opcional
+    para não lançar, e o AC1 cai na asserção ("componente com outro nome: (l) sem citar 0 declarações"); a exceção
+    é incidental, a asserção por trás segura o mutante.
+  proprios_do_qa_25: >-
+    Mortos (19): QM01 a QM03 (RETURN_PATH_KINDS sem JsxFragment, ParenthesizedExpression ou JsxExpression), QM04
+    (condicional fora), QM05 (função não para a subida), QM06 (dono não conferido), QM09 (reexportação pelo nome
+    local), QM10 (qualquer return se o último é return), QM11 (return aninhado contado), QM13 (style só
+    autofechado), QM14 (tag (k) no style), QM17 (nome do componente fixo no AC3), QM19 (problema do componente só
+    (l)), QM22 (conserto do dono no caminho: mensagem de 305), QM26 (ignora o primeiro intruso), QM29
+    (COMPONENT_RETURNS com outra condição), QM33 (ligações só de variável), QM34 (export não conferido), QM35 (if
+    ignorado), QM36 (dangerouslySetInnerHTML só fora de div). Vivos (6): QM07 (aceita mais de uma declaração:
+    equivalente na detecção, porque a segunda declaração só cabe aninhada, inofensiva, ou dá TS2393 no módulo);
+    QM16 (isIdentifier no lugar de isValueIdentifier: só muda com acesso a membro, que plainDisabledExpression
+    antigo já reprova); QM18 (alertParagraph aceita mais de um {error}: alertPathProblems antigo exige 1); QM32
+    (functionLabel sem método: muda só o rótulo, a detecção é a mesma); QM23 e QM24 (rf81Problems sem
+    disabledPropOnlyProblems ou sem styleInjectionProblems): achado TEST-RF81-04.
+  balanco: '21 da story mortos pelo verificador; 8 do @dev refeitos (V08 vivo antes do reforço, morto depois); 25 próprios: 19 mortos, 4 equivalentes ou cobertos, 2 achados.'
+
+ataques_do_qa:
+  nota: >-
+    Cada forma aplicada sozinha ao componente real em cópia; "arquivo" é falhou/total dos 32 testes; "novos" é o
+    que acusam componentReturnProblems, styleInjectionProblems e disabledPropOnlyProblems. Só vale como forma
+    tsc 0; onde o tsc recusou, está dito.
+  X01_alerta_no_return_de_saved: 'tsc 0, eslint 0; novos [] e antigos []; arquivo 3/32 só por montagem (REL-FIX-031 AC3 "trecho não encontrado", REL-FIX-069 AC1 "Q23: esperado (l), veio (k)", REL-FIX-081 AC4 "M1: esperado (l), veio (k)"). Burla real: TEST-RF81-01.'
+  botao_no_return_de_saved: 'tsc 2 erros (TS2367, phase estreitado a saved): não vale.'
+  return_em_try_switch_laco: 'tsc 0; novos acusam 2 (d) "return antecipado em LocalExtractionReview()"; arquivo 5/32. Fechado.'
+  componente_renomeado_e_reexportado: 'tsc 0; novos acusam (a) "0 declarações" e o disabled ligado fora; arquivo 6/32. Fechado (mensagem de 312: TEST-RF81-06).'
+  casca_exportada_com_o_nome: 'export function LocalExtractionReview que embrulha Interno em <div hidden>: tsc 0; novos acusam "no return de Interno()"; 5/32. Fechado.'
+  export_default: 'tsc 2 erros (LaudoUploader importa nomeado): não vale.'
+  fragmento_com_chave: '<Fragment key> em volta do alerta: tsc 0; antigo rf69 acusa (tag fora de ANCESTOR_TAGS); 5/32. Coberto por verificador antigo.'
+  condicao_sempre_falsa_por_nome_novo: 'error && mostrarAviso && ( com mostrarAviso = file.size < 0: tsc 0; REL-FIX-031 AC3 acusa "condição do alerta usa && sobre error&&mostrarAviso"; 2/32. Coberto por verificador antigo.'
+  classe_invisible_opacity0_sr_only: 'tsc 0; novos []; 1/32 só pela âncora REL-FIX-031 AC15. Limite declarado (esconder por classe, N03 e N11).'
+  createElement_style: 'createElement(''style'', null, ''[role=alert]{display:none}'') irmão do alerta: tsc 0, eslint 0, 0/32. TEST-RF81-02.'
+  svg_style: '<svg><style>: tsc 0; styleInjectionProblems acusa; 2/32. Fechado.'
+  tag_dinamica: 'const Folha = ''style'' as const e <Folha>: tsc 0, eslint 0, 0/32; também com .map e T as ''style'': 0/32. TEST-RF81-02.'
+  dangerouslySetInnerHTML_espalhado: '<div {...{ dangerouslySetInnerHTML: ... }} /> irmão: tsc 0, eslint 0, 0/32. TEST-RF81-02.'
+  css_importado: 'import de um .css novo com [role=alert]{display:none}: tsc 0, 0/32. Limite declarado (estilo importado de outro arquivo).'
+  S05: 'document.createElement(''style'') num efeito: tsc 0, eslint 0, 0/32. Limite declarado.'
+  disabled_renomeado_d: '{ disabled: d = false } e disabled={d} (e canSave com d): tsc 0; novo acusa "usa d" e os antigos também; 10/32. Fechado.'
+  disabled_padrao_true: '{ disabled = true }: tsc 0, 0/32. Equivalente hoje: o único chamador (LaudoUploader.tsx:731) sempre passa disabled (INFO-RF81-02).'
+  disabled_reatribuido: 'disabled = !file.name.includes(...) no corpo: tsc 0, eslint 0, 0/32; trava o botão e o salvar. TEST-RF81-03.'
+  disabled_alias_de_outra_prop: '{ file, file: disabled, disabled: travar = false } e disabled={!!disabled}: tsc 0, eslint 0; novos e antigos []; 3/32 só por montagem (REL-FIX-031 AC3 "trecho não encontrado", REL-FIX-069 AC5 e REL-FIX-081 AC5 por texto igual). TEST-RF81-03.'
+  disabled_tautologia: 'disabled={disabled || !disabled} e disabled={!disabled || disabled}: tsc 0, eslint 0; novos e antigos []; 1/32 só pela âncora REL-FIX-031 AC3. TEST-RF81-03.'
+  props_disabled: 'props: Props e disabled={props.disabled || !props.file}: novo acusa "usa props" e antigos acusam (tsc 1 erro no canSave da forma).'
+  aria_busy_tabindex_no_botao: 'tsc 0; antigo rf69 acusa (fora de BUTTON_ATTRIBUTES/PATH_ATTRIBUTES); 6/32. Coberto.'
+  pointer_events_por_classe: 'tsc 0; 1/32 só pela âncora REL-FIX-031 AC3. Limite declarado (classe).'
+  C02_onClick_que_retorna_cedo: 'tsc 0, eslint 0; novos e antigos []; o arquivo dá 4/32, mas só porque rf81Mutants não acha o onClick de hoje ("bloco do alerta ou do botão não achado pela AST; ajuste este autoteste"): cai pela razão errada (TEST-RF81-05). Segue fora do escopo, na linha nova.'
+  ternario_null_no_return: 'return error && !error ? null : (...): REL-FIX-023 AC6 (h) acusa; 1/32. Coberto.'
+  disabled_com_prop_ligada: 'disabled={disabled || !!onSaved}: novo acusa "usa onSaved" e o antigo também. Fechado.'
+  botao_em_map: '{[0].map(() => botão)}: novo acusa "em função anônima"; eslint 1 erro (key). Fechado.'
+
+falsos_positivos:
+  nota: 'Refatorações legítimas plausíveis aplicadas ao fonte real em cópia; "novos" = os três verificadores.'
+  sem_falha: 'fragmento em volta do return inteiro; className novo no <p>{error}</p>; <div aria-live="polite"> em volta do alerta; return sem parênteses; id no botão: novos [] e 0/32.'
+  so_ancora_antiga: 'constante do className do botão, ordem dos atributos do botão trocada, data-testid no botão: novos []; 1/32 só por REL-FIX-031 AC3 (âncora de texto anterior a esta story).'
+  so_verificador_antigo: 'canStart = phase === ''idle'' || ... no bloco do botão: novos []; 2/32 por REL-FIX-023 AC6 (h) (anterior).'
+  reprova_por_desenho: 'if (!file) return null: novos acusam 2 (d), mensagem de 203 caracteres que cita COMPONENT_RETURNS e "na mesma mudança"; 2/32. Custo declarado (AC6).'
+  texto_do_botao: '"Extrair parâmetros sem custo": 14/32; novos repetem "0 textos ... dentro de <button>" com "ajuste este guardrail na mesma mudança" (218 caracteres), sem nomear constante: o rótulo é literal em retryButton, de antes desta story.'
+  inesperados: >-
+    Alerta em ternário e onClick em bloco, ambos listados como legítimos no AC5: aplicados ao fonte real, os três
+    verificadores dão [], mas REL-FIX-081 AC1 a AC4 caem juntos com "bloco do alerta ou do botão não achado pela
+    AST; ajuste este autoteste" e o AC5 com "texto igual" (7/32 cada). Os testes antigos já reprovavam as duas
+    formas por montagem ou verificador (REL-FIX-023 AC6 (h), REL-FIX-031 AC3; REL-FIX-038 AC10, REL-FIX-069 AC5),
+    então não é custo novo para quem refatora, mas a montagem nova amplia o efeito (TEST-RF81-05). Handler nomeado
+    (onClick={handleExtract}) idem, 5/32.
+  mensagens: 'Todas as dos verificadores novos dizem arquivo, linha e conserto e citam a constante a ampliar (REVIEW_COMPONENT, COMPONENT_RETURNS, RETURN_PATH_KINDS, STYLE_TAGS); maior medida nas formas da story 286; nas formas do @qa, 312 (TEST-RF81-06).'
+
+ac_trace:
+  AC1: 'CUMPRIDO. (a) a (d) implementados; H01 a H06, A03, A04, A08 e A08b refeitos e mortos na asserção "fonte real" com tag e nome; amostras do A3C erradas e certas conferidas no código e no verde. Resta X01 (TEST-RF81-01), fora do texto do AC.'
+  AC2: 'CUMPRIDO. S01 a S04 mortos; fonte real []; className sm:hidden aceito. Formas indiretas vivas (TEST-RF81-02), fora do texto do AC.'
+  AC3: 'CUMPRIDO. (a) e (b); D01 a D05, D08 e C05 mortos; amostras e a diferença declarada com disabledNameProblems; fora de rf69Problems (asserção no teste). Formas só com o nome disabled vivas (TEST-RF81-03).'
+  AC4: 'CUMPRIDO. Consertos citam PATH_ATTRIBUTES, ANCESTOR_TAGS, BUTTON_ATTRIBUTES, PHASE_PLACES e "na mesma mudança"; PHASE_VALUE_FIX próprio; consertos novos citam a constante; teste lê o próprio arquivo e confere as const; :1823, excerpt e assertFindingShape intactos; Q25e dentro de 300 (o REL-FIX-069 AC1 passa).'
+  AC5: 'CUMPRIDO no texto (os três verificadores dão [] em todas as formas listadas). Ressalva: duas formas listadas, aplicadas de fato ao fonte real, derrubam AC1 a AC4 pela montagem (TEST-RF81-05).'
+  AC6: 'CUMPRIDO. Bloco no cabeçalho da seção e uma linha em cada teste novo.'
+  AC7: 'CUMPRIDO. Só as 4 linhas "-" autorizadas; 27 testes antigos iguais; 27 para 32; 843 para 848; 2364 para 2369.'
+  AC8: 'CUMPRIDO e refeito pelo @qa com montagem própria (mutations.story_21_refeitos).'
+  AC9: 'CUMPRIDO. Imports iguais; guardrails-sem-import e erros-nos-componentes verdes sem edição.'
+  AC10: 'CUMPRIDO. Diff só no teste e na story.'
+  AC11: 'CUMPRIDO. rg sem achado.'
+  AC12: 'CUMPRIDO. lint 0, typecheck 0, 2369/2369, "Piso de cobertura: OK.", árvore limpa antes deste gate.'
+  AC13: 'CUMPRIDO. Amostras sintéticas; nenhum console.* nem escrita de arquivo nas linhas novas.'
+
+seven_checks:
+  1_codigo: 'OK. Três verificadores curtos, por acréscimo, com funções que o arquivo já tinha; consertos só no texto.'
+  2_testes: 'OK com ressalvas low. Vermelho e verde refeitos; 21 mutantes da story mortos pelo verificador; 6 achados low de formas fora dos ACs e de autoteste (TEST-RF81-01 a 06).'
+  3_acs: 'OK. AC1 a AC13 (ac_trace).'
+  4_regressao: 'OK. Suíte inteira 2369/2369; os 27 testes antigos iguais e verdes; cobertura igual à base.'
+  5_desempenho: 'OK. Arquivo em cerca de 3 s na cópia; sem custo perceptível na suíte.'
+  6_seguranca: 'OK. Sem PII, rota, credencial ou dado; amostras sintéticas; nada em web/src.'
+  7_documentacao: 'OK. Dev Agent Record com contagens que conferem com as do @qa, desvios como [AUTO-DECISION] e File List certa.'
+
+dev_decisions_judged:
+  - '[AUTO-DECISION] (a) e (d) com as duas tags: aceito; o embrulho e o return antecipado escondem os dois; o AC pede (l) e recebe (l).'
+  - '[AUTO-DECISION] cada condição de COMPONENT_RETURNS vale uma vez (V08): aceito e conferido (vivo em 7a3795b, morto em e5021b9).'
+  - '[AUTO-DECISION] subida para na primeira função: aceito; QM05 prova que é necessário (H06 perde o nome sem ele).'
+  - '[AUTO-DECISION] AC4 confere toda constante em maiúsculas citada nos consertos: aceito; vai além do AC.'
+  - '[AUTO-DECISION] laço de 300 caracteres sobre todos os mutantes: aceito; depende da composição de rf81Problems (TEST-RF81-04).'
+  - 'PHASE_CALL_FIX com texto próprio (89): aceito; cabe e cita PHASE_PLACES.'
+  - 'H05 com parâmetros tipados: aceito (tsc 0 na cópia).'
+  - 'X01 relatado como achado novo: confirmado pelo @qa (TEST-RF81-01).'
+
+issues:
+  - id: TEST-RF81-01
+    severity: low
+    category: tests
+    owner: '@dev (linha nova)'
+    blocking: false
+    status: open
+    finding: >-
+      X01 do @dev, confirmado: o bloco {error && (...)} tirado do return principal e posto dentro do return de
+      if (phase === 'saved') (a condição de COMPONENT_RETURNS) dá tsc 0, eslint 0 e [] nos três verificadores novos
+      e nos antigos (sonda). O arquivo cai 3/32, só pela montagem dos mutantes de teste sobre o fonte alterado
+      (REL-FIX-031 AC3 "trecho não encontrado", REL-FIX-069 AC1 "Q23: esperado (l), veio (k)", REL-FIX-081 AC4 "M1:
+      esperado (l), veio (k)"). É burla real: saveReviewedResults() faz setError(null) (:151) antes de
+      setPhase('saved') (:167), então o aviso nunca aparece. Só alcançável por refatoração deliberada.
+    suggested_action: >-
+      Em componentReturnProblems, exigir que o return dono do alerta e do botão seja o último comando do corpo do
+      componente (o return listado em COMPONENT_RETURNS não pode conter o <p>{error}</p> nem o botão), com amostra
+      no A3C e o mutante X01 montado do fonte real.
+  - id: TEST-RF81-02
+    severity: low
+    category: tests
+    owner: '@dev (linha nova)'
+    blocking: false
+    status: open
+    finding: >-
+      styleInjectionProblems olha só a tag JSX literal style ou link e o atributo dangerouslySetInnerHTML escrito
+      por nome. Passam com tsc 0, eslint 0 e 0/32: createElement('style', null, '[role=alert]{display:none}') irmão
+      do alerta; tag dinâmica (const Folha = 'style' as const e <Folha>, ou .map com T as 'style'); e
+      <div {...{ dangerouslySetInnerHTML: { __html: '<style>...</style>' } }} />. Nenhuma está no comentário de
+      limites (ele declara S05, CSS global e estilo importado).
+    suggested_action: >-
+      Reprovar no componente atributo espalhado em qualquer elemento, chamada createElement ou cloneElement e
+      literal 'style' ou 'link' (0 ocorrência no fonte de hoje, conferido), ou declarar as três no comentário de
+      limites.
+  - id: TEST-RF81-03
+    severity: low
+    category: tests
+    owner: '@dev (linha nova)'
+    blocking: false
+    status: open
+    finding: >-
+      disabledPropOnlyProblems confere o nome no valor e a ligação de disabled, mas não a forma. Travam o botão só
+      com o nome disabled, tsc 0 e eslint 0: (1) reatribuição do parâmetro no corpo (disabled = !file.name...): 0/32,
+      novos e antigos []; (2) alias de outra prop na desestruturação ({ file, file: disabled, disabled: travar =
+      false } e disabled={!!disabled}): 3/32 só por montagem; (3) tautologia no valor (disabled OU NÃO disabled, nas
+      duas ordens): 1/32 só pela âncora REL-FIX-031 AC3. A (2) e a (3) passam também no plainDisabledExpression
+      antigo.
+    suggested_action: >-
+      Na ligação, aceitar só o elemento { disabled } ou { disabled = false } da declaração (sem propertyName de
+      outra prop) e reprovar atribuição a disabled; no valor, aceitar só disabled, (disabled) e !!disabled (forma
+      fechada; disabled OU ocupado já reprova).
+  - id: TEST-RF81-04
+    severity: low
+    category: tests
+    owner: '@dev (linha nova)'
+    blocking: false
+    status: open
+    finding: >-
+      A composição de rf81Problems não tem autoteste: tirar disabledPropOnlyProblems (QM23) ou styleInjectionProblems
+      (QM24) do agregador deixa 32/32. O AC5 (legítimos) e o laço de 300 caracteres do AC4 sobre todos os mutantes
+      só passam pelo agregador; com QM23, o furo de 315 caracteres que o laço pegou (V20) voltaria sem teste.
+    suggested_action: 'Afirmar que rf81Problems(m.S01) traz o achado de style e rf81Problems(m.D01) o de disabled, ou chamar os três verificadores um a um no AC5 e no laço.'
+  - id: TEST-RF81-05
+    severity: low
+    category: tests
+    owner: '@dev (linha nova)'
+    blocking: false
+    status: open
+    finding: >-
+      rf81Mutants afirma de uma vez todos os pontos, com âncora de texto no onClick de hoje (clickOnly do H05) e o
+      alerta como &&. Com o onClick em bloco ou o alerta em ternário (formas que o próprio AC5 lista como
+      legítimas) aplicados de fato ao fonte real, AC1 a AC4 caem juntos com "bloco do alerta ou do botão não achado
+      pela AST; ajuste este autoteste" e o AC5 com texto igual (7/32). Pelo mesmo motivo o C02 (onClick que retorna
+      cedo) cai 4/32 pela razão errada e parece preso. Os testes antigos já reprovavam essas formas por montagem ou
+      verificador, então não é custo novo para quem refatora, mas é a classe do Riscos 3 da story.
+    suggested_action: 'Montar cada mutante sob demanda, afirmando só os pontos que ele usa, e tirar a dependência do texto do onClick no H05 (achar o JsxAttribute onClick pela AST).'
+  - id: TEST-RF81-06
+    severity: low
+    category: maintainability
+    owner: '@dev (linha nova)'
+    blocking: false
+    status: open
+    finding: >-
+      Quando a ligação de disabled é parâmetro desestruturado de outra função, a mensagem de
+      disabledPropOnlyProblems traz o padrão inteiro (excerpt(node.name)): com o componente renomeado e reexportado ou
+      embrulhado numa casca, ela tem 312 caracteres, acima do teto de 300 que assertFindingShape impõe às amostras.
+      Nenhuma amostra ou mutante da story mede essa forma (o H05 tem padrão curto, 284).
+    suggested_action: 'Citar só o elemento disabled do padrão (o BindingElement) e a função dona; uma amostra com o padrão longo no AC4.'
+  - id: INFO-RF81-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Mutantes vivos sem ação: QM07 (equivalente na detecção), QM16 e QM18 (cobertos por plainDisabledExpression e
+      alertPathProblems antigos), QM32 (só rótulo). V24 morre por TypeError, morte válida (V24b mostra a asserção por
+      trás).
+    suggested_action: 'Nenhuma.'
+  - id: INFO-RF81-02
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      { disabled = true } na assinatura passa em tudo (0/32), mas hoje é equivalente: o único chamador
+      (LaudoUploader.tsx:727-731) sempre passa disabled. Esconder ou travar por classe (invisible, opacity-0,
+      sr-only, pointer-events-none), CSS importado e S05 seguem vivos e estão declarados.
+    suggested_action: 'Nenhuma nesta story.'
+
+conditions:
+  - id: COND-RF81-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada, na primeira tentativa, sem teste repetido; no "Quality Gates", o total da
+      base do main mais 5 e "Piso de cobertura: OK."; os 5 testes REL-FIX-081 ok; web/src e .github/ sem diff no PR.
+  - id: COND-RF81-02
+    owner: '@devops'
+    blocking: true
+    status: open
+    condition: >-
+      Branch local/b118 rebaseada sobre o main atual antes do PR, com o gate local refeito na raiz (lint, typecheck,
+      npm test com "Piso de cobertura: OK." e total = main + 5, check:migrations).
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF81-01).'
+  - 'npm test com cobertura sobre os mutantes e as formas: só node --test do arquivo; suíte inteira só na base e na cabeça, sem mutante.'
+  - 'Suíte inteira por mutante ou forma: não rodada (cada um só no arquivo de 32 testes, mais tsc do projeto e eslint do componente).'
+  - 'lint e typecheck da raiz sobre os mutantes: só tsc --noEmit -p . do web/ e eslint do componente.'
+  - 'Os 24 mutantes do @dev: refeitos só V03, V08 (nas duas cabeças), V13, V18, V20, V21 e V24 (mais V24b).'
+  - 'Navegador e E2E: o efeito das formas na tela foi julgado por leitura do componente e da semântica do HTML e do React.'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate; não executados.'
+
+producao: 'Nada em produção; só teste.'
+
+next_steps:
+  - '@devops: rebase de local/b118 sobre o main, gate local refeito (COND-RF81-02), PR e COND-RF81-01.'
+  - 'Orquestrador: linha B-118 com closure_proposals.linha_implementada; linha nova com closure_proposals.linha_nova_onclick (C02 mais TEST-RF81-01 a 06); bloco closure_rel_fix_081 no gate da REL-FIX-069.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem outros gates. Cada linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro
+    de célula (conferido por script). A linha nova junta o C02 e os seis achados low desta story numa linha só.
+  linha_implementada: |-
+    | B-118 | **Implementada em 2026-12-12, aguardando CI do PR e merge** (story `REL-FIX-081`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `docs/qa/gates/REL-FIX-081-revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.yml`: AC1 a AC13 cumpridos; só teste, nada em `web/src`; três verificadores novos, `componentReturnProblems`, `styleInjectionProblems` e `disabledPropOnlyProblems`, fora de `rf69Problems`; só 4 linhas existentes trocadas, no texto dos consertos; `npm test` 2369 de 2369 (base 2364 + 5), "Piso de cobertura: OK.", `lint` e `typecheck` verdes; os 21 mutantes da story, refeitos pelo `@qa` com montagem própria, caem no teste do seu AC pela mensagem do verificador; seis achados low do `@qa` vão para a linha nova). Revisão local do laudo, o que sobra do gate da `REL-FIX-069` (B-93), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: (1) TEST-RF69-01 (low): `jsxPathUpToReturn` para no `return` mais próximo; com o bloco do botão ou do alerta num ajudante de render ou numa IIFE com corpo em bloco e `<fieldset disabled>` ou `<div hidden>` em volta da chamada, os verificadores novos devolvem vazio e a suíte só cai pela montagem dos mutantes do teste ou por âncora antiga; verificador novo exige `export function` do componente, `return` dono do componente, caminho só por JSX e condição (fecha portal) e lista fechada de `return` do componente (fecha `if (error) return null`, que passa em tudo hoje); (2) TEST-RF69-02 (low): `<style>` irmão com `[role=alert]{display:none}` passa na suíte inteira, `lint` e `typecheck`; reprovar `<style>`, `<link>` e `dangerouslySetInnerHTML` no componente; `document.createElement('style')` fica declarado; (3) TEST-RF69-03 (low): `!length` ou `!status` somados por OU à prop no `disabled` (globais do DOM) trava o botão e cai só pela âncora `REL-FIX-031 AC3`; verificador novo, separado: no `disabled` só o nome `disabled`, e toda ligação de `disabled` é parâmetro do componente (fecha a sombra local, antes declarada); (4) MNT-RF69-01 (low): os consertos de `(l)`, `(k)` e `(r)` passam a dizer que a lista fica em `PATH_ATTRIBUTES`, `BUTTON_ATTRIBUTES`, `ANCESTOR_TAGS` e `PHASE_PLACES` e pode ser ampliada na mesma mudança legítima, dentro do teto de 300 caracteres sem mexer no achado (medido: cabe), e `phase` no caminho do alerta ganha conserto próprio. Baixa prioridade | `@dev` `@qa` | B-93 | 0,15 d | Teste que falha com o ajudante de render e com a IIFE em volta do botão e do alerta, com o `<style>` irmão e com `!length` no `disabled`, com o `return` antecipado, o portal, o `<link>` e a sombra local de `disabled`, aplicados ao fonte real pela AST, por problema do verificador e não pela montagem do mutante, e passa no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_nova_onclick: |-
+    | B-NN | Revisão local do laudo, o que sobra da `REL-FIX-081` (B-118), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: (1) o `onClick` do botão "Extrair parâmetros gratuitamente" que retorna antes de `extract()` (`onClick={() => { if (!length) return; void extract() }}`) deixa o botão sem efeito e passa nos verificadores (medido pelo `@po` e pelo `@qa`, `tsc` e `eslint` 0; depois da `REL-FIX-081` o arquivo cai 4 de 32, mas só porque a montagem dos mutantes não acha o `onClick` de hoje); aceitar só `() => void extract()` e `() => { void extract() }` ou declarar junto do N07 da `REL-FIX-069`; (2) TEST-RF81-01 (low): o alerta posto no `return` de `if (phase === 'saved')` passa nos verificadores e cai só pela montagem; o aviso nunca aparece; exigir que o `return` dono do alerta e do botão seja o último comando do componente; (3) TEST-RF81-02 (low): folha de estilo por caminho indireto (`createElement('style', …)`, tag dinâmica com `'style'`, `dangerouslySetInnerHTML` por atributo espalhado) passa em tudo; reprovar atributo espalhado, `createElement` e literal `'style'` ou `'link'` no componente (0 hoje) ou declarar; (4) TEST-RF81-03 (low): botão travado só com o nome `disabled` (reatribuição no corpo, alias de outra prop na desestruturação, tautologia "disabled OU NÃO disabled") passa nos verificadores; aceitar só `{ disabled }` ou `{ disabled = false }`, nenhuma atribuição a `disabled` e no valor só `disabled`, `(disabled)` e `!!disabled`; (5) TEST-RF81-04 (low): a composição de `rf81Problems` não tem autoteste; (6) TEST-RF81-05 (low): `rf81Mutants` afirma todos os pontos de uma vez com âncora no texto do `onClick`, então o `onClick` em bloco e o alerta em ternário no fonte real derrubam AC1 a AC4 juntos; montar cada mutante sob demanda; (7) TEST-RF81-06 (low): mensagem de 312 caracteres com o componente renomeado (padrão desestruturado inteiro); citar só o elemento `disabled`. Baixa prioridade | `@dev` `@qa` | B-118 | 0,15 d | Testes que falham com o `onClick` que retorna cedo, com o alerta no `return` de `saved`, com `createElement('style')`, tag dinâmica e `dangerouslySetInnerHTML` espalhado, com a reatribuição, o alias e a tautologia no `disabled`, aplicados ao fonte real pela AST, pelo verificador e não pela montagem, e passam no fonte de hoje; o agregador com autoteste; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_081: |-
+    closure_rel_fix_081:
+      data: '2026-12-12'
+      registrado_por: 'orquestrador (@devops), depois do merge'
+      story: 'REL-FIX-081 (B-118)'
+      gate: 'docs/qa/gates/REL-FIX-081-revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.yml (CONCERNS, não bloqueante)'
+      pr: <pr>
+      merge: '<sha>'
+      fecha:
+        TEST-RF69-01: 'fechado: componentReturnProblems exige export function do componente, return dono do componente, caminho só por JSX e condição e lista fechada de return (H01 a H06, A03, A04, A08 e A08b caem pelo verificador).'
+        TEST-RF69-02: 'fechado: styleInjectionProblems reprova <style>, <link> e dangerouslySetInnerHTML (S01 a S04); S05 e CSS global seguem declarados.'
+        TEST-RF69-03: 'fechado: disabledPropOnlyProblems aceita no disabled só o nome disabled e toda ligação de disabled como parâmetro do componente (D01 a D05, D08 e C05); a sombra local, antes declarada, fica presa.'
+        MNT-RF69-01: 'fechado: consertos citam PATH_ATTRIBUTES, BUTTON_ATTRIBUTES, ANCESTOR_TAGS e PHASE_PLACES e "na mesma mudança"; phase no caminho do alerta com conserto próprio; Q25e dentro de 300 caracteres.'
+      resta: >-
+        Linha nova B-NN do plano: o onClick que retorna cedo (C02, já previsto) e os achados low TEST-RF81-01 a 06 do
+        gate da REL-FIX-081 (alerta no return de saved; estilo por createElement, tag dinâmica e dangerouslySetInnerHTML
+        espalhado; botão travado só com o nome disabled; agregador sem autoteste; montador com âncora de texto;
+        mensagem de 312 caracteres). Limites que seguem declarados: S05, CSS global, estilo ou ajudante importado,
+        esconder por classe e embrulho do componente na página.

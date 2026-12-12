@@ -558,3 +558,31 @@ Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/` nem `web/tests/unit/su
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-118 a partir do gate da `REL-FIX-069`, com os mutantes e as regras medidos em cópia de `dbbffd5`. |
 | 2026-12-12 | `@po` (Pax) | Validada GO (8/10). Status: Draft → Ready. Ataque medido em cópia: AC1 ganha `export`, lista curta de nós no caminho e lista fechada de `return` (A03, A04, A08, A08b); AC2 ganha `<link>` (S04); AC3 ganha a ligação de `disabled` (D08, C05); AC4 fica nos consertos curtos, sem tocar em `:1823` (medido: 297 e 295 de 300); `onClick` que retorna cedo vai para linha nova. Estimativa 0,15 d. |
 | 2026-12-12 | `@dev` (Dex) | Implementada só em teste (`a772033` vermelho, `7a3795b` verde, `e5021b9` reforço do V08): três verificadores novos, consertos que dizem qual lista ampliar, cinco testes `REL-FIX-081`. Arquivo 27 → 32 testes, pasta 843 → 848, `npm test` 2364 → 2369, "Piso de cobertura: OK.". 21 mutantes da story mortos na asserção "fonte real" em cópia (`tsc` e `eslint` 0); 24 mutantes próprios, 1 vivo (V08) fechado por reforço. Achado novo X01 para o `@qa`/`@po`. Status: Ready → Ready for Review. |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`) · **Data:** 2026-12-12 · **Cabeça revisada:** `ab7d4eb` (base de comparação `c888ad3`, sobre `origin/main` `dbbffd5`) · **Gate:** `docs/qa/gates/REL-FIX-081-revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.yml`
+
+**Veredito: CONCERNS, não bloqueante** (iteração 1). AC1 a AC13 cumpridos, conferidos por execução própria.
+
+- **Escopo:** `git diff c888ad3..HEAD --name-only` = o arquivo de teste e esta story; nada em `web/src`, `.github/`, `package.json`, `supabase/`, `.aiox-core/` nem `web/tests/unit/support/`. Linhas `-` do teste (`git diff -U0`): só as 4 autorizadas (argumento de conserto do `phase`, `ALERT_PATH_FIX`, `BUTTON_PATH_FIX`, `PHASE_CALL_FIX`), todas só texto; nenhuma afrouxa asserção. 27 testes antigos com mesmos nomes e ordem; `test(` 27 → 32; `assert.` 83 → 110; sem `skip`/`only`/`todo`; imports iguais; `rg` do AC11 sem achado; `guardrails-sem-import` e `erros-nos-componentes` verdes sem edição.
+- **Gate local (raiz do worktree):** `npm run lint` 0, `npm run typecheck` 0, `npm test` **2369/2369** (base 2364 medida pelo `@qa` com o arquivo de `c888ad3`, + 5), "Piso de cobertura: OK." (`src/lib/**` 95.06% linhas; `src/app/api/**` 93.95%), `check:migrations` PASS (45). Pasta `guardrails` 843 → 848.
+- **Vermelho e verde refeitos:** com os três verificadores devolvendo `[]` e os consertos antigos, caem AC1 a AC4 (AC5 verde por desenho); na cabeça, 32/32 e fonte real `[]` nos três.
+- **Mutantes da story (21), montados por script próprio a partir do fonte real** (`tsc` 0 e `eslint` 0 em todos): todos caem no teste `REL-FIX-081` do seu AC, na asserção "fonte real", com a mensagem do verificador (função dona, nó, `return`, `<style>`/`<link>` ou nome no `disabled`); contagens iguais às do Dev Agent Record. Do `@dev`: V08 vivo em `7a3795b` e morto na cabeça; V03, V13, V18, V20, V21 mortos; V24 morre por `TypeError`, morte válida (a mesma mutação sem lançar cai na asserção). **25 mutantes próprios** dos verificadores novos: 19 mortos, 4 vivos equivalentes ou cobertos por verificador antigo, 2 vivos que viram achado (TEST-RF81-04).
+- **Ataques do `@qa`** (cerca de 40 formas, em cópia): fechados pelos novos `return` em `try`/`switch`/laço, componente renomeado e reexportado, casca com o nome, `<svg><style>`, `disabled: d`, `disabled || !!onSaved`, botão em `.map`; cobertos por verificador antigo fragmento com chave, condição sempre falsa, `aria-busy`, `tabIndex={-1}`, `props.disabled`; limites declarados classes (`invisible`, `opacity-0`, `sr-only`, `pointer-events-none`), CSS importado e S05.
+
+**Achados (nenhum bloqueante; vão para uma linha nova junto com o C02):**
+
+- **TEST-RF81-01 (low):** X01 confirmado. Alerta posto no `return` de `if (phase === 'saved')`: `[]` em todos os verificadores, 3/32 só por montagem; o aviso nunca aparece (`setError(null)` antes de `setPhase('saved')`).
+- **TEST-RF81-02 (low):** folha de estilo por caminho indireto passa em tudo (0/32): `createElement('style', …)`, tag dinâmica com `'style'` e `dangerouslySetInnerHTML` por atributo espalhado.
+- **TEST-RF81-03 (low):** botão travado só com o nome `disabled`: reatribuição no corpo (0/32), alias `{ file: disabled }` com `!!disabled` (3/32 só montagem), tautologia "disabled OU NÃO disabled" (1/32 só âncora).
+- **TEST-RF81-04 (low):** a composição de `rf81Problems` não tem autoteste (tirar um verificador do agregador deixa 32/32).
+- **TEST-RF81-05 (low):** `rf81Mutants` afirma todos os pontos de uma vez, com âncora no texto do `onClick`: `onClick` em bloco e alerta em ternário (legítimos do AC5) aplicados ao fonte real derrubam AC1 a AC4 juntos, e o C02 cai 4/32 pela razão errada.
+- **TEST-RF81-06 (low):** com o componente renomeado ou embrulhado, a mensagem de `disabledPropOnlyProblems` tem 312 caracteres (padrão desestruturado inteiro).
+- **INFO-RF81-01 e 02:** mutantes vivos equivalentes ou cobertos; `{ disabled = true }` vivo mas equivalente hoje (o único chamador sempre passa `disabled`).
+
+**Decisões do `@dev` julgadas:** as cinco `[AUTO-DECISION]` aceitas (tags dobradas em (a)/(d), condição listada uma vez, subida para na primeira função, conferência de toda constante citada, laço de 300 caracteres); `PHASE_CALL_FIX` próprio e H05 tipado aceitos.
+
+**Condições (para o PR):** COND-RF81-01 (CI verde com o total da base do main mais 5 e "Piso de cobertura: OK."); COND-RF81-02 (rebase sobre o `main` e gate local refeito).
+
+**Não executado:** CI do PR; cobertura e suíte inteira por mutante ou forma (só o arquivo, `tsc` do projeto e `eslint` do componente); 17 dos 24 mutantes do `@dev`; navegador e E2E (efeito na tela julgado por leitura); CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora da missão de gate).

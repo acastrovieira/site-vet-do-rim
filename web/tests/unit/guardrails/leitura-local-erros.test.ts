@@ -2657,6 +2657,9 @@ test('REL-FIX-081 AC1 (TEST-RF69-01): o return do alerta e do botão é o do pr�
       'export function Tela() {', `function BotaoExtrair() {\n  return ${A3C_BUTTON_EXPR}\n}\nfunction AvisoErro() {\n  return ${A3C_ALERT_EXPR}\n}\nexport function Tela() {`),
     [['(k)', 'BotaoExtrair()'], ['(l)', 'AvisoErro()']]],
     ['if (error) return null antes do return', mutate(A3C, A3C_RETURN, `  if (error) return null\n${A3C_RETURN}`), [['(l)', 'if (error) return null'], ['(k)', 'if (error) return null']]],
+    // Mutante próprio V08: cada condição de COMPONENT_RETURNS vale uma vez; a segunda reprova.
+    ["if (phase === 'saved') return null repetido", mutate(A3C, A3C_RETURN, `  if (phase === 'saved') return null\n  if (phase === 'saved') return null\n${A3C_RETURN}`),
+      [['(l)', "if (phase === 'saved') return null"], ['(k)', "if (phase === 'saved') return null"]]],
     ['createPortal no alerta', mutate(A3C, A3C_ALERT, `      {error && createPortal(${A3C_ALERT_EXPR.slice('error && '.length)}, document.body)}\n`), [['(l)', 'createPortal']]],
     ['componente sem export', unexported, [['(l)', 'sem export'], ['(k)', 'sem export']]],
     ['export { Envolto as Tela }', `${unexported}function Envolto() {\n  return <div hidden><Tela /></div>\n}\nexport { Envolto as Tela }\n`, [['(l)', 'Envolto'], ['(k)', 'Envolto']]],

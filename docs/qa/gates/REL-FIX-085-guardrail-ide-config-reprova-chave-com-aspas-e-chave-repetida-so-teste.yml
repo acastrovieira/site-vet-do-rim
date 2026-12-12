@@ -1,0 +1,390 @@
+schema: 1
+storyId: REL-FIX-085
+story: 'REL-FIX-085'
+title: 'Guardrail do core-config.yaml: o leitor por texto passa a reprovar chave com aspas, chave repetida e as formas irmãs (pendências RF78-01 e RF78-02 do gate da REL-FIX-078) (só teste, item D-07)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC12 cumpridos e conferidos pelo @qa por execução. Só o arquivo de teste e a story
+  mudam contra o main de hoje (7db5ecb); .aiox-core/core-config.yaml sem diff. As 17 linhas removidas são todas de
+  leitura que ficou mais estrita ou de assinatura que passou a receber o texto; nenhum test(, nenhuma asserção, nenhum
+  skip, only ou todo; os 2 testes da REL-FIX-078 iguais byte a byte. Comparação em massa própria (123279 textos,
+  leitor antigo x leitor novo x js-yaml 4.3.2, o leitor do ide-sync): quando o novo aprova, o mapa de alvos e de
+  ide.configs é sempre igual ao do js-yaml (0 divergência); o que sobra é o js-yaml lançar, quase tudo no limite
+  declarado (D-08). Dos 51 textos que o antigo reprovava e o novo aprova, 33 são falso positivo antigo corrigido
+  (mesmo mapa do js-yaml) e 18 caem na classe da D-08 (TEST-RF85-03). Vermelho pelo motivo certo, cabeça 7/7. Gate
+  local: lint 0, typecheck 0, npm test 2445/2445 (2440 + 5), "Piso de cobertura: OK.", check:migrations 0. 20
+  mutantes do guardrail (G1 a G15 com G10a/b e G13a/b) e X2 a X5 refeitos e mortos; M1 a M4 vermelhos. Dos 21
+  mutantes próprios, 14 morrem, 4 são equivalentes provados e 3 ficam vivos sem ser equivalentes (TEST-RF85-01).
+  Quatro achados low, nenhum de segurança: mutantes vivos (01), valor que o js-yaml não lê em linha lida (02), CR
+  sozinho que leva um alvo à raiz e que o antigo reprovava por acaso (03), amostras acopladas ao texto de hoje (04).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-12T16:30:00Z'
+base: 7db5ecb
+head: a10799b
+branch: 'local/d07 (worktree wt-d07), rebaseada sobre o main de hoje (7db5ecb); sem push, sem PR'
+commits_reviewed: >-
+  ea97e3e (refatoração dos leitores com parâmetro de texto e os 5 testes, vermelho), 31b67b8 (a regra), d6044b3
+  (reforço R1 a R4), a10799b (story do @dev); antes deles d9143cc (story do @sm) e 114aa37 (validação do @po).
+  Cadeia de pais linear sobre 7db5ecb (git log origin/main..HEAD: 6 commits). Os hashes que a story cita (e668637,
+  a7bba30, 4338f38) são de antes do rebase, com o mesmo conteúdo. Em cada um dos quatro commits do @dev, o arquivo de
+  teste e a story têm 0 caractere invisível ou de controle literal (categorias Cc fora o LF, Cf, Zl, Zp, Co e Zs fora
+  o espaço), por ponto de código.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): o @qa só edita QA Results (motivo: instrução da missão). O
+  orquestrador põe Done depois do merge.
+
+environment:
+  worktree: >-
+    npm run lint, npm run typecheck, npm test e npm run check:migrations da raiz do worktree, na cabeça a10799b (Node
+    v22.23.5). Árvore limpa antes e depois (git status --porcelain vazio antes deste gate).
+  copia: >-
+    git archive HEAD do repositório inteiro em rascunho, fora da árvore, web/node_modules por link. Vermelho e verde
+    trocando só o arquivo de teste pelo de cada commit; mutantes do leitor por troca de trecho que casa uma vez, um por
+    vez, arquivo restaurado e conferido por cmp contra o do worktree; mutantes do core-config.yaml e do AGENTS.md na
+    cópia, restaurados e conferidos por cmp.
+  harness: >-
+    Para a comparação em massa, o @qa gerou dois módulos a partir do texto do arquivo (origin/main e HEAD): o trecho
+    até o primeiro test(, com o import de node:test retirado, o texto do core-config.yaml como variável e uma função
+    verdict(text) com a mesma semântica do teste (a) (os dois leitores, controle de vacuidade claude-code e
+    divergência). Oráculo: js-yaml 4.3.2 (load, o do ide-sync; "lança" = o ide-sync cai no padrão do script com todos
+    os alvos ligados, index.js:115-123) e, como apoio, o pacote yaml 2.9.0 (parseAllDocuments com uniqueKeys). Nada
+    disso foi versionado.
+
+diff_scope: >-
+  git diff --stat origin/main..HEAD: 2 arquivos, o teste (+231, -17) e a story. git diff origin/main --quiet --
+  .aiox-core: vazio (core-config.yaml intocado); nada em web/src, .github, supabase nem em outro teste. Imports do
+  arquivo: só node:assert/strict, node:fs, node:path e node:test; guardrails-sem-import.test.ts 3/3 sem edição.
+  grep -c '^test(': 2 na base, 7 na cabeça; grep -c 'assert\.': 10 na base, 26 na cabeça. Nenhum skip, only ou todo.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/).'
+  typecheck: 'exit 0 (tsc --noEmit).'
+  test: >-
+    2445/2445, fail 0, skipped 0, todo 0. A base do main de hoje é 2440: o diff contra origin/main só toca este
+    arquivo, que passa de 2 para 7 testes de topo. src/lib/** linhas 95,06% (piso 93), branches 94,40% (92), funções
+    94,87% (92); src/app/api/** linhas 93,95% (91), branches 91,94% (84), funções 95,12% (94); "Piso de cobertura:
+    OK.".
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s)".'
+  pasta_guardrails: '920/920 (node --test tests/unit/guardrails/*.test.ts). A story fala em 913 para 918 na base 1d4348e; na base de hoje são 915 + 5.'
+  arquivo_isolado: '7/7.'
+
+red_green:
+  vermelho_ea97e3e: >-
+    3/7. Passam os 2 testes da REL-FIX-078 e o AC5; caem AC1, AC2, AC3 e AC4 pelo motivo certo, quase tudo
+    "passou" (RF78-01a/b/c, F1, F10, F13a/b, F19, F23, F24, RF78-02a, F16, F17, F14b, F12 com aspas, F20, F25, P1 a
+    P7b); F12 sem aspas cai só pela mensagem antiga do childBlock ("chave gemini repetida no recuo 4") e F14a pela
+    divergência, sem a mensagem nova. O leitor de ea97e3e é o de origin/main com o texto como parâmetro (diff
+    conferido: só configLines virou yamlLines(text) com a mesma partição /\r?\n/, e as duas funções recebem text).
+  verde_31b67b8: '7/7.'
+  verde_d6044b3: '7/7.'
+  cabeca_a10799b: '7/7 (arquivo de teste igual ao de d6044b3).'
+
+removed_lines:
+  total: 17
+  classificacao: >-
+    (1) isIgnorable (base :21): passa de "line.trim() vazio ou começa com \s*#" para /^[ \t]*(#.*)?$/; o conjunto de
+    linhas puladas encolhe (NBSP, U+2028, BOM e afins deixam de ser espaço), mais estrito. (2) indentOf (:22): conta
+    só espaço em vez de trimStart; uma linha com TAB, CR ou NBSP no recuo passa a ter recuo menor e cai na regra do
+    nível de cima, mais estrito. (3) directChildren (:41, :44 a :47): assinatura ganha o nome do bloco e deeper; o
+    "continue" de recuo diferente vira reprovação (salvo linha mais funda com deeper); o "if (match)" que pulava a
+    linha vira reprovação; a regex perde o :\s* (exige espaço ou TAB, ou fim) e o corte em qualquer # (o comentário só
+    começa depois de espaço ou TAB); chave repetida reprova. Mais estrito. (4) configLines (:57) vira yamlLines, que
+    parte também em CR sozinho: muda a partição para a do YAML (ver TEST-RF85-03 e INFO-RF85-01). (5) ideConfigs e
+    ideSyncTargets (:59, :60, :62, :65, :71, :72, :74, :76, :81): parâmetro de texto com o arquivo real como padrão e
+    nome do bloco nas chamadas; acrescentam a regra na raiz, em ide e em ideSync. Todas na lista do AC7.
+  assercoes_removidas: 0
+  testes_removidos: 0
+  testes_antigos: 'Linhas :87 a :108 da base iguais byte a byte às :122 a :143 da cabeça (diff vazio); mesmos nomes, mesma ordem.'
+
+differential:
+  gerador: >-
+    Próprio do @qa (não o do @dev nem o do @po). Parte do core-config.yaml real e aplica 1 edição (40000 por semente)
+    ou 2 a 3 (20000 por semente), 3 sementes, em linhas de ide, ide.configs, mcp, ideSync, targets, corpos, vizinhas e
+    algumas da raiz: chave com aspas duplas ou simples, "? chave" e ": valor", separador antes do dois-pontos
+    (espaço, TAB, nada, NBSP, U+3000, U+2028, U+0085, CR, BOM), separador depois, valor trocado (yes, no, on, True,
+    FALSE, til, null, aspas, !!bool, !!str, âncora, alias, |, >, |-, {}, [], fluxo, false#x, true #x, TAB e
+    cerquilha, NBSP, U+2028 e CR no fim, "? x", !!merge), separador no começo da linha, recuo de -3 a +3, TAB no
+    recuo, tag ou âncora antes da chave, comentário colado, linha duplicada, linha inserida (---, ..., %YAML, %TAG,
+    <<: *a, âncora em bloco, "? gemini", ": true", fluxo, "ideSync" com aspas, !!map, NBSP, U+2028, U+0085, CR, BOM,
+    TAB, comentário, bloco | e > com conteúdo, chave com letra cirílica ou ç, "gemini: true" e afins, em recuo 0 a
+    8), linha apagada ou movida; em 5%, CRLF no arquivo inteiro; em 2%, BOM no começo. 123279 textos distintos.
+  resultado: >-
+    Antigo aprova 89362, novo aprova 33508. Novo aprova e o js-yaml lê um mapa diferente (alvos com enabled, ou
+    ide.configs): 0. Novo aprova e o js-yaml lança: 16131. Textos em que o js-yaml lança ou lê outro mapa e o antigo
+    aprova: 65137; o novo, 16131. Antigo reprova e novo aprova: 51, sendo 33 com o mesmo mapa do js-yaml (CR sozinho
+    que o antigo não partia; INFO-RF85-01) e 18 em que o js-yaml lança (TEST-RF85-03).
+  classe_dos_que_lancam: >-
+    Rodada só de 1 edição (3 sementes, 64260 textos): o novo aprova e o js-yaml lança em 11498. Em 9906 a edição só
+    toca linha mais funda que os níveis lidos ou linha ignorável (limite declarado, D-08). Nos 1592 que tocam linha
+    lida: 1164 linha inserida num nível que deixa as seguintes fundas sob um escalar, 103 cabeçalho que ganhou valor
+    com os filhos embaixo, 200 CR sozinho que sobe uma chave de nível, 34 recuo diminuído (todos a mesma classe da D-08:
+    linha funda sob escalar); 91 de valor que o js-yaml não lê sem nada mais fundo: 34 alias sem âncora, 38 "? x"
+    como valor, 19 caractere invisível depois do valor (TEST-RF85-02).
+  formas_dirigidas: >-
+    35 formas em cada um dos seis níveis (210 casos): aspas duplas e simples, "? chave", espaço antes do dois-pontos,
+    âncora e tag !!str na chave, !!bool e âncora no valor, TAB no recuo, TAB depois do dois-pontos, sem espaço
+    depois, CR sozinho antes da chave e no fim, NBSP no recuo e no fim, BOM, --- e ... antes, yes, no, letra
+    cirílica e ç na chave, U+2028 no fim e antes da chave, U+0085 no fim, comentário colado (com e sem valor), recuo
+    1 a menos, 1 a mais e 2 a mais, bloco | e > no nível, fluxo no valor, <<: *a, alias como chave. Resultado: 175
+    mortos, 14 passam com o mesmo YAML de hoje (legítimos), 21 reprovam formas que o YAML lê igual (custo; todas já
+    reprovavam no antigo; INFO-RF85-02), 0 burla.
+  ataques_proprios: >-
+    Escalar de várias linhas para esconder um bloco (aspas duplas e simples abertas na raiz, em ide e em ideSync,
+    escalar plano com continuação, bloco | antes de ideSync, targets em fluxo de várias linhas): o bloco | e o fluxo
+    reprovam ou dão o mesmo mapa; as aspas abertas e o escalar plano passam no antigo e no novo e o js-yaml lança
+    (TEST-RF85-02). Valor que o js-yaml não lê em linha lida: alias sem âncora em format, aspas abertas em path e em
+    ideSync.enabled passam; redirects com espaço ou comentário no fim seguem iguais (legítimos).
+
+mutations:
+  guardrail_refeitos: >-
+    G1 2/7 (AC1, AC4), G2 2/7 (AC1, AC2), G3 1/7 (AC1), G4 2/7 (AC2, AC4), G5 1/7 (AC2), G6 1/7 (AC2), G7 2/7 (AC1,
+    AC4), G8 1/7 (AC3), G9 3/7 (AC1, AC2, AC4), G10a 2/7 e G10b 2/7 (AC2, AC4), G11 2/7 (os 2 da REL-FIX-078), G12 2/7
+    (AC1, AC4), G13 1/7, G13a 1/7 e G13b 1/7 (AC4), G14 1/7 (AC4), G15 1/7 (AC4). X2 1/7, X3 1/7, X4 1/7 (AC1), X5
+    1/7 (AC3). 24 de 24 mortos, os mesmos números do @dev.
+  arquivo_de_configuracao: >-
+    Na cópia, com o core-config.yaml ou o AGENTS.md trocado: M1 6/7, M2 3/7, M3 1/7 (o (b)), M4 6/7 ("core-config.yaml
+    sem ide.configs"), RF78-01a 7/7 e F23 7/7 (mensagem com o bloco e a linha), P5 4/7 (divergência real). Todos
+    vermelhos.
+  proprios_do_qa:
+    Q1_show_sem_escape: 'morto 2/7 (AC1, AC4).'
+    Q2_indentOf_conta_TAB: 'morto 1/7 (AC1).'
+    Q3_isIgnorable_aceita_NBSP: 'morto 1/7 (AC4).'
+    Q4_CR_sozinho_nao_parte: 'morto 1/7 (AC4).'
+    Q5_raiz_so_em_ideConfigs: 'VIVO 7/7, equivalente provado: o teste (a) e o rejection chamam sempre os dois leitores, então a regra da raiz roda uma vez por texto.'
+    Q6_raiz_so_em_ideSyncTargets: 'VIVO 7/7, equivalente provado pelo mesmo motivo do Q5.'
+    Q8_ponto_e_aspas_na_classe_da_chave: 'morto 3/7.'
+    Q9_menor_que_na_classe_da_chave_merge_aceito: 'morto 1/7 (AC1).'
+    Q10_prefixo_interrogacao_aceito_na_mesma_linha: 'VIVO 7/7. Não equivalente: "    ? gemini: false" em ide.configs passa no mutante e reprova na cabeça; o js-yaml lê uma chave que é um mapa, sem gemini (TEST-RF85-01).'
+    Q11_zero_espaco_depois_do_dois_pontos: 'morto 2/7.'
+    Q12_NBSP_conta_antes_da_cerquilha: 'morto 1/7 (AC1).'
+    Q13_fim_de_linha_cortado_com_barra_s: 'morto 2/7 (AC3, AC4).'
+    Q16_recuo_do_nivel_e_o_menor_recuo: 'morto 1/7 (AC1).'
+    Q17_alvo_aceita_valor_nao_vazio: 'morto 1/7 (AC1).'
+    Q18_cabecalho_do_childBlock_aceita_valor: 'VIVO 7/7. Não equivalente: "  targets: x" (ou "*a", ou "configs: {}") com os filhos embaixo passa no mutante e reprova na cabeça; o js-yaml lança (TEST-RF85-01).'
+    Q20_deeper_padrao_verdadeiro: 'morto 1/7 (AC1).'
+    Q23_rejection_ignora_divergencia: 'morto 1/7 (AC4).'
+    Q24_particao_sem_CRLF_primeiro: 'VIVO 7/7, equivalente provado: CRLF vira uma linha vazia a mais, ignorável em todos os níveis (childBlock pula, a raiz filtra).'
+    Q25_fim_de_linha_so_sem_espaco_TAB_fica: 'VIVO 7/7, equivalente provado: TAB no fim cabe em [ \t]+ depois do dois-pontos e o valor é cortado por [ \t]+$ na linha de entries.set.'
+    Q27_comentario_so_depois_de_espaco_TAB_nao: 'morto 1/7 (AC5).'
+    Q28_raiz_filtrada_por_recuo_0: 'VIVO 7/7. Não equivalente: arquivo que começa com uma linha recuada (" x: 1") passa no mutante e reprova na cabeça ("recuo fora do nível"); o js-yaml lança (TEST-RF85-01).'
+  balanco: >-
+    Exigidos 24/24 mortos; próprios 21: 14 mortos, 4 equivalentes provados (Q5, Q6, Q24, Q25), 3 vivos não
+    equivalentes (Q10, Q18, Q28), com testemunha medida (módulo mutado contra a cabeça e o js-yaml). A cabeça reprova
+    as três testemunhas: falta amostra, não falta regra.
+
+legitimate_and_false_positives:
+  arquivo_real: 'Verde: 9 chaves em ide.configs, 7 alvos, só claude-code ligado nos dois (igual ao js-yaml).'
+  legitimos_do_AC5: 'F28, F29, F30 (CRLF), F33, P10, P11, P17, P20, recuo de 4 nos dois blocos e ordem trocada: verdes dentro do AC5.'
+  edicoes_legitimas_do_qa: >-
+    Na cópia, com o core-config.yaml editado: squadsLocation trocado 0/7 (verde); gemini ligado nos dois lados 5/7
+    (AC1 a AC5 vermelhos, "amostra: trecho aparece 0 vez(es) no core-config.yaml" e, no AC5, a lista de ligados);
+    comentário "# REL-FIX-078" removido 2/7 (AC4, AC5); alvo novo desligado nos dois (zed) 1/7 (AC5, contagem de
+    alvos). Ver TEST-RF85-04.
+  custo_por_desenho: >-
+    Chave com aspas, "? chave", espaço antes do dois-pontos, âncora ou tag na chave, nos níveis lidos: reprovam com o
+    bloco e a linha, embora o YAML leia igual; todas já reprovavam no leitor antigo (INFO-RF85-02).
+
+assessments:
+  desvios_do_dev: >-
+    (1) F26 reprova em (raiz): coerente com o AC4b, que manda contar o recuo só por espaço; para o YAML a linha começa
+    na coluna 0, e a mensagem traz o bloco e a linha. (2) F12 com aspas reprova pela forma, não pela repetição: o AC2
+    pede "com ou sem aspas"; a linha com aspas nunca vira chave, então falha fechado pela regra do AC1; a amostra F12
+    sem aspas cobre a mensagem de repetição e mata G6. Aceito. (3) Mensagem com o conteúdo da linha (com escape do que
+    não é ASCII visível), não o número: o AC1 pede "a linha ofensora (portanto a chave)" e o plano pede "o bloco e a
+    chave"; a mensagem de repetição traz bloco e chave. Aceito. (4) Quatro amostras de reforço (R1 a R4) dentro do AC1
+    e do AC3: seguem 5 testes de topo; conferi com o js-yaml que R1 a R3 lançam e R4 liga o alvo. Aceito. (5)
+    Refatoração no commit vermelho: conferido por diff que o leitor de ea97e3e é o de origin/main com o texto como
+    parâmetro; os 2 testes antigos e o AC5 verdes nele. Aceito. (6) AC10 medido contra a base: depois do rebase o diff
+    contra origin/main tem só os 2 arquivos; o desvio deixou de existir.
+  comparacao_antigo_novo: >-
+    O ponto central foi medido: existe texto que o antigo reprovava e o novo aprova (51 em 123279). Em 33 o novo lê o
+    que o YAML lê e o antigo errava (CR sozinho no começo de uma linha, arquivo com CR em vez de LF). Em 18 o js-yaml
+    lança; em todos, o CR sozinho leva uma chave de alvo ou de corpo para a raiz e o resto fica fundo sob ela, a classe
+    declarada da D-08; o antigo os reprovava por acaso (o alvo seguinte sobrescrevia o enabled do anterior, RF78-02).
+    Na prática, sobre o arquivo real, essa forma ainda deixa os testes AC1 a AC5 vermelhos porque as amostras deixam de
+    achar o trecho, mas os 2 testes da REL-FIX-078 passam (TEST-RF85-03).
+  limite_declarado: >-
+    O comentário do cabeçalho (AC6) diz "âncora ou alias em valor (reprovam por readBoolean, não pela forma)". Vale
+    para enabled do corpo e para os valores de ide.configs; alias sem âncora em path, format ou num valor da raiz, de
+    ide ou de ideSync passa e o js-yaml lança (TEST-RF85-02).
+
+ac_trace:
+  AC1: 'CUMPRIDO. 11 casos e R1 a R3 reprovam com bloco e linha; F26 em (raiz) (desvio 1).'
+  AC2: 'CUMPRIDO. RF78-02a/b, F16, F17, F14a/b e F12 sem aspas com "bloco X: chave Y repetida"; F12 com aspas pela forma (desvio 2).'
+  AC3: 'CUMPRIDO. F20 e F20b com "não é true/false: false#x" e "true#x"; R4; F33 lido como false.'
+  AC4: 'CUMPRIDO. F25 e P1 a P7b reprovam com (raiz), ide ou ideSync; partição em CRLF, CR e LF; isIgnorable só espaço e TAB; recuo só espaço.'
+  AC5: 'CUMPRIDO. Arquivo real com 9 e 7 e só claude-code; os 12 legítimos com o mesmo mapa.'
+  AC6: 'CUMPRIDO com ressalva. Comentário de limites e custo no cabeçalho; a frase sobre alias em valor diz mais do que vale (TEST-RF85-02) e o custo não cita o acoplamento das amostras (TEST-RF85-04).'
+  AC7: 'CUMPRIDO. 17 linhas removidas, todas na lista e nenhuma afrouxa a regra que elas tinham; 2 para 7 testes; pasta 915 para 920 e npm test 2440 para 2445 na base de hoje.'
+  AC8: 'CUMPRIDO. Mutantes A, B (G1 a G15) e D vermelhos, refeitos; vermelho antes do verde em ea97e3e.'
+  AC9: 'CUMPRIDO. Só node:*; cabeçalho de guardrail mantido; guardrails-sem-import 3/3 sem edição.'
+  AC10: 'CUMPRIDO. git diff --stat origin/main: só o teste e a story.'
+  AC11: 'CUMPRIDO. 0 caractere invisível literal nos dois arquivos, em todos os commits; TAB, CR e NBSP só por escape.'
+  AC12: 'CUMPRIDO. lint 0, typecheck 0, 2445/2445, piso OK; árvore limpa.'
+
+seven_checks:
+  1_codigo: 'OK. Regra única de nível reaproveitada em seis lugares; partição, linha ignorável e recuo como o YAML.'
+  2_testes: 'CONCERNS (low). 24 mutantes exigidos mortos; 3 próprios vivos e não equivalentes (TEST-RF85-01); amostras acopladas ao texto de hoje (TEST-RF85-04).'
+  3_acs: 'OK. AC1 a AC12 (AC6 com ressalva de texto).'
+  4_regressao: 'OK com ressalva. Nenhuma linha removida afrouxa a regra que tinha; 18 textos de 123279 que o antigo reprovava por acaso passam no novo, na classe da D-08 (TEST-RF85-03).'
+  5_desempenho: 'OK. Arquivo isolado em menos de 1 s.'
+  6_seguranca: 'OK. Só teste; core-config.yaml intocado; sem PII (configuração de ferramenta). Nenhum achado SEC-RF85.'
+  7_documentacao: 'OK com ressalva: frase sobre alias em valor e custo do acoplamento (TEST-RF85-02, TEST-RF85-04).'
+
+issues:
+  - id: TEST-RF85-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova D-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      Três mutantes do leitor ficam vivos (7/7) sem ser equivalentes. Q10, "? " aceito antes da chave na mesma linha:
+      "    ? gemini: false" em ide.configs passa no mutante (a cabeça reprova); o js-yaml lê uma chave que é um mapa e
+      ide.configs fica sem gemini. Q18, cabeçalho de childBlock aceita valor: "  targets: x" (ou "*a", ou "configs: {}")
+      com os filhos embaixo passa no mutante; o js-yaml lança. Q28, raiz avaliada só nas linhas de recuo 0: arquivo
+      que começa com uma linha recuada passa no mutante; o js-yaml lança. A cabeça reprova as três testemunhas: falta
+      amostra que as fixe.
+    recommendation: 'Acrescentar ao AC1 ou ao AC4 as amostras "? chave: valor" numa linha, cabeçalho de bloco lido com valor e com os filhos embaixo, e arquivo que começa com linha recuada; Q10, Q18 e Q28 passam a morrer.'
+  - id: TEST-RF85-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha D-08)'
+    blocking: false
+    status: open
+    finding: >-
+      Valor que o js-yaml não lê, numa linha que o guardrail lê, sem nada mais fundo: o guardrail só confere o valor
+      de enabled no corpo e os de ide.configs. Medido em cópia, passam no antigo e no novo e o js-yaml lança (o
+      ide-sync liga tudo): aspas duplas ou simples abertas que engolem o resto do arquivo ("zz: "a" logo antes de
+      ideSync:, ou "source:" de ideSync, ou "selected:" de ide), path com aspas abertas, ideSync.enabled com aspas
+      abertas, alias sem âncora em format ou path, "? x" como valor, U+0085 ou U+3000 depois do {} de redirects; na
+      rodada de 1 edição, 91 textos desta classe. Com zz: "a na raiz, o arquivo inteiro fica 7/7 (verde). O
+      comentário do cabeçalho diz que âncora ou alias em valor reprovam por readBoolean, o que só vale para enabled e
+      ide.configs. Não é regressão (o antigo aprova igual) e hoje nenhuma dessas formas existe no arquivo.
+    recommendation: 'Mesma classe e mesmo conserto da D-08 (ler o arquivo com o pacote yaml num teste fora de guardrails/); até lá, corrigir a frase do cabeçalho para "âncora ou alias em enabled ou em ide.configs reprovam por readBoolean; nos demais valores, não".'
+  - id: TEST-RF85-03
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha D-08)'
+    blocking: false
+    status: open
+    finding: >-
+      O leitor novo aprova textos que o antigo reprovava e em que o js-yaml lança: 18 de 123279 na comparação em
+      massa. Exemplo de uma edição: "    \rcodex:" (CR sozinho depois do recuo do alvo codex). Com a partição do YAML,
+      codex: vai para a raiz, os alvos seguintes ficam fundos sob ela e não são lidos; o js-yaml lança "bad
+      indentation". O antigo reprovava por acaso (codex ficava dentro do corpo de claude-code e o enabled: false dele
+      sobrescrevia o de claude-code, a mesma falha do RF78-02). É a classe declarada da D-08 (linha funda sob chave da
+      raiz), mas contradiz a frase "nenhuma troca afrouxa" do AC7 e do Dev Agent Record. Sobre o arquivo real, os
+      testes AC1 a AC5 ainda caem porque as amostras deixam de achar o trecho; os 2 da REL-FIX-078 passam.
+    recommendation: 'Levar para a D-08 como caso dela (CR sozinho antes de um alvo); o conserto da D-08 o fecha.'
+  - id: TEST-RF85-04
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova D-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      As amostras dos testes REL-FIX-085 AC1 a AC5 são trechos literais do core-config.yaml de hoje (variant exige
+      contagem 1) e o AC5 fixa 9 chaves, 7 alvos e só claude-code ligado. Edição legítima medida na cópia: gemini
+      ligado nos dois lados deixa AC1 a AC5 vermelhos ("amostra: trecho aparece 0 vez(es) no core-config.yaml" e a
+      lista de ligados); um alvo novo desligado nos dois deixa o AC5 vermelho; tirar o comentário "# REL-FIX-078"
+      deixa AC4 e AC5 vermelhos. A decisão pendente do Copilot (comentário do próprio arquivo) é uma edição dessas. A
+      mensagem não diz que basta atualizar a amostra, e o comentário de custo do cabeçalho não cita o acoplamento. O
+      AC5 pede o mapa de hoje, então é desenho aprovado; o achado é de manutenção.
+    recommendation: 'Amostras sobre um texto sintético próprio (ou mensagem que diga qual amostra atualizar), contagens do AC5 derivadas do arquivo e o custo no comentário do cabeçalho.'
+  - id: INFO-RF85-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      33 textos que o antigo reprovava e o novo aprova com o mesmo mapa do js-yaml: CR sozinho no começo de uma linha
+      lida ou no lugar dos LF do arquivo inteiro. O antigo não partia em CR sozinho e perdia o bloco; é falso positivo
+      antigo corrigido pelo AC4b.
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-RF85-02
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Nos seis níveis, "? chave", âncora (&a) ou tag (!!str) antes da chave, aspas e espaço antes do dois-pontos
+      reprovam embora o js-yaml leia igual ao de hoje (21 casos das formas dirigidas). Todos já reprovavam no antigo;
+      o AC6 cita aspas, ponto, fluxo, %YAML, BOM e <<, não "?", âncora nem tag na chave. Falha fechado, com o bloco e a
+      linha na mensagem.
+    recommendation: 'Nenhuma ação obrigatória; se a D-NN for feita, citar essas formas no custo do cabeçalho.'
+
+conditions:
+  - id: COND-RF85-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total igual ao da base do main mais 5 (hoje 2440 + 5 =
+      2445) e "Piso de cobertura: OK."; os 7 testes do arquivo ok (o CI usa Node 22.18.0, não medido pelo @qa);
+      .aiox-core/, .github/ e web/src sem diff no PR.
+  - id: COND-RF85-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Se o main andar depois de 7db5ecb, rebase da branch antes do PR e gate local refeito na cabeça rebaseada (lint,
+      typecheck, npm test com "Piso de cobertura: OK." e o total da base mais 5, check:migrations).
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF85-01).'
+  - 'Node 22.18.0 (o do CI): o arquivo foi rodado só em 22.23.5.'
+  - 'ide-sync de verdade (index.js) não executado (sem fs-extra, como o RF78-06); o dano foi inferido do js-yaml 4.3.2 e de index.js:115-123.'
+  - 'npm test da raiz, lint e typecheck por mutante: só o arquivo isolado na cópia; lint e typecheck não rodados nos commits intermediários.'
+  - 'A comparação em massa é amostragem (123279 textos de gerador próprio), não prova; a classificação dos que lançam usa a posição das linhas editadas, não a linha do erro do js-yaml.'
+  - 'Base 2440 do npm test do main de hoje: deduzida (diff contra origin/main só neste arquivo, 2 para 7 testes), não rodada em cópia do main.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE, coderabbit-review e checklist-runner: fora da missão de gate; não executados.'
+  - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+
+next_steps:
+  - '@devops: abrir o PR da D-07 e conferir COND-RF85-01 e COND-RF85-02.'
+  - 'Orquestrador: linha D-07 com closure_proposals.linha_implementada; linha D-08 com closure_proposals.linha_d_08; linha nova com closure_proposals.linha_nova (D-NN, número a definir), se o dono quiser; bloco closure_rel_fix_085 no fim do gate da REL-FIX-078 depois do merge.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem outros gates. Cada linha tem 6 colunas (id, descrição,
+    responsáveis, dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula, numa
+    linha só (conferido por script). A D-07 mantém a descrição atual, com o começo trocado pelo estado e pelo gate e o
+    trecho da Tarefa, a estimativa (0,2 d) e o "Pronto quando" trocados pelo texto do @po (story, seção "Texto
+    proposto para o plano"); responsáveis e dependência ficam. A D-08 é o texto do @po sem mudança, com o acréscimo de
+    TEST-RF85-02 e TEST-RF85-03 (mesma classe e mesmo conserto) na descrição e no critério. TEST-RF85-01 e
+    TEST-RF85-04 vão para a linha nova, D-NN (o orquestrador numera).
+  linha_implementada: |-
+    | D-07 | **Implementada em 2026-12-12, aguardando CI do PR e merge** (story `REL-FIX-085`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml`: AC1 a AC12 cumpridos; só `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` e a story mudam, `.aiox-core/core-config.yaml`, `web/src`, `.github` e `supabase` sem diff; as 17 linhas removidas são de leitura que ficou mais estrita ou de assinatura que passou a receber o texto, e os 2 testes da `REL-FIX-078` ficam iguais byte a byte; comparação em massa do `@qa` (123279 textos, leitor antigo, leitor novo e `js-yaml` 4.3.2): quando o novo aprova, o mapa de alvos e de `ide.configs` é sempre o do `js-yaml`, e o que sobra é o `js-yaml` lançar (classe da D-08); os 15 mutantes do guardrail (G1 a G15), X2 a X5 e M1 a M4 refeitos pelo `@qa` e mortos; `npm test` 2445/2445 no worktree (base 2440, +5), "Piso de cobertura: OK."; pendências low na D-08 e na D-NN). Guardrail `ide-config-e-agents-md.test.ts` (REL-FIX-078): o leitor por texto do `core-config.yaml` aceita duas formas que o gate do `@qa` mostrou como burla (RF78-01 e RF78-02): chave de alvo com aspas (`"gemini":` com `enabled: true`) sai da comparação e o teste fica verde com divergência real; chave `enabled` duplicada no mesmo alvo (true e depois false) passa, o arquivo vira YAML inválido e o `ide-sync` cai no padrão do script com todos os alvos ligados. Conserto só no teste, sem importar `yaml` (proibido na pasta): reprovar, na raiz, em `ide`, `ide.configs`, `ideSync`, `ideSync.targets` e no corpo de cada alvo, linha não ignorável que não case `chave: valor` sem aspas, chave repetida (qualquer chave) e valor com `#` colado, com as linhas partidas e puladas como o YAML (`\r` sozinho, NBSP). Baixa prioridade | `@dev` `@qa` | D-05 | 0,2 d | As duas formas e as irmãs (dos dois blocos e dos níveis do caminho) reprovam com mensagem que diz o bloco e a chave; M1 a M4 da REL-FIX-078 seguem vermelhos; o `core-config.yaml` de hoje segue verde; arquivo 2 → 7 testes; lint, typecheck e test verdes |
+  linha_d_08: |-
+    | D-08 | `core-config.yaml` válido para o leitor do `ide-sync`, o que sobra da `REL-FIX-085` (D-07): o guardrail por texto só lê a raiz, `ide`, `ide.configs`, `ideSync`, `ideSync.targets` e os corpos dos alvos; YAML inválido em linha mais funda fora desses blocos (chave repetida em `mcp`, linha funda sob um escalar) passa verde, e o `ide-sync` cai no padrão do script com todos os alvos ligados (medido com `js-yaml` 4.3.2 em cópia: P3b, P18 e P19 da story). O gate do `@qa` da `REL-FIX-085` mediu mais duas formas da mesma classe (TEST-RF85-02 e TEST-RF85-03): valor que o `js-yaml` não lê numa linha que o guardrail lê, sem que nada fique mais fundo (aspas abertas que engolem o resto do arquivo, como `zz: "a` logo antes de `ideSync:`; alias sem âncora em `path` ou `format`; `? x` como valor; U+0085 ou U+3000 depois de `{}` em `redirects`), e `\r` sozinho no recuo de um alvo (`    \rcodex:`), que leva a chave para a raiz e deixa o resto dos alvos fundo sob ela: o leitor antigo reprovava essa forma por acaso, o novo aprova e o `js-yaml` lança. Conserto proposto: um teste fora de `guardrails/` que lê o arquivo com o pacote `yaml` (dependência direta do `web`, chave única) e reprova erro ou mais de um documento; a pasta `guardrails` e a regra de `guardrails-sem-import` não mudam. Ressalva medida: o `yaml` 2.9.0 lê `\r` sozinho como texto de comentário e o `js-yaml` como quebra de linha (P5b), por isso o guardrail de texto segue valendo. Baixa prioridade | `@architect` decide onde o teste mora; `@dev` `@qa` | D-07 | 0,1 d | Chave repetida em `mcp`, linha funda sob escalar, aspas abertas em linha lida, alias sem âncora em `format` e `\r` sozinho antes de um alvo reprovam; o `core-config.yaml` de hoje segue verde; nenhum teste da pasta `guardrails` muda; lint, typecheck e test verdes |
+  linha_nova: |-
+    | D-NN | Guardrail `ide-config-e-agents-md.test.ts` depois da `REL-FIX-085` (D-07), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml`), medidas em cópia de `a10799b`; nenhuma muda o que o leitor aprova hoje. (1) TEST-RF85-01: três mutantes do leitor ficam vivos sem ser equivalentes, por falta de amostra: aceitar `? ` antes da chave na mesma linha (`    ? gemini: false` em `ide.configs` passa e o `js-yaml` lê outra chave), deixar o cabeçalho de `childBlock` aceitar valor (`  targets: x` com os alvos embaixo passa e o `js-yaml` lança) e avaliar a raiz só nas linhas de recuo 0 (arquivo que começa com uma linha recuada passa e o `js-yaml` lança). (2) TEST-RF85-04: as amostras dos testes `REL-FIX-085 AC1` a `AC5` são trechos literais do `core-config.yaml` de hoje e o `AC5` fixa 9 chaves, 7 alvos e só `claude-code` ligado; uma edição legítima (ligar uma IDE dos dois lados, como a decisão pendente do Copilot; um alvo novo desligado; tirar o comentário `# REL-FIX-078`) deixa de 1 a 5 desses testes vermelhos com "amostra: trecho aparece 0 vez(es)" ou a contagem, sem dizer o que fazer, e o comentário de custo do cabeçalho não cita isso. Hoje o arquivo real passa. Baixa prioridade | `@dev` `@qa` | D-07 | 0,1 d | amostras `? chave: valor` numa linha, cabeçalho de bloco lido com valor e arquivo que começa recuado, e os três mutantes morrem; as amostras deixam de depender de trecho incidental do arquivo real (texto sintético próprio ou mensagem que diz qual amostra atualizar) e o custo fica no comentário do cabeçalho; o `core-config.yaml` de hoje segue verde; lint, typecheck e test verdes |
+  closure_rel_fix_085: |-
+    closure_rel_fix_085:
+      data: '<data do merge>'
+      aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-085 (escrito pelo @qa)'
+      item: 'RF78-01 e RF78-02 (linha D-07 do plano)'
+      how: >-
+        D-07, story REL-FIX-085 (só teste, web/tests/unit/guardrails/ide-config-e-agents-md.test.ts; o
+        .aiox-core/core-config.yaml não muda): em seis níveis (a raiz, ide, ide.configs, ideSync, ideSync.targets e o
+        corpo de cada alvo), toda linha não ignorável no recuo do nível tem de ser chave sem aspas seguida de
+        dois-pontos e espaço, TAB ou fim de linha, sem repetir a chave no nível; o valor termina na cerquilha precedida
+        de espaço ou TAB; as linhas são partidas em CRLF, CR sozinho ou LF, a linha ignorável é só espaço, TAB e
+        comentário, e o recuo conta só espaço. Cinco testes novos (REL-FIX-085 AC1 a AC5); os 2 da REL-FIX-078 iguais.
+        Gate docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml
+        (CONCERNS, não bloqueante); PR #<pr>, merge <sha>.
+      fecha: >-
+        RF78-01 (chave com aspas some da comparação; também espaço antes do dois-pontos, "? chave", <<: *x, nos dois
+        blocos) e RF78-02 (chave repetida no mesmo bloco, qualquer chave, nas duas ordens e nos dois blocos), mais as
+        formas irmãs que o @sm e o @po mediram (enabled:false, false#x, raiz e níveis do caminho, CR sozinho, NBSP).
+      residual: >-
+        D-08: YAML inválido em linha mais funda fora dos blocos lidos (P3b, P18, P19), valor que o js-yaml não lê numa
+        linha lida (TEST-RF85-02) e CR sozinho antes de um alvo (TEST-RF85-03). Linha nova D-NN: três mutantes vivos
+        por falta de amostra (TEST-RF85-01) e amostras acopladas ao texto de hoje (TEST-RF85-04). RF78-03 e RF78-04
+        seguem aceitos; RF78-06 (ide-sync validate) segue não executado.

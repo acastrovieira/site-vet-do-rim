@@ -479,3 +479,35 @@ Todas as amostras também estão nos testes `REL-FIX-085 AC1` a `AC4` (sobre o a
 | 2026-12-12 | `@sm` (River) | Story criada em Draft a partir da linha D-07 do plano e do gate da `REL-FIX-078` (RF78-01, RF78-02); cerca de 40 variantes medidas em cópia, protótipo descartável da regra, 7 decisões para o `@po`, 7 divergências com o plano |
 | 2026-12-12 | `@po` (Pax) | Validada: **GO 8/10**, Draft → Ready. Ataque por execução em cópia (24 formas novas, P1 a P20): 15 burlas do desenho A + B' (níveis raiz, `ide`, `ideSync` não avaliados; `\r` sozinho, NBSP e BOM). AC4 obrigatório e reescrito (regra nos níveis do caminho e partição como o YAML); AC5 com legítimos medidos; AC6 com o limite e o custo; AC7 com totais exatos (arquivo 2 → 7, pasta 913 → 918, `npm test` 2438 → 2443); AC8 inclui AC4; mutantes G12 a G15; estimativa 0,2 d; 7 decisões; linha nova D-08 proposta |
 | 2026-12-12 | `@dev` (Dex) | Implementada em TDD (`e668637` vermelho, `a7bba30` verde, `4338f38` reforço): regra de forma, recuo, repetição e comentário nos seis níveis, partição como o YAML, comentário de limites; arquivo 2 → 7 testes, pasta 913 → 918, `npm test` 2438 → 2443, piso OK, lint e typecheck verdes; mutantes A, B e D vermelhos, 4 próprios vivos reforçados; Ready → Ready for Review |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-12, modo YOLO. **Veredito: CONCERNS** (não bloqueante). Gate: `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml`. Cabeça `a10799b`, branch `local/d07` rebaseada sobre o `main` de hoje (`7db5ecb`); os hashes do Dev Agent Record são de antes do rebase, com o mesmo conteúdo. Evidências fora da árvore: `/tmp/claude-0/s/720494000742/scratchpad/qa-d07/`.
+
+**O que foi refeito por execução (as evidências do `@dev` e do `@po` não foram usadas como prova):**
+
+- **Escopo (AC9, AC10, AC11):** `git diff --stat origin/main..HEAD` só com o teste (+231, −17) e esta story; `.aiox-core/core-config.yaml` sem diff; imports só `node:*`; `guardrails-sem-import` 3/3; 0 caractere invisível ou de controle literal nos dois arquivos, em cada um dos quatro commits do `@dev`.
+- **Nada afrouxou (AC7):** as 17 linhas `-` são `isIgnorable` e `indentOf` (mais estritos), `directChildren` (o `continue` e o `if (match)` que pulavam viram reprovação), `configLines` (partição do YAML) e as assinaturas de `ideConfigs`/`ideSyncTargets`; 0 `test(` ou asserção removida, 0 `skip`/`only`/`todo`; os 2 testes da `REL-FIX-078` iguais byte a byte (`:87-108` da base contra `:122-143`). `test(` 2 → 7; `assert.` 10 → 26.
+- **Comparação em massa (gerador próprio, 123279 textos, leitor antigo × leitor novo × `js-yaml` 4.3.2):** quando o novo aprova, o mapa de alvos e de `ide.configs` é sempre o do `js-yaml` (0 divergência); quando o `js-yaml` lança ou lê outro mapa, o antigo aprovava 65137 textos e o novo aprova 16131, todos de `js-yaml` lançando, quase todos na classe declarada da D-08. Antigo reprova e novo aprova: 51 (33 com o mesmo mapa do `js-yaml`, falso positivo antigo corrigido; 18 em que o `js-yaml` lança, TEST-RF85-03).
+- **Formas dirigidas (35 formas × 6 níveis):** 175 mortas, 14 legítimas verdes, 21 reprovadas que o YAML lê igual (custo; todas já reprovavam no antigo), 0 burla.
+- **Vermelho e verde (AC8):** `ea97e3e` 3/7 (caem AC1 a AC4, quase tudo "passou"; leitor igual ao da base com o texto como parâmetro); `31b67b8`, `d6044b3` e a cabeça 7/7.
+- **Mutantes:** G1 a G15 (com G10a/b e G13a/b) e X2 a X5, 24 de 24 mortos; M1 a M4 vermelhos; 21 próprios: 14 mortos, 4 equivalentes provados, 3 vivos não equivalentes (TEST-RF85-01).
+- **Gate local (AC12):** `npm run lint` 0, `npm run typecheck` 0, `npm test` **2445/2445** (base de hoje 2440 + 5), "Piso de cobertura: OK.", `npm run check:migrations` 0; pasta `guardrails` 920/920.
+
+**Achados (todos low, nenhum de segurança):**
+
+| Id | Achado | Vai para |
+|---|---|---|
+| TEST-RF85-01 | 3 mutantes vivos por falta de amostra: `? chave: valor` numa linha, cabeçalho de bloco lido com valor (`  targets: x` com os filhos embaixo), raiz avaliada só no recuo 0 (arquivo que começa recuado); a cabeça reprova as três testemunhas | linha nova D-NN |
+| TEST-RF85-02 | valor que o `js-yaml` não lê numa linha lida (aspas abertas como `zz: "a` antes de `ideSync:`, alias sem âncora em `format`, `? x` como valor, U+0085 depois de `{}`): passa no antigo e no novo, o `ide-sync` liga tudo; a frase do cabeçalho sobre alias em valor só vale para `enabled` e `ide.configs` | D-08 |
+| TEST-RF85-03 | CR sozinho no recuo de um alvo (`    \rcodex:`): o antigo reprovava por acaso, o novo aprova e o `js-yaml` lança (classe da D-08, mas contradiz "nenhuma troca afrouxa") | D-08 |
+| TEST-RF85-04 | amostras e contagens do AC1 a AC5 presas ao texto de hoje: ligar uma IDE dos dois lados (como a decisão do Copilot), um alvo novo ou tirar o comentário `# REL-FIX-078` deixa de 1 a 5 testes vermelhos sem dizer o que fazer | linha nova D-NN |
+
+**Desvios do `@dev`:** os seis são coerentes com a story (F26 em `(raiz)` segue o AC4b; F12 com aspas falha fechado pela forma e a F12 sem aspas cobre a repetição; mensagem com o conteúdo da linha cumpre "bloco e chave"; R1 a R4 conferidos no `js-yaml`; refatoração no commit vermelho sem mudar comportamento; AC10 agora vale contra `origin/main`).
+
+**Condições:** COND-RF85-01 (CI do PR verde com a base do `main` + 5 e piso OK, `.aiox-core/`, `.github/` e `web/src` sem diff) e COND-RF85-02 (se o `main` andar, rebase e gate local refeito).
+
+**Não executado:** CI do PR; Node 22.18.0; `ide-sync` de verdade; lint e typecheck por mutante; base 2440 deduzida pelo diff, não rodada; CodeRabbit (CLI só no WSL do dono).
+
+`[AUTO-DECISION]` Veredito CONCERNS e não PASS → motivo: quatro achados low abertos (três mutantes vivos não equivalentes e uma aceitação nova contra a frase do AC7), nenhum bloqueante; mesmo critério do gate da `REL-FIX-082`.
+`[AUTO-DECISION]` Status mantido em Ready for Review → motivo: o `@qa` só edita QA Results; o orquestrador põe Done depois do merge.

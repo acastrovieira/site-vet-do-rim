@@ -1,6 +1,6 @@
 # REL-FIX-084 — Testes da leitura de `extracao_local.items`: a fixture ganha uma entrada com as chaves dos métodos de lista (`forEach`, `some`, `reduce`, `flatMap`, `every`, `findLast`, `findIndex` e outros) (só testes)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-122** de `docs/plano-conclusao-2026-12.md:172` (linha que começa com `| B-122 |`): achado `TEST-RF71-01` (low) de `docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml` (`issues:`; mutantes próprios do `@qa` QA3 e QA5 em `mutations.proprias_do_qa`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, uma entrada, dois testes novos medidos). Baixa prioridade.
@@ -90,9 +90,17 @@ Nenhuma mudança de comportamento do produto. `FORMATOS_NAO_LISTA` passa de 14 p
 | **B** | **uma entrada com 21 chaves escritas à mão**, +2 testes | mata todas as medidas; lista revisável, igual em qualquer versão do Node; +2 testes só | uma chave esquecida deixa um método vivo (lista explícita); falha de uma reescrita não diz qual chave a derrubou (a mensagem do `TypeError` diz) |
 | C | uma entrada com as chaves geradas por `Object.getOwnPropertyNames(Array.prototype)` (só funções, sem `constructor`), +2 testes | cobre métodos novos sozinha | o conteúdo da fixture varia com a versão do Node (local `22.23.5`, CI `22.18.0`); mais difícil de ler; um `toString` como chave próprio estranha mensagens de erro; mesmo resultado medido que B |
 
-**Recomendação: B**, mais um comentário na fixture dizendo que as chaves são os métodos de leitura de `Array.prototype` e que um método novo se acrescenta à mão (ver D1). As 21 chaves: `find`, `map`, `filter` (repetem as três entradas de hoje; as entradas antigas ficam), `forEach`, `some`, `every`, `reduce`, `reduceRight`, `flatMap`, `flat`, `slice`, `at`, `entries`, `values`, `keys`, `findIndex`, `findLast`, `findLastIndex`, `includes`, `indexOf`, `join`, todas com valor `'x'`.
+**Decisão do `@po` (D1): B com 27 chaves** (as 21 abaixo mais `concat`, `lastIndexOf`, `toReversed`, `toSorted`, `toSpliced` e `with`; critério e medição em "Decisões do `@po`"). O texto do `@sm` a seguir fica como registro; vale a linha do bloco de código e o AC1.
 
-Em `web/tests/unit/support/laudo-items-nao-lista.ts`, logo depois da linha de `items com chave filter` (`:33`), uma linha nova e o comentário da lista citando a entrada:
+**Recomendação do `@sm`: B**, mais um comentário na fixture dizendo que as chaves são os métodos de leitura de `Array.prototype` e que um método novo se acrescenta à mão (ver D1). As 21 chaves: `find`, `map`, `filter` (repetem as três entradas de hoje; as entradas antigas ficam), `forEach`, `some`, `every`, `reduce`, `reduceRight`, `flatMap`, `flat`, `slice`, `at`, `entries`, `values`, `keys`, `findIndex`, `findLast`, `findLastIndex`, `includes`, `indexOf`, `join`, todas com valor `'x'`.
+
+Em `web/tests/unit/support/laudo-items-nao-lista.ts`, logo depois da linha de `items com chave filter` (`:33`), uma linha nova e o comentário da lista citando a entrada e o critério das chaves ("os métodos de `Array.prototype` que não alteram a lista, fora `toString` e `toLocaleString`; método novo entra à mão"). Linha exata (27 chaves, decisão do `@po`; `lint` 0 e `typecheck` 0 medidos com ela):
+
+```ts
+['items com chaves de métodos de lista', { reviewed: true, items: { find: 'x', map: 'x', filter: 'x', forEach: 'x', some: 'x', every: 'x', reduce: 'x', reduceRight: 'x', flatMap: 'x', flat: 'x', slice: 'x', at: 'x', entries: 'x', values: 'x', keys: 'x', findIndex: 'x', findLast: 'x', findLastIndex: 'x', includes: 'x', indexOf: 'x', join: 'x', concat: 'x', lastIndexOf: 'x', toReversed: 'x', toSorted: 'x', toSpliced: 'x', with: 'x' } }],
+```
+
+Linha do `@sm` (21 chaves), **substituída** pela de cima, mantida só como registro:
 
 ```ts
 ['items com chaves de métodos de lista', { reviewed: true, items: { find: 'x', map: 'x', filter: 'x', forEach: 'x', some: 'x', every: 'x', reduce: 'x', reduceRight: 'x', flatMap: 'x', flat: 'x', slice: 'x', at: 'x', entries: 'x', values: 'x', keys: 'x', findIndex: 'x', findLast: 'x', findLastIndex: 'x', includes: 'x', indexOf: 'x', join: 'x' } }],
@@ -102,11 +110,11 @@ Rótulo único, entre aspas simples, sem aspa interna (vira nome de teste). Os d
 
 ## Critérios de Aceitação
 
-- **AC1.** `FORMATOS_NAO_LISTA` passa a ter 15 entradas: as 14 de hoje, sem alteração e na mesma ordem, e a nova `items com chaves de métodos de lista`, dentro de `extracao_local` com `reviewed: true`, logo depois de `items com chave filter`, com as 21 chaves da seção "Desenho" e valor `'x'`. (Se o `@po` escolher o desenho A ou C na D1, o AC1 muda de acordo.)
+- **AC1.** `FORMATOS_NAO_LISTA` passa a ter 15 entradas: as 14 de hoje, sem alteração e na mesma ordem, e a nova `items com chaves de métodos de lista`, dentro de `extracao_local` com `reviewed: true`, logo depois de `items com chave filter`, com exatamente estas 27 chaves, todas com valor `'x'` (texto, verdadeiro e não chamável; ver D6 do `@po`): `find`, `map`, `filter`, `forEach`, `some`, `every`, `reduce`, `reduceRight`, `flatMap`, `flat`, `slice`, `at`, `entries`, `values`, `keys`, `findIndex`, `findLast`, `findLastIndex`, `includes`, `indexOf`, `join`, `concat`, `lastIndexOf`, `toReversed`, `toSorted`, `toSpliced`, `with`. Nenhuma outra chave (em especial nem `toString`, `toLocaleString`, `valueOf`, `constructor`, `__proto__` nem métodos que alteram a lista). O comentário da fixture diz o critério das chaves. *(Ajustado pelo `@po`: 21 para 27 chaves.)*
 - **AC2.** Com o código de `main` intacto, a suíte inteira passa com a contagem de base **+2** (AC1/AC2 e AC4 da entrada nova; em `1d4348e`, 2438 para 2440; consumidores 95 para 97) e "Piso de cobertura: OK.". A base é medida pelo `@dev` no `main` em que rebasear, antes de mexer na fixture.
-- **AC3.** Os mutantes QA3, QA5, E1r, E2f, E3e, T1l e T2i (texto exato em "Mutantes") passam hoje sem a entrada nova (verde, `typecheck` 0) e **caem** com ela: QA3 em 1 teste, QA5 em 4, E1r, E2f e E3e em 1 cada (o de exportação AC5), T1l e T2i em 4 cada. O `@dev` repete a medição no fonte real, antes e depois, na **suíte inteira**, e registra falhas/total. T3r entra como extra (4 falhas depois).
-- **AC4.** Teste de remoção: sem cada uma das chaves `forEach`, `some`, `reduce`, `flatMap`, `every`, `findLast` e `findIndex` (uma por vez, as outras 20 mantidas), o mutante correspondente volta a viver (0 falhas). As chaves são necessárias.
-- **AC5.** M1 e M3 da `REL-FIX-071` seguem morrendo (1 e 6 falhas, a contagem de M3 sobe de 4 para 6) e as formas legítimas L1, L2 e L3 (texto exato em "Mutantes") seguem verdes (suíte, `lint` e `typecheck`). M2 da `REL-FIX-071` também deve seguir morrendo (1 falha esperada, **não medido** por esta story; ver "Não conferido").
+- **AC3.** Os mutantes QA3, QA5, E1r, E2f, E3e, T1l, T2i e os do `@po` E4r, T4r, T5s, T6w e T7p (texto exato em "Mutantes") passam hoje sem a entrada nova (verde, `typecheck` 0) e **caem** com ela: QA3 em 1 teste, QA5 em 4, E1r, E2f, E3e e E4r em 1 cada (o de exportação AC5), T1l, T2i, T4r, T5s, T6w e T7p em 4 cada. *(Ajustado pelo `@po`: +5 mutantes.)* O `@dev` repete a medição no fonte real, antes e depois, na **suíte inteira**, e registra falhas/total. T3r entra como extra (4 falhas depois).
+- **AC4.** Teste de remoção: sem cada uma das chaves `forEach`, `some`, `reduce`, `flatMap`, `every`, `findLast`, `findIndex`, `toReversed`, `toSorted`, `with` e `toSpliced` (uma por vez, as outras 26 mantidas), o mutante correspondente (QA3, QA5, E1r, E2f, E3e, T1l, T2i, T4r, T5s, T6w, T7p) volta a viver (0 falhas). As outras 16 chaves não têm mutante medido que só elas derrubem (`concat`, `lastIndexOf`, `includes`, `indexOf`, `at`, `slice` também existem em texto e a entrada `items: 'x'` já derruba a guarda por elas); entram pelo critério, não pela necessidade medida. *(Ajustado pelo `@po`: 7 para 11 chaves.)*
+- **AC5.** M1 e M3 da `REL-FIX-071` seguem morrendo (1 e 6 falhas, a contagem de M3 sobe de 4 para 6) e as formas legítimas L1, L2 e L3 (texto exato em "Mutantes") seguem verdes (suíte, `lint` e `typecheck`). M2 da `REL-FIX-071` também segue morrendo (1 falha; medido pelo `@po` nos consumidores com a entrada de 27 chaves, 1/97).
 - **AC6.** Os testes anteriores seguem verdes (base + 2) e as 14 entradas de hoje seguem na lista, sem alteração, com os mesmos rótulos: `git diff` do arquivo da fixture só acrescenta (linha nova e comentário); nenhuma linha de entrada existente é removida nem editada.
 - **AC7.** Os dois testes consumidores não mudam (`git diff` de `lab-evolucao-items-nao-lista.test.ts` e `api-handlers-lab.test.ts` vazio); só `laudo-items-nao-lista.ts` e esta story/gate/linha do plano mudam. Nenhum arquivo de `web/src` muda.
 - **AC8.** O esperado dos testes não muda nem é derivado do código: continuam literais (`SEM_EVIDENCIA`, `SEM_EVIDENCIA_COM_UNIDADES`, `LINHA_CSV_*`).
@@ -142,6 +150,11 @@ return Array.isArray(result.extracao_local?.items)
 | QA5 | `transform-laudo-data.ts` | `return I?.some ? I.find((item) => item.parametro === key) : undefined` | suíte 0/2438, `lint` 0, `tsc` 0 | 4 falhas (AC1/AC2 e AC4 da entrada, AC6, AC8) |
 | T1l | `transform-laudo-data.ts` | `return I?.findLast?.((item) => item.parametro === key)` | consumidores 0/95, `tsc` 0 | 4 falhas |
 | T2i | `transform-laudo-data.ts` | o bloco `findIndex` logo abaixo da tabela | consumidores 0/95, `tsc` 0 | 4 falhas |
+| E4r (`@po`) | `route.ts` | `new Map(I?.toReversed?.().map((item) => [item.parametro, item]) ?? [])` | consumidores 0/95, `lint` 0; `tsc` 0 (medido com a entrada de 21) | 1 falha |
+| T4r (`@po`) | `transform-laudo-data.ts` | `return I?.toReversed?.().find((item) => item.parametro === key)` | **suíte 0/2438, `lint` 0, `tsc` 0** | 4 falhas (suíte 4/2440) |
+| T5s (`@po`) | `transform-laudo-data.ts` | `return I?.toSorted?.().find((item) => item.parametro === key)` | consumidores 0/97 com a entrada de 21, `tsc` 0 | 4 falhas |
+| T6w (`@po`) | `transform-laudo-data.ts` | `return I?.with ? I.find((item) => item.parametro === key) : undefined` | consumidores 0/97 com a entrada de 21, `tsc` 0 | 4 falhas |
+| T7p (`@po`) | `transform-laudo-data.ts` | `return I?.toSpliced?.(0, 0).find((item) => item.parametro === key)` | consumidores 0/97 com a entrada de 21, `tsc` 0 | 4 falhas |
 | T3r (extra) | `transform-laudo-data.ts` | `return I?.reduce?.((acc, item) => acc ?? (item.parametro === key ? item : undefined), undefined)` | suíte 0/2438, `tsc` **2** | 4 falhas |
 
 T2i (o "Para" tem duas linhas, escrito aqui fora da tabela por causa das barras verticais):
@@ -167,10 +180,10 @@ L1 a L3 não foram rodadas na suíte inteira com B (só nos consumidores, 0/97);
 
 - [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-071` (`mutations.proprias_do_qa`, `issues`) e os três arquivos de teste citados.
 - [ ] Rebasear em `main`; cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); medir a base (2438 em `1d4348e`), `lint` e `typecheck`; se o `main` tiver mudado `export/route.ts`, `transform-laudo-data.ts` ou a fixture, conferir que os trechos "De" ainda casam uma vez.
-- [ ] **Vermelho antes (AC3):** aplicar QA3, QA5, E1r, E2f, E3e, T1l, T2i (e T3r) ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde e `typecheck` 0 (os vivos); guardar falhas/total, `lint` e `typecheck`.
+- [ ] **Vermelho antes (AC3):** aplicar QA3, QA5, E1r, E2f, E3e, T1l, T2i, E4r, T4r, T5s, T6w, T7p (e T3r) ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde e `typecheck` 0 (os vivos); guardar falhas/total, `lint` e `typecheck`.
 - [ ] Acrescentar a entrada (AC1) e ajustar o comentário de `laudo-items-nao-lista.ts`; ver a suíte verde sem mutante (base + 2) (AC2).
 - [ ] **Vermelho depois (AC3):** reaplicar os mutantes com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste.
-- [ ] Teste de remoção (AC4): tirar cada uma das 7 chaves e confirmar que o mutante correspondente volta a viver; devolver a chave.
+- [ ] Teste de remoção (AC4): tirar cada uma das 11 chaves e confirmar que o mutante correspondente volta a viver; devolver a chave.
 - [ ] M1, M2, M3 (da `REL-FIX-071`) e L1, L2, L3 (AC5); mutantes antigos com a fixture de 15 (Q2, Q4, E1 da `REL-FIX-043`, ver story): devem seguir morrendo.
 - [ ] Conferir AC6 a AC9 (`git diff` só acrescenta na fixture; consumidores e `web/src` sem diff; `rg` dos invisíveis; dados sintéticos).
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
@@ -181,13 +194,13 @@ L1 a L3 não foram rodadas na suíte inteira com B (só nos consumidores, 0/97);
 | Risco | Probabilidade | Mitigação |
 |---|---|---|
 | Uma chave esquecida na lista deixa um método vivo | média | AC4 prova a necessidade das 7 chaves medidas; o comentário da fixture manda acrescentar à mão o método novo; ver D1 (alternativa C gera a lista) |
-| Chave `toString`, `valueOf`, `constructor` ou `__proto__` na entrada estranha mensagens de erro e o protótipo | baixa | ficam **fora** da lista de 21 (não são métodos de leitura de lista); AC1 fixa as 21 |
+| Chave `toString`, `valueOf`, `constructor` ou `__proto__` na entrada estranha mensagens de erro e o protótipo | baixa | ficam **fora** da lista de 27 (não são métodos de leitura de lista); AC1 fixa as 27 |
 | Rótulo repetido ou com aspas quebra o nome do teste | baixa | rótulo único, sem `'` interno |
 | Alguém reordena a lista e algum teste dependa da posição | baixa | nenhum consumidor usa índice (todos iteram); inserir depois de `items com chave filter` |
 | Linha longa da entrada (cerca de 400 caracteres) fere o `lint` | baixa | medido: `lint` 0 com a linha escrita assim (suíte 2440, cópia) |
 | O `main` avança e o trecho "De" deixa de existir letra a letra (falso verde) | baixa | tarefa 2: conferir os trechos depois do rebase; o script falha se não casar exatamente uma vez |
 | Cópia só de `web/` falha nos guardrails (leem `docs/` e `supabase/`) | média | medir sempre em cópia do repositório inteiro |
-| A entrada com 21 chaves esconde qual método falhou | baixa | o `TypeError` da falha nomeia o método (`... is not a function`) |
+| A entrada com 27 chaves esconde qual método falhou | baixa | o `TypeError` da falha nomeia o método (`... is not a function`) |
 
 ## Fora de escopo
 
@@ -199,7 +212,7 @@ L1 a L3 não foram rodadas na suíte inteira com B (só nos consumidores, 0/97);
 
 ## Não conferido (registro do `@sm`)
 
-- **M2 da `REL-FIX-071`** (`'map' in items ? new Map(items.map(...))`) com a entrada nova: não executado; usa a chave `map`, que a entrada tem, e M1 (também `map`) morre (1). Fica para o `@dev`.
+- **M2 da `REL-FIX-071`** com a entrada nova: ~~não executado~~ medido pelo `@po` (1/97, consumidores, entrada de 27 chaves).
 - **L1, L2, L3 na suíte inteira** com a entrada nova: só consumidores (0/97).
 - **`lint`** nos mutantes E1r, E2f, E3e, T1l e T2i: não executado (só `typecheck`).
 - **Suíte inteira** para E2f, E3e, T1l e T2i: só consumidores (0/95 hoje e as falhas com B). Os consumidores são os únicos arquivos que importam a fixture, mas os mutantes mexem em `web/src`; um teste de outro arquivo poderia reprovar uma reescrita (mais conservador: nenhum reprovou nos mutantes rodados na suíte, QA3, QA5, E1r e T3r).
@@ -226,9 +239,95 @@ L1 a L3 não foram rodadas na suíte inteira com B (só nos consumidores, 0/97);
 - **D4 (linha do plano).** A linha B-122 diz "ou ao menos `forEach` e `some`". Com a medição desta story isso não basta; recomendo trocar o texto da linha para "uma entrada com as chaves dos métodos de lista usados em leitura" (mantida a estimativa 0,1 d) e o critério para citar E1r, E2f, E3e, T1l e T2i.
 - **D5 (outras famílias).** Reescritas com `Object.values`, `Object.entries`, `items?.[0]` ou `for ... of` não foram medidas; recomendo **não** abrir linha nova sem uma reescrita plausível medida (como a D2 do `@po` na `REL-FIX-071`), e deixar para o próximo gate do `@qa`.
 
-## Texto proposto para o plano
+## Texto proposto para o plano (do `@sm`, substituído pelo do `@po` abaixo)
 
 Para o orquestrador, depois do GO do `@po` (6 colunas, 7 barras verticais, sem barra dentro de célula): na linha B-122, trocar a proposta "ou ao menos `forEach` e `some`" por "uma entrada com as 21 chaves dos métodos de lista usados em leitura (`find`, `map`, `filter`, `forEach`, `some`, `every`, `reduce`, `reduceRight`, `flatMap`, `flat`, `slice`, `at`, `entries`, `values`, `keys`, `findIndex`, `findLast`, `findLastIndex`, `includes`, `indexOf`, `join`), +2 testes (2438 para 2440 em `1d4348e`); medido: `forEach`, `some`, `reduce`, `flatMap`, `every`, `findLast` e `findIndex` passam hoje e caem com a entrada". Nada mais na linha muda.
+
+## Validação do `@po`
+
+Validação de 2026-12-12 (Pax), task `validate-next-story.md`, modo YOLO. **GO 9/10.**
+
+**Conferência por execução (não confiei no relato do `@sm`).** Script próprio, fora da árvore: cópia `git archive HEAD` (`d8d8106`, código igual a `1d4348e`) do **repositório inteiro** por cenário, `web/node_modules` por link, troca de texto que falha se o trecho "De" não casar exatamente uma vez (casou uma vez em todos), cópia apagada ao fim de cada cenário; nada ficou no worktree (`git status --short` vazio antes do commit). Node v22.23.5. "Consumidores" = os dois arquivos de teste da fixture; "suíte" = `npm test` da raiz da cópia.
+
+| Cenário | Fixture | Resultado | `lint` / `typecheck` |
+|---|---|---|---|
+| sem mutante | 15 (27 chaves) | suíte 2440/2440, "Piso de cobertura: OK." | 0 / 0 |
+| QA3 | 15 (27) | suíte 1/2440: `GET /api/lab/export [LAB-FIX-012 AC5]` | não executado |
+| QA5, T1l, T2i, T3r | 15 (27) | consumidores 4/97 cada | não executado |
+| M1, M2, E1r, E2f, E3e | 15 (27) | consumidores 1/97 cada | não executado |
+| M3 | 15 (27) | consumidores 6/97 | não executado |
+| L1, L2, L3 | 15 (27) | consumidores 0/97 (verdes) | não executado |
+| **T4r** (`toReversed`, tabela) | 14 (hoje) | **suíte 0/2438 (viva)** | 0 / 0 |
+| E4r (`toReversed`, exportação) | 14 | consumidores 0/95 (viva) | 0 / não executado |
+| T4r, T5s, T6w, T7p, E4r | 15 (21, desenho do `@sm`) | consumidores 0/97 cada (**vivas**) | — / 0 cada |
+| T4r | 15 (27) | suíte 4/2440: AC1/AC2 e AC4 `[items com chaves de métodos de lista]`, AC6, AC8 | não executado |
+| T5s, T6w, T7p | 15 (27) | consumidores 4/97 cada; E4r 1/97 | não executado |
+| remoção de `toReversed`, `toSorted`, `with`, `toSpliced` (uma por vez, contra T4r, T5s, T6w, T7p) | 15 (26) | consumidores 0/97 cada (volta a viver) | não executado |
+
+**Ataque ao desenho (reescritas sem `Array.isArray`, medidas contra a entrada de 21 chaves do `@sm`):**
+
+| Reescrita | Resultado | Leitura |
+|---|---|---|
+| `toReversed`, `toSorted`, `toSpliced`, `with` (T4r, T5s, T7p, T6w, E4r) | vivas | **burla real do desenho de 21**: fechada no escopo (27 chaves, D1) |
+| `Object.values(items ?? {}).find(...)` (tabela) / `.map(...)` (exportação) | 3/97 e 1/97 | já morre (`items parecido com lista`), `tsc` 0 |
+| `for (const item of items ?? [])` | 18/97 | já morre (`items: 7` não é iterável) |
+| `items?.[0] !== undefined ? items.find(...)` | 6/97 | já morre (`items: 'x'`) |
+| `items?.[Symbol.iterator] ? [...items].find(...)` | 0/97 (viva) | equivalente para JSON: de JSON só lista e texto são iteráveis, e os caracteres de um texto não têm `parametro`; não é lacuna |
+| **`[items ?? []].flat().find(...)`** (tabela), **`new Map([items ?? []].flat().map(...))`** (exportação), `([] as Item[]).concat(items ?? []).find(...)` | **suíte 0/2440 com as 27 chaves, `lint` 0, `typecheck` 0** (as duas primeiras); a de `concat` 0/97 | **outra família** ("embrulhar em lista"): não chama método de `items`, então nenhuma chave a derruba; só cai com uma entrada `items` igual a um item solto (sondado só na cópia: tabela 2/99, exportação 1/99, `concat` 2/99; código de hoje 0/99). Fora do escopo desta story: **linha nova B-129** |
+
+`Object.entries(items)`: não medido (mesmo comportamento de `Object.values` para os formatos da lista, por leitura; não executado).
+
+**Valor `'x'` nas chaves (D6), medido contra QA3 e QA5 com a entrada de 21:**
+
+| Valor | QA3 (`forEach?.()`) | QA5 (guarda `some ?`) | Leitura |
+|---|---|---|---|
+| `'x'` | 1 | 4 | mata os dois |
+| `7`, `true` | 1 | 4 | mesmo efeito de `'x'` |
+| `0` | 1 | **0 (viva)** | falso: a guarda pula |
+| `null` | **0 (viva)** | **0 (viva)** | `?.` pula `null` e a guarda é falsa |
+| função `() => undefined` | **0 (viva)** | **0 (viva)** | chamável: a reescrita roda sem erro; e função não existe em JSON (dado impossível no banco) |
+
+`'x'` fica: verdadeiro, não chamável, representável em JSON e igual às entradas `find`, `map` e `filter` de hoje.
+
+| # | Critério | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro | OK | Diz o que muda e que é só teste |
+| 2 | Descrição completa | OK | Linguagem simples, código com linha, medições em `1d4348e` (refeitas por amostra) |
+| 3 | ACs testáveis | Parcial | AC1 a AC10 verificáveis, mas a lista de 21 deixava quatro métodos sem chave (burla medida); corrigido pelo `@po` (AC1, AC3, AC4) |
+| 4 | Escopo bem definido | OK | Só a fixture; "Fora de escopo" explícito; família "embrulhar em lista" separada na B-129 |
+| 5 | Dependências | OK | B-98 (`REL-FIX-071`) Done no `main` |
+| 6 | Estimativa | OK | 0,1 d: uma linha, mais mutantes |
+| 7 | Valor | OK | Fecha `TEST-RF71-01` para a família inteira de métodos que não alteram a lista |
+| 8 | Riscos | OK | Falso verde por "De" que não casa coberto pelo script; chave esquecida coberta pelo critério explícito (D1) |
+| 9 | Definition of Done | OK | AC10 (`lint`, `typecheck`, `test`) e AC2 (base + 2, piso) |
+| 10 | Alinhamento com plano/épico | OK | Alinhado à B-122; o texto da linha muda (D4) |
+
+Executor `@dev`, gate `@qa`. CodeRabbit: sem seção nas stories deste projeto (N/A). Segurança: sem PII, sem `web/src`, sem banco, sem migration. Sem pergunta para o dono.
+
+**Não conferido pelo `@po`:** `lint` e `typecheck` de E1r, E2f, E3e, T1l, T2i, T5s, T6w, T7p com a fixture de 14 (os de T5s, T6w, T7p foram medidos com a de 21, onde só o `typecheck` rodou); suíte inteira para os mutantes marcados "consumidores"; T5s, T6w e T7p com a fixture de 14 exata (medidos com a de 21, que contém a de 14; a do `@dev` no "antes" é a de 14); remoção das 7 chaves do `@sm` com a lista de 27 (a lógica não muda: cada uma é a única que derruba o seu mutante; medido pelo `@sm` com 21); Q2, Q4 e E1 da `REL-FIX-043`; CI (Node 22.18.0); `Object.entries`.
+
+## Decisões do `@po`
+
+- **D1 → B, com 27 chaves em vez de 21.** `[AUTO-DECISION]` Critério explícito e verificável, no lugar de "métodos usados em leitura": **os métodos de `Array.prototype` que não alteram a lista, fora `toString` e `toLocaleString`** (que `Object.prototype` já tem). Motivo: com as 21 do `@sm`, `toReversed`, `toSorted`, `toSpliced` e `with` seguem vivos (T4r passa a suíte inteira, `lint` e `typecheck`); com 27, todos caem e a contagem não muda (+2). `concat` e `lastIndexOf` entram pelo critério (texto já os tem, a entrada `'x'` derruba a guarda por eles). Métodos que alteram a lista (`push`, `sort`, `reverse`, `splice`, `fill` etc.) ficam fora: uma leitura que altere `resultado_ia` não é refator plausível. A (duas entradas) deixa vivas 11 reescritas medidas; C torna a fixture dependente da versão do Node.
+- **D2 → complementar.** As entradas `find`, `map` e `filter` ficam (nunca afrouxar teste existente); custo zero além da redundância.
+- **D3 → manter T1l e T2i como exigência** (e os cinco do `@po`). Morrem pela mesma linha, sem custo; T1l não é equivalente (`parametro` repetido muda o resultado).
+- **D4 → reescrever a linha B-122** (texto em "Texto proposto para o plano"): a proposta "ou ao menos `forEach` e `some`" não basta (medido).
+- **D5 → não abrir linha para `Object.values`, `items?.[0]` e `for...of`** (medidos: já morrem com a lista de hoje) nem para `Object.entries` (não medido; mesmo caminho de `Object.values` por leitura) e `Symbol.iterator` (equivalente para JSON). **Abrir a B-129** para a família "embrulhar em lista" (`[items ?? []].flat()`, `[].concat(items ?? [])`): medida viva com as 27 chaves na suíte inteira, `lint` e `typecheck`, e é outra classe de formato (item solto), fora do título e da B-122.
+- **D6 (nova) → valor `'x'` mantido** (tabela acima): `null` e função deixam QA3 e QA5 vivos; `0` deixa QA5 vivo; `7` e `true` equivalem a `'x'`.
+
+## Pendências registradas
+
+- **B-129** (linha nova, texto abaixo): família "embrulhar em lista" sem `Array.isArray`. Diferente das quedas desta story, essas reescritas não lançam: usam o item solto como evidência local (o teste deixa de ver a linha "sem evidência local"; o conteúdo exato da linha errada não foi inspecionado).
+
+## Texto proposto para o plano (`@po`, substitui o do `@sm`)
+
+**B-122**, coluna de descrição: trocar a frase "Proposta: uma entrada com as chaves dos métodos de lista usados em leitura (ou ao menos `forEach` e `some`), medida antes contra M1, M2, M3 e as duas reescritas." por "Proposta (story `REL-FIX-084`, GO 9/10 do `@po`): uma entrada com 27 chaves, os métodos de `Array.prototype` que não alteram a lista, fora `toString` e `toLocaleString`, valor `'x'`, +2 testes (2438 para 2440 em `1d4348e`); medido: além das duas, reescritas com `reduce`, `flatMap`, `every`, `findLast`, `findIndex`, `toReversed`, `toSorted`, `with` e `toSpliced` passam hoje e caem com a entrada; a família `[items ?? []].flat()` fica na B-129." Coluna de critério: trocar "as duas reescritas (`forEach` na exportação, guarda por `some` na tabela) morrem" por "as reescritas medidas na story `REL-FIX-084` (QA3, QA5, E1r, E2f, E3e, E4r, T1l, T2i, T4r, T5s, T6w, T7p) morrem". Responsáveis, dependência e estimativa (0,1 d) não mudam.
+
+**B-129** (linha nova, 6 colunas, 7 barras, sem barra dentro de célula):
+
+| B-129 | Testes da `LAB-FIX-012` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado do `@po` na validação da `REL-FIX-084` (B-122), medido em cópia de `1d4348e`: reescritas da leitura de `extracao_local.items` que embrulham o valor em lista em vez de checar `Array.isArray` (`[items ?? []].flat()` na tabela, `extractLocalEvidence`, e na exportação, `route.ts:158-160`; `[].concat(items ?? [])` na tabela) passam a suíte inteira (0/2440 com a entrada de 27 chaves da B-122), `lint` e `typecheck`, porque nenhum formato da lista é um item solto. Com uma entrada `items` igual a um item solto (`{ parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null }`) só na cópia, as três caem (2, 1 e 2 testes nos consumidores) e o código de hoje segue verde (0/99). Não lançam: usam o item solto como evidência local. Só alcançável por dado antigo ou escrita direta no banco; o código de hoje trata certo. Proposta: entrada `items é um item solto` (+2 testes). Só a fixture muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-122 | 0,1 d | as três reescritas morrem; mutantes da B-98 e da B-122 seguem morrendo; formas legítimas atrás de `Array.isArray` seguem verdes; testes anteriores verdes (base + 2); `lint`, `typecheck` e `test` verdes |
+
+**Totais esperados:** `npm test` 2438 (base `1d4348e`) para **2440** com a entrada; consumidores 95 para 97. Se o `main` mudar a base, vale base + 2.
 
 ## File List (prevista)
 
@@ -258,3 +357,4 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-12 | 0.1 | Story criada em Draft a partir da linha B-122 e do gate da `REL-FIX-071`; base 2438 em `1d4348e`; QA3 e QA5 reproduzidos vivos (suíte, `lint`, `typecheck`); seis reescritas a mais medidas vivas com `forEach` e `some` na lista; desenho B (uma entrada, 21 chaves) mata todas; necessidade de cada chave medida | `@sm` (River) |
+| 2026-12-12 | 0.2 | Validada pelo `@po` (Pax): **GO 9/10**, Draft → Ready. D1 B com 27 chaves (burla medida com 21: `toReversed`, `toSorted`, `toSpliced`, `with`); D2 complementar; D3 T1l e T2i mantidos; D4 linha B-122 reescrita; D5 sem linha para `Object.values`/`[0]`/`for...of` (já morrem), linha nova B-129 para `[items ?? []].flat()`; D6 valor `'x'` mantido (medido contra `null`, `0`, `7`, `true` e função). AC1, AC3, AC4 e AC5 ajustados; +5 mutantes (E4r, T4r, T5s, T6w, T7p); base 2438, esperado 2440 | `@po` (Pax) |

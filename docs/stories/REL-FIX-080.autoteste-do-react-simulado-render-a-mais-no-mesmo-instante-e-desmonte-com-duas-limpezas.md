@@ -1,12 +1,12 @@
 # REL-FIX-080 — Autoteste do React simulado: dois casos que faltam (render a mais quando `setState` e `renderizarDeNovo()` acontecem juntos; desmonte que roda só a primeira limpeza), só teste
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-117** de `docs/plano-conclusao-2026-12.md:167`; achados **TEST-RF67-01** e **TEST-RF67-02** (severidade low) do gate `docs/qa/gates/REL-FIX-067-react-simulado-e-exportacao-na-ficha-do-paciente-sem-lote-sem-autoteste-e-sem-caso-de-rede.yml` (mutantes `Q1` e `Q24`, sonda `s1`/`s2`, `closure_proposals.linha_nova_proposta`); story de origem `docs/stories/REL-FIX-067.react-simulado-e-exportacao-na-ficha-do-paciente-sem-lote-sem-autoteste-e-sem-caso-de-rede.md` (Done, PR #133, merge `62dffd3`).
 **Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,05 d** (a da linha B-117; palpite, não medido). Baixa prioridade.
 **Dependência:** `REL-FIX-067` (B-90), no `main`. Nenhuma outra. A `REL-FIX-069` (B-93) não toca no stub nem neste autoteste (a linha B-117 e a linha B-93 do plano dizem o mesmo).
 **Numeração:** `REL-FIX-080` indicada pelo orquestrador.
-**Sem banco, sem migration, sem E2E, sem tela, sem `web/src`, sem `.github/`, sem `.aiox-core/`.** Muda **um** arquivo de teste: `web/tests/unit/support-componente-react-simulado.test.ts`. O stub (`web/tests/unit/support/componente/stubs/react.mjs`) **não muda**: está correto; falta prova que pegue uma regressão nele.
+**Sem banco, sem migration, sem E2E, sem tela, sem `web/src`, sem `.github/`, sem `.aiox-core/`.** Muda **um** arquivo de teste: `web/tests/unit/support-componente-react-simulado.test.ts` (três casos novos no fim, depois da validação do `@po`; ver "Decisões do `@po`"). O stub (`web/tests/unit/support/componente/stubs/react.mjs`) **não muda**: está correto; falta prova que pegue uma regressão nele.
 **Base da medição:** `origin/main` em `dbbffd5` (worktree `wt-b117`, branch `local/b117`), Node v22.23.5; `web/node_modules` por link. Medi tudo em **cópia** `git archive HEAD` fora da árvore (a árvore não recebeu mutante nem protótipo). `npm test` da base, **medido por mim** na cópia: **2364/2364**, "Piso de cobertura: OK.". Com o protótipo desta story na cópia: **2366/2366**, "Piso de cobertura: OK.", `lint` e `typecheck` com exit 0.
 
 ## Problema
@@ -19,6 +19,8 @@ Os testes de alguns componentes da tela rodam o componente dentro de um "React d
 2. **Limpeza no fechamento.** Quando o componente é fechado, cada efeito que deixou uma "limpeza" (cancelar um download, soltar um ouvinte) tem de rodar a sua. O autoteste só usa **um** efeito com limpeza; se o instrumento passasse a rodar só a primeira e esquecesse as outras, nada falharia, e um teste de componente com dois efeitos com limpeza deixaria de ver a segunda.
 
 O conserto é **dois casos curtos** no autoteste, um para cada. Nenhum defeito existe hoje: o stub faz as duas coisas certas.
+
+Na validação, o `@po` achou mais duas falhas possíveis do mesmo instrumento, na mesma região, que nem os dois casos pegariam: (a) uma mudança de estado pedida dentro de um efeito logo na abertura do componente seria perdida (a tela não seria refeita); (b) uma mudança de estado pedida durante o fechamento deixaria de ser contada como "mudança depois de fechado", que é justamente o que os testes usam para flagrar esse erro. Um **terceiro caso curto** pega as duas.
 
 ### No código (conferido em `dbbffd5`)
 
@@ -41,7 +43,7 @@ Totais de hoje (medidos na cópia): autoteste **5/5** (156 linhas), quatro arqui
 
 ## Proposta
 
-Dois casos novos **no fim** do autoteste (depois do caso 5, `:139-156`), por acréscimo; nenhum caso existente muda. O **stub não muda** (esperado e confirmado: os dois casos passam no stub de hoje). Texto escrito e medido na cópia; o `@dev` copia e ajusta só o que o `lint` pedir. Esperados escritos à mão, comparação por igualdade, só `node:*` e o stub, como o resto do arquivo; usam `Setter` e `proximaVolta` que o arquivo já declara (`:17`, `:6`).
+Três casos novos **no fim** do autoteste (depois do caso 5, `:139-156`), por acréscimo (os casos (6) e (7) do `@sm`; o caso (8) acrescentado pelo `@po`, ver "Validação do `@po`"); nenhum caso existente muda. O **stub não muda** (esperado e confirmado: os dois casos passam no stub de hoje). Texto escrito e medido na cópia; o `@dev` copia e ajusta só o que o `lint` pedir. Esperados escritos à mão, comparação por igualdade, só `node:*` e o stub, como o resto do arquivo; usam `Setter` e `proximaVolta` que o arquivo já declara (`:17`, `:6`).
 
 ```ts
 test('REL-FIX-080 AC1 (6): setState e renderizarDeNovo() no mesmo instante fazem um render só; a microtarefa agendada não renderiza de novo', async () => {
@@ -84,12 +86,40 @@ test('REL-FIX-080 AC2 (7): o desmonte roda a limpeza de todos os efeitos, na ord
   m.desmontar()
   assert.deepEqual(registro, ['efeito:b', 'limpeza:a', 'limpeza:c'])
 })
+
+test('REL-FIX-080 AC3 (8): setState num efeito da montagem renderiza depois da microtarefa; setState na limpeza do desmonte é contado e não renderiza', async () => {
+  function Componente() {
+    const [valor, setValor] = stub.useState(0)
+    stub.useEffect(() => {
+      setValor(1)
+      return () => {
+        setValor(2)
+      }
+    }, [])
+    return valor
+  }
+
+  const m = stub.montar(Componente)
+  assert.equal(m.renders, 1)
+  assert.equal(m.arvore, 0)
+
+  await proximaVolta()
+  assert.equal(m.renders, 2)
+  assert.equal(m.arvore, 1)
+
+  m.desmontar()
+  await proximaVolta()
+  assert.equal(m.renders, 2)
+  assert.equal(m.arvore, 1)
+  assert.equal(m.setStateDepoisDoDesmonte, 1)
+})
 ```
 
 Por que cada caso é do tamanho que é:
 
 - **Caso (6).** Antes do `await`, o render síncrono já aconteceu (`renders` 2, `arvore` 1): isso vale com ou sem Q1. O defeito aparece **depois** do `await`: com Q1 a microtarefa agendada pelo `setState` renderiza de novo (`renders` **3**, mensagem `3 !== 2`). Um `setState` com `renderizarDeNovo()` **antes** ou **depois** do `await` não pega Q1; tem de ser no mesmo instante.
 - **Caso (7).** O efeito do meio (`b`) **não devolve limpeza**: assim o caso mata também o `break` ao primeiro efeito sem limpeza (Q25) e a ordem inversa (Q27), além de Q24. Três efeitos com lista `[]`, que rodam uma vez na montagem; o `efeito:b` no registro prova que o efeito do meio rodou e não deixou limpeza.
+- **Caso (8)** (do `@po`). O `setState` acontece **durante** um render síncrono (no efeito da montagem, que roda dentro de `renderizar()`, `react.mjs:104-107`) e **durante** o desmonte (na limpeza). Mata PO1 (a flag limpa no fim do render, depois dos efeitos: o render agendado pelo efeito é descartado, `renders` fica 1, mensagem `1 !== 2`) e PO2 (o desmonte roda as limpezas antes de `montado = false`: o `setState` da limpeza não é contado, `0 !== 1`). Os dois são o reverso dos casos (6) e (7): o (6) prova que o render síncrono cancela o agendamento feito **antes** dele; o (8), que não cancela o feito **dentro** dele; o (7) prova que todas as limpezas rodam; o (8), que rodam já com a instância desmontada.
 
 ### Medição dos casos propostos (cópia de `dbbffd5`, protótipo no fim do autoteste)
 
@@ -107,41 +137,47 @@ Autoteste isolado, `node --experimental-strip-types --test tests/unit/support-co
 
 Totais com o protótipo na cópia: arquivo 156 → 197 linhas; `npm test` **2366/2366** (2364 + 2), "Piso de cobertura: OK."; `lint` exit 0; `typecheck` exit 0.
 
+Refeito pelo `@po` em cópia própria de `10b2ebe` com os **três** casos (arquivo 156 → 224 linhas): autoteste **8/8**, quatro arquivos **38/38**; `npm test` da raiz da cópia **2367/2367** (2364 + 3; base 2364 do `@sm`, não refeita pelo `@po`), "Piso de cobertura: OK.", `skipped 0`; `lint` exit 0; `typecheck` exit 0. Tabela completa dos mutantes em "Validação do `@po`".
+
 ## Mutantes que `@dev` e `@qa` devem matar
 
 Cada um por substituição de trecho único (contagem 1 conferida), na cópia, arquivo restaurado depois; "morto" = pelo menos um teste vermelho nos quatro arquivos. Contagens do `@sm`.
 
 | # | Mutante (no `react.mjs`) | Hoje | Com os dois casos | Quem mata |
 |---|---|---|---|---|
-| **Q1** | `:50` sem `!instancia.renderAgendado ||` | vivo (35/35) | **morto, 1** | caso (6); **obrigatório** (AC3) |
-| **Q24** | `:116` com `{ hook.limpeza(); break }` | vivo (35/35) | **morto, 1** | caso (7); **obrigatório** (AC3) |
-| Q27 | laço do desmonte em ordem inversa | vivo (35/35) | morto, 1 | caso (7); ver D1 |
+| **Q1** | `:50` sem `!instancia.renderAgendado ||` | vivo (35/35) | **morto, 1** | caso (6); **obrigatório** (AC4) |
+| **Q24** | `:116` com `{ hook.limpeza(); break }` | vivo (35/35) | **morto, 1** | caso (7); **obrigatório** (AC4) |
+| Q27 | laço do desmonte em ordem inversa | vivo (35/35) | morto, 1 | caso (7); **obrigatório** (AC4, D1) |
 | Q25 | `break` ao primeiro efeito sem limpeza | morto, 1 | morto, 2 | caso (7) mais o que já matava |
 | Q26 | `hook.limpeza()` sem `typeof` | morto, 9 | morto, 10 | caso (7) mais o que já matava |
 | Q28 | `hook.limpeza(); hook.limpeza()` | morto, 2 | morto, 2 | caso 1 e caso (7) |
+| **PO1** (`@po`) | `renderizar()` limpa `renderAgendado` **no fim** (depois do laço dos efeitos, `:104-107`) em vez de no começo (`:93`) | vivo (35/35; e 37/37 com os casos (6) e (7)) | **morto, 1** | caso (8), `1 !== 2`; **obrigatório** (AC4) |
+| **PO2** (`@po`) | `desmontar()` põe `montado = false` **depois** do laço das limpezas (`:114` vai para depois de `:117`) | vivo (35/35; e 37/37 com os casos (6) e (7)) | **morto, 1** | caso (8), `0 !== 1`; **obrigatório** (AC4) |
 
-O `@qa` refaz Q1, Q24 e Q27 nos quatro arquivos e no `npm test` inteiro, e tenta ao menos um mutante próprio (por exemplo o `renderizar()` sem limpar a flag, que o gate da `REL-FIX-067` deu como morto, `Q2`, em 9 testes; **não refeito por mim**).
+Contagens de PO1 e PO2 e a coluna "Com os dois casos" delas: do `@po`, refeitas em cópia; com os três casos, Q1, Q24, Q27, Q25 e Q28 caem pelos mesmos casos da tabela (medido pelo `@po`). O `@qa` refaz Q1, Q24, Q27, PO1 e PO2 nos quatro arquivos e no `npm test` inteiro, e tenta ao menos um mutante próprio (por exemplo o `renderizar()` sem limpar a flag, que o gate da `REL-FIX-067` deu como morto, `Q2`, em 9 testes; **não refeito por mim**).
 
 ## Critérios de Aceitação
 
 1. **AC1.** O autoteste ganha o caso **(6)**: `setState` e `renderizarDeNovo()` no mesmo instante, `await`, e `renders` 2 e `arvore` com o valor novo depois da microtarefa (texto da seção "Proposta", ajustável só no que o `lint` pedir).
-2. **AC2.** O autoteste ganha o caso **(7)**: três efeitos com lista `[]` (limpeza, sem limpeza, limpeza), e o registro depois de `desmontar()` mostra as duas limpezas, em ordem, e o efeito do meio só no `efeito:b` da montagem (texto da seção "Proposta"; a conferência de ordem depende de D1).
-3. **AC3.** **Os dois mutantes morrem.** Q1 derruba o caso (6) e Q24 derruba o caso (7), cada um com pelo menos 1 teste vermelho nos quatro arquivos (esperado 36/37 em cada); com o stub de hoje, 37/37. Q27 morre pelo caso (7) se D1 for aceita.
-4. **AC4.** Nenhum teste existente é removido, pulado (`skip`, `todo`, `only`) nem afrouxado: `git diff` do arquivo só tem linhas `+` (os casos novos, com a linha em branco que os separa); os 5 nomes `REL-FIX-067 AC2 (1)` a `(5)` seguem iguais e os 29 testes dos três arquivos que usam o stub e os 6 do quarto passam sem edição.
-5. **AC5.** O total só cresce: autoteste **5 → 7**; quatro arquivos **35 → 37**; `npm test` **2364 → 2366** (base + 2; se o `main` andar antes, o `@dev` mede de novo a base e o total é base + 2).
-6. **AC6.** `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." e `skipped 0`.
-7. **AC7.** **Nada fora do arquivo de teste e da story:** `git diff --stat origin/main -- web/src web/tests/unit/support .github .aiox-core supabase docs/plano-conclusao-2026-12.md docs/STATUS.md` vazio; o `stubs/react.mjs` e o `componente.ts` não mudam.
-8. **AC8.** Sem caractere invisível, de controle bidirecional ou de uso privado nas linhas acrescentadas; sem `console.`; só `node:assert/strict`, `node:timers/promises`, `node:test` e o stub (os imports já do arquivo); dados sintéticos (nenhum dado pessoal ou clínico).
-9. **AC9.** O gate de saída da story: o `@qa` escreve o gate e a seção QA Results; o `@dev` registra a base medida, o vermelho dos mutantes e o verde no Dev Agent Record.
+2. **AC2.** O autoteste ganha o caso **(7)**: três efeitos com lista `[]` (limpeza, sem limpeza, limpeza), e o registro depois de `desmontar()` mostra as duas limpezas, **em ordem** (D1), e o efeito do meio só no `efeito:b` da montagem (texto da seção "Proposta").
+3. **AC3.** O autoteste ganha o caso **(8)** (do `@po`): um `useState` e um efeito com lista `[]` que faz `setState(1)` e devolve uma limpeza que faz `setState(2)`; depois de `montar`, `renders` 1 e `arvore` 0; depois do `await`, `renders` 2 e `arvore` 1; depois de `desmontar()` e `await`, `renders` 2, `arvore` 1 e `setStateDepoisDoDesmonte` 1 (texto da seção "Proposta").
+4. **AC4.** **Os mutantes morrem.** Q1 derruba o caso (6); Q24 e Q27 derrubam o caso (7); PO1 e PO2 derrubam o caso (8); cada um com pelo menos 1 teste vermelho nos quatro arquivos (esperado 37/38 em cada); com o stub de hoje, 38/38.
+5. **AC5.** Nenhum teste existente é removido, pulado (`skip`, `todo`, `only`) nem afrouxado: `git diff` do arquivo só tem linhas `+` (os casos novos, com a linha em branco que os separa); os 5 nomes `REL-FIX-067 AC2 (1)` a `(5)` seguem iguais e os 29 testes dos três arquivos que usam o stub e os 6 do quarto passam sem edição.
+6. **AC6.** O total só cresce: autoteste **5 → 8**; quatro arquivos **35 → 38**; `npm test` **2364 → 2367** (base + 3; se o `main` andar antes, o `@dev` mede de novo a base e o total é base + 3).
+7. **AC7.** `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." e `skipped 0`.
+8. **AC8.** **Nada fora do arquivo de teste e da story:** `git diff --stat origin/main -- web/src web/tests/unit/support .github .aiox-core supabase docs/plano-conclusao-2026-12.md docs/STATUS.md` vazio; o `stubs/react.mjs` e o `componente.ts` não mudam.
+9. **AC9.** Sem caractere invisível, de controle bidirecional ou de uso privado nas linhas acrescentadas; sem `console.`; só `node:assert/strict`, `node:timers/promises`, `node:test` e o stub (os imports já do arquivo); dados sintéticos (nenhum dado pessoal ou clínico).
+10. **AC10.** O gate de saída da story: o `@qa` escreve o gate e a seção QA Results; o `@dev` registra a base medida, o vermelho dos mutantes e o verde no Dev Agent Record.
 
 ## Tarefas (ordem TDD)
 
 - [ ] **T1.** Ler `web/AGENTS.md`, o gate da `REL-FIX-067` (achados e `closure_proposals`) e o cabeçalho do stub. Medir a base: autoteste (5), quatro arquivos (35) e `npm test` da raiz (esperado 2364, ou o que o `main` tiver); registrar.
-- [ ] **T2.** Em cópia (`git archive HEAD` fora da árvore, `web/node_modules` por link), aplicar **Q1** e **Q24** (e Q27) ao stub e confirmar que ficam vivos (35/35) na suíte de hoje. É a prova de que o caso falta.
+- [ ] **T2.** Em cópia (`git archive HEAD` fora da árvore, `web/node_modules` por link), aplicar **Q1**, **Q24**, **Q27**, **PO1** e **PO2** ao stub e confirmar que ficam vivos (35/35) na suíte de hoje. É a prova de que os casos faltam.
 - [ ] **T3.** Escrever o caso **(6)** no fim do autoteste; rodar contra o stub de hoje (verde) e contra Q1 (vermelho, `3 !== 2`).
 - [ ] **T4.** Escrever o caso **(7)** no fim do autoteste; rodar contra o stub de hoje (verde) e contra Q24, Q25 e Q27 (vermelho).
+- [ ] **T4b.** Escrever o caso **(8)** depois do (7); rodar contra o stub de hoje (verde) e contra PO1 (`1 !== 2`) e PO2 (`0 !== 1`) (vermelho).
 - [ ] **T5.** Refazer **todos** os mutantes da tabela, um por vez, nos quatro arquivos; registrar contagens e testes que caíram; restaurar o stub depois de cada um.
-- [ ] **T6.** Conferir AC4, AC7 e AC8: `git diff` só `+` no arquivo de teste; `git diff --stat` dos protegidos vazio; varredura de caracteres invisíveis.
+- [ ] **T6.** Conferir AC5, AC8 e AC9: `git diff` só `+` no arquivo de teste; `git diff --stat` dos protegidos vazio; varredura de caracteres invisíveis.
 - [ ] **T7.** Da raiz: `npm run lint`, `npm run typecheck` e `npm test`; registrar os totais e "Piso de cobertura: OK.".
 - [ ] **T8.** Preencher Dev Agent Record e File List; marcar os checkboxes; Status Draft → Ready for Review só depois do `@po` ter posto Ready.
 
@@ -150,8 +186,9 @@ O `@qa` refaz Q1, Q24 e Q27 nos quatro arquivos e no `npm test` inteiro, e tenta
 1. **Caso (6) depende da ordem de `setState` e `renderizarDeNovo()`.** Se alguém inverter (`renderizarDeNovo()` primeiro), o caso deixa de pegar Q1 (o `setState` agendaria depois do render síncrono, e o render do `await` seria legítimo). Mitigação: o nome do caso diz "no mesmo instante" e a ordem fica no texto exato; o `@qa` confere que Q1 derruba o caso.
 2. **Caso (7) fixa a ordem das limpezas** (`limpeza:a` antes de `limpeza:c`). É a ordem de hoje do stub (`instancia.hooks` do primeiro ao último, `react.mjs:115`); se um dia o stub passar a rodar na ordem inversa de propósito (a do React real no desmonte **não foi conferida** aqui), o caso cai e a story que mudar o stub troca o esperado. Ver D1.
 3. **Fim do arquivo.** O arquivo é pequeno (156 linhas) e só a `REL-FIX-067` o tocou; conflito de rebase improvável, mas outra story que acrescente casos no fim dá conflito trivial.
-4. **Contagem do `npm test` anda com o `main`.** 2364 é a de `dbbffd5`; o AC5 usa "base + 2" para não depender dela.
-5. **Quarto arquivo do gate.** Quem conferir "quatro arquivos" pelo `import` do stub acha três (ver "Divergência"); o `@qa` roda os quatro para manter a conta do gate da `REL-FIX-067` (35 → 37).
+4. **Contagem do `npm test` anda com o `main`.** 2364 é a de `dbbffd5`; o AC6 usa "base + 3" para não depender dela.
+5. **Quarto arquivo do gate.** Quem conferir "quatro arquivos" pelo `import` do stub acha três (ver "Divergência"); o `@qa` roda os quatro para manter a conta do gate da `REL-FIX-067` (35 → 38) e registra também a dos três que usam o stub (29 → 32) (D2).
+6. **Caso (8) e regra de lint de `setState` em efeito.** O `lint` de hoje não reclama (medido pelo `@po`, exit 0: o `stub.useEffect` não é lido como hook do React). Se uma regra nova passar a reclamar, o `@dev` ajusta só a forma (por exemplo, `setValor` por uma variável de fora, como nos casos 1 e 3), sem mudar os esperados.
 
 ## Fora de escopo
 
@@ -183,7 +220,7 @@ Prevista:
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/support-componente-react-simulado.test.ts` | **M** (dois casos novos no fim: `REL-FIX-080 AC1 (6)` e `REL-FIX-080 AC2 (7)`; só linhas `+`) |
+| `web/tests/unit/support-componente-react-simulado.test.ts` | **M** (três casos novos no fim: `REL-FIX-080 AC1 (6)`, `REL-FIX-080 AC2 (7)` e `REL-FIX-080 AC3 (8)`; só linhas `+`) |
 | `docs/stories/REL-FIX-080.autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.md` | esta story (A, depois M pelo `@po`, `@dev` e `@qa`) |
 | `docs/qa/gates/REL-FIX-080-*.yml` | A, pelo `@qa` |
 
@@ -221,6 +258,87 @@ Nenhum outro arquivo.
 `[AUTO-DECISION]` Conta "35 → 37" mantém os quatro arquivos do gate → motivo: comparabilidade com a `REL-FIX-067` (D2).
 `[AUTO-DECISION]` Stub não muda → motivo: os dois casos passam no stub de hoje (7/7, 37/37, medido).
 
+## Validação do `@po`
+
+Pax (`@po`), 2026-12-12, task `validate-next-story` em modo YOLO. Medido em cópia própria `git archive` de `10b2ebe` (`/tmp/claude-0/s/720494000742/scratchpad/po-b117/copia`, `web/node_modules` por link), Node v22.23.5; um mutante por vez, substituição de trecho com contagem 1 conferida por script, stub restaurado e conferido por `cmp` no fim. A árvore do worktree não recebeu mutante nem protótipo.
+
+### O que conferi por leitura e por execução
+
+| Afirmação da story | Resultado |
+|---|---|
+| Autoteste 5/5 e quatro arquivos 35/35 hoje | **Confere** (6 + 15 + 9 + 5) |
+| Q1 (`react.mjs:50` sem `!instancia.renderAgendado ||`) vivo hoje | **Confere**, 35/35 |
+| Q24 (`react.mjs:116` com `{ hook.limpeza(); break }`) vivo hoje | **Confere**, 35/35 |
+| Q27 (ordem inversa) vivo hoje | **Confere**, 35/35 |
+| Casos (6) e (7) passam no stub de hoje | **Confere**, 7/7 e 37/37 |
+| Q1 derruba só o caso (6); Q24 e Q27 só o caso (7) | **Confere**, 36/37 cada |
+| Q25 já caía antes (1 teste de `use-accessible-dialog-foco-inicial.test.ts`) e o caso (7) soma 1 | **Confere**, 34/35 e 35/37 |
+| Divergência: só três dos "quatro arquivos" usam o stub | **Confere**: importam `stubs/react.mjs` o autoteste (`:20`) e `support/componente/componente.ts` (`:32`), usado por `lab-export-download-links-comportamento.test.ts` e `use-accessible-dialog-foco-inicial.test.ts`; `lab-export-download-links.test.ts` importa `support/render/render.ts` (React real, `:8-9`); `support/characterization/` carrega o stub próprio. O gate da `REL-FIX-067` (`:38-42`) diz que rodou os quatro e chama o `use-accessible-dialog` de "o outro consumidor do stub". |
+| Texto dos casos (6) e (7) na story igual ao medido | **Confere** (`diff` do bloco da story contra o arquivo medido: igual) |
+| Q26 e Q28, `npm test` 2364 da base | **Não refeitos** pelo `@po` (contagens do `@sm`) |
+
+### Ataque aos casos propostos
+
+Mutantes do `@po` na mesma região (agendamento da microtarefa e desmonte), cada um contra o autoteste de hoje, contra os casos (6) e (7) e contra os três casos:
+
+| # | Mutante (no `react.mjs`) | Hoje (35) | Com (6) e (7) (37) | Com (6), (7) e (8) (38) |
+|---|---|---|---|---|
+| **PO1** | flag limpa no **fim** de `renderizar()` (depois dos efeitos) em vez do começo | vivo | **vivo** | morto, 1, caso (8) `1 !== 2` |
+| **PO2** | `desmontar()` marca `montado = false` **depois** das limpezas | vivo | **vivo** | morto, 1, caso (8) `0 !== 1` |
+| PO3 | flag limpa só na microtarefa (o render síncrono não limpa) | vivo | morto, caso (6) | morto, caso (6) |
+| PO4 | desmonte roda só a **última** limpeza | vivo | morto, caso (7) | morto, caso (7) |
+| PO5 | desmonte pula o hook 0 (`hooks.slice(1)`) | vivo | morto, caso (7) | morto, caso (7) |
+| PO6 | microtarefa sem conferir `montado` | morto, autoteste 4 | morto | morto |
+| PO7 | `renderizar()` não limpa a flag; a microtarefa confere e limpa | vivo | morto, caso (6) | morto, caso (6) |
+| Q2 | `renderizar()` não limpa a flag | morto, 9 | morto, 10 | morto, 10 |
+
+**PO1 e PO2 sobreviviam aos dois casos.** Os dois são plausíveis (mover uma linha no mesmo bloco) e têm efeito real nos testes de componente: com PO1, um `setState` feito num efeito da montagem (padrão comum, por exemplo "carregando") nunca refaz a árvore; com PO2, um `setState` na limpeza deixa de ser contado em `setStateDepoisDoDesmonte`, que é o contador que os testes de componente usam para flagrar `setState` depois do desmonte. Solução mais simples medida: **um caso (8)** de 26 linhas, com um único componente, que mata os dois (texto na "Proposta", AC3). Com os três casos, todos os mutantes acima e Q1, Q24, Q25, Q27 morrem; 38/38 no stub de hoje; `npm test` 2367/2367, "Piso de cobertura: OK.", `skipped 0`; `lint` e `typecheck` exit 0 (medido na cópia).
+
+**Limite declarado (sem pendência):** não ataquei o resto do stub (`useRef`, ordem de hooks, `depsMudaram`, `Object.is` do setter); está fora da região do achado e os mutantes de lá foram medidos pelo gate da `REL-FIX-067`. `queueMicrotask` trocado por `setTimeout` é o Q4 do gate (morto, 9; não refeito).
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Template e estrutura | OK no padrão das stories `REL-FIX` (Status, Origem, Executor, AC, Tarefas, File List, Dev Agent Record, QA Results, Change Log); executor `@dev`, gate `@qa`, diferentes |
+| 2 | Arquivos e caminhos | OK: um arquivo de teste, caminhos e linhas conferidos em `10b2ebe` |
+| 3 | UI | N/A (só teste) |
+| 4 | Critérios de aceitação | OK **depois do ajuste**: faltava o que mata PO1 e PO2 (AC3 novo, AC4 com cinco mutantes obrigatórios) |
+| 5 | Instruções de teste | OK: texto exato, esperados, mutantes por substituição única, totais "base + 3" |
+| 6 | Segurança | OK: só teste, dados sintéticos, sem log, sem PII, nada em `web/src` |
+| 7 | Tarefas | OK: ordem TDD (prova de vida dos mutantes antes, um caso por vez); T4b acrescentada |
+| 8 | CodeRabbit | `coderabbit_integration.enabled: true` em `core-config.yaml`, mas a CLI só roda no WSL do dono; mesma prática das stories anteriores: não aplicável aqui, sem seção própria |
+| 9 | Sem invenção | OK: afirmações centrais refeitas; o que não refiz está acima como não refeito; o React real não foi conferido |
+| 10 | Pronta para o `@dev` | OK: autocontida, texto medido, nenhuma decisão aberta |
+
+**Nota 9/10. Veredito: GO.** Ponto perdido: os dois casos do rascunho deixavam vivos dois mutantes plausíveis da mesma região (corrigido nesta validação com o caso (8)). Confiança alta.
+
+## Decisões do `@po`
+
+- **D1 — Conferir a ordem das limpezas no caso (7): sim.** Mata Q27 (vivo hoje) sem custo, e o caso 1 já confere ordem. A ordem do React real no desmonte **não foi conferida**; se um dia o stub mudar de ordem de propósito, a story que mudar troca o esperado.
+- **D2 — Conta nos quatro arquivos do gate (35 → 38) e também nos três que usam o stub (29 → 32).** Os quatro mantêm a conta comparável com o gate da `REL-FIX-067`; os três são os que de fato medem o stub. O `@qa` registra as duas.
+- **D3 — Nomes `REL-FIX-080 AC1 (6)`, `REL-FIX-080 AC2 (7)` e `REL-FIX-080 AC3 (8)`.** Rastreia cada caso à story e ao AC que o pede; o número entre parênteses continua a numeração do arquivo.
+- **D4 — Três casos, não dois.** Um por achado, como a linha pede, mais o caso (8) do ataque do `@po`, que pega PO1 e PO2 num componente só. Juntar o (8) ao (6) ou ao (7) esconderia qual mecanismo caiu.
+- **D5 — Estimativa mantida em 0,05 d.** O texto dos três casos está escrito e medido; o `@dev` copia, refaz sete mutantes obrigatórios e roda o gate. Palpite, não medido.
+
+Os ACs foram renumerados: o antigo AC3 (mutantes) virou AC4 e os seguintes andaram uma posição; as referências do `@sm` a "AC3" e "AC7" nas suas propostas abaixo são da numeração antiga.
+
+## Pendências registradas
+
+Nenhuma. PO1 e PO2 entram nesta story (caso (8)); nada vai para linha nova do plano (B-123 não é usada).
+
+## Texto proposto para o plano
+
+O `@po` não edita o plano. Frase corrigida da linha B-117, item (1), para o orquestrador:
+
+> (1) TEST-RF67-01 (low): a microtarefa de `web/tests/unit/support/componente/stubs/react.mjs` sem conferir a flag de agendamento passa nos quatro arquivos que o gate da `REL-FIX-067` rodou (três usam o stub; `lab-export-download-links.test.ts` usa o React real) e dá um render a mais quando um `setState` e um `renderizarDeNovo()` acontecem no mesmo instante;
+
+E, no fim do texto da linha, para registrar o que o `@po` acrescentou:
+
+> Na validação, o `@po` achou mais dois mutantes vivos na mesma região (flag limpa no fim do render, depois dos efeitos; `montado = false` depois das limpezas do desmonte); um terceiro caso curto mata os dois.
+
+Critério da linha, se o orquestrador quiser alinhar: "Teste que falha com a microtarefa sem conferir a flag, com o desmonte que roda só a primeira limpeza, com a flag limpa no fim do render e com o desmonte que marca `montado` depois das limpezas, e passa no stub de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes".
+
 ## Dev Agent Record
 
 (A preencher pelo `@dev`: base medida antes de editar, vermelho dos mutantes, verde, conferências.)
@@ -234,3 +352,4 @@ Nenhum outro arquivo.
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-117 a partir da linha do plano e do gate da `REL-FIX-067` (TEST-RF67-01 e TEST-RF67-02); Q1 e Q24 refeitos em cópia de `dbbffd5` (vivos, 35/35); dois casos prototipados no fim do autoteste (5 → 7; quatro arquivos 35 → 37; `npm test` 2364 → 2366; `lint` e `typecheck` verdes) e medidos contra Q1, Q24, Q25, Q26, Q27 e Q28; stub inalterado; Status Draft. |
+| 2026-12-12 | `@po` (Pax) | Validada **GO 9/10**, Status Draft → Ready. Refeitos em cópia de `10b2ebe`: base 5/5 e 35/35, Q1, Q24 e Q27 vivos, os dois casos verdes no stub de hoje e vermelhos com o mutante certo, divergência dos "quatro arquivos" confirmada. Ataque: PO1 (flag limpa no fim do render) e PO2 (`montado = false` depois das limpezas) vivos com os dois casos; caso (8) acrescentado (AC3 novo, ACs renumerados, AC4 com Q1, Q24, Q27, PO1 e PO2 obrigatórios, totais base + 3: autoteste 8, quatro arquivos 38, `npm test` 2367 medido na cópia, `lint` e `typecheck` 0; T4b). D1 a D5 decididas; sem pendência nova; texto proposto para a linha B-117. |

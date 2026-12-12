@@ -1,0 +1,251 @@
+# REL-FIX-085 — Guardrail do `core-config.yaml`: o leitor por texto passa a reprovar chave com aspas, chave repetida e as formas irmãs (só teste)
+
+**Status:** Draft (2026-12-12)
+**Tipo:** só teste (SDC) · **Data:** 2026-12-12
+**Origem:** item **D-07** de `docs/plano-conclusao-2026-12.md:200` (o que sobra do gate da `REL-FIX-078`, D-05): achados `RF78-01` e `RF78-02` (ambos low) de `docs/qa/gates/REL-FIX-078-coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.yml` (`issues:` em `:128-153`; mutantes do `@qa` Q5b, Q8 e Q9 em `:87`, `:90` e `:91`; linha proposta em `closure_proposals.linha_nova`, `:227-228`). Story de origem: `docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md` (Done, no `main`).
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** da linha do plano (palpite, não medido; ver decisão 6). Baixa prioridade.
+**Dependência:** `REL-FIX-078` (D-05, Done, no `main`; a linha D-05 está concluída no plano). Árvore do levantamento: `main` em `1d4348e`, worktree `wt-d07`, branch `local/d07`.
+**Numeração:** `REL-FIX-085` indicada pelo orquestrador; `REL-FIX-082` a `REL-FIX-084` não existem nesta árvore (`docs/stories/` termina em `REL-FIX-081`).
+**Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`), sem `.github/`, sem `.aiox-core/`.** O `.aiox-core/core-config.yaml` (L3) está certo e NÃO muda. Só cresce um arquivo de teste: `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts`.
+**Como foi conferido:** leitura mais **execução**. Cópia `git archive HEAD` do **repositório inteiro** fora da árvore, com `web/node_modules` por link, Node v22.23.5. Nela: (a) o teste de hoje rodado sobre cerca de 40 variantes do `core-config.yaml` (duas rodadas; a tabela abaixo traz as 22 que importam) (cada uma aplicada sozinha, com contagem 1 do trecho trocado conferida por script); (b) para cada variante, os dois leitores reais de YAML do projeto: o pacote `yaml` 2.9.0 (`parseDocument` com `uniqueKeys`) e o `js-yaml` 4.3.2 (o `yaml.load` do `ide-sync`, `.aiox-core/infrastructure/scripts/ide-sync/index.js:115`); (c) um **protótipo descartável** da regra proposta (um bloco de ~25 linhas acrescentado ao teste, só na cópia, não é a implementação) rodado sobre 29 delas. Nada foi aplicado na árvore; a cópia, os scripts e os protótipos ficam fora dela.
+
+## Problema
+
+### Em linguagem simples (para o dono)
+
+O arquivo `.aiox-core/core-config.yaml` tem duas listas que precisam dizer a mesma coisa: `ide.configs` ("quais IDEs eu uso") e `ideSync.targets` ("para quais IDEs o `ide-sync` recria pastas de agentes"). Se uma diz "ligado" e a outra "desligado", o `ide-sync` recria pastas que a limpeza da `ITER-006` tirou do repositório. A `REL-FIX-078` consertou o arquivo e deixou um teste de proteção que compara as duas listas.
+
+Esse teste lê o arquivo **como texto**, linha por linha, e só entende o jeito mais simples de escrever (`nome: valor`, sem aspas). O que ele **não entende, ele ignora em silêncio**, e o teste fica verde. O `@qa` achou duas formas em que isso vira buraco, ambas baixas:
+
+1. **Nome entre aspas.** `"gemini":` em vez de `gemini:`. Para o YAML é a mesma coisa; para o teste o alvo some da comparação. Resultado medido: teste verde, e o `ide-sync` liga o `gemini`.
+2. **Chave repetida.** `enabled: true` e logo abaixo `enabled: false` no mesmo alvo. O teste fica com a última e passa; o arquivo vira YAML inválido, o `ide-sync` desiste de ler (cai num `catch`) e usa o padrão do script, que liga **todas** as IDEs.
+
+Medi também as formas irmãs. Mais quatro passam hoje: espaço antes dos dois-pontos (`gemini :`), chave complexa (`? gemini`), uma linha `<<: *x` (chave de mesclagem do YAML, que o `ide-sync` obedece) e um comentário colado no valor (`enabled: false#x`, que para o YAML é o **texto** `false#x`, e texto não vazio conta como "ligado"). E o mesmo vale **do lado de `ide.configs`**, que a linha do plano não cita. Hoje nenhuma dessas formas existe no arquivo: é proteção contra estrago futuro.
+
+### No código (conferido em `1d4348e`)
+
+`web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (108 linhas, **2** testes: `:87` e `:99`):
+
+- `isIgnorable` (`:21`): linha em branco ou que começa com `#`.
+- `childBlock` (`:25-38`): acha o bloco filho de uma chave pelo cabeçalho `^ {indent}chave:\s*(#.*)?$` e **só reprova repetição desse cabeçalho** (`:30`); se o cabeçalho tem aspas ou espaço antes do `:`, simplesmente não casa e o bloco "não existe".
+- `directChildren` (`:41-50`): para cada linha **no recuo dos filhos** que case `^\s*([A-Za-z0-9_-]+):\s*([^#]*?)\s*(#.*)?$` (`:46`) faz `entries.set(chave, valor)`. **Linha que não casa é pulada sem aviso** (RF78-01) e **chave repetida sobrescreve** a anterior (RF78-02).
+- Duas folgas da própria regex de `:46`: `:\s*` aceita **zero** espaço depois dos dois-pontos (`enabled:false` casa, mas para o YAML não é chave: o `js-yaml` lança "bad indentation of a mapping entry"), e `[^#]*?` corta o valor no primeiro `#` **mesmo sem espaço antes** (`false#x` vira `false`).
+- `ideConfigs()` (`:59-69`) e `ideSyncTargets()` (`:71-85`) leem o texto de `.aiox-core/core-config.yaml` já carregado no módulo (`configLines`, `:57`); só o bloco `ide.configs` e o bloco `ideSync.targets` interessam.
+- O cabeçalho do arquivo (`:5-9`) declara que a leitura é "por indentação, sem parser de YAML (o pacote `yaml` não é permitido aqui)": `web/tests/unit/guardrails/guardrails-sem-import.test.ts:14` (`ALLOWED_RUNTIME_MODULE = /^(node:[a-z/_]+|typescript)$/`) só aceita `node:*` e `typescript`. **Isso não muda.**
+
+Consumidor real: `ide-sync/index.js:115-123` faz `yaml.load` e, se lança, cai no `catch` e devolve `defaultConfig`; `:180`, `:281` e `:319` testam `!ideConfig.enabled` (verdade de JavaScript: o texto `"false"` ou `false#x` conta como ligado).
+
+## Estado de hoje, medido (base `1d4348e`)
+
+- **Contagens (medidas por mim neste worktree):** `npm test` da raiz **2438/2438** (`ℹ tests 2438`, `ℹ fail 0`) e "**Piso de cobertura: OK.**" na saída; `ide-config-e-agents-md.test.ts` isolado **2/2**; pasta `web/tests/unit/guardrails/*.test.ts` **913/913**. `lint` e `typecheck` da raiz **não** rodados por mim (ver "Não conferido"). Os números da linha D-05 do plano (2364) são os da época da `REL-FIX-078`; a base de hoje é outra, por isso os ACs abaixo são **relativos** à base medida antes de começar.
+- `core-config.yaml` de hoje: `ide.configs` em `:50-59` (9 chaves, só `claude-code: true`), `ideSync:` em `:309`, `targets` com 7 alvos, nenhuma chave com aspas, nenhum `&`, `*` ou `<<` nesses blocos (`rg`), 0 TAB, 0 CR, e YAML válido nos dois leitores (`yaml` 2.9.0: 0 erros; `js-yaml` 4.3.2: só `claude-code` ligado).
+
+### Reprodução por execução (cópia fora da árvore)
+
+Cada linha troca **um** trecho do `core-config.yaml` de hoje. "Hoje" é o resultado do teste atual (verde = passou os 2; N/2 = quantos passaram). "YAML" é o que os leitores reais dizem. "Protótipo" é a regra proposta (desenho A abaixo).
+
+| # | Forma (trecho trocado; `\n` = quebra de linha) | Hoje | YAML (`yaml` 2.9.0 / `js-yaml` 4.3.2) | Protótipo |
+|---|---|---|---|---|
+| M0 | controle: arquivo de hoje | 2/2 | válido; só `claude-code` | 2/2 |
+| RF78-01a | alvo `gemini:` vira `"gemini":` com `enabled: true` | **2/2 (burla)** | `gemini` ligado (os dois) | 0/2 |
+| RF78-01b | idem com aspas simples `'gemini':` | **2/2 (burla)** | `gemini` ligado | 0/2 |
+| RF78-01c | `github-copilot:` vira `'github-copilot':` com `enabled: true` | **2/2 (burla)** | `github-copilot` ligado | 0/2 |
+| RF78-02a | `enabled: true` e depois `enabled: false` no `gemini` | **2/2 (burla)** | inválido ("Map keys must be unique"); `js-yaml` lança: o `ide-sync` usa o padrão (tudo ligado) | 0/2 |
+| RF78-02b | `enabled: false` e depois `enabled: true` | 1/2 (morto por acaso da ordem, Q5a) | inválido | 0/2 |
+| F1 | alvo `gemini :` (espaço antes do `:`) com `enabled: true` | **2/2 (burla)** | `gemini` ligado | 0/2 |
+| F10 | `? gemini` e `: enabled: true` (chave complexa) | **2/2 (burla)** | `gemini` ligado | 0/2 |
+| F12 | `gemini:` normal (false) e depois `"gemini":` com `enabled: true` | **2/2 (burla)** | inválido (chave duplicada) | 0/2 |
+| F13a | em `ide.configs`: `gemini: false` vira `"gemini": true` | **2/2 (burla)** | divergência real (`ide.configs.gemini` true x `ideSync` false) | 1/2 (o teste (a) reprova) |
+| F13b | idem com aspas simples | **2/2 (burla)** | idem | 1/2 |
+| F24 | em `ide.configs`: `gemini : true` | **2/2 (burla)** | idem | 1/2 |
+| F14a | `ide.configs` com `gemini: false` e depois `gemini: true` | 1/2 (morto por ordem) | inválido | 1/2 |
+| F14b | `ide.configs` com `gemini: true` e depois `gemini: false` | **2/2 (burla)** | inválido | 1/2 |
+| F16 | `enabled: true`, comentário, `enabled: false` | **2/2 (burla)** | inválido | 0/2 |
+| F17 | `codex` com `path: a` e `path: b` (chave que não é `enabled`) | **2/2 (burla)** | inválido | 0/2 |
+| F19 | `enabled:false` (sem espaço depois do `:`) | **2/2 (burla)** | `yaml`: inválido; `js-yaml`: lança | 0/2 |
+| F20 | `enabled: false#x` (comentário colado) | **2/2 (burla)** | `gemini` ligado (texto `false#x`) | 0/2 |
+| F20b | `enabled: true#x` | 1/2 (divergência vista) | `gemini` ligado | 0/2 |
+| F23 | linha `<<: *ext` em `targets`, com `x-ext: &ext` (`vscode` com `enabled: true`) definido acima de `ideSync:` | **2/2 (burla)** | `js-yaml`: `vscode` ligado e `ide.configs.vscode` é false (o `yaml` 2.9.0 não aplica `<<` por padrão: não serve de oráculo aqui) | 0/2 |
+| F25 | `"ideSync":` repetido no fim do arquivo (raiz duplicada) | **2/2 (burla)** | inválido | **2/2 (a regra do desenho A não vê a raiz; ver AC4 e decisão 3)** |
+
+Controles que **já** reprovam hoje (não são burla, ficam como estão): F2 `"enabled": true` e F3 `enabled : true` (valor `undefined`), F4 alvo em fluxo `gemini: {enabled: true}`, F5 âncora no cabeçalho `gemini: &g`, F6 alias `gemini: *cc`, F7 `<<: {enabled: true}` no corpo, F32 `enabled: &a false`, F27 `enabled: "false"` (reprova por "não é true/false"), F26 TAB no recuo, F9 TAB depois do `:` com `true` (reprova por divergência real), F11 comentário depois do cabeçalho com `true` (idem). **Controles que passam e têm de continuar passando** (e passam no protótipo): F28 `path: ".gemini/rules/AIOX/agents"` (valor com aspas), F29 comentário indentado por TAB, F30 arquivo inteiro em CRLF, F33 linha em branco, comentário e `enabled: false # ok` no corpo.
+
+Conclusão: o buraco **não é só** "aspas" e "`enabled` repetida" como diz a linha do plano. Há três famílias: (i) chave que não casa a forma simples e some em silêncio (aspas, espaço antes do `:`, `?`, `<<`), (ii) chave repetida em **qualquer** bloco lido (não só `enabled`; F17) e **dos dois lados** (`ide.configs`, F14b), (iii) valor que a regex lê diferente do YAML (`enabled:false`, `false#x`).
+
+## Valor
+
+Se as duas listas divergirem em silêncio, o `ide-sync` recria pastas de IDE já removidas (`.gemini`, `.codex`, `.cursor`...), ou, com o arquivo inválido, liga todas. Não há dado clínico em jogo, mas o guardrail da `REL-FIX-078` existe justamente para isso, e hoje ele tem 17 formas medidas de ficar verde com divergência real ou com arquivo inválido. Fechar é barato (uma regra por linha, uma verificação de repetição, só no teste) e **sem importar `yaml`**.
+
+## Desenho (proposta do `@sm`; "Decisões do `@po`", quando houver, prevalecem)
+
+Princípios: **falhar fechado** (o que o leitor não entende, reprova com arquivo, bloco e linha, em vez de ignorar); a regra mais simples que feche as burlas medidas; **0 falso positivo no arquivo real de hoje** (medido); **por acréscimo**: os 2 testes de hoje (nomes, ordem, asserções) não mudam, e o arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path` e `node:test`.
+
+### D1: regra de forma e de repetição nos três níveis lidos
+
+Três recortes já existentes no leitor: o bloco `ide.configs`, o bloco `ideSync.targets` (nível dos nomes de alvo) e o corpo de cada alvo. Em cada um, **toda linha não ignorável** (`isIgnorable`, `:21`) tem de:
+
+1. casar `^( +)([A-Za-z0-9_-]+):(?:[ \t]+(.*))?$` (depois de tirar espaço no fim da linha): recuo só de **espaço**, chave **sem aspas**, e **espaço ou TAB** (ou fim de linha) depois do `:`. Isso reprova aspas, `gemini :`, `? gemini`, `<<`, `enabled:false` e TAB no recuo;
+2. estar **no recuo esperado** do nível (o recuo da primeira linha do bloco; recuo diferente reprova);
+3. não repetir a chave **no mesmo bloco** (um `Set` por bloco), mensagem com o bloco e a chave.
+
+E o **valor** passa a ser lido com a regra do YAML: o comentário só começa em `#` **precedido de espaço ou TAB** (ou no começo do valor), então `false#x` fica `false#x` e `readBoolean` (`:52`) reprova com a mensagem de hoje. No nível dos nomes de alvo, a linha tem de ser `nome:` sem valor (e sem comentário colado).
+
+Mensagens: `bloco ide.configs, linha N: fora de "chave: valor" sem aspas: <linha>` e `bloco ideSync.targets.gemini: chave enabled repetida (linha N)`. Dizem o **bloco** e a **chave** (critério da linha do plano). Sem PII: o conteúdo é configuração de ferramenta.
+
+### Alternativas
+
+| Alternativa | Prós | Contras | Medido |
+|---|---|---|---|
+| **A. Regra por linha nos três níveis lidos + repetição por bloco + comentário só depois de espaço (recomendada)** | fecha 16 das 17 formas que passam hoje na tabela (RF78-01, RF78-02 e as irmãs), dos dois lados; a 17ª, F25, fica para o AC4; ~25 linhas; reaproveita `childBlock`, `isIgnorable` e `readBoolean`; mensagem com bloco e chave | só vale nos blocos lidos (raiz duplicada e demais blocos do arquivo ficam fora; ver B e AC4); custo: reprova chave com aspas legítima (YAML válido), ponto no nome etc. | protótipo: arquivo real 2/2; as 20 variantes da tabela mortas pelo teste (a raiz duplicada F25 passa: ver B'); os controles F28, F29, F30 e F33 passam; F31 (corpo reindentado só numa linha) reprova com a mensagem de recuo |
+| B. A mais **varredura do arquivo inteiro** atrás de chave repetida em qualquer bloco | pega F25 e duplicata fora dos dois blocos | o arquivo tem 4 escalares em bloco (`|` em `:125`, `:130`, `:229`, `:231`) com linhas de texto que têm `:` (`:126-133`, `:230`, `:232`); exige reconhecer o fim de cada bloco por recuo; risco real de falso positivo e de burla, maior que o achado | não prototipada |
+| B'. A mais **só a raiz** (`ide:` e `ideSync:` exatamente uma vez no recuo 0, com aspas e espaço normalizados) | fecha F25 com ~5 linhas, sem tocar em escalar em bloco | uma regra a mais para algo que a linha do plano não pede; só as duas raízes lidas | só a regex medida: acha 1 `ide` e 1 `ideSync` no arquivo real; **não** rodei a regra dentro do protótipo |
+| C. Mini parser de YAML de subconjunto (tokens, pilha de recuo, aspas, fluxo) | cobre mais | é o que o cabeçalho do arquivo diz que não se faz; bem maior que o achado; superfície nova de bug | não prototipada |
+| D. Importar `yaml` e abrir exceção em `guardrails-sem-import.test.ts` | exato | **proibido**: muda a regra da pasta (`:14`) e edita teste existente; a linha do plano diz "sem importar `yaml`" | não aplicada |
+
+**Recomendação: A, mais B' como AC4 opcional (decisão 3).** B fica declarada como limite.
+
+## Critérios de Aceitação
+
+Todos em `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (e na story). Para testar texto sintético, os dois leitores (`ideConfigs()`, `ideSyncTargets()`) passam a aceitar o texto do arquivo como parâmetro, **com o texto real como valor padrão**, de modo que os 2 testes de hoje chamam as funções sem argumento e **não mudam**. As amostras de falha são o `core-config.yaml` real com **um** trecho trocado (`replace` com contagem 1 conferida por asserção); letras exatas na tabela "Reprodução por execução".
+
+1. **AC1 (RF78-01 e formas irmãs: linha que não é `chave: valor` sem aspas).** Cada uma destas, no bloco `ideSync.targets` (nível do alvo) e no bloco `ide.configs`, **reprova** com mensagem que contém o nome do bloco e a linha ofensora (portanto a chave): aspas duplas, aspas simples, espaço antes do `:`, `? chave`, linha `<<: *ext`, `enabled:false` (sem espaço depois do `:`), recuo com TAB. Casos exatos: RF78-01a, RF78-01b, RF78-01c, F1, F10, F13a, F13b, F19, F23, F24, F26 da tabela.
+2. **AC2 (RF78-02 e irmãs: chave repetida no mesmo bloco).** Reprova, com mensagem `bloco <nome do bloco>: chave <chave> repetida`: `enabled` repetida no corpo de um alvo **nas duas ordens** (RF78-02a, RF78-02b), com comentário no meio (F16); **outra** chave repetida no corpo (`path`, F17); chave repetida em `ide.configs` **nas duas ordens** (F14a, F14b); alvo repetido em `ideSync.targets`, com ou sem aspas (F12). O teste confere que a mensagem cita o bloco e a chave.
+3. **AC3 (valor lido como o YAML lê).** `enabled: false#x` e `enabled: true#x` reprovam com a mensagem de hoje de `readBoolean` ("não é true/false"), citando o valor lido (`false#x`); `enabled: false # ok` (comentário depois de espaço) segue lido como `false` (F20, F20b, F33).
+4. **AC4 (raízes repetidas; condicionada à decisão 3).** `"ideSync":` (ou `'ideSync':`, ou `ideSync :`) repetido no recuo 0 reprova, e o mesmo para `ide:`; o arquivo real tem exatamente uma de cada (F25).
+5. **AC5 (legítimo não reprova; sem falso positivo).** `core-config.yaml` real de hoje: os 2 testes de hoje verdes **e** os dois leitores devolvem o mesmo mapa de hoje (9 chaves em `ide.configs`, 7 alvos em `ideSync.targets`, só `claude-code` ligado). Também passam (devolvem o mesmo mapa): arquivo inteiro em CRLF (F30); recuo de 4 espaços em todo o bloco; linha em branco, comentário e comentário indentado por TAB (F29) entre chaves; `enabled: false # ok` (F33); `path` com valor entre aspas (F28); ordem dos alvos trocada.
+6. **AC6 (limite declarado).** Um comentário no cabeçalho do arquivo (que hoje declara o método, `:5-9`) lista o que a leitura por texto **segue sem ver**: chave repetida fora dos blocos lidos (B), alvo que só existe no `ideSync` sem chave em `ide.configs` (RF78-04, aceito no gate), âncora ou alias em valor (reprovam por `readBoolean`, não por forma) e YAML 1.1 além do que o `js-yaml` aceita. Também declara o custo: chave com aspas legítima, ponto no nome e arquivo em fluxo (`{}`) **reprovam** por desenho, com mensagem que diz o que fazer.
+7. **AC7 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main` do arquivo de teste mostra só linhas `+`, **exceto** as linhas de leitura que o desenho precisa trocar (`directChildren` `:41-50` ganha a regra de forma e de repetição; `ideConfigs` e `ideSyncTargets` ganham o parâmetro de texto): o `@dev` registra os números das linhas trocadas, e **nenhuma troca afrouxa** (só reprova mais). Os 2 testes de hoje seguem com os mesmos nomes, na mesma ordem, com as mesmas asserções; nenhum `skip`, `todo` ou `only`. Contagem: `grep -c '^test('` do arquivo de **2 para pelo menos 6** (um por AC1, AC2, AC3 e AC5; AC4 mais um se aprovado); pasta `guardrails` de **913 para pelo menos 917**; `npm test` de **2438 para pelo menos 2442** (a base muda sozinha se outra story entrar antes: medir antes).
+8. **AC8 (mutantes mortos, medido).** Cada mutante da tabela "Mutantes" abaixo, aplicado **um por vez** em cópia `git archive HEAD` do repositório inteiro fora da árvore, deixa vermelho o teste `REL-FIX-085` do seu AC (ou o de hoje, quando a tabela diz), com a mensagem do bloco e da chave. O `@dev` registra, por mutante, `falhou/total` do arquivo e a primeira mensagem de falha. Antes do verde: com o leitor de hoje (sem a regra), caem os testes `REL-FIX-085 AC1`, `AC2` e `AC3` (vermelho antes do verde); AC5 já nasce verde.
+9. **AC9 (regra da casa).** O arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path` e `node:test`; **não** importa `yaml` nem `js-yaml`; mantém o cabeçalho de guardrail (`:1-4`); `guardrails-sem-import.test.ts` verde sem edição. Os dois testes de hoje não mudam.
+10. **AC10 (nada fora do teste).** `git diff --stat origin/main` mostra só o arquivo de teste e esta story (e, no fim, o gate do `@qa` e o plano, do orquestrador). Nada em `.aiox-core/` (nem `core-config.yaml`), `web/src`, `.github/`, `supabase/` nem em outro teste.
+11. **AC11 (sem caractere invisível literal).** Nenhum dos dois arquivos tocados tem caractere invisível literal: `rg -nP '[\x{00A0}\x{00AD}\x{034F}\x{061C}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{206F}\x{2800}\x{3000}\x{3164}\x{FEFF}\x{FFA0}]'` sem achado. TAB e CR de amostra entram **por escape** (`\t`, `\r`) no código do teste, nunca literais.
+12. **AC12 (gate de saída).** Da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." na saída; `git status --porcelain` limpo ao fim.
+
+## Mutantes que `@dev` e `@qa` devem matar
+
+**A) Do arquivo de configuração** (as amostras do AC1 a AC3; cada uma sozinha; "Hoje" medido): RF78-01a, RF78-01b, RF78-01c, RF78-02a, F1, F10, F12, F13a, F13b, F14b, F16, F17, F19, F20, F23, F24 (todas **2/2 hoje**, ou seja, passam hoje) e RF78-02b, F14a, F20b (1/2 hoje, morrem por acaso). Devem ficar **vermelhas** pelo teste `REL-FIX-085` do AC correspondente, com bloco e chave na mensagem. F25 só com o AC4.
+
+**B) Do próprio guardrail novo** (o leitor endurecido sofre uma troca, o `@qa` confere que algum teste novo fica vermelho; trechos a trocar escritos pelo `@dev` na story):
+
+| # | Mutação no leitor novo | Morre em |
+|---|---|---|
+| G1 | tirar a regra de forma no bloco `ide.configs` (linha fora de forma volta a ser pulada) | AC1 (F13a, F13b, F24) |
+| G2 | tirar a regra de forma no nível dos nomes de alvo | AC1 (RF78-01a a c, F1, F10, F23) |
+| G3 | tirar a regra de forma no corpo do alvo | AC1 (F19, F26) |
+| G4 | tirar a verificação de repetição no corpo do alvo | AC2 (RF78-02a, F16, F17) |
+| G5 | tirar a verificação de repetição em `ide.configs` | AC2 (F14b) |
+| G6 | tirar a verificação de alvo repetido (quando só ela pega a forma com aspas) | AC2 (F12) |
+| G7 | voltar `:\s*` (zero espaço depois do `:`) | AC1 (F19) |
+| G8 | voltar o corte do valor em qualquer `#` (`[^#]*?`) | AC3 (F20) |
+| G9 | aceitar aspas na chave (`["']?` na regex) | AC1 (RF78-01a, RF78-01b) |
+| G10 | a mensagem de repetição deixa de citar a chave ou o bloco | AC2 (o teste confere o texto) |
+| G11 | o texto padrão deixa de ser o arquivo real (os dois testes de hoje passam a ler `''`) | os 2 testes de hoje (vacuidade: controle `claude-code`, `:92`) |
+
+**C) Legítimos (não podem reprovar):** F28, F29, F30, F33, recuo de 4, ordem trocada, arquivo real de hoje.
+
+**D) Controles de hoje (REL-FIX-078, `M1` a `M4`, têm de seguir vermelhos):** M1 `ideSync.targets.gemini.enabled: true`; M2 `ideSync.targets.github-copilot.enabled: true`; M3 linha `.codex/skills` recolocada em `AGENTS.md:52`; M4 bloco `ide.configs` apagado (definições em `docs/stories/REL-FIX-078.*.md`, tabela de mutantes, `:260-263`).
+
+## Tarefas (ordem TDD)
+
+- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-078` (AC7 e a tabela de mutantes) e o gate dela (`issues:` `RF78-01` e `RF78-02`), `ide-config-e-agents-md.test.ts` inteiro (108 linhas) e `guardrails-sem-import.test.ts:14`.
+- [ ] Base: arquivo 2/2, pasta `guardrails` e `npm test` na cabeça do worktree (hoje 2, 913 e 2438); cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
+- [ ] Refatorar sem mudar comportamento: `ideConfigs` e `ideSyncTargets` com parâmetro de texto (padrão: o arquivo real); os 2 testes de hoje verdes e **sem edição**.
+- [ ] **Vermelho (AC1, AC2, AC3):** testes `REL-FIX-085` com as amostras da tabela contra o leitor de hoje; ver vermelho (as amostras passam hoje, o teste afirma que reprovam).
+- [ ] **Verde:** regra de forma, repetição por bloco e comentário só depois de espaço (D1); AC5: arquivo real e controles verdes.
+- [ ] AC4 (se aprovado na decisão 3); AC6: comentário de limites no cabeçalho.
+- [ ] AC7 a AC11: `git diff -U0`, contagens, `rg` dos invisíveis, arquivos tocados.
+- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
+- [ ] Mutantes do AC8 (A e B) e M1 a M4: cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem; apagar a cópia.
+- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+
+## Riscos
+
+1. **Falso positivo em edição legítima do `core-config.yaml`.** Reprovam por desenho: chave com aspas (YAML válido), nome de alvo com ponto, bloco em fluxo (`{}`), TAB no recuo, `enabled:true` sem espaço (também é YAML inválido). Todas dão bloco, linha e o que fazer. Hoje 0 achado no arquivo real (protótipo e AC5). Recuo de 4 espaços, CRLF, comentários e linhas em branco passam.
+2. **Refatorar os leitores para aceitar texto pode mudar o que os 2 testes de hoje leem.** AC9 e AC7 exigem os dois testes intactos; G11 mata a troca do texto padrão.
+3. **Regra de forma só vale nos blocos lidos.** Chave repetida fora deles (ou `"ideSync":` duplicado, F25) segue passando sem o AC4; fica declarado (AC6).
+4. **A mensagem não pode ecoar mais do que a linha de configuração.** O arquivo não tem PII hoje; se um dia tiver caminho de usuário, a mensagem mostraria a linha. Mitigação: a regra de forma só mostra a linha que **não** casou (nunca o valor de chave válida).
+5. **Oráculo.** O `yaml` 2.9.0 não aplica `<<` por padrão e o `ide-sync` usa `js-yaml`: ao conferir burla de mesclagem, usar o `js-yaml` (F23).
+6. **Caractere invisível** em edição futura (AC11).
+
+## Fora de escopo
+
+- Qualquer edição em `.aiox-core/` (`core-config.yaml` é L3 do framework, e está certo), em `web/src`, `.github/` e `supabase/`.
+- Importar `yaml` ou `js-yaml` no teste, ou mexer na regra de `guardrails-sem-import.test.ts`.
+- Editar os 2 testes de hoje (nomes, ordem, asserções) ou afrouxar qualquer verificação.
+- RF78-03 (falso positivo do lado seguro, aceito no gate: `True`/`False`, `ide.configs` em fluxo), RF78-04 (alvo sem chave nos dois blocos não é comparado, aceito) e RF78-06 (`ide-sync validate` não rodou, ambiente do dono).
+- Varredura de chave repetida no arquivo inteiro (alternativa B) e mini parser de YAML (alternativa C).
+- O teste (b) do `AGENTS.md` (`.codex`) e a decisão do dono sobre o Copilot (`.github/agents`).
+- Editar o plano, os gates, os workflows (o plano é do orquestrador; o gate é do `@qa`).
+
+## Não conferido (registro do `@sm`)
+
+- **`npm run lint` e `npm run typecheck` da raiz:** não rodei. Rodei `npm test` da raiz (2438/2438, piso OK), o arquivo isolado e a pasta `guardrails`. O protótipo foi rodado só com `node --test` do arquivo, na cópia; não foi passado em `eslint` nem em `tsc`.
+- **O protótipo não é a implementação.** Foi escrito só na cópia (substituição de texto sobre o arquivo de hoje); não escrevi os 4 testes novos nem medi o comprimento das mensagens finais. A forma do código final, dos nomes e dos textos é do `@dev`.
+- **`ide-sync` de verdade:** não executei `ide-sync/index.js` (sem `fs-extra`, como no gate RF78-06); li o `catch` e o `!ideConfig.enabled` (`:115-123`, `:180`, `:281`, `:319`) e usei o `js-yaml` 4.3.2 (`yaml.load`) como oráculo em seis formas (aspas, repetição, `false#x`, `gemini :`, `enabled:false`, `<<`). As demais variantes foram conferidas só com o `yaml` 2.9.0.
+- **Controles do AC5 que o protótipo não mediu:** recuo de 4 espaços em todo o bloco e ordem dos alvos trocada (o gate da `REL-FIX-078` os mediu só no leitor de hoje: Q16 e Q17 de CRLF, `:98-99`); o `@dev` mede.
+- **A raiz duplicada (B', AC4):** só medi a regex sobre o arquivo real (1 `ide`, 1 `ideSync`); a regra dentro do teste não foi prototipada.
+- **YAML 1.1 além do medido:** `yes`/`no`, `~`, tags (`!!str`), documentos com `---`, BOM, chave com letra fora de ASCII: não medidos nesta story (o gate já mediu `True`, `"true"`, `yes`, `~` como mortos por `readBoolean`).
+- **CI**, outros sistemas e Node além de v22.23.5, e CodeRabbit (CLI só no WSL do dono): não executados.
+- **Máquina carregada** (outros agentes): tempos não valem como medida; só os resultados.
+
+## Invariantes respeitados
+
+Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma tocada; (2) **tenancy por `clinic_id`**: sem dado clínico, rota ou banco; (3) **service role**: não usada; (4) **cron**: não tocado; (5) **calculadoras não homologadas**: não tocadas; (6) **produção**: sem runbook nem produção; nenhum push (a branch é local); (7) **sem PII**: as amostras são o texto de configuração de ferramenta de desenvolvimento, sem nome, e-mail ou dado clínico. Framework: `.aiox-core/` (L1 e L3) intocado. Constituição: Art. III (story antes do código), Art. IV (cada número vem de leitura ou de execução; o que não executei está em "Não conferido"), Art. V (lint, typecheck e test no AC12).
+
+## File List (prevista)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | `directChildren` ganha regra de forma, de repetição e de comentário; `ideConfigs` e `ideSyncTargets` aceitam o texto como parâmetro (padrão: o arquivo real); 4 testes novos `REL-FIX-085 AC1`, `AC2`, `AC3` e `AC5` (mais `AC4` se aprovado); comentário de limites no cabeçalho; os 2 testes de hoje **sem edição** |
+| `docs/stories/REL-FIX-085.guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
+
+Nenhum arquivo de `.aiox-core/`, `web/src`, `.github/` nem `supabase/`.
+
+## Decisões abertas para o `@po` (propostas do `@sm`)
+
+| # | Pergunta | Proposta do `@sm` e motivo |
+|---|---|---|
+| 1 | Escopo: a linha D-07 cita só `ideSync.targets`. Estender a regra ao bloco `ide.configs` (F13a, F13b, F14b, F24 passam hoje) e às formas irmãs (F1, F10, F19, F20, F23)? | **Sim, tudo na mesma story.** É a mesma classe e a mesma função (`directChildren`); sem isso o conserto fecha um lado e deixa o outro com a mesma burla (medido) |
+| 2 | Chave repetida: só `enabled` (o que o gate disse) ou qualquer chave do bloco? | **Qualquer chave.** F17 (`path` repetida) deixa o arquivo inválido e o `ide-sync` cai no padrão do mesmo jeito; a regra por `Set` por bloco é a mesma |
+| 3 | Incluir o AC4 (raiz `ide:`/`ideSync:` repetida, F25, B')? | **Sim, se couber nos 0,1 d; senão fica declarado.** ~5 linhas; sem ele `"ideSync":` duplicado no fim do arquivo passa (medido). A varredura do arquivo inteiro (B) **não**: escalares em bloco |
+| 4 | Reprovar chave com aspas **legítima** (YAML válido) é aceitável? | **Sim.** O leitor não entende aspas e hoje nenhuma chave do arquivo usa; reprovar com mensagem é o lado seguro (RF78-03 já aceitou falso positivo do lado seguro). Valor com aspas em `path`/`format` segue aceito (F28) |
+| 5 | Parametrizar `ideConfigs` e `ideSyncTargets` com o texto (padrão: arquivo real) para poder testar amostras, em vez de escrever arquivos temporários? | **Sim, parâmetro.** Escrever arquivo temporário ou tocar o `core-config.yaml` está fora do escopo; os 2 testes de hoje não mudam |
+| 6 | Estimativa de **0,1 d**: manter? | **Manter como palpite, com ressalva:** o escopo da recomendação (dois lados, formas irmãs, AC4 e 11 mutantes do guardrail) é maior que o texto da linha; se o `@po` quiser 0,1 d firme, cortar o AC4 e as formas F10 e F23 (que o leitor de hoje já reprova por outro caminho em parte) |
+| 7 | Texto da linha D-07: ajustar no fechamento para dizer "dos dois blocos" e "chave repetida em qualquer chave"? | **Sim, no fechamento (orquestrador).** Ver "Divergências" |
+
+## Divergências entre a linha D-07 do plano e o código desta árvore
+
+1. A linha fala só do alvo de `ideSync.targets`; as mesmas burlas existem em **`ide.configs`** (F13a, F13b, F24 passam hoje com divergência real; F14b passa com YAML inválido).
+2. A linha diz "chave `enabled` duplicada no mesmo alvo (true e depois false)"; qualquer chave repetida no corpo do alvo (`path`, F17) ou em `ide.configs` (F14b) invalida o arquivo do mesmo jeito. A ordem `false` depois `true` já reprovava por acaso (Q5a, RF78-02b).
+3. A regra da linha ("reprovar linha não ignorável que não case `chave: valor` sem aspas") **sozinha não fecha** duas formas: `enabled:false` e `enabled: false#x` **casam** a regex de hoje (`:46`, por causa de `:\s*` e de `[^#]*?`); precisam da forma estrita do `:` e da regra do comentário (F19, F20). Medido: ambas passam hoje, e o `js-yaml` lança na primeira e liga o alvo na segunda.
+4. A linha diz "o `ide-sync` cai no padrão do script com todos os alvos ligados" para a chave repetida: **confirmado** (`js-yaml` lança "duplicated mapping key"; `index.js:121-123` devolve o padrão; `grep enabled` em `:58-93` mostra `enabled: true` em 8 linhas, a do script e as dos 7 alvos do padrão; não li o objeto inteiro). Para `"gemini":` com `enabled: true` o `js-yaml` liga o alvo, sem lançar.
+5. A linha cita "M1 a M4 da REL-FIX-078": a tabela de mutantes está na story `REL-FIX-078`, `:260-263` (M1 `gemini`, M2 `github-copilot`, M3 `.codex` no `AGENTS.md`, M4 sem `ide.configs`), não no gate.
+6. A linha D-05 do plano fala em 2364 testes; a base de hoje é **2438** (`npm test` medido em `1d4348e`). Os ACs usam números relativos.
+7. A dependência D-05 está concluída (Done, PR #147); não há bloqueio.
+
+## Validação do `@sm` (`story-draft-checklist`)
+
+| Item | Resultado |
+|---|---|
+| Objetivo e valor claros (problema em linguagem simples e no código, arquivo:linha conferido em `1d4348e`) | OK |
+| Relação com o plano e dependência (D-05 concluída; linha `:200`) | OK |
+| Arquivos a mudar identificados (um teste e a story); sem variável de ambiente, API nem workflow | OK |
+| Referências com seção (gate `RF78-01` e `RF78-02` com linhas; story `REL-FIX-078`; `ide-sync/index.js`) | OK |
+| Autocontida: 22 variantes na tabela (cerca de 40 medidas) com resultado de hoje e do protótipo, formas do `yaml` e do `js-yaml` | OK |
+| Casos de borda: aspas simples e duplas, espaço antes do `:`, `?`, `<<`, TAB, CRLF, comentário colado, repetição nas duas ordens, raiz repetida; âncora e fluxo já reprovam hoje | OK |
+| Teste: vermelho antes do verde (AC8), verde no arquivo real, legítimos verdes, mutantes do guardrail (G1 a G11) | OK |
+| Sem invenção (Art. IV): afirmações vêm de leitura ou de execução na cópia; o que não executei está em "Não conferido" | OK |
+| CodeRabbit | N/A, mesma prática das stories anteriores (CLI só no WSL do dono) |
+| Pendências | sete decisões do `@po`; estimativa não medida; `lint` e `typecheck` da raiz não rodados pelo `@sm`; a contagem de 2438 muda se outra story entrar antes |
+
+`[AUTO-DECISION]` Estender a regra a `ide.configs` e às formas irmãs → motivo: mesma função e mesma classe; medido que passam hoje.
+`[AUTO-DECISION]` Chave repetida em qualquer chave do bloco → motivo: F17 invalida o arquivo como a `enabled`.
+`[AUTO-DECISION]` Parâmetro de texto nos leitores em vez de arquivo temporário → motivo: não escrever nem tocar `core-config.yaml`; os 2 testes de hoje não mudam.
+`[AUTO-DECISION]` Recusar varredura do arquivo inteiro (B) → motivo: 4 escalares em bloco com `:` no texto (`:125-133`, `:229-232`); maior que o achado.
+`[AUTO-DECISION]` Aceitar valor com aspas em `path`/`format` → motivo: harmless para a comparação e legítimo (F28); só a chave e o `enabled` são estritos.
+
+## Change Log
+
+| Data | Autor | Mudança |
+|---|---|---|
+| 2026-12-12 | `@sm` (River) | Story criada em Draft a partir da linha D-07 do plano e do gate da `REL-FIX-078` (RF78-01, RF78-02); cerca de 40 variantes medidas em cópia, protótipo descartável da regra, 7 decisões para o `@po`, 7 divergências com o plano |

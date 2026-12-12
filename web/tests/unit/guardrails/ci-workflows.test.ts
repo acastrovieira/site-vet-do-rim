@@ -762,6 +762,29 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     A aspa dupla aberta fica com o AC22 da REL-FIX-030 (aqui a linha termina nela). Como o GitHub Actions lê
 //     cada forma NÃO foi conferido (só o PyYAML 6.0.3 e o pacote `yaml` 2.9.0, na story); a regra reprova a
 //     forma de qualquer modo, então não depende da resposta.
+//     REL-FIX-079 (B-121; SEC-RF73-01 do gate da REL-FIX-073): o teste REL-FIX-079 (AC4) (`continuationProblems`)
+//     reprova, em todo `.github/workflows/*.yml` e `.yaml`, a continuação de `persist-credentials:` e de
+//     `node-version:` (qualquer recuo). G2 e G3 leem só a linha da chave e a de baixo junta-se ao valor
+//     (`node-version: 22.18.0` e `|| <19` embaixo é lido como o intervalo "22.18.0 || <19"). A linha física (por LF)
+//     não é dividida: a janela vai da linha da chave até a primeira linha seguinte que não seja em branco nem
+//     comentário de linha inteira, inclusive; reprova a primeira linha da janela com CR, U+0085, U+2028 ou U+2029
+//     (o PyYAML 6.0.3 quebra a linha nelas e o `yaml` 2.9.0 não: dividir como em `dupKeyProblems` deixava passar
+//     `false` seguido de CR e `c'`, lido pelo `yaml` 2.9.0 como "false\rc'") e, sem elas, a última linha da janela
+//     se o recuo dela for MAIOR que o da chave. NÃO é lido: o valor; outras chaves que os guardrails leem só na
+//     linha (`shell:` do G5 e do `defaults.run`, `- project:` do G4; pendência B-123); linha cujo recuo começa por
+//     tabulação, U+00A0, U+3000, U+000B ou U+000C, com o resto mais recuado (YAML inválido no PyYAML; o `yaml`
+//     2.9.0 acusa erro e mantém o valor da linha da chave). Falsos positivos aceitos (falha alto; conserto:
+//     reescrever): linha de corpo de `run: |` que comece pela chave e seja seguida de linha mais recuada; a chave
+//     com valor em bloco aninhado (`node-version:` e `- x` embaixo); CR no fim da linha da chave (arquivo CRLF,
+//     que os guardrails de hoje já reprovam). Como o `actions/checkout` e o `actions/setup-node` leem o valor só
+//     foi lido o código dos SHAs fixados; como o runner monta o texto do YAML NÃO foi conferido, e a regra reprova
+//     a forma de qualquer modo.
+//     Limite do TEST-RF73-03 (declarado na REL-FIX-079): a cópia de G2 e G3 em `foldedGuardAccepts` é presa aos
+//     originais por texto (teste REL-FIX-073 (D4, TEST-RF73-03)); acrescentar ao valor, no G2 ou no G3 original,
+//     uma chamada que mude o que ele aceita (`.replace('18.0.0', floor)`, `.replace(': true', ': false')`) mantém
+//     as expressões e as contagens e deixa o arquivo verde. Fechar isso é fazer G2 e G3 chamarem funções que a
+//     cópia também chama, o que edita testes antigos e fica fora da REL-FIX-079; quem mexe no G2 ou no G3 é visto
+//     na revisão do PR.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -2422,11 +2445,23 @@ test('REL-FIX-075 (AC3): a falha lista arquivo, linha, texto aparado e conserto,
 // janela, se o recuo dela for MAIOR que o da chave. Limites no item (x) acima.
 type ContinuationProblem = { file: string, line: number, key: string, text: string }
 
-// Vermelho do TDD (T3): detector ainda vazio; o verde (T4) escreve a regra.
+const CONTINUATION_KEY = /^(persist-credentials|node-version):/
+const CONTINUATION_SKIP = /^[ \t]*(?:#.*)?$/
+const CONTINUATION_BREAKS = new RegExp(DUP_KEY_BREAK.source, 'g')
+const continuationIndent = (text: string) => /^ */.exec(text)?.[0].length ?? 0
+
 function continuationProblems(file: string, source: string): ContinuationProblem[] {
-  void file
-  void source
-  return []
+  const lines = source.split('\n')
+  return lines.flatMap((text, index) => {
+    const key = CONTINUATION_KEY.exec(text.slice(continuationIndent(text)))?.[1]
+    if (key === undefined) return []
+    const end = lines.findIndex((line, at) => at > index && !CONTINUATION_SKIP.test(line))
+    const broken = lines.slice(index, end < 0 ? lines.length : end + 1).findIndex((line) => DUP_KEY_BREAK.test(line))
+    if (broken < 0 && (end < 0 || continuationIndent(lines[end]) <= continuationIndent(text))) return []
+    const at = broken < 0 ? end : index + broken
+    const shown = lines[at].replace(CONTINUATION_BREAKS, (char) => `<U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}>`)
+    return [{ file, line: at + 1, key, text: shown.trim().slice(0, 120) }]
+  })
 }
 
 const CONTINUATION_FIX = 'continuação de valor em chave que um guardrail de texto lê só na linha da chave (REL-FIX-079, B-121): '

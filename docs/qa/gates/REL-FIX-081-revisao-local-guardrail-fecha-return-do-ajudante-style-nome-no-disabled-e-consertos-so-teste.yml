@@ -367,3 +367,24 @@ closure_proposals:
         espalhado; botão travado só com o nome disabled; agregador sem autoteste; montador com âncora de texto;
         mensagem de 312 caracteres). Limites que seguem declarados: S05, CSS global, estilo ou ajudante importado,
         esconder por classe e embrulho do componente na página.
+
+post_merge:
+  data: '2026-12-12'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 149
+  merge: '9b42d0d'
+  ci_do_pr: >-
+    run `48984790439` (`pull_request`, cabeça `212942b`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2373 testes, "Piso de cobertura: OK."; "E2E Public" 226 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48985736784` (`push`, `9b42d0d`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2373 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped; Vercel: deployment de Production `8496830003` success (14:30 UTC) no commit.
+  achados: >-
+    Gate CONCERNS, não bloqueante. COND-RF81-01 cumprida: CI do PR verde na cabeça mesclada com a base do main
+    mais 5 (2373) e "Piso de cobertura: OK."; CI do main verde em 9b42d0d. COND-RF81-02 cumprida: branch
+    rebaseada sobre 8edb32e antes do PR e gate local refeito (lint 0, typecheck 0, npm test 2373 de 2373,
+    "Piso de cobertura: OK.", check:migrations PASS). TEST-RF81-01 a TEST-RF81-06 (low) abertos na B-125 (linha
+    nova do plano, com o onClick que retorna cedo), por decisão do @po, sem iteração 2; AC1, AC4 e AC5 anotados
+    pelo @po na story.
+  closure: 'Bloco closure_rel_fix_081 colado no gate da REL-FIX-069, com o residual apontando para a B-125.'
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no rebase e no transporte para a branch do PR,
+    com o mesmo conteúdo.

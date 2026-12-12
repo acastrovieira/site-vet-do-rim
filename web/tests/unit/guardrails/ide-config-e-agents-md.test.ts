@@ -11,15 +11,22 @@
 // `ideSync.targets` e o corpo de cada alvo) toda linha não ignorável no recuo do nível tem de ser
 // `chave:` sem aspas, com espaço ou TAB (ou fim de linha) depois dos dois-pontos, sem repetir a chave
 // no nível; o valor termina no `#` precedido de espaço ou TAB. Como o YAML: linhas partidas em
-// `\r\n`, `\r` sozinho ou `\n`; recuo só de espaço; linha ignorável só `[ \t]*(#.*)?`.
+// U+000D U+000A (CRLF) ou em U+000A (LF); U+000D sozinho reprova antes, em qualquer ponto (o `js-yaml`
+// parte a linha nele, o pacote `yaml` não); recuo só de espaço; linha ignorável só `[ \t]*(#.*)?`.
 // Segue sem ver (limite declarado): YAML inválido em linha mais funda que os níveis lidos e fora de
 // `ide.configs` e `ideSync.targets` (chave repetida em `mcp`, linha funda sob um escalar; o `ide-sync`
 // cai no padrão com tudo ligado; pendência D-08); alvo só em `ideSync.targets`, sem chave em
-// `ide.configs` (RF78-04, aceito); âncora ou alias em valor (reprovam por `readBoolean`, não pela
-// forma); YAML 1.1 além do que o `js-yaml` aceita.
+// `ide.configs` (RF78-04, aceito); âncora ou alias em valor: em `enabled` do corpo do alvo e nos
+// valores de `ide.configs` reprovam por `readBoolean`; nos demais valores lidos (`path`, `format`,
+// `source` e valores da raiz, de `ide` e de `ideSync`) passam, como passam aspas abertas, `? x` como
+// valor e U+0085 ou U+3000 depois do valor (pendência D-08); YAML 1.1 além do que o `js-yaml` aceita.
 // Custo (reprova por desenho, com o bloco e a linha na mensagem): chave com aspas legítima em
-// qualquer dos seis níveis, ponto no nome, arquivo ou nível lido em fluxo (`{}`), diretiva `%YAML`,
-// BOM no começo e `<<` legítimo nos níveis lidos.
+// qualquer dos seis níveis, `? chave`, âncora ou tag antes da chave, ponto no nome, arquivo ou nível
+// lido em fluxo (`{}`), diretiva `%YAML`, BOM no começo, `<<` legítimo nos níveis lidos e U+000D
+// sozinho em qualquer ponto (também o arquivo com U+000D no lugar de cada U+000A).
+// As amostras dos testes REL-FIX-085 partem de um recorte do core-config.yaml embutido aqui
+// (CORE_CONFIG_RECORTE), não do arquivo real; o arquivo real segue lido pelos dois testes da
+// REL-FIX-078 e pelo AC5 (os dois leitores o aprovam e `claude-code` está nos dois mapas).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -86,7 +93,15 @@ function readBoolean(raw: string | undefined, label: string): boolean {
 // Partição como o YAML: `\r\n`, `\r` sozinho ou `\n` (REL-FIX-085 AC4b).
 const yamlLines = (text: string) => text.split(/\r\n|\r|\n/)
 
+// U+000D sozinho (não seguido de U+000A) reprova antes da partição, em qualquer ponto do texto: o
+// `js-yaml` (o leitor do `ide-sync`) parte a linha nele e o pacote `yaml` não (TEST-RF85-03).
+function rejectLoneCr(text: string): void {
+  const lone = /\r(?!\n)/.exec(text)
+  if (lone) assert.fail(`U+000D sozinho na linha ${yamlLines(text.slice(0, lone.index)).length} (o js-yaml parte a linha nele, o pacote yaml não)`)
+}
+
 function ideConfigs(text = coreConfig): Map<string, boolean> {
+  rejectLoneCr(text)
   const lines = yamlLines(text)
   directChildren(lines.filter((line) => !isIgnorable(line)), '(raiz)', true)
   const ide = childBlock(lines, 'ide', 0)
@@ -101,6 +116,7 @@ function ideConfigs(text = coreConfig): Map<string, boolean> {
 }
 
 function ideSyncTargets(text = coreConfig): Map<string, boolean> {
+  rejectLoneCr(text)
   const lines = yamlLines(text)
   directChildren(lines.filter((line) => !isIgnorable(line)), '(raiz)', true)
   const ideSync = childBlock(lines, 'ideSync', 0)

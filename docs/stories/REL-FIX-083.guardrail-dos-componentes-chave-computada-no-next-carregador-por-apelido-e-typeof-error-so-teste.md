@@ -1,6 +1,6 @@
 # REL-FIX-083 — Guardrail dos componentes: a chave computada na fronteira do Next, o carregador de módulo por apelido e o `typeof error` direto na anotação (só testes)
 
-**Status:** Draft (2026-12-12; rascunho do `@sm`, aguardando validação do `@po`)
+**Status:** Ready (2026-12-12; validada pelo `@po`, GO 9/10; rascunho do `@sm` em 2026-12-12)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-119** de `docs/plano-conclusao-2026-12.md:169` (o que sobra do gate da `REL-FIX-070`, B-96): achados `TEST-RF70-01`, `TEST-RF70-04` e `TEST-RF70-05` (todos low) de `docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml` (`issues:`; comentário de limites L9; `closure_proposals.linha_nova`). Story de origem: `docs/stories/REL-FIX-070.guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.md` (Done, no `main`, merge `0a0a6b4`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -154,9 +154,9 @@ O L9 (4) (`:16`) passa a apontar o L10 em vez de "nada a ampliar"; um **L10** no
 Todos em `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (e na story). Amostras sintéticas, sem PII, como **texto** (nenhum `require(` nem `createRequire(` como código no arquivo).
 
 1. **AC1 (TEST-RF70-01).** Na fronteira do Next, `.ts` e `.tsx` (`src/app/x/error.ts` e `error.tsx`), o arquivo reprova com `NEXT_COMPUTED_KEY_PROBLEM` (arquivo e linha do elemento) para: `{ error, [('error')]: e }`, `{ error, ['error' as const]: e }`, `{ error, ['err' + 'or']: e }`, `{ [('error')]: e, error }` (a chave computada **antes** do `error`), `{ [('error')]: e }` (**sem** `error` literal) e `{ error, [K]: e }` com `const K = 'error'`. Passam (`assertClean`, R-L16): `{ error, ['reset']: r }` e `{ error: e, ['digest']: d }`; `['error']: e` segue lido como `error` (caso 4e da 070 sem mudar). O fonte real de `error.tsx` e `global-error.tsx` devolve `[]`.
-2. **AC2 (TEST-RF70-04).** O arquivo reprova com `LOADER_PROBLEM` para as formas 2a (`createRequire(import.meta.url)(pkg)`), 2c (`const req = require`), 2d (`require.call`), 2e (`Reflect.apply(require, …)`), 2f (`require(...[pkg])`), 2g (`(0, require)(pkg)`), 2h (`(0, module.require)(pkg)`), 2i (`const load = module.require`), 2j (`require.apply`), 2k (`require.bind(null)`), 2l (`createRequire as cr`), 2m (`nm.createRequire`), 2n (`const { require: r } = module`), 2q a 2s (`require` como valor) e **2t** (`export const m = require`, sem o pacote). Passam (`assertClean`): R-L9 e R-L10 (`rf70Legit('R-L9', 'R-L10')`), `(require)('./x')`, `(module.require)('react')`, `(require as NodeRequire)('./x')` e `require!('./x')` (R-L17, a chamada entre parênteses e com `as` e `!` de **outro** módulo).
-3. **AC3 (TEST-RF70-05).** As formas legítimas da D3 (a, b, c, d) devolvem `[]` nas fronteiras de classe e do Next. `getDerivedStateFromError(error: unknown): typeof error { return error }` e `getDerivedStateFromError(error: unknown, _x: typeof error = String(error))` continuam acusados ("uso não permitido de error"). O mutante `TQ1` (`typeOnly` sem pular `TypeQuery`) cai neste teste e **não** em "o verificador não acusou nada".
-4. **AC4 (comentário de limites).** O L9 (4) deixa de dizer "nada a ampliar, todo elemento error"; existe `// L10. ` com os termos `REL-FIX-083`, `NEXT_COMPUTED_KEY_PROBLEM`, `staticName`, `LOADER_PROBLEM`, `createRequire`, `module.require`, `L8`, `L4`, `R-L15` e `typeOnly`; os termos que o `AC5` da 070 (`:1546-1550`) e o teste `TEST-RF70-02` (`:1578`) exigem seguem no L9. É a **única linha existente** que muda (`:16`), só no texto.
+2. **AC2 (TEST-RF70-04).** O arquivo reprova com `LOADER_PROBLEM` para as formas 2a (`createRequire(import.meta.url)(pkg)`), 2c (`const req = require`), 2d (`require.call`), 2e (`Reflect.apply(require, …)`), 2f (`require(...[pkg])`), 2g (`(0, require)(pkg)`), 2h (`(0, module.require)(pkg)`), 2i (`const load = module.require`), 2j (`require.apply`), 2k (`require.bind(null)`), 2l (`createRequire as cr`), 2m (`nm.createRequire`), 2n (`const { require: r } = module`), 2q a 2s (`require` como valor) e **2t** (`export const m = require`, sem o pacote), e as seis formas do `@po` (decisão 3 do `@po`), todas com `tsc` 0 e `eslint` 0 quando plantadas: **PO1** `const load = module[('require')]`, **PO2** `const load = (module).require`, **PO3** `const { [('require')]: r } = module`, **PO4** `nm['createRequire'](import.meta.url)(pkg)`, **PO5** `const { 'createRequire': cr } = await import('node:module')` e **PO6** `import { 'createRequire' as cr } from 'node:module'`. Passam (`assertClean`): R-L9 e R-L10 (`rf70Legit('R-L9', 'R-L10')`), `(require)('./x')`, `(module.require)('react')`, `(require as NodeRequire)('./x')` e `require!('./x')` (R-L17, a chamada entre parênteses e com `as` e `!` de **outro** módulo).
+3. **AC3 (TEST-RF70-05).** As formas legítimas da D3 (a, b, c, d) devolvem `[]` nas fronteiras de classe e do Next. `getDerivedStateFromError(error: unknown): typeof error { return error }` e `getDerivedStateFromError(error: unknown, _x: typeof error = String(error))` continuam acusados ("uso não permitido de error"). Também devolve `[]` o R-L18 `static getDerivedStateFromError(error: unknown): error is Error` (decisão 6). Os mutantes `TQ1` (`typeOnly` sem pular `TypeQuery`) e `TQ2` (sem pular `TypePredicate`) caem neste teste e **não** em "o verificador não acusou nada".
+4. **AC4 (comentário de limites).** O L9 (4) deixa de dizer "nada a ampliar, todo elemento error"; existe `// L10. ` com os termos `REL-FIX-083`, `NEXT_COMPUTED_KEY_PROBLEM`, `staticName`, `LOADER_PROBLEM`, `createRequire`, `module.require`, `L8`, `L4`, `R-L15`, `typeOnly`, `literal de texto` e `B-128`; os termos que o `AC5` da 070 (`:1546-1550`) e o teste `TEST-RF70-02` (`:1578`) exigem seguem no L9. É a **única linha existente** que muda (`:16`), só no texto.
 5. **AC5 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main` do arquivo mostra só linhas `+`, **exceto** o L9 (`:16`); nenhum `skip`, `todo` ou `only`; os 30 testes de hoje seguem, mesmos nomes, mesma ordem e mesmas asserções; os testes da `REL-FIX-027`, da `REL-FIX-041` e da `REL-FIX-070` passam **sem edição**; nenhum verificador de hoje muda de condição.
 6. **AC6 (totais só crescendo).** `grep -c '^test('` de **30** para **34** (um por AC1 a AC4); a pasta `guardrails` de **848** para **852**; `npm test` de **2373** para **2377** (a base muda sozinha se outra story entrar antes: medir antes; "base mais N", com N = 4).
 7. **AC7 (falso positivo zero, sem exceção).** Os verificadores novos devolvem `[]` sobre o código real de hoje (119 arquivos `.ts/.tsx`; `REL-FIX-027 AC8/AC10` verde); nenhuma lista de exceção, mínimo ou âncora nova ou mexida.
@@ -192,6 +192,9 @@ Cada mutante é aplicado **sozinho** ao verificador **depois** dos acréscimos (
 | CR9 | sem o espalhamento | morto (1/37) | AC2 (2f) |
 | CR10 | `require` sem excluir posição de nome | **morto (3/37)** | `REL-FIX-070 AC1` e `AC5` (R-L10) e AC2 |
 | CR11 | espalhamento só no 1º argumento | **vivo (0/37), equivalente**: `require` aceita um argumento, e o literal na frente já é acusado por `loaded` (`:356`) | sem ação |
+| CR12 (`@po`) | `require` só como identificador (sem o literal de texto `require`) | morto (1/37, `AC2`), medido pelo `@po` | AC2 (PO1, PO3) |
+| CR13 (`@po`) | `createRequire` só como identificador (sem o literal de texto) | morto (1/37, `AC2`), medido pelo `@po` | AC2 (PO4 a PO6) |
+| CR14 (`@po`) | receptor `module` sem `unwrap` | morto (1/37, `AC2`), medido pelo `@po` | AC2 (PO2) |
 | TQ1 | `typeOnly` sem pular `TypeQuery` (o `T6` do gate) | **vivo hoje (0/33)**; com o R-L15 **morto (1/37)** | AC3 |
 | TQ2 | `typeOnly` sem pular `TypePredicate` (3m) | vivo (0/37) com a proposta A; **morto (1/37)** com a decisão 6 | AC3 (R-L18, se incluído) |
 | TQ3 | `typeOnly` sem pular `TypeReference` (3o: variável de tipo chamada `error`, que o verificador de hoje já acusa) | vivo (0/37), artificial | declarado |
@@ -202,15 +205,15 @@ Cada mutante é aplicado **sozinho** ao verificador **depois** dos acréscimos (
 | LM1 | sem o `// L10. ` | morto (1/37) | AC4 |
 | LM2 | L9 (4) volta a dizer "nada a ampliar, todo elemento error" | morto (1/37) | AC4 |
 | **Legítimos (não podem reprovar)** | `{ error, reset }`, `{ error, retry }`, `{ error, ['reset']: r }`, `{ error: e, ['digest']: d }`; R-L9, R-L10, `(require)('./x')`, `(module.require)('react')`, `(require as NodeRequire)('./x')`, `require!('./x')`; R-L1 a R-L14 da 070; R-L15 | 0 acusado | AC1 a AC3 |
-| **Custos declarados (reprovam por desenho)** | `{ error, ['re' + 'set']: r }`; `typeof require`; `require.resolve(…)`; chave de objeto `createRequire` | acusados (medido); 0 no código real | AC4 (L10) |
-| **Limites (seguem passando, declarados)** | r1, r2 (`.require` como valor fora de `module`), `const p = pkg; require(p)` (L8), `process.getBuiltinModule(…)` sem nomear o carregador (L4), `export const m = await import('node:module')` sozinho | passam | AC4 (L10) |
+| **Custos declarados (reprovam por desenho)** | `{ error, ['re' + 'set']: r }`; `typeof require`; `require.resolve(…)`; chave de objeto `createRequire`; literal de texto `require` ou `createRequire` fora de posição de nome (comparação, valor de atributo JSX, `x['require']('./ok')`; decisão 3 do `@po`) | acusados (medido); 0 no código real | AC4 (L10) |
+| **Limites (seguem passando, declarados)** | r1, r2 (`.require` como valor fora de `module`), `Module.prototype.require.call(module, pkg)` (mesma família, medido pelo `@po`: `tsc` 0, `eslint` 0), `const p = pkg; require(p)` (L8), `process.getBuiltinModule(…)`, `Module._load(…)`, `__non_webpack_require__(…)` e `(globalThis as any).require` sem nomear o carregador da lista (L4), `export const m = await import('node:module')` sozinho; o pacote dentro de uma expressão no argumento da chamada direta (`import(true ? pkg : './x')`, anterior a esta story: **B-128**) | passam | AC4 (L10) |
 
 ## Tarefas (ordem TDD)
 
 - [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-070` (story e gate: `TEST-RF70-01`, `04`, `05`, L9) e `erros-nos-componentes.test.ts` (`:105-129`, `:176-181`, `:392-407`, `:486-498`, `:1429-1579`).
 - [ ] Base: contagens do arquivo (30), da pasta (848) e do `npm test` (2373) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
 - [ ] **Vermelho (AC1):** amostras da chave computada (`.ts` e `.tsx`) com o verificador de hoje; ver vermelho; acrescentar `NEXT_COMPUTED_KEY_PROBLEM` e a regra (bloco da fronteira do Next); ver verde; fonte real `[]`; CK1 a CK8 mortos.
-- [ ] **Vermelho (AC2):** amostras do carregador (e os legítimos R-L17); ver vermelho; acrescentar `LOADER_PROBLEM` e as quatro regras depois de `isNamePosition`; ver verde; fonte real `[]`; CR1 a CR10 mortos (CR7 e CR10 pelos testes existentes).
+- [ ] **Vermelho (AC2):** amostras do carregador (e os legítimos R-L17); ver vermelho; acrescentar `LOADER_PROBLEM` e as quatro regras depois de `isNamePosition`, com os ajustes da decisão 3 do `@po` (literal de texto `require` e `createRequire`, receptor `module` com `unwrap`); ver verde; fonte real `[]`; CR1 a CR10 e CR12 a CR14 mortos (CR7 e CR10 pelos testes existentes).
 - [ ] **AC3:** casos R-L15 em `RF83_LEGIT` (e R-L18 se a decisão 6 incluir); aplicar `TQ1` na cópia e ver o vermelho; usos reais com `typeof` acusados.
 - [ ] **AC4:** editar o L9 (4) (`:16`, só texto) e acrescentar o L10; teste que lê o próprio arquivo; LM1 e LM2 mortos.
 - [ ] Conferir AC5 (`git diff -U0`: só `+`, salvo `:16`), AC6 (contagens), AC7 (varredura real), AC10 a AC12.
@@ -312,14 +315,83 @@ Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
 
 ## Validação do `@po`
 
-_(a preencher pelo `@po`)_
+**Veredito: GO 9/10.** Pax (`@po`), 2026-12-12, tarefa `validate-next-story` em modo autônomo.
+
+**Como foi conferido.** Cópia `git archive HEAD` do repositório inteiro (`d838e17`, base `9b42d0d` mais a story Draft) fora da árvore, com `web/node_modules` por link, Node v22.23.5. Nada aplicado na árvore nem deixado nela. Sobre a cópia: o protótipo do `@sm` (verificador e 4 testes) rodado de novo; uma sonda (teste temporário, só na cópia) que chama `errorUseProblems` sobre 40 fontes de ataque; o protótipo com os ajustes do `@po` (decisão 3) e as seis formas novas no `AC2`; 10 formas plantadas como arquivo real em `src/components/zz/` com `tsc --noEmit -p .`, `eslint` dos arquivos e a varredura real (`REL-FIX-027 AC8/AC10`), apagadas depois.
+
+**Afirmações do `@sm`, conferidas:**
+
+| Afirmação | Resultado do `@po` |
+|---|---|
+| Protótipo: arquivo mais `guardrails-sem-import` 37/37 | **Confirmado** (37/37; 38/38 com a sonda) |
+| Formas 1a a 1m acusadas com o motivo novo; `['reset']: r` e `['digest']: d` limpos | **Confirmado** na sonda e no `AC1` do protótipo; `{ [('error')]: e }` em `global-error.tsx` também acusado |
+| `TQ1` vivo hoje e morto com o R-L15; `TQ2` morto com o R-L18; `CK1` morto | **Confirmado** (cada um 1/37, no teste do seu AC) |
+| `npm test` 2377, pasta 852, arquivo 34, `lint` e `typecheck` 0 | **Confirmado** com o protótipo **do `@po`**: `npm test` 2377/2377 (base 2373 + 4), "Piso de cobertura: OK.", pasta `guardrails` 852/852, `grep -c '^test('` 34, `npm run lint` 0, `npm run typecheck` 0 |
+| Fonte real sem achado | **Confirmado**: `REL-FIX-027 AC8/AC10` verde com os ajustes do `@po` (119 arquivos) |
+
+**Ataque ao desenho (D2.A do `@sm`).** Seis burlas reais da mesma família passavam no protótipo do `@sm`, todas com `tsc` 0 e `eslint` 0 plantadas em `src/components/zz/`: `module[('require')]` como valor (PO1), `(module).require` como valor, também com `as` e `!` (PO2), `{ [('require')]: r } = module` (PO3), `nm['createRequire']` (PO4), `{ 'createRequire': cr }` na desestruturação (PO5) e `import { 'createRequire' as cr }` (PO6). Com os ajustes da decisão 3, as seis reprovam com `LOADER_PROBLEM` na varredura real; os mutantes CR12 a CR14 morrem (1/37 cada, `AC2`). Seguiram acusadas, sem ajuste: `require` em template marcado, `new require`, `require` (escape no identificador), `const { require } = module`, `module?.['require']`, `` module[`require`] ``, `module.require.call`. Passam e ficam declarados no L10: `Module.prototype.require.call(module, pkg)` (`tsc` 0, `eslint` 0), `Module._load`, `__non_webpack_require__`, `(globalThis as any).require` (L4 e família r1). Fora do escopo, anterior à story: o pacote **dentro de uma expressão** no argumento da chamada direta. `import(true ? pkg : './x')` passa no guardrail, no `tsc` e no `eslint`; `require(true ? pkg : './x')` só o `eslint` barra; `import(pkg` com OU lógico `'./x')` só o `tsc` barra (TS2872); `require(('./x', pkg))` e `import([pkg][0])` passam no guardrail (só sonda). Vai para a **B-128**.
+
+**Ataque ao D1.** Sem burla nova: `error` como chave e `'e\x72ror'` são lidos como `error`; `` [`error`] `` segue pela regra da 070; `[0]: e` e `[error as any]: e` caem pelo motivo novo; chave computada aninhada dentro de `error` e `...rest` caem por `NEXT_BOUNDARY_PROBLEM`. Custo confirmado: `{ error, ['re' + 'set']: r }` reprova.
+
+**Falsos positivos no código real:** 0 (varredura real verde com os ajustes; `rg` de `'require'`, `'createRequire'`, `__non_webpack_require__`, `_load` e `mainModule` em `src/components`, `src/hooks` e `src/app` sem `api`: 0).
+
+**Checklist de 10 pontos (`story-lifecycle`):**
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título claro e objetivo | 1 | as três pendências no título |
+| 2 | Descrição completa | 1 | linguagem simples para o dono mais `arquivo:linha` conferido |
+| 3 | ACs testáveis | 1 | cada forma escrita letra a letra, com o motivo esperado; mutantes por AC |
+| 4 | Escopo (dentro e fora) | 1 | um arquivo de teste; fora de escopo listado |
+| 5 | Dependências | 1 | B-96 Done no `main`; base medida |
+| 6 | Estimativa | 1 | 0,1 d, palpite declarado |
+| 7 | Valor | 1 | única barreira automática do invariante 7 nas telas |
+| 8 | Riscos | 1 | custos, R-L10, duplicação do `AC5` da 070 |
+| 9 | Critério de pronto | 1 | AC13 (lint, typecheck, test, piso) e AC5 (nada afrouxado) |
+| 10 | Alinhamento com a origem | **0** | o desenho recomendado deixava seis burlas da própria família que a linha pede fechar ("`require` como valor e `createRequire` no alcance"); corrigido pela decisão 3 do `@po` |
+
+**Total: 9/10, GO** (o ponto 10 cai pelo levantamento de burlas incompleto no D2, já corrigido nesta validação; nada bloqueia o `@dev`).
 
 ## Decisões do `@po` (prevalecem sobre o Desenho)
 
-_(a preencher pelo `@po`)_
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **D1.A**: toda chave computada sem nome de texto no padrão da fronteira do Next falha fechado | fecha as 11 formas; a B deixa 5; a D vira avaliador de constantes; o Next só tem `error`, `retry` e `reset`, todas com nome de texto |
+| D2 | **Motivo próprio** `NEXT_COMPUTED_KEY_PROBLEM` | o de hoje diz "sem { error } desestruturado", falso quando o `error` está lá |
+| D3 | **D2.A (carregador por nome), com três ajustes do `@po`**: (a) o literal de texto `require` (inclusive template sem substituição) conta como o identificador `require` (reprova fora de posição de nome e fora de chamada direta); (b) `createRequire` reprova como identificador **ou** literal de texto em qualquer posição; (c) o receptor de `.require` como valor passa por `unwrap` antes de comparar com `module`. Sem a C nem a D | a A sem os ajustes deixava PO1 a PO6 passando (`tsc` 0, `eslint` 0); os três ajustes mudam três condições, fecham as seis e não acusam nada no código real; a C e a D não fecham PO1 a PO6 (o pacote vai pelo apelido) e duplicam a regra de hoje |
+| D4 | **Incluir** `module.require` como valor e a desestruturação `{ require: r }` | mesma família de "`require` como valor"; restrito a `module` por causa do R-L10 |
+| D5 | **Aceitar e declarar no L10** os custos: `typeof require`, `require.resolve(…)`, chave de objeto `createRequire`, `{ error, ['re' + 'set']: r }` e, pela D3, o literal de texto `require` ou `createRequire` fora de posição de nome | 0 no código real; falhar fechado; a mensagem e o L10 dizem onde ampliar |
+| D6 | **Incluir o R-L18** (`error is Error`), em `RF83_LEGIT`, no `AC3` | um dado de teste; mata o `TQ2` (medido); os outros irmãos ficam declarados |
+| D7 | **Editar o L9 (4) no lugar**, só texto, e acrescentar o L10 | a frase "nada a ampliar" é a que o `TEST-RF70-01` aponta; os termos exigidos pela 070 e pelo `TEST-RF70-02` ficam |
+| D8 | **Manter 0,1 d** (palpite, não medido) | a D3 soma três condições e seis casos no mesmo teste; o protótipo do `@po` já roda verde |
+| D9 | **Sim**: o orquestrador ajusta a linha B-119 no fechamento (texto abaixo) e cria a **B-128** | as divergências 1 a 6 foram conferidas; a B-128 guarda a burla anterior achada no ataque |
+
+`[AUTO-DECISION]` Seis burlas novas do carregador → fechar nesta story, não na B-128 (motivo: mesma família que a linha pede fechar, três condições, 0 falso positivo real, mutantes mortos).
+`[AUTO-DECISION]` Pacote dentro de expressão no argumento da chamada direta → B-128 (motivo: anterior à story, regra (1) da 070; fechar aqui obriga a pular o problema que `loaded` já dá, para não derrubar `REL-FIX-070 AC5`, e isso é desenho novo).
+`[AUTO-DECISION]` Os casos PO1 a PO6 entram no teste `REL-FIX-083 AC2` (motivo: os totais do AC6 ficam em base + 4).
+
+## Pendências registradas
+
+- **B-128** (nova, baixa prioridade): o pacote proibido dentro de uma expressão no argumento da chamada direta de carregador. Texto pronto abaixo.
+- Limites declarados no L10, sem linha: `Module.prototype.require.call`, `Module._load`, `__non_webpack_require__`, `globalThis.require` (família r1 e L4).
+
+## Texto proposto para o plano
+
+**Linha B-119 (no fechamento):** trocar "com `typecheck` e `lint` verdes" por "com `typecheck` verde (o `lint` barra `require(...[...])`)"; trocar "`{ error, ['err' + 'or']: e }` também passa" por "`{ error, ['err' + 'or']: e }` também passa no guardrail (o `typecheck` barra conforme o tipo, TS2537)"; acrescentar "`.require` como valor só com receptor `module` (o R-L10 exige `{ require: 1 }.require` limpo)"; trocar "Medido em cópia de `f0c83bd` e reconferido em `d6d1d07`" por "Medido em cópia de `9b42d0d` (os hashes antigos não existem nesta árvore; merge da 070 `0a0a6b4`)".
+
+**Linha nova:**
+
+| B-128 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-083` (B-119), só teste: o pacote `react-error-boundary` com o literal inteiro no fonte, mas dentro de uma expressão no argumento de uma chamada direta de carregador, passa no guardrail (medido pelo `@po` em cópia de `d838e17`, base `9b42d0d`, com o protótipo da B-119): `import(true ? 'react-error-boundary' : './x')` passa também no `typecheck` e no `lint` (plantado); em `require(true ? … : './x')` só o `lint` barra; com OU lógico e `'./x'` só o `typecheck` barra (TS2872); `require(('./x', …))` e `import([…][0])` passam no guardrail (só sonda). Anterior à B-119: a regra (1) da `REL-FIX-070` lê só o literal desembrulhado (`loaded`). Conserto candidato: reprovar a chamada carregadora cujo argumento contém o literal do pacote (ou subcaminho) em qualquer ponto, sem repetir o problema que `loaded` já dá (o `REL-FIX-070 AC5` exige um só), ou declarar no L10. Nenhum caso existe hoje. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-119 | 0,1 d (palpite, não medido) | as formas reprovam com motivo próprio ou ficam declaradas no comentário de limites; `REL-FIX-070 AC5` sem edição; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+
+## Não conferido (registro do `@po`)
+
+- Os mutantes CK2 a CK8, CR1 a CR11, TQ3 a TQ7, LM1 e LM2 não foram refeitos por mim (só CK1, TQ1, TQ2 e CR12 a CR14); o `@dev` refaz todos (AC8).
+- `tsc` e `eslint` de A14 e A16 (`require(('./x', pkg))`, `import([pkg][0])`): só sonda.
+- Navegador, `next build`, Turbopack, E2E, CI e CodeRabbit: não executados. Como o bundler do Next trata `module.require` e `createRequire` num componente: não conferido.
 
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-119 a partir do gate da `REL-FIX-070`, com as formas plantadas (78 arquivos), os protótipos das três regras e 33 mutantes medidos em cópia de `9b42d0d`. |
+| 2026-12-12 | `@po` (Pax) | Validada: GO 9/10, Draft → Ready. Decisões D1 a D9; a D3 fecha seis burlas do carregador achadas no ataque (PO1 a PO6: literal de texto `require` e `createRequire`, receptor `module` com `unwrap`), com CR12 a CR14; R-L18 incluído (`TQ2`); AC2, AC3, AC4, mutantes, custos, limites e tarefas ajustados; linha nova B-128 proposta. Protótipo do `@po` em cópia: `npm test` 2377/2377, pasta 852, arquivo 34, `lint` e `typecheck` 0. |

@@ -142,19 +142,83 @@ test('REL-FIX-078 AC7 (b): com o alvo codex desligado, AGENTS.md não aponta .co
   assert.deepEqual(offending, [])
 })
 
-// --- REL-FIX-085 (D-07): amostras = o core-config.yaml real com UM trecho trocado. ---------------
+// --- REL-FIX-085 (D-07): amostras = o recorte embutido abaixo com UM trecho trocado. --------------
+
+// Recorte fiel do `.aiox-core/core-config.yaml` de 2026-12-12 (linhas 1, 45 a 61, 309 a 347 e 396),
+// base das amostras (TEST-RF85-04): editar o arquivo real não mexe nas amostras.
+const CORE_CONFIG_RECORTE = [
+  'markdownExploder: true',
+  'ide:',
+  '  # ITER-006 (AC15, D3): só a IDE em uso (Claude Code); as pastas das outras IDEs',
+  '  # saíram do repositório e seus alvos de sincronização estão desligados abaixo.',
+  '  selected:',
+  '    - claude-code',
+  '  configs:',
+  '    vscode: false',
+  '    codex: false',
+  '    gemini: false',
+  '    cursor: false',
+  '    zed: false',
+  '    claude-desktop: false',
+  '    claude-code: true',
+  '    github-copilot: false',
+  '    antigravity: false',
+  'mcp:',
+  '  enabled: true',
+  'ideSync:',
+  '  enabled: true',
+  '  source: .aiox-core/development/agents',
+  '  targets:',
+  '    claude-code:',
+  '      enabled: true',
+  '      path: .claude/commands/AIOX/agents',
+  '      skillsPath: .claude/skills',
+  '      format: full-markdown-yaml',
+  '    codex:',
+  '      enabled: false',
+  '      path: .codex/agents',
+  '      format: full-markdown-yaml',
+  '    gemini:',
+  '      enabled: false',
+  '      path: .gemini/rules/AIOX/agents',
+  '      format: full-markdown-yaml',
+  '    # REL-FIX-078 (D3 da ITER-006): .github/agents segue versionado, sem sync, ate o dono decidir o Copilot.',
+  '    github-copilot:',
+  '      enabled: false',
+  '      path: .github/agents',
+  '      format: github-copilot',
+  '    cursor:',
+  '      enabled: false',
+  '      path: .cursor/rules/agents',
+  '      format: condensed-rules',
+  '    antigravity:',
+  '      enabled: false',
+  '      path: .antigravity/rules/agents',
+  '      format: cursor-style',
+  '    kimi:',
+  '      enabled: false',
+  '      path: .kimi/skills',
+  '      format: kimi-skill',
+  '  redirects: {}',
+  '  validation:',
+  '    strictMode: true',
+  '    failOnDrift: true',
+  '    failOnOrphaned: false',
+  'squadsLocation: squads',
+  '',
+].join('\n')
 
 // Troca `from` (que tem de aparecer uma única vez em `base`) por `to`.
-function variant(from: string, to: string, base = coreConfig): string {
+function variant(from: string, to: string, base = CORE_CONFIG_RECORTE): string {
   const count = base.split(from).length - 1
-  assert.equal(count, 1, `amostra: trecho aparece ${count} vez(es) no core-config.yaml: ${show(from)}`)
+  assert.equal(count, 1, `amostra que troca ${show(from)}: o trecho aparece ${count} vez(es) no recorte embutido CORE_CONFIG_RECORTE (atualize essa amostra ou o recorte)`)
   return base.replace(from, () => to)
 }
 
-// Trecho do arquivo real de `start` (inclusive) até `end` (exclusive).
+// Trecho do recorte embutido de `start` (inclusive) até `end` (exclusive).
 function section(start: string, end: string): string {
-  const begin = coreConfig.indexOf(start)
-  return begin < 0 ? '' : coreConfig.slice(begin, coreConfig.indexOf(end, begin + start.length))
+  const begin = CORE_CONFIG_RECORTE.indexOf(start)
+  return begin < 0 ? '' : CORE_CONFIG_RECORTE.slice(begin, CORE_CONFIG_RECORTE.indexOf(end, begin + start.length))
 }
 
 // Veredito sobre um texto: a primeira reprovação dos dois leitores ou a divergência que o teste (a)
@@ -212,6 +276,8 @@ test('REL-FIX-085 AC1: linha fora de "chave: valor" sem aspas reprova em ideSync
     { id: 'R1 recuo menor no corpo', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}     path: x\n`), expect: ['bloco ideSync.targets.gemini: recuo fora do nível:', 'path: x'] },
     { id: 'R2 linha mais funda em ide.configs', text: variant('    vscode: false\n', '    vscode: false\n      x: 1\n'), expect: ['bloco ide.configs: recuo fora do nível:', 'x: 1'] },
     { id: 'R3 NBSP antes do # no nome do alvo', text: variant(GEMINI_TARGET, '    gemini: \u{00A0}# c\n      enabled: false\n'), expect: ['bloco ideSync.targets: alvo gemini com valor'] },
+    // TEST-RF85-01 (mutante Q10, prefixo `? ` aceito): chave complexa e valor na mesma linha.
+    { id: 'Q10 ? gemini: false em ide.configs', text: variant(GEMINI_CONFIG, '    ? gemini: false\n'), expect: ['bloco ide.configs: fora de "chave: valor" sem aspas:', '? gemini: false'] },
   ]
   assert.deepEqual(unrejected(samples), [])
 })
@@ -263,9 +329,23 @@ test('REL-FIX-085 AC4: raiz, ide e ideSync seguem a mesma regra; linhas partidas
     {
       id: 'P5',
       text: variant('    # REL-FIX-078', '    # x\r    vscode:\r      enabled: true\r      path: .vscode\r    # REL-FIX-078'),
-      expect: ['vscode: ideSync true x ide.configs false'],
+      expect: ['U+000D sozinho na linha 36'],
     },
-    { id: 'P5b', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}      # x\r      enabled: true\n`), expect: ['bloco ideSync.targets.gemini: chave enabled repetida'] },
+    { id: 'P5b', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}      # x\r      enabled: true\n`), expect: ['U+000D sozinho na linha 34'] },
+    // TEST-RF85-03: U+000D sozinho reprova em qualquer ponto (o js-yaml parte a linha nele, o pacote yaml não).
+    { id: 'U+000D sozinho no recuo de codex', text: variant('    codex:\n', '    \rcodex:\n'), expect: ['U+000D sozinho na linha 28'] },
+    { id: 'U+000D sozinho no recuo de gemini, enabled: true', text: variant(GEMINI_TARGET, '    \rgemini:\n      enabled: true\n'), expect: ['U+000D sozinho na linha 32'] },
+    {
+      id: 'U+000D sozinho no fim de format: antes de codex:',
+      text: variant('      format: full-markdown-yaml\n    codex:\n', '      format: full-markdown-yaml\r    codex:\n'),
+      expect: ['U+000D sozinho na linha 27'],
+    },
+    { id: 'U+000D no lugar de cada U+000A', text: CORE_CONFIG_RECORTE.replace(/\n/g, '\r'), expect: ['U+000D sozinho na linha 1'] },
+    // TEST-RF85-01 (mutante Q18: cabeçalho de bloco lido com valor e os filhos embaixo).
+    { id: 'Q18 targets: x', text: variant('  targets:\n', '  targets: x\n'), expect: ['core-config.yaml sem ideSync.targets'] },
+    { id: 'Q18 configs: {}', text: variant('  configs:\n', '  configs: {}\n'), expect: ['core-config.yaml sem ide.configs'] },
+    // TEST-RF85-01 (mutante Q28: raiz avaliada só no recuo 0): texto que começa recuado.
+    { id: 'Q28 x: 1 recuado antes da primeira linha', text: variant('markdownExploder: true\n', ' x: 1\nmarkdownExploder: true\n'), expect: ['bloco (raiz): recuo fora do nível:', 'markdownExploder: true'] },
     // NBSP não é espaço para o YAML: a linha não é comentário nem linha em branco.
     { id: 'P6', text: variant('    vscode: false\n', '    vscode: false\n    \u{00A0}# x\n'), expect: ['bloco ide.configs:', '\\u{a0}# x'] },
     { id: 'P6b', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}\u{00A0}\n`), expect: ['bloco (raiz):', '\\u{a0}'] },
@@ -279,20 +359,24 @@ test('REL-FIX-085 AC4: raiz, ide e ideSync seguem a mesma regra; linhas partidas
 test('REL-FIX-085 AC5: o core-config.yaml real e as formas legítimas passam com o mesmo mapa de hoje', () => {
   const read = (text: string) =>
     JSON.stringify({ configs: [...ideConfigs(text)].sort(), targets: [...ideSyncTargets(text)].sort() })
-  const configs = [...ideConfigs(coreConfig)]
-  const targets = [...ideSyncTargets(coreConfig)]
-  assert.equal(configs.length, 9, 'ide.configs de hoje tem 9 chaves')
-  assert.equal(targets.length, 7, 'ideSync.targets de hoje tem 7 alvos')
+  // Arquivo real: os dois leitores o aprovam (sem lançar) e `claude-code` está nos dois mapas.
+  assert.ok(ideConfigs(coreConfig).has('claude-code'), 'core-config.yaml real: ide.configs sem claude-code')
+  assert.ok(ideSyncTargets(coreConfig).has('claude-code'), 'core-config.yaml real: ideSync.targets sem claude-code')
+  // Recorte embutido (o estado de 2026-12-12): 9 chaves, 7 alvos, só `claude-code` ligado.
+  const configs = [...ideConfigs(CORE_CONFIG_RECORTE)]
+  const targets = [...ideSyncTargets(CORE_CONFIG_RECORTE)]
+  assert.equal(configs.length, 9, 'ide.configs do recorte tem 9 chaves')
+  assert.equal(targets.length, 7, 'ideSync.targets do recorte tem 7 alvos')
   assert.deepEqual(configs.filter(([, on]) => on).map(([name]) => name), ['claude-code'])
   assert.deepEqual(targets.filter(([, on]) => on).map(([name]) => name), ['claude-code'])
-  const today = read(coreConfig)
+  const today = read(CORE_CONFIG_RECORTE)
 
   const configsBlock = section('  configs:\n', 'mcp:\n')
   const targetsBlock = section('  targets:\n', REDIRECTS)
   const geminiBlock = section(GEMINI_TARGET, '    # REL-FIX-078')
   const withoutGemini = variant(geminiBlock, '')
   const legit: Array<[string, string]> = [
-    ['F30 arquivo inteiro em CRLF', coreConfig.replace(/\n/g, '\r\n')],
+    ['F30 arquivo inteiro em CRLF', CORE_CONFIG_RECORTE.replace(/\n/g, '\r\n')],
     ['recuo de 4 em ide.configs', variant(configsBlock, configsBlock.replace(/^ {4}/gm, ' '.repeat(6)))],
     [
       'recuo de 4 em ideSync.targets (nomes e corpos)',

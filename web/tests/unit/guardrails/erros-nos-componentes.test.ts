@@ -1639,6 +1639,8 @@ const RF83_LEGIT: ReadonlyArray<[string, string, string]> = [
     "export const a = (require)('./x')\nexport const b = (module.require)('react')\nexport const c = (require as NodeRequire)('./x')\nexport const d = require!('./x')\nexport const e = (require satisfies NodeRequire)('./x')\nexport const f = (<NodeRequire>require)('./x')\n"],
   // .require como valor só reprova com receptor module (o objeto comum segue limpo, como o R-L10).
   ['R-L17 o.require como valor de objeto comum', RF41_MODULE, 'const o = { require: 1 }\nexport const b = o.require\n'],
+  // TEST-RF83-01: o objeto literal à direita do = não é alvo de atribuição.
+  ['R-L17 p = { require: false } (objeto à direita da atribuição)', RF41_MODULE, 'let p = {}\np = { require: false }\nexport const b = p\n'],
   // Decisão 6 do @po: o predicado de tipo também é só tipo.
   ['R-L18 getDerivedStateFromError(error): error is Error', RF41_CLASS,
     boundary('  static getDerivedStateFromError(error: unknown): error is Error { return true }')],
@@ -1706,6 +1708,13 @@ test('REL-FIX-083 AC2: carregador de módulo por apelido falha fechado (require 
     ["PO5 const { 'createRequire': cr } = await import('node:module')", RF41_MODULE,
       `const { 'createRequire': cr } = await import('node:module')\nexport const m = cr(import.meta.url)(${pkg})\n`],
     ["PO6 import { 'createRequire' as cr }", RF41_MODULE, `import { 'createRequire' as cr } ${nodeModule}\nexport const m = cr(import.meta.url)(${pkg})\n`],
+    // TEST-RF83-01: desestruturação por atribuição (o require é PropertyAssignment, não BindingElement).
+    ['2u ({ require: box.r } = module)', RF41_MODULE,
+      `const box: { r?: (id: string) => unknown } = {}\n;({ require: box.r } = module)\nexport const m = box.r?.(${pkg})\n`],
+    ["2v ({ 'require': r } = module)", RF41_MODULE,
+      `let r: (id: string) => unknown = String\n;({ 'require': r } = module)\nexport const m = r(${pkg})\n`],
+    ['2w for ({ require: r } of [module])', RF41_MODULE,
+      `let r!: (id: string) => unknown\nfor ({ require: r } of [module]) break\nexport const m = r(${pkg})\n`],
   ], LOADER_PROBLEM)
   // Arquivo e linha do apelido, e só o motivo novo.
   assert.deepEqual(rf83Head(errorUseProblems(RF41_MODULE, 'export const a = 1\n\nexport const req = require\n')),
@@ -1732,7 +1741,7 @@ test('REL-FIX-083 AC4: o comentário de limites diz onde ampliar as três formas
   assert.ok(!l9.includes('nada a ampliar, todo elemento error'), 'L9 (4) ainda diz "nada a ampliar, todo elemento error"')
   assert.ok(l9.includes('(4)') && l9.includes('L10'), 'L9 (4) não aponta o L10')
   for (const term of ['REL-FIX-083', 'NEXT_COMPUTED_KEY_PROBLEM', 'staticName', 'LOADER_PROBLEM', 'createRequire', 'module.require', 'L8', 'L4',
-    'R-L15', 'typeOnly', 'literal de texto', 'B-128']) {
+    'R-L15', 'typeOnly', 'literal de texto', 'B-128', 'atribuição']) {
     assert.ok(l10.includes(term), `L10 sem "${term}"`)
   }
 })

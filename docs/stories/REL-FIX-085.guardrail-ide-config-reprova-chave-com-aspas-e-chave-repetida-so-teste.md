@@ -689,3 +689,36 @@ Sem D-09: TEST-RF85-01, TEST-RF85-03, TEST-RF85-04 e a frase do TEST-RF85-02 ent
 - Não reconstruí os 51 textos do `@qa`: conferi, pelos trechos gravados, que todos têm U+000D sozinho.
 - `ide-sync` de verdade não executado; o dano segue inferido do `js-yaml` 4.3.2. As formas do TEST-RF85-02 no `yaml` 2.9.0: aspas abertas, `? x` como valor, U+0085 e U+3000 depois de `{}` dão 1 erro cada; alias sem âncora dá 0 erro e lança em `toJS` e `parse`.
 - CI, Node 22.18.0 e CodeRabbit: não executados.
+
+## QA Results, iteração 2
+
+**Revisor:** Quinn (`@qa`), 2026-12-12, modo YOLO. **Veredito: CONCERNS** (não bloqueante). Gate: `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml`, bloco `iteracao_2`. Cabeça `d4b3c67` (commits `0a22d48`, `89d02ce` e `d4b3c67` sobre `ad0c204`), branch `local/d07` sobre o `main` `7db5ecb`. Evidências fora da árvore: `/tmp/claude-0/s/720494000742/scratchpad/qa-d07/it2/`. As evidências do `@dev` não foram usadas como prova.
+
+**Refeito por execução:**
+
+- **Gate local:** `npm run lint` 0, `npm run typecheck` 0, `npm test` **2445/2445** (fail 0, skipped 0, todo 0) com "Piso de cobertura: OK.", `npm run check:migrations` 0; pasta `guardrails` 920/920; arquivo 7/7; árvore limpa.
+- **Nada afrouxou:** diff contra `origin/main` só no teste, nesta story e no gate; as 17 linhas `-` do total são as da iteração 1. As 19 linhas `-` da iteração 2 são comentário do cabeçalho (reescrito e conferido frase a frase), `variant` e `section` sobre o recorte, P5 e P5b com a mensagem de U+000D sozinho (seguem reprovando) e as contagens do AC5 sobre o recorte (mesmas asserções, mais duas no arquivo real). Os 2 testes da `REL-FIX-078` iguais byte a byte; `test(` 7; `assert.` 26 → 29; 0 `skip`/`only`/`todo`; 0 caractere invisível ou de controle literal nos três commits.
+- **Vermelho e verde:** `0a22d48` 6/7 (só o AC4, pelo motivo certo); `89d02ce` e `d4b3c67` 7/7.
+- **TEST-RF85-03 (fechado):** comparação em massa com o mesmo gerador e as mesmas sementes (123279 textos): antigo reprova e novo aprova **0** (eram 51); quando o novo aprova, o mapa é sempre o do `js-yaml`. A iteração 2 nunca aprova o que a 1 reprovava; reprova 925 textos que a 1 aprovava, todos com U+000D sozinho (312 com o `js-yaml` lançando, 613 custo declarado). Ataque a `rejectLoneCr` em 20 formas (começo e fim do arquivo, CRLF, CR+CR+LF, comentário, valor entre aspas, `mcp`, escalar em bloco, dois U+000D, recorte): CRLF aprova; as 18 com U+000D sozinho reprovam, com o número de linha certo em todas.
+- **TEST-RF85-04 (fechado, com resíduo):** no `core-config.yaml` da cópia, os quatro controles pedidos e mais dois (Copilot ligado nos dois lados, `kimi` removido) ficam 7/7. As 48 amostras do AC1 ao AC4 aplicadas ao arquivo **real** deixam vermelho o teste (a) em todas (nenhuma forma da iteração 1 fica verde). Divergência real (M1, M2, `gemini` ligado só em `ide.configs`) segue vermelha. Mutantes que morriam pelas contagens do arquivo real continuam morrendo pelas contagens sobre o recorte. Recorte fiel (0 diferença, por script). Ficam verdes, e eram vermelhas na iteração 1 só pelas contagens: alvo ligado só no `ideSync` sem chave em `ide.configs` e `gemini` tirado de `ide.configs` e ligado no `ideSync` (RF78-04), `claude-code` desligado nos dois lados, chave nova ligada em `ide.configs` (TEST-RF85-06).
+- **TEST-RF85-01 (fechado):** Q10, Q18 e Q28 morrem (1/7 cada); cada testemunha, sozinha, é aprovada pelo seu mutante e reprovada pela cabeça.
+- **TEST-RF85-02 (texto fechado; comportamento na D-08):** cada frase do cabeçalho conferida por execução com o `js-yaml` 4.3.2.
+- **Mutantes:** os 25 pedidos mortos (G1 a G13 com G10a/b e G13a/b, G15, G16, X2 a X5, Q10, Q18, Q28). G14 e Q4 equivalentes; G16b e G16c equivalentes no veredito (provas conferidas). Próprios: G16d e linha 0-based mortos; seis mutantes de perda de poder mortos; dois relaxamentos de U+000D sem testemunha de dano; **Q23 vivo** (TEST-RF85-05).
+
+**Achados novos (todos low, nenhum de segurança):**
+
+| Id | Achado | Vai para |
+|---|---|---|
+| TEST-RF85-05 | Q23 (`rejection` ignora divergência) voltou a viver: P5 deixou de esperar a divergência e nenhuma amostra do AC1 ao AC4 reprova só por ela | linha nova D-NN |
+| TEST-RF85-06 | O arquivo real deixou de reprovar por acaso o RF78-04 (aceito no gate da `REL-FIX-078`), que as contagens da iteração 1 pegavam; com `gemini` tirado de `ide.configs` e ligado no `ideSync` o `ide-sync` recriaria `.gemini` | `@po` decide; D-NN |
+| TEST-RF85-07 | O comentário da P7b diz que o escape de seis caracteres (barra invertida, `u0053`) é o caractere `S` (o código está certo); a frase de custo promete bloco e linha também para nível em fluxo e U+000D sozinho | D-NN |
+| INFO-RF85-03 | Nada compara o recorte com o arquivo real; ele envelhece em silêncio, sem verde falso no arquivo real (aceito) | nenhuma ação |
+
+**Plano:** `closure_proposals` do gate com a D-07 atualizada (iteração 2, 0,3 d), a D-08 sem mudança e a linha nova D-NN (o orquestrador numera). Cópias em `/tmp/claude-0/s/720494000742/scratchpad/po-d07/` (`impl.txt`, `d08.txt`, `dnn.txt`).
+
+**Condições:** COND-RF85-01 e COND-RF85-02 seguem abertas.
+
+**Não executado:** CI do PR; Node 22.18.0; `ide-sync` de verdade; lint, typecheck e `npm test` por mutante; CodeRabbit (CLI só no WSL do dono). A comparação em massa é amostragem.
+
+`[AUTO-DECISION]` Veredito CONCERNS e não PASS → motivo: três achados low novos abertos; mesmo critério da iteração 1.
+`[AUTO-DECISION]` Status mantido em Ready for Review → motivo: o `@qa` só edita QA Results.

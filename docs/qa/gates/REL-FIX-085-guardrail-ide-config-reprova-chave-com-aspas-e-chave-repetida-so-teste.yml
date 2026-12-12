@@ -362,7 +362,7 @@ issues:
   - id: TEST-RF85-05
     severity: low
     category: tests
-    owner: '@po decide (linha_nova D-NN); @dev'
+    owner: '@po decide (linha_nova D-09); @dev'
     blocking: false
     status: open
     found_in: 'iteração 2'
@@ -377,7 +377,7 @@ issues:
   - id: TEST-RF85-06
     severity: low
     category: tests
-    owner: '@po decide (RF78-04 aceito no gate da REL-FIX-078; linha_nova D-NN)'
+    owner: '@po decide (RF78-04 aceito no gate da REL-FIX-078; linha_nova D-09)'
     blocking: false
     status: open
     found_in: 'iteração 2'
@@ -394,7 +394,7 @@ issues:
   - id: TEST-RF85-07
     severity: low
     category: documentation
-    owner: '@dev (com a D-NN)'
+    owner: '@dev (com a D-09)'
     blocking: false
     status: open
     found_in: 'iteração 2 (o primeiro item foi apontado pelo @dev, desvio 4 da iteração 2)'
@@ -406,7 +406,7 @@ issues:
       fluxo dá só o bloco ("core-config.yaml sem ide.configs") e U+000D sozinho dá só o número da linha, sem bloco
       (it2/header-probe.txt). O comentário de yamlLines (:93) ainda diz que a partição parte em U+000D sozinho; é
       verdade da função, que agora nunca recebe um.
-    recommendation: 'Corrigir os dois comentários junto com a D-NN; sem mudança de comportamento.'
+    recommendation: 'Corrigir os dois comentários junto com a D-09; sem mudança de comportamento.'
   - id: INFO-RF85-03
     severity: info
     category: tests
@@ -451,8 +451,8 @@ not_executed:
 
 next_steps:
   - '@devops: abrir o PR da D-07 e conferir COND-RF85-01 e COND-RF85-02.'
-  - '@po: decidir TEST-RF85-06 (RF78-04 sai ou não de aceito) e aceitar a linha D-NN.'
-  - 'Orquestrador: linha D-07 com closure_proposals.linha_implementada; linha D-08 com closure_proposals.linha_d_08; linha nova com closure_proposals.linha_nova (numerar D-NN); bloco closure_rel_fix_085 no fim do gate da REL-FIX-078 depois do merge.'
+  - '@po: decidir TEST-RF85-06 (RF78-04 sai ou não de aceito) e aceitar a linha D-09. Feito: ver po_decision_post_gate_iteracao_2 (mesclar; RF78-04 decidido na D-09).'
+  - 'Orquestrador: linha D-07 com closure_proposals.linha_implementada; linha D-08 com closure_proposals.linha_d_08; linha nova com closure_proposals.linha_nova (D-09); bloco closure_rel_fix_085 no fim do gate da REL-FIX-078 depois do merge.'
 
 po_decision_post_gate:
   by: 'Pax (@po), 2026-12-12'
@@ -471,6 +471,23 @@ po_decision_post_gate:
   TEST-RF85-02: 'Frase do cabeçalho falsa como está (alias sem âncora em format passa, medido): corrigida na iteração 2; o comportamento fica na D-08.'
   totais_esperados: 'Arquivo 7 testes de topo, pasta guardrails 920/920, npm test 2445/2445 com "Piso de cobertura: OK." (base 7db5ecb).'
   linha_d_09: 'Nenhuma.'
+
+po_decision_post_gate_iteracao_2:
+  by: 'Pax (@po), 2026-12-12'
+  decision: >-
+    Mesclar como está (sem iteração 3); status segue Ready for Review. TEST-RF85-05, 06 e 07 vão para a linha nova
+    D-09 (closure_proposals.linha_nova); D-07 só troca D-NN por D-09; D-08 sem mudança. Detalhe na story, seção
+    "Decisão do @po pós-gate, iteração 2".
+  TEST-RF85-06: >-
+    Sem regressão contra o main, medido pelo @po em cópia (teste do main em 7db5ecb, igual em 1097db7): as quatro
+    formas (alvo ligado só no ideSync, gemini tirado de ide.configs e ligado no ideSync, claude-code desligado nos
+    dois, chave nova ligada em ide.configs) ficam 2/2 verdes no main e 7/7 na cabeça; M1 fica vermelho nos dois. O
+    RF78-04 foi aceito no gate da REL-FIX-078 como limite da definição do AC1 (compara só alvo com chave nos dois).
+    Decisão do RF78-04 vai para a D-09, com recomendação de reabrir (a segunda forma recriaria .gemini).
+  TEST-RF85-05: 'Low; o teste (a) segue vendo divergência no arquivo real (M1, M2, M5 vermelhos); amostra na D-09.'
+  TEST-RF85-07: 'Low; frases imprecisas que não escondem burla (precedente REL-FIX-083, gate 2); correção exigida pelo critério da D-09.'
+  registro_U_000D: 'Corrigida a tabela da story: U+000D sozinho no fim de format antes de codex dá o mesmo mapa no js-yaml 4.3.2 (medido pelo @po), não lança.'
+  linha_d_09: 'closure_proposals.linha_nova; cópia em /tmp/claude-0/s/720494000742/scratchpad/po-d07/d09.txt.'
 
 iteracao_2:
   revisor: 'Quinn (@qa), 2026-12-12, modo YOLO'
@@ -555,7 +572,7 @@ iteracao_2:
   estado_dos_achados: >-
     TEST-RF85-01 resolved; TEST-RF85-02 resolved no texto, comportamento na D-08; TEST-RF85-03 resolved; TEST-RF85-04
     resolved; INFO-RF85-01 superado; INFO-RF85-02 accepted (agora citado no custo); novos TEST-RF85-05, 06 e 07 (low,
-    open, D-NN) e INFO-RF85-03 (accepted).
+    open, D-09) e INFO-RF85-03 (accepted).
   conditions: 'COND-RF85-01 e COND-RF85-02 seguem abertas (CI do PR com base + 5 e piso OK; rebase se o main andar).'
   nao_executado: >-
     CI do PR; Node 22.18.0; ide-sync de verdade (dano inferido do js-yaml 4.3.2); lint e typecheck por mutante;
@@ -564,22 +581,22 @@ iteracao_2:
   auto_decisions:
     - '[AUTO-DECISION] Veredito CONCERNS e não PASS → motivo: três achados low novos abertos (um mutante vivo não equivalente, perda medida de vigilância com dano possível, dois comentários errados); mesmo critério da iteração 1.'
     - '[AUTO-DECISION] TEST-RF85-06 aberto e não aceito → motivo: o RF78-04 foi aceito na REL-FIX-078, mas a iteração 1 o pegava e o dano (ide-sync recriando .gemini) foi medido; aceitar é decisão do @po.'
-    - '[AUTO-DECISION] Linha nova D-NN em vez de iteração 3 → motivo: nada bloqueia o PR; os três achados são low e baratos juntos.'
+    - '[AUTO-DECISION] Linha nova D-09 em vez de iteração 3 → motivo: nada bloqueia o PR; os três achados são low e baratos juntos.'
 
 closure_proposals:
   nota: >-
     Textos para o orquestrador; o @qa NÃO editou o plano nem outros gates. Cada linha tem 6 colunas (id, descrição,
     responsáveis, dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula, numa
     linha só (conferido por script). Atualizado pelo @qa na iteração 2: linha_implementada com o resultado da
-    iteração 2 (0,3 d); linha_d_08 conferida e sem mudança; linha_nova com o marcador D-NN (o orquestrador numera) para
+    iteração 2 (0,3 d); linha_d_08 conferida e sem mudança; linha_nova com o marcador D-09 (numerada D-09 pelo @po) para
     TEST-RF85-05, 06 e 07. Cópias avulsas: /tmp/claude-0/s/720494000742/scratchpad/po-d07/impl.txt (atualizada),
     d08.txt (sem mudança) e dnn.txt (nova).
   linha_implementada: |-
-    | D-07 | **Implementada em 2026-12-12, aguardando CI do PR e merge** (story `REL-FIX-085`, GO 8/10 do `@po`; gate do `@qa` CONCERNS nas duas iterações, não bloqueante, `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml`: AC1 a AC12 cumpridos; `npm test` 2445/2445 no worktree (base 2440, +5), "Piso de cobertura: OK."; nenhuma asserção removida sem equivalente e os 2 testes da `REL-FIX-078` iguais byte a byte; iteração 2 por decisão do `@po` pós-gate: U+000D sozinho reprova (TEST-RF85-03), as amostras dos testes novos partem de um recorte embutido no teste e não do arquivo real (TEST-RF85-04: ligar uma IDE dos dois lados, acrescentar alvo desligado, tirar o comentário `# REL-FIX-078` ou trocar `squadsLocation` deixam 7/7), três amostras matam os mutantes Q10, Q18 e Q28 (TEST-RF85-01) e o cabeçalho deixa de dizer que alias em qualquer valor reprova (TEST-RF85-02); comparação em massa do `@qa` refeita na iteração 2 (123279 textos, leitor do `main`, leitor novo e `js-yaml` 4.3.2): 0 texto que o antigo reprovava e o novo aprova, e quando o novo aprova o mapa de alvos e de `ide.configs` é sempre o do `js-yaml`; as 48 amostras aplicadas ao `core-config.yaml` real deixam o teste (a) vermelho; só `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` e a story mudam, `.aiox-core/core-config.yaml`, `web/src`, `.github` e `supabase` sem diff; pendências low na D-08 e na D-NN). Guardrail `ide-config-e-agents-md.test.ts` (REL-FIX-078): o leitor por texto do `core-config.yaml` aceita duas formas que o gate do `@qa` mostrou como burla (RF78-01 e RF78-02): chave de alvo com aspas (`"gemini":` com `enabled: true`) sai da comparação e o teste fica verde com divergência real; chave `enabled` duplicada no mesmo alvo (true e depois false) passa, o arquivo vira YAML inválido e o `ide-sync` cai no padrão do script com todos os alvos ligados. Conserto só no teste, sem importar `yaml` (proibido na pasta): reprovar, na raiz, em `ide`, `ide.configs`, `ideSync`, `ideSync.targets` e no corpo de cada alvo, linha não ignorável que não case `chave: valor` sem aspas, chave repetida (qualquer chave) e valor com `#` colado, com as linhas puladas e medidas como o YAML (NBSP não é espaço) e U+000D sozinho reprovado. Baixa prioridade | `@dev` `@qa` | D-05 | 0,3 d | As duas formas e as irmãs (dos dois blocos e dos níveis do caminho) reprovam com mensagem que diz o bloco e a chave; U+000D sozinho reprova; M1 a M4 da REL-FIX-078 seguem vermelhos; o `core-config.yaml` de hoje segue verde, e ligar uma IDE dos dois lados, acrescentar alvo desligado ou tirar um comentário dele não deixa teste vermelho; arquivo 2 → 7 testes; lint, typecheck e test verdes |
+    | D-07 | **Implementada em 2026-12-12, aguardando CI do PR e merge** (story `REL-FIX-085`, GO 8/10 do `@po`; gate do `@qa` CONCERNS nas duas iterações, não bloqueante, `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml`: AC1 a AC12 cumpridos; `npm test` 2445/2445 no worktree (base 2440, +5), "Piso de cobertura: OK."; nenhuma asserção removida sem equivalente e os 2 testes da `REL-FIX-078` iguais byte a byte; iteração 2 por decisão do `@po` pós-gate: U+000D sozinho reprova (TEST-RF85-03), as amostras dos testes novos partem de um recorte embutido no teste e não do arquivo real (TEST-RF85-04: ligar uma IDE dos dois lados, acrescentar alvo desligado, tirar o comentário `# REL-FIX-078` ou trocar `squadsLocation` deixam 7/7), três amostras matam os mutantes Q10, Q18 e Q28 (TEST-RF85-01) e o cabeçalho deixa de dizer que alias em qualquer valor reprova (TEST-RF85-02); comparação em massa do `@qa` refeita na iteração 2 (123279 textos, leitor do `main`, leitor novo e `js-yaml` 4.3.2): 0 texto que o antigo reprovava e o novo aprova, e quando o novo aprova o mapa de alvos e de `ide.configs` é sempre o do `js-yaml`; as 48 amostras aplicadas ao `core-config.yaml` real deixam o teste (a) vermelho; só `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` e a story mudam, `.aiox-core/core-config.yaml`, `web/src`, `.github` e `supabase` sem diff; pendências low na D-08 e na D-09). Guardrail `ide-config-e-agents-md.test.ts` (REL-FIX-078): o leitor por texto do `core-config.yaml` aceita duas formas que o gate do `@qa` mostrou como burla (RF78-01 e RF78-02): chave de alvo com aspas (`"gemini":` com `enabled: true`) sai da comparação e o teste fica verde com divergência real; chave `enabled` duplicada no mesmo alvo (true e depois false) passa, o arquivo vira YAML inválido e o `ide-sync` cai no padrão do script com todos os alvos ligados. Conserto só no teste, sem importar `yaml` (proibido na pasta): reprovar, na raiz, em `ide`, `ide.configs`, `ideSync`, `ideSync.targets` e no corpo de cada alvo, linha não ignorável que não case `chave: valor` sem aspas, chave repetida (qualquer chave) e valor com `#` colado, com as linhas puladas e medidas como o YAML (NBSP não é espaço) e U+000D sozinho reprovado. Baixa prioridade | `@dev` `@qa` | D-05 | 0,3 d | As duas formas e as irmãs (dos dois blocos e dos níveis do caminho) reprovam com mensagem que diz o bloco e a chave; U+000D sozinho reprova; M1 a M4 da REL-FIX-078 seguem vermelhos; o `core-config.yaml` de hoje segue verde, e ligar uma IDE dos dois lados, acrescentar alvo desligado ou tirar um comentário dele não deixa teste vermelho; arquivo 2 → 7 testes; lint, typecheck e test verdes |
   linha_d_08: |-
     | D-08 | `core-config.yaml` válido para o leitor do `ide-sync`, o que sobra da `REL-FIX-085` (D-07): o guardrail por texto só lê a raiz, `ide`, `ide.configs`, `ideSync`, `ideSync.targets` e os corpos dos alvos; YAML inválido em linha mais funda fora desses blocos (chave repetida em `mcp`, linha funda sob um escalar, alvo levado para a coluna 0 com os alvos seguintes fundos sob ele) passa verde, e o `ide-sync` cai no padrão do script com todos os alvos ligados (medido com `js-yaml` 4.3.2 em cópia: P3b, P18 e P19 da story). O gate do `@qa` da `REL-FIX-085` mediu mais uma forma da mesma classe (TEST-RF85-02): valor que o `js-yaml` não lê numa linha que o guardrail lê, sem nada mais fundo (aspas abertas que engolem o resto do arquivo, como `zz: "a` logo antes de `ideSync:`; alias sem âncora em `path` ou `format`; `? x` como valor; U+0085 ou U+3000 depois de `{}` em `redirects`). Conserto proposto: um teste fora de `guardrails/` que lê o arquivo com o pacote `yaml` (dependência direta do `web`, chave única) e reprova erro, mais de um documento ou falha ao converter em objeto (medido pelo `@po` com o `yaml` 2.9.0: alias sem âncora dá 0 erro em `parseAllDocuments` e só lança em `toJS` ou `parse`); a pasta `guardrails` e a regra de `guardrails-sem-import` não mudam. Ressalva medida: o `yaml` 2.9.0 não parte a linha em U+000D sozinho e o `js-yaml` parte (P5b; U+000D sozinho no recuo de um alvo dá 0 erro no `yaml`), por isso o guardrail de texto segue valendo e é ele que reprova U+000D sozinho (iteração 2 da `REL-FIX-085`). Baixa prioridade | `@architect` decide onde o teste mora; `@dev` `@qa` | D-07 | 0,1 d | Chave repetida em `mcp`, linha funda sob escalar, alvo na coluna 0, aspas abertas em linha lida, alias sem âncora em `format` e `? x` como valor reprovam; o `core-config.yaml` de hoje segue verde; nenhum teste da pasta `guardrails` muda; lint, typecheck e test verdes |
   linha_nova: |-
-    | D-NN | Resíduos do gate da iteração 2 da `REL-FIX-085` (D-07), todos low, só teste: (1) TEST-RF85-06: com as contagens do AC5 movidas para o recorte embutido, o `core-config.yaml` real deixou de reprovar por acaso o RF78-04 (alvo ligado em `ideSync.targets` sem chave em `ide.configs`; medido em cópia: tirar `gemini` de `ide.configs` e ligá-lo no `ideSync` fica 7/7, e o `js-yaml` lê `gemini` ligado, então o `ide-sync` recriaria `.gemini`), forma aceita no gate da `REL-FIX-078` que a iteração 1 pegava pelas contagens; (2) TEST-RF85-05: nenhuma amostra dos testes `REL-FIX-085 AC1` a `AC4` reprova só por divergência e o mutante Q23 (`rejection` ignora divergência) voltou a viver; (3) TEST-RF85-07: o comentário da amostra P7b diz que o escape de seis caracteres é o caractere `S`, e a frase de custo do cabeçalho promete o bloco e a linha também para nível em fluxo e U+000D sozinho, que dão só o bloco ou só a linha. Conserto proposto: o `@po` decide se o RF78-04 sai de aceito (alvo ligado em `ideSync.targets` exige a mesma chave `true` em `ide.configs`, verificado no arquivo real); uma amostra de divergência no AC4; os dois comentários corrigidos. Baixa prioridade | `@po` decide o RF78-04; `@dev` `@qa` | D-07 | 0,1 d | Q23 morre; o comentário da P7b e a frase de custo conferem com a execução; se o `@po` reabrir o RF78-04, alvo ligado só no `ideSync` reprova e o `core-config.yaml` de hoje segue verde; os 2 testes da `REL-FIX-078` iguais byte a byte; lint, typecheck e test verdes |
+    | D-09 | Resíduos do gate da iteração 2 da `REL-FIX-085` (D-07), todos low, só teste: (1) TEST-RF85-06: com as contagens do AC5 movidas para o recorte embutido, o `core-config.yaml` real deixou de reprovar por acaso o RF78-04 (alvo ligado em `ideSync.targets` sem chave em `ide.configs`; medido em cópia: tirar `gemini` de `ide.configs` e ligá-lo no `ideSync` fica 7/7, e o `js-yaml` lê `gemini` ligado, então o `ide-sync` recriaria `.gemini`), forma aceita no gate da `REL-FIX-078` que a iteração 1 pegava pelas contagens; (2) TEST-RF85-05: nenhuma amostra dos testes `REL-FIX-085 AC1` a `AC4` reprova só por divergência e o mutante Q23 (`rejection` ignora divergência) voltou a viver; (3) TEST-RF85-07: o comentário da amostra P7b diz que o escape de seis caracteres é o caractere `S`, e a frase de custo do cabeçalho promete o bloco e a linha também para nível em fluxo e U+000D sozinho, que dão só o bloco ou só a linha. Contra o `main` não é regressão: o teste (a) da `REL-FIX-078` no `main` já aprova as quatro formas do TEST-RF85-06 (medido pelo `@po` em cópia, 2/2 verdes em cada); o que se perdeu foi um ganho acidental da iteração 1. Conserto proposto: o RF78-04 decidido e registrado na story antes do código (recomendação do `@po` no pós-gate da iteração 2 da `REL-FIX-085`: reabrir, com a regra "alvo ligado em `ideSync.targets` exige a mesma chave `true` em `ide.configs`", verificada no arquivo real, sem mudar os 2 testes da `REL-FIX-078`); uma amostra só de divergência no AC4 (M1 sobre o recorte); o comentário da P7b e a frase de custo do cabeçalho corrigidos. Baixa prioridade | `@po` decide o RF78-04; `@dev` `@qa` | D-07 | 0,1 d | O RF78-04 decidido e registrado na story (reaberto ou mantido aceito, com motivo; se mantido, o cabeçalho diz que a iteração 1 o pegava só pelas contagens); Q23 morre por uma amostra que reprova só por divergência; o comentário da P7b e a frase de custo do cabeçalho corrigidos e conferidos com a execução (nível em fluxo dá só o bloco, U+000D sozinho dá só a linha); se o RF78-04 for reaberto, alvo ligado só no `ideSync` (e `gemini` tirado de `ide.configs` e ligado no `ideSync`) reprova e o `core-config.yaml` de hoje segue verde; os 2 testes da `REL-FIX-078` iguais byte a byte; lint, typecheck e test verdes |
   closure_rel_fix_085: |-
     closure_rel_fix_085:
       data: '<data do merge>'
@@ -601,7 +618,7 @@ closure_proposals:
         formas irmãs que o @sm e o @po mediram (enabled:false, false#x, raiz e níveis do caminho, U+000D sozinho, NBSP).
       residual: >-
         D-08: YAML inválido em linha mais funda fora dos blocos lidos (P3b, P18, P19, alvo na coluna 0) e valor que o
-        js-yaml não lê numa linha lida (TEST-RF85-02). D-NN: TEST-RF85-05 (Q23 vivo), TEST-RF85-06 (RF78-04 que a
+        js-yaml não lê numa linha lida (TEST-RF85-02). D-09: TEST-RF85-05 (Q23 vivo), TEST-RF85-06 (RF78-04 que a
         iteração 1 pegava por acaso) e TEST-RF85-07 (comentários). TEST-RF85-01, TEST-RF85-03 e TEST-RF85-04 fechados
-        na iteração 2. RF78-03 e RF78-04 seguem aceitos (o RF78-04 até decisão do @po na D-NN); RF78-06 (ide-sync
+        na iteração 2. RF78-03 e RF78-04 seguem aceitos (o RF78-04 até decisão do @po na D-09); RF78-06 (ide-sync
         validate) segue não executado.

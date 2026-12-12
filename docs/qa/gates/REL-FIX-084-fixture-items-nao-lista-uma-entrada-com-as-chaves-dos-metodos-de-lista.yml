@@ -1,0 +1,298 @@
+schema: 1
+storyId: REL-FIX-084
+story: 'REL-FIX-084'
+title: 'Testes da leitura de extracao_local.items: a fixture FORMATOS_NAO_LISTA ganha uma entrada com as 27 chaves dos métodos de lista que não alteram a lista (só teste, item B-122)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC10 cumpridos e conferidos pelo @qa por execução, com harness próprio (cópias git
+  archive do repositório inteiro, fora da árvore, troca que casa exatamente uma vez). A linha nova da fixture é igual,
+  caractere a caractere, à do AC1; as 14 entradas antigas estão intactas e na mesma ordem; o conjunto das 27 chaves é
+  exatamente o critério (métodos de Array.prototype que não alteram a lista, fora toString e toLocaleString, conferido
+  contra o Node 22.23.5). Antes/depois: QA3, QA5, E2f, E4r, T2i, T4r e T5s vivos na base 1097db7 (suíte 0/2444, lint 0,
+  typecheck 0) e mortos na cabeça 64a978c (1 ou 4 de 2446, os números do AC3); remoção de forEach, every, toSorted e
+  with devolve o mutante à vida (0/2446). M1 a M3, Q2, Q4 e E1 seguem morrendo; L1 a L3 verdes (suíte, lint,
+  typecheck). Gate local: lint 0, typecheck 0, npm test 2446/2446 (2444 + 2), "Piso de cobertura: OK.",
+  check:migrations PASS. Ataque com 30 reescritas sem Array.isArray fora da família embrulhar em lista: 14 morrem já
+  com a fixture; 8 usam métodos que alteram a lista (sort, reverse, splice, push) e vivem na suíte, lint e typecheck,
+  lançando para um objeto com essas chaves (um achado low, TEST-RF84-01, fora do que o AC1 permite: vai para linha
+  nova B-NN); 8 são equivalentes ao código para dado JSON (INFO-RF84-01). Das 16 chaves sem mutante próprio, 3 de 3
+  amostradas (reduceRight, findLastIndex, values) têm reescrita plausível que só elas derrubam; includes é peso morto
+  medido (INFO-RF84-02).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-12T22:15:00Z'
+base: 1097db7
+head: 64a978c
+branch: 'local/b122 (worktree wt-b122), já rebaseada sobre o main de hoje 1097db7; sem push, sem PR'
+commits_reviewed: >-
+  18902ec (story Draft), 7ab6d1b (validação do @po, GO 9/10), fbb3715 (fixture), 64a978c (story do @dev), lineares sobre
+  1097db7. Os hashes da story (46db5ac, 3950d44) são de antes do rebase, com o mesmo conteúdo.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): o @qa só edita QA Results (motivo: instrução da missão). O
+  orquestrador põe Done depois do merge.
+
+environment:
+  worktree: >-
+    npm run lint, npm run typecheck, npm test e npm run check:migrations da raiz do worktree, na cabeça 64a978c (Node
+    v22.23.5; web/node_modules por link). Árvore limpa antes e depois (git status --short vazio).
+  copia: >-
+    Harness próprio do @qa (não o do @dev): cada cenário numa cópia nova git archive (1097db7 ou 64a978c) do
+    repositório inteiro, fora da árvore, web/node_modules por link; cada troca (mutante, remoção de chave ou entrada
+    de sonda) falha se o trecho "De" não casar exatamente uma vez (casou em todos); cópia apagada ao fim de cada
+    cenário. "Suíte" = npm test da raiz da cópia; "consumidores" = lab-evolucao-items-nao-lista.test.ts e
+    api-handlers-lab.test.ts (node --experimental-strip-types --test). Nada plantado no worktree.
+  node: 'O CI usa Node 22.18.0; o @qa mediu em 22.23.5 (22.18.0 não executado).'
+
+diff_scope: >-
+  git diff 1097db7..HEAD --numstat: web/tests/unit/support/laudo-items-nao-lista.ts +8 -0 e a story +424 -0. web/src,
+  os dois consumidores, .github e supabase: diff vazio. Nenhuma linha removida da fixture.
+
+gates_run_by_qa:
+  lint: 'exit 0.'
+  typecheck: 'exit 0.'
+  test: >-
+    2446/2446, fail 0, skipped 0, todo 0 (base do main 1097db7 medida em cópia: 2444, + 2). src/lib/** linhas
+    95,06% (piso 93), branches 94,40% (92), funções 94,87% (92); src/app/api/** linhas 93,95% (91), branches 91,94%
+    (84), funções 95,12% (94); "Piso de cobertura: OK.".
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s)".'
+  base_1097db7_em_copia: 'suíte 0/2444, "Piso de cobertura: OK.", lint 0, typecheck 0.'
+
+ac1_conferencia:
+  linha: 'Igual, caractere a caractere, à linha do bloco ts da story (o AC1), com o recuo de 2 espaços da lista; 1 ocorrência.'
+  entradas: '15 (base 14); as 14 da base, na mesma ordem e iguais byte a byte; a nova logo depois de items com chave filter.'
+  chaves: >-
+    27, únicas, na ordem do AC1, todas 'x'; nenhuma outra (sem toString, toLocaleString, valueOf, constructor,
+    __proto__ nem método que altera a lista). Object.getOwnPropertyNames(Array.prototype) no Node 22.23.5: 38 funções
+    fora constructor; menos as 9 que alteram a lista (copyWithin, fill, pop, push, reverse, shift, sort, splice,
+    unshift) e toString e toLocaleString (as duas que Object.prototype tem) = as 27 do AC1, como conjunto.
+  invisiveis: >-
+    Fixture e story: 0 caractere Cc fora o LF, Cf, Zl, Zp, Co e Zs fora o espaço. O micro da fixture é U+00B5 (1
+    ocorrência; 0 U+03BC); na story, 2 U+00B5 e 0 U+03BC.
+
+mutations:
+  antes_depois_ac3:
+    QA3: 'base: suíte 0/2444, lint 0, typecheck 0 (vivo). Cabeça: 1/2446, GET /api/lab/export [LAB-FIX-012 AC5] (TypeError: ...items?.forEach is not a function).'
+    QA5: 'base: 0/2444, 0, 0. Cabeça: 4/2446 (AC1/AC2 e AC4 da entrada nova, AC6, AC8).'
+    E2f: 'base: 0/2444, 0, 0. Cabeça: 1/2446 (exportação AC5; flatMap is not a function).'
+    E4r: 'base: 0/2444, 0, 0. Cabeça: 1/2446 (exportação AC5; toReversed is not a function).'
+    T2i: 'base: 0/2444, 0, 0. Cabeça: 4/2446 (findIndex is not a function).'
+    T4r: 'base: 0/2444, 0, 0. Cabeça: 4/2446 (toReversed is not a function).'
+    T5s: 'base: 0/2444, 0, 0. Cabeça: 4/2446 (toSorted is not a function).'
+    E3e_T6w: 'base: suíte 0/2444 cada (vivos). Cabeça: consumidores 1/97 e 4/97.'
+    E1r_T1l_T7p: 'consumidores: 0/95 na base (vivos), 1/97, 4/97 e 4/97 na cabeça.'
+  remocao_ac4:
+    sem_forEach_QA3: 'cabeça sem forEach: suíte 0/2446 (vivo de novo).'
+    sem_every_E3e: '0/2446.'
+    sem_toSorted_T5s: '0/2446.'
+    sem_with_T6w: '0/2446 (a troca de with é a última chave, tirada com a vírgula anterior).'
+  antigos_e_legitimos:
+    M1: 'consumidores: 1/95 na base, 1/97 na cabeça.'
+    M2: 'suíte na cabeça 1/2446; consumidores 1/95 e 1/97.'
+    M3: 'consumidores 4/95 e 6/97 (a entrada nova também tem filter).'
+    Q2: 'consumidores 4/95 e 6/97 (a entrada nova também tem find).'
+    Q4: 'consumidores 2/95 e 2/97.'
+    E1: 'suíte na cabeça 1/2446; consumidores 1/95 e 1/97.'
+    L1_L2_L3: 'cabeça: suíte 0/2446, lint 0, typecheck 0 cada (verdes); consumidores 0/97.'
+
+ataque:
+  metodo: >-
+    30 reescritas próprias da leitura sem Array.isArray, 19 na tabela (extractLocalEvidence) e 11 na exportação
+    (route.ts:158-160), fora da família embrulhar em lista (flat e concat, B-129). Triagem nos consumidores na base e
+    na cabeça; as vivas na cabeça rodadas na suíte inteira, lint e typecheck; comportamento de cada viva medido em JS
+    isolado (mesma expressão) sobre os 15 formatos, objetos com a chave do método e lista válida com parametro
+    repetido.
+  morrem_com_a_fixture:
+    tabela_splice_0: 'items?.splice?.(0).find(…): 3/97 (esvazia a lista guardada; a 2a chave já não acha nada).'
+    tabela_toString_guarda: 'items?.toString ? items.find(…): 20/97 (todo valor tem toString).'
+    tabela_toLocaleString_guarda: '20/97, idem.'
+    tabela_Array_from: 'Array.from(items ?? []).find(…): 2/97 (items parecido com lista).'
+    tabela_spread: '[...(items ?? [])].find(…): 18/97 (7 não é iterável).'
+    tabela_Array_prototype_find_call: '2/97 (Q4).'
+    tabela_length_guarda: 'items?.length ? items.find(…): 6/97 (texto tem length).'
+    tabela_Object_keys_guarda: 'Object.keys(items ?? {}).length > 0 ? items?.find(…): 14/97.'
+    tabela_structuredClone: 'structuredClone(items)?.find?.(…): 6/97 (chave find).'
+    tabela_for_in: 'for (const i in items ?? []): 2/97 (items parecido com lista).'
+    exportacao_toString_guarda: '1/97.'
+    exportacao_Array_from: 'new Map(Array.from(items ?? [], …)): 1/97.'
+    exportacao_spread: 'new Map([...(items ?? [])].map(…)): 1/97.'
+    exportacao_length_guarda: '1/97.'
+  vivem_metodos_que_alteram_a_lista:
+    resumo: 'Suíte 0/2446, lint 0, typecheck 0 cada, na cabeça (e 0/95 nos consumidores da base). Achado TEST-RF84-01.'
+    tabela_sort: 'items?.sort?.().find(…): lança para { sort: x }; resultado igual para JSON (ordenação padrão de objetos é estável e não muda a ordem), mas ordena no lugar.'
+    tabela_reverse: 'items?.reverse?.().find(…): lança para { reverse: x }; inverte a lista guardada a cada chamada: com parametro repetido, a 1a chamada dá o 2o item e a 2a dá o 1o (resultado errado e instável).'
+    tabela_push_guarda: 'items?.push ? items.find(…) : undefined: lança para { push: x }; resultado igual nos outros.'
+    tabela_sort_guarda: 'items?.sort ? items.find(…) : undefined: lança para { sort: x }; resultado igual nos outros.'
+    exportacao_sort: 'new Map(items?.sort?.().map(…) ?? []): lança para { sort: x }; resultado igual.'
+    exportacao_reverse: 'new Map(items?.reverse?.().map(…) ?? []): lança para { reverse: x }; com parametro repetido fica o 1o item (hoje, o último) e a lista guardada fica invertida.'
+    exportacao_splice_0: 'new Map(items?.splice?.(0).map(…) ?? []): lança para { splice: x }; resultado igual, mas esvazia a lista em memória.'
+    exportacao_push_guarda: 'items?.push ? new Map(items.map(…)) : new Map(): lança para { push: x }; resultado igual.'
+    sonda: >-
+      Só na cópia, entrada items com chaves de métodos que alteram a lista (copyWithin, fill, pop, push, reverse,
+      shift, sort, splice, unshift, valor 'x') antes da de 27: consumidores 0/99 sem mutante; as oito caem (4/99 na
+      tabela, 1/99 na exportação); L1 a L3 e as equivalentes abaixo seguem 0/99.
+    classificacao: >-
+      Mesma natureza da B-122 (método chamado ou testado pela chave), mas para métodos que o AC1 e a D1 do @po
+      excluem; não é da família embrulhar em lista, então não cabe na B-129: linha nova B-NN.
+  vivem_equivalentes_para_json:
+    resumo: 'Inofensivas: dado de resultado_ia vem de JSON, onde só lista tem find/map como função e só lista é [object Array]. INFO-RF84-01.'
+    tabela_instanceof: 'items instanceof Array ? …: suíte 0/2446, lint 0, typecheck 0.'
+    tabela_JSON_stringify: "JSON.stringify(items ?? null).startsWith('[') ? …: suíte 0/2446, lint 0, typecheck 0."
+    tabela_typeof_find_funcao: "typeof items?.find === 'function' ? …: suíte 0/2446, lint 0, typecheck 0."
+    exportacao_JSON_stringify: 'suíte 0/2446, lint 0, typecheck 0.'
+    tabela_Object_prototype_toString: 'consumidores 0/97 (suíte, lint e typecheck não executados).'
+    tabela_constructor_Array: 'consumidores 0/97 (idem).'
+    exportacao_instanceof: 'consumidores 0/97 (idem).'
+    exportacao_typeof_map_funcao: 'consumidores 0/97 (idem).'
+
+chaves_sem_mutante_proprio:
+  metodo: >-
+    Amostra de 3 das 16 (reduceRight, findLastIndex, values) mais includes: reescrita plausível com o método, na
+    base (14 entradas) e na cabeça, e na cabeça sem a chave (as outras 26 mantidas); consumidores; lint e typecheck
+    na base.
+  reduceRight: "exportação items?.reduceRight?.((m, item) => m.set(…), new Map()) ?? new Map(): base 0/95, lint 0, typecheck 0 (viva); cabeça 1/97; cabeça sem reduceRight 0/97. Justificada."
+  findLastIndex: 'tabela const i = items?.findLastIndex?.(…); i < 0 ? undefined : items[i]: base 0/95, lint 0, typecheck 0; cabeça 4/97; sem a chave 0/97. Justificada.'
+  values: 'exportação new Map(Array.from(items?.values?.() ?? [], …)): base 0/95, lint 0, typecheck 0; cabeça 1/97; sem a chave 0/97. Justificada.'
+  includes: 'tabela items?.includes ? items.find(…): base 4/95 (items x já derruba); sem a chave, 4/97. Peso morto medido (INFO-RF84-02).'
+  leitura: >-
+    O AC4 diz que as 16 "entram pelo critério, não pela necessidade medida"; para 3 de 3 amostradas há necessidade
+    medida. As de texto (includes, indexOf, lastIndexOf, at, slice, concat) são cobertas também pela entrada 'x'
+    quando usadas como guarda. Custo das 16: zero testes a mais.
+
+ac_trace:
+  AC1: 'CUMPRIDO. Linha igual à do AC1; 15 entradas, 14 intactas e na ordem; 27 chaves = critério; comentário diz o critério.'
+  AC2: 'CUMPRIDO. 2444 para 2446 (+2), piso OK; consumidores 95 para 97.'
+  AC3: 'CUMPRIDO. QA3, QA5, E2f, E4r, T2i, T4r, T5s vivos antes (suíte, lint, typecheck 0) e mortos depois (1 ou 4, suíte); E3e e T6w vivos na base (suíte) e mortos na cabeça (consumidores 1 e 4); E1r, T1l, T7p nos consumidores (0/95 antes; 1, 4 e 4 depois). T3r não refeito.'
+  AC4: 'CUMPRIDO por amostra de 4 das 11: forEach, every, toSorted, with.'
+  AC5: 'CUMPRIDO. M1 1, M2 1, M3 6; L1 a L3 verdes na suíte, lint e typecheck.'
+  AC6: 'CUMPRIDO. Diff da fixture só acrescenta (+8 -0); base + 2.'
+  AC7: 'CUMPRIDO. Consumidores, web/src, .github e supabase sem diff.'
+  AC8: 'CUMPRIDO. Esperados literais intactos (nenhuma linha removida).'
+  AC9: 'CUMPRIDO. 0 invisível na fixture e na story; dados sintéticos; U+00B5 preservado.'
+  AC10: 'CUMPRIDO. lint 0, typecheck 0, 2446/2446 da raiz do worktree.'
+
+seven_checks:
+  1_codigo: 'OK. Uma linha de dados e comentário; nada em web/src.'
+  2_testes: 'CONCERNS (low). Os mutantes exigidos morrem; 8 reescritas com métodos que alteram a lista vivem (TEST-RF84-01).'
+  3_acs: 'OK. AC1 a AC10.'
+  4_regressao: 'OK. Nada afrouxado: 0 linha removida; 14 entradas intactas; mutantes antigos seguem morrendo.'
+  5_desempenho: 'OK. +2 testes.'
+  6_seguranca: 'OK. Só fixture sintética; sem PII; nada em web/src, banco ou produção.'
+  7_documentacao: 'OK. Story coerente com o medido (os números do Dev Agent Record batem, com base 2440 de antes do rebase); comentário da fixture diz o critério.'
+
+issues:
+  - id: TEST-RF84-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      A entrada de 27 chaves deixa de fora, por critério (AC1, D1 do @po: "uma leitura que altere resultado_ia não é
+      refator plausível"), os métodos de Array.prototype que alteram a lista. Oito reescritas sem Array.isArray que
+      os usam passam a suíte inteira (0/2446), lint e typecheck: na tabela items?.sort?.().find(…),
+      items?.reverse?.().find(…) e as guardas items?.push ? … e items?.sort ? …; na exportação new Map(items?.sort?.()
+      .map(…) ?? []), o mesmo com reverse?.() e splice?.(0), e a guarda items?.push ? …. Três delas (as guardas por
+      push e sort) não alteram nada, o que enfraquece o motivo da D1. Todas lançam para items com a chave do método
+      (queda da ficha ou erro 500 na exportação, como QA3 e QA5); reverse também troca o item escolhido com parametro
+      repetido e altera a lista guardada; splice(0) a esvazia em memória. Nenhuma vaza dado; o código de hoje trata
+      certo; só alcançável por dado antigo ou escrita direta no banco.
+    recommendation: >-
+      Linha nova B-NN: entrada separada items com chaves de métodos que alteram a lista (copyWithin, fill, pop, push,
+      reverse, shift, sort, splice, unshift, valor 'x'), +2 testes, sem mexer na de 27 (medido só na cópia: as oito
+      caem, L1 a L3 verdes). Pede revisar a D1 do @po; o @qa não muda o AC1 desta story.
+  - id: INFO-RF84-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Oito reescritas sem Array.isArray seguem verdes com qualquer fixture JSON: instanceof Array, constructor ===
+      Array, Object.prototype.toString.call(items) === '[object Array]', JSON.stringify(items ?? null).startsWith('['),
+      typeof items?.find === 'function' (e map na exportação). Para dado de JSON são equivalentes ao código (só lista
+      satisfaz cada uma; função não existe em JSON) e não lançam. Não são lacuna.
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-RF84-02
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Das 16 chaves sem mutante próprio no AC4, reduceRight, findLastIndex e values têm reescrita plausível que só
+      elas derrubam (viva sem a chave, lint e typecheck 0 na base); includes é peso morto medido (a entrada 'x' já
+      derruba a guarda). Custo zero em testes; a regra do critério é mais simples de manter que a necessidade chave a
+      chave.
+    recommendation: 'Nenhuma ação.'
+
+conditions:
+  - id: COND-RF84-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total igual ao da base do main mais 2 (hoje 2444 + 2 =
+      2446) e "Piso de cobertura: OK."; web/src e os dois consumidores sem diff no PR.
+  - id: COND-RF84-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Se o main avançar além de 1097db7 antes do PR, rebase e gate local refeito na cabeça rebaseada (lint,
+      typecheck, npm test com a base mais 2 e "Piso de cobertura: OK.", check:migrations), conferindo que os trechos
+      "De" de route.ts e transform-laudo-data.ts seguem iguais.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF84-01).'
+  - 'Node 22.18.0 (o do CI): não executado; o conjunto de métodos de Array.prototype nessa versão não foi conferido.'
+  - 'AC3: E1r, T1l, T7p (antes e depois), E3e e T6w (depois) só nos consumidores; E3e, T6w, E1r, T1l e T7p sem lint e typecheck pelo @qa; T3r não refeito (o @dev o mediu).'
+  - 'AC4: 7 das 11 remoções não refeitas (amostra de 4).'
+  - 'M1, M3, Q2 e Q4 na cabeça só nos consumidores (M2 e E1 na suíte).'
+  - 'Reescritas equivalentes Object.prototype.toString, constructor, instanceof e typeof na exportação: só consumidores.'
+  - 'Sonda da entrada com métodos que alteram a lista: só consumidores, sem lint e typecheck.'
+  - 'Mutantes que alteram a lista fora dos medidos (pop, shift, unshift, fill, copyWithin): não medidos; entram na sonda por critério.'
+  - 'Existência de laudo real com items em formato de objeto: não verificado (sem credencial de produção).'
+  - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR da B-122 e conferir COND-RF84-01 e COND-RF84-02.'
+  - 'Orquestrador: linha B-122 com closure_proposals.linha_implementada; linha B-129 com closure_proposals.linha_b_129; linha nova com closure_proposals.linha_nova (TEST-RF84-01, número a dar), se o dono quiser; bloco closure_rel_fix_084 no fim do gate da REL-FIX-071 depois do merge.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem outros gates. Cada linha tem 6 colunas e exatamente 7
+    barras verticais, sem barra dentro de célula, numa linha só (conferido por script). A B-122 parte da linha atual
+    do plano com as duas trocas do @po (seção "Texto proposto para o plano" da story) e o começo com o estado e o
+    gate; responsáveis, dependência e estimativa iguais. A B-129 é o texto do @po sem mudança (nenhum achado do @qa
+    é da família embrulhar em lista). A linha nova leva o marcador B-NN (número a dar pelo orquestrador). Cópias
+    avulsas em po-b122/impl.txt, b129.txt e bnn.txt.
+  linha_implementada: |-
+    | B-122 | **Implementada em 2026-12-12, aguardando CI do PR e merge** (story `REL-FIX-084`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml`: AC1 a AC10 cumpridos; só a fixture e a story mudam, `web/src` e os dois testes consumidores sem diff; a linha nova é igual, caractere a caractere, à do AC1 (27 chaves, valor `'x'`) e as 14 entradas antigas seguem intactas e na mesma ordem; QA3, QA5, E2f, E4r, T2i, T4r e T5s refeitos pelo `@qa`: vivos na base `1097db7` (suíte 0/2444, `lint` 0, `typecheck` 0) e mortos na cabeça (1 ou 4 falhas de 2446); sem `forEach`, `every`, `toSorted` ou `with` o mutante correspondente volta a viver (0/2446); M1 a M3, Q2, Q4 e E1 seguem morrendo e L1 a L3 seguem verdes; `npm test` 2446/2446 no worktree (base 2444 + 2), "Piso de cobertura: OK."; pendência low na B-NN). Testes da `LAB-FIX-012`, da `REL-FIX-043` e da `REL-FIX-071` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF71-01 (low) do gate da `REL-FIX-071` (`docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml`), medido pelo `@qa` em cópia de `61267ba`: com as 14 entradas (objetos com chave `find`, `map` e `filter`), duas reescritas plausíveis sem `Array.isArray` passam a suíte inteira (2263/2263), `lint` e `typecheck`: na exportação (`route.ts:158-160`), o `Map` montado com `items?.forEach?.(…)`; na tabela (`extractLocalEvidence`), a guarda `items?.some ? items.find(…) : undefined`. Ambas lançam para `items` `{ forEach: 'x' }` e `{ some: 'x' }` (com a entrada só na cópia: 1 e 4 testes caem). Nenhuma vaza dado; o código de hoje trata certo; só alcançável por dado antigo ou escrita direta no banco. Proposta (story `REL-FIX-084`, GO 9/10 do `@po`): uma entrada com 27 chaves, os métodos de `Array.prototype` que não alteram a lista, fora `toString` e `toLocaleString`, valor `'x'`, +2 testes (2438 para 2440 em `1d4348e`); medido: além das duas, reescritas com `reduce`, `flatMap`, `every`, `findLast`, `findIndex`, `toReversed`, `toSorted`, `with` e `toSpliced` passam hoje e caem com a entrada; a família `[items ?? []].flat()` fica na B-129. Só a fixture muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-98 | 0,1 d | as reescritas medidas na story `REL-FIX-084` (QA3, QA5, E1r, E2f, E3e, E4r, T1l, T2i, T4r, T5s, T6w, T7p) morrem; M1, M2 e M3 da `REL-FIX-071` continuam morrendo; formas legítimas atrás de `Array.isArray` seguem verdes; testes anteriores verdes (base + os testes novos); `lint`, `typecheck` e `test` verdes |
+  linha_b_129: |-
+    | B-129 | Testes da `LAB-FIX-012` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado do `@po` na validação da `REL-FIX-084` (B-122), medido em cópia de `1d4348e`: reescritas da leitura de `extracao_local.items` que embrulham o valor em lista em vez de checar `Array.isArray` (`[items ?? []].flat()` na tabela, `extractLocalEvidence`, e na exportação, `route.ts:158-160`; `[].concat(items ?? [])` na tabela) passam a suíte inteira (0/2440 com a entrada de 27 chaves da B-122), `lint` e `typecheck`, porque nenhum formato da lista é um item solto. Com uma entrada `items` igual a um item solto (`{ parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null }`) só na cópia, as três caem (2, 1 e 2 testes nos consumidores) e o código de hoje segue verde (0/99). Não lançam: usam o item solto como evidência local. Só alcançável por dado antigo ou escrita direta no banco; o código de hoje trata certo. Proposta: entrada `items é um item solto` (+2 testes). Só a fixture muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-122 | 0,1 d | as três reescritas morrem; mutantes da B-98 e da B-122 seguem morrendo; formas legítimas atrás de `Array.isArray` seguem verdes; testes anteriores verdes (base + 2); `lint`, `typecheck` e `test` verdes |
+  linha_nova: |-
+    | B-NN | Testes da `LAB-FIX-012`, da `REL-FIX-043`, da `REL-FIX-071` e da `REL-FIX-084` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF84-01 (low) do gate da `REL-FIX-084` (`docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml`), medido pelo `@qa` em cópia de `64a978c`: a entrada de 27 chaves da B-122 deixa de fora, pelo critério da D1 do `@po`, os métodos de `Array.prototype` que alteram a lista, e oito reescritas sem `Array.isArray` que os usam passam a suíte inteira (0/2446), `lint` e `typecheck`: na tabela (`extractLocalEvidence`), `items?.sort?.().find(…)`, `items?.reverse?.().find(…)` e as guardas `items?.push ? items.find(…) : undefined` e `items?.sort ? items.find(…) : undefined`; na exportação (`route.ts:158-160`), `new Map(items?.sort?.().map(…) ?? [])`, o mesmo com `reverse?.()` e com `splice?.(0)`, e a guarda `items?.push ? new Map(items.map(…)) : new Map()`. Todas lançam para `items` `{ sort: 'x' }`, `{ reverse: 'x' }`, `{ splice: 'x' }` ou `{ push: 'x' }`; `reverse` também altera a lista guardada e troca o item escolhido quando dois têm o mesmo `parametro` (na tabela, alterna a cada chamada), e `splice(0)` esvazia a lista em memória. Nenhuma vaza dado; o código de hoje trata certo; só alcançável por dado antigo ou escrita direta no banco. Com uma entrada `items com chaves de métodos que alteram a lista` (`copyWithin`, `fill`, `pop`, `push`, `reverse`, `shift`, `sort`, `splice`, `unshift`, valor `'x'`) só na cópia, as oito caem (4 testes cada na tabela, 1 na exportação; consumidores 99) e L1 a L3 e as reescritas equivalentes para JSON (`instanceof Array`, `JSON.stringify(…).startsWith('[')`, `typeof items?.find === 'function'`, `Object.prototype.toString.call`, `constructor === Array`) seguem verdes. Pede revisar a D1 do `@po` da `REL-FIX-084` (o AC1 dela exclui esses métodos da entrada de 27). Proposta: entrada nova separada, sem mexer na de 27 (+2 testes). Só a fixture muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-122 | 0,1 d | as oito reescritas morrem; os mutantes da B-98 e da B-122 seguem morrendo; formas legítimas atrás de `Array.isArray` e reescritas equivalentes para JSON seguem verdes; testes anteriores verdes (base + 2); `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_084: |-
+    closure_rel_fix_084:
+      data: '<data do merge>'
+      aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-084 (escrito pelo @qa)'
+      item: 'TEST-RF71-01 (linha B-122 do plano)'
+      how: >-
+        B-122, story REL-FIX-084 (só teste, web/tests/unit/support/laudo-items-nao-lista.ts): FORMATOS_NAO_LISTA ganha a
+        entrada items com chaves de métodos de lista, com as 27 chaves dos métodos de Array.prototype que não alteram a
+        lista, fora toString e toLocaleString, todas com valor 'x' (+2 testes). As reescritas QA3 (forEach na exportação)
+        e QA5 (guarda por some na tabela) e as outras dez medidas na story (E1r, E2f, E3e, E4r, T1l, T2i, T4r, T5s, T6w,
+        T7p) passam a morrer (1 ou 4 testes); M1 a M3, Q2, Q4 e E1 seguem morrendo; L1 a L3 seguem verdes. Gate
+        docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml (CONCERNS,
+        não bloqueante); PR #<pr>, merge <sha>.
+      fecha: >-
+        TEST-RF71-01 (forEach e some sem Array.isArray passavam a suíte, lint e typecheck), para a família inteira dos
+        métodos de lista que não alteram a lista.
+      residual: >-
+        B-129 (família embrulhar em lista, [items ?? []].flat() e [].concat(items ?? []), achado do @po) e B-NN
+        (TEST-RF84-01, low: reescritas com sort, reverse, splice e guarda por push, métodos que alteram a lista e que o
+        AC1 da REL-FIX-084 deixa fora). Reescritas equivalentes para JSON (instanceof Array, JSON.stringify, typeof
+        função, Object.prototype.toString, constructor) seguem verdes de propósito (INFO-RF84-01).

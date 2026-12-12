@@ -422,3 +422,24 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 | 2026-12-12 | 0.1 | Story criada em Draft a partir da linha B-122 e do gate da `REL-FIX-071`; base 2438 em `1d4348e`; QA3 e QA5 reproduzidos vivos (suíte, `lint`, `typecheck`); seis reescritas a mais medidas vivas com `forEach` e `some` na lista; desenho B (uma entrada, 21 chaves) mata todas; necessidade de cada chave medida | `@sm` (River) |
 | 2026-12-12 | 0.2 | Validada pelo `@po` (Pax): **GO 9/10**, Draft → Ready. D1 B com 27 chaves (burla medida com 21: `toReversed`, `toSorted`, `toSpliced`, `with`); D2 complementar; D3 T1l e T2i mantidos; D4 linha B-122 reescrita; D5 sem linha para `Object.values`/`[0]`/`for...of` (já morrem), linha nova B-129 para `[items ?? []].flat()`; D6 valor `'x'` mantido (medido contra `null`, `0`, `7`, `true` e função). AC1, AC3, AC4 e AC5 ajustados; +5 mutantes (E4r, T4r, T5s, T6w, T7p); base 2438, esperado 2440 | `@po` (Pax) |
 | 2026-12-12 | 0.3 | Implementada (`3950d44`): entrada de 27 chaves e comentário com o critério; base de hoje 2440 → 2442, "Piso de cobertura: OK."; 12 mutantes vivos antes (suíte, `lint` 0, `typecheck` 0) e mortos depois (1 ou 4 falhas, suíte); remoção das 11 chaves devolve cada mutante à vida; M1 a M3, Q2, Q4, E1 morrem; L1 a L3 verdes. Ready → Ready for Review | `@dev` (Dex) |
+
+## QA Results
+
+**Revisão de 2026-12-12, Quinn (`@qa`). Veredito: CONCERNS, não bloqueante.** Gate: `docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml`. Cabeça `64a978c`, base `1097db7` (`main` de hoje). Status mantido em Ready for Review.
+
+**Como foi conferido:** harness próprio (não o do `@dev`), uma cópia `git archive` do repositório inteiro por cenário, fora da árvore, `web/node_modules` por link, troca que casa exatamente uma vez, cópia apagada no fim; Node v22.23.5. Nada plantado no worktree.
+
+| Ponto | Resultado |
+|---|---|
+| AC1 | linha nova igual, caractere a caractere, à do bloco da story; 15 entradas, as 14 da base intactas e na mesma ordem; 27 chaves únicas, na ordem do AC1, todas `'x'`; o conjunto é exatamente o critério (38 funções de `Array.prototype`, menos as 9 que alteram a lista, menos `toString` e `toLocaleString`) |
+| AC2, AC10 | gate local: `lint` 0, `typecheck` 0, `npm test` **2446/2446** (base 2444 + 2), "Piso de cobertura: OK.", `check:migrations` PASS |
+| AC3 | QA3, QA5, E2f, E4r, T2i, T4r, T5s: base suíte 0/2444, `lint` 0, `typecheck` 0 (vivos); cabeça 1 ou 4 de 2446 (mortos, contagens da story). E3e, T6w vivos na base (suíte), mortos na cabeça (consumidores); E1r, T1l, T7p só nos consumidores (0/95 e 1, 4, 4 de 97) |
+| AC4 | sem `forEach`, `every`, `toSorted` ou `with` (amostra de 4 das 11): suíte 0/2446, mutante vivo de novo |
+| AC5 | M1, M2, M3, Q2, Q4, E1 seguem morrendo (1, 1, 6, 6, 2, 1); L1 a L3 verdes na suíte, `lint` e `typecheck` |
+| AC6 a AC9 | diff da fixture +8 −0; `web/src`, consumidores, `.github` e `supabase` sem diff; esperados literais intactos; 0 caractere invisível na fixture e na story; `µ` é U+00B5 |
+
+**Ataque (30 reescritas sem `Array.isArray`, fora de `flat`/`concat`):** 14 já morrem (`Array.from`, espalhamento, `Array.prototype.find.call`, guarda por `length`, `Object.keys`, `structuredClone`, `for...in`, guardas por `toString`/`toLocaleString`, `splice(0)` na tabela). **8 vivem** na suíte (0/2446), `lint` e `typecheck`, todas com métodos que alteram a lista: na tabela `items?.sort?.().find(…)`, `items?.reverse?.().find(…)` e guardas `items?.push ?` e `items?.sort ?`; na exportação `sort?.()`, `reverse?.()`, `splice?.(0)` e guarda por `push`. Lançam para `items` com a chave do método; `reverse` também troca o item com `parametro` repetido e altera a lista; `splice(0)` a esvazia em memória. Uma entrada separada com as 9 chaves que alteram a lista (só na cópia) mata as oito (consumidores 99) e deixa L1 a L3 verdes. Achado **TEST-RF84-01** (low), fora do que o AC1 permite: linha nova **B-NN**, não B-129. Outras 8 vivas são equivalentes para JSON (`instanceof Array`, `constructor`, `Object.prototype.toString`, `JSON.stringify(…).startsWith('[')`, `typeof … === 'function'`): INFO-RF84-01.
+
+**Chaves sem mutante próprio:** `reduceRight`, `findLastIndex` e `values` (3 de 3 amostradas) têm reescrita plausível viva sem a chave (`lint` e `typecheck` 0 na base) e morta com ela; `includes` é peso morto medido (a entrada `'x'` já a derruba). INFO-RF84-02.
+
+**Condições:** COND-RF84-01 (CI do PR verde com a base do `main` + 2 e piso OK) e COND-RF84-02 (rebase e gate local refeito se o `main` avançar). **Não executado:** CI e Node 22.18.0; 7 das 11 remoções do AC4; T3r; `lint`/`typecheck` de parte dos cenários (lista no gate); E2E; CodeRabbit (sem WSL).

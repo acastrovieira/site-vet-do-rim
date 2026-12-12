@@ -1401,3 +1401,114 @@ test('REL-FIX-072 AC8: cada frase das notas de caseNote, com contexto (as duas "
   ]
   for (const [id, group, expected] of cases) assert.equal(caseNote(group), expected, `caseNote, nota de ${id}: texto inteiro`)
 })
+
+// REL-FIX-082 (B-120): o número da linha que só a regra do nome recusa é a posição que `groupsOf` leu no item /web, levada
+// à linha crua (contada em `\n`) por `updateItems`; vale com CR, U+2028 ou U+2029 no meio de uma linha (o `^` multilinha
+// do JavaScript começa linha depois deles), com comentários de coluna 0 e com outro item npm com `groups:` antes do /web.
+test('REL-FIX-082 AC1, AC2: o número da linha da regra do nome é o do texto cru com CR, U+2028 e U+2029 no meio da linha, comentários e outro item npm', () => {
+  const nameRule = 'nome de grupo fora da forma (regra do nome, REL-FIX-017)'
+  const indent = 'recuo inesperado (só cresce depois de chave:)'
+  const repeated = 'chave repetida no mesmo mapa'
+  // Sintéticas; CR, U+2028, U+2029 e U+00A0 só por escape. `docker` deixa um `- x` de 6 espaços na linha 6, fora do /web.
+  const docker = 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\n    labels:\n      - x\n'
+  const web = '    directory: /web\n    open-pull-requests-limit: 5\n    groups:\n      - x\n      dev:\n        patterns: ["*"]\n'
+  const joined = (separator: string) => `${docker}    ignore: a${separator}  - package-ecosystem: npm\n${web}`
+  const hiddenWeb = '    directory: /web\u00a0\n'
+  const groupTail = '      - x\n      dev:\n        patterns: ["*"]\n'
+  const afterJoin = (shownSeparator: string): [number, string, string][] => [
+    [7, `ignore: a${shownSeparator}  - package-ecosystem: npm`, CHAR_REASON],
+    [8, 'directory: /web', repeated],
+    [11, '- x', nameRule],
+    [12, 'dev:', indent],
+    [13, 'patterns: ["*"]', indent],
+  ]
+  const webTail = (first: number): [number, string, string][] => [
+    [first, '- x', nameRule],
+    [first + 1, 'dev:', indent],
+    [first + 2, 'patterns: ["*"]', indent],
+  ]
+  // [caso, texto, número esperado da entrada da regra do nome, details inteiros (número, linha, motivo, na ordem)].
+  // Onde ampliar: mais uma linha nesta tabela; o número vem de `updateItems` (rawAt) e `groupsOf` (unrecognizedAt).
+  const samples: [string, string, number, [number, string, string][]][] = [
+    ['CR2 (CR no meio da linha do item anterior)', joined('\r'), 11, afterJoin('\\u000d')],
+    ['LS2 (U+2028 no lugar do CR)', joined('\u2028'), 11, afterJoin('\\u2028')],
+    ['PS2 (U+2029 no lugar do CR)', joined('\u2029'), 11, afterJoin('\\u2029')],
+    [
+      'CR1 (CR no meio da linha do item anterior, nenhum - x fora do /web)',
+      `version: 2\nupdates:\n  - package-ecosystem: docker\r  - package-ecosystem: npm\n    directory: /web\n    groups:\n${groupTail}`,
+      6,
+      [[3, '- package-ecosystem: docker\\u000d  - package-ecosystem: npm', CHAR_REASON], ...webTail(6)],
+    ],
+    [
+      'CR3 (CR dentro do bloco groups: fecha o item no meio da linha de - x)',
+      `${docker}  - package-ecosystem: npm\n    directory: /web\n    groups:\n      - x\r  - package-ecosystem: docker\n      dev:\n        patterns: ["*"]\n`,
+      10,
+      [[10, '- x\\u000d  - package-ecosystem: docker', CHAR_REASON], [10, '- x', nameRule]],
+    ],
+    [
+      'C0 (comentário longo de coluna 0 antes de updates: e dois antes do item /web)',
+      `version: 2\n# comentário longo, de coluna 0, antes de updates:\nupdates:\n# c2\n# c3\n  - package-ecosystem: npm\n${hiddenWeb}    groups:\n${groupTail}`,
+      9,
+      [[7, 'directory: /web\\u00a0', CHAR_REASON], ...webTail(9)],
+    ],
+    [
+      'C4 (quatro comentários de coluna 0 antes de groups:)',
+      `version: 2\nupdates:\n  - package-ecosystem: npm\n${hiddenWeb}    ignore:\n      - x\n# c1\n# c2\n# c3\n# c4\n    groups:\n${groupTail}`,
+      12,
+      [[4, 'directory: /web\\u00a0', CHAR_REASON], ...webTail(12)],
+    ],
+    [
+      'N2 (item npm /docs com groups: e - x antes do item /web)',
+      `version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /docs\n    groups:\n      - x\n  - package-ecosystem: npm\n${hiddenWeb}    open-pull-requests-limit: 5\n    target-branch: main\n    groups:\n${groupTail}`,
+      12,
+      [[8, 'directory: /web\\u00a0', CHAR_REASON], ...webTail(12)],
+    ],
+  ]
+  for (const [id, text, expected, details] of samples) {
+    const read = analyze(text).details
+    const nameNumbers = read.filter(({ reason }) => reason === nameRule).map(({ number }) => number)
+    assert.deepEqual(
+      nameNumbers,
+      [expected],
+      `${id}: uma entrada da regra do nome, na linha ${expected} do texto cru (lidas: [${nameNumbers.join(', ')}]); o número sai da posição que groupsOf leu, mapeada por updateItems (analyze, junção)`,
+    )
+    assert.deepEqual(
+      read.map(({ number, line, reason }) => [number, line, reason]),
+      details,
+      `${id}: número, linha e motivo de cada entrada de details, na ordem (analyze, junção; onde ampliar: a tabela deste teste)`,
+    )
+    const total = text.split('\n').length
+    const outOfRange = read.filter(({ number }) => !(Number.isInteger(number) && number >= 1 && number <= total)).map(({ number }) => number)
+    assert.deepEqual(outOfRange, [], `${id}: todo número de details é inteiro de 1 até ${total} (nunca 0 nem NaN; analyze, junção)`)
+  }
+})
+
+// REL-FIX-082 (B-120): `ownMessage` tira da falha só o sufixo que o Node gera para os mesmos valores e exige uma linha só.
+test('REL-FIX-082 AC4: ownMessage tira só o sufixo do Node e recusa mensagem com quebra de linha ou sem o sufixo', () => {
+  const failureOf = (run: () => void) => {
+    try {
+      run()
+    } catch (error) {
+      assert.ok(error instanceof assert.AssertionError, `a asserção reprova com AssertionError: ${String(error)}`)
+      return error
+    }
+    throw new Error('a asserção do caso não reprovou')
+  }
+  // Onde ampliar: ownMessage (o sufixo vem de new assert.AssertionError com os mesmos actual, expected e operator).
+  const accepted: [string, () => void][] = [
+    ['assert.equal', () => assert.equal(0, 1, 'texto')],
+    ['assert.deepEqual', () => assert.deepEqual(['a'], [], 'texto')],
+    ['assert.ok', () => assert.ok(false, 'texto')],
+  ]
+  for (const [id, run] of accepted) assert.equal(ownMessage(failureOf(run)), 'texto', `${id}: ownMessage devolve só a mensagem própria (ownMessage)`)
+  for (const own of ['texto\nextra', 'texto\n\nextra']) {
+    assert.throws(
+      () => ownMessage(failureOf(() => assert.equal(0, 1, own))),
+      /quebra de linha/,
+      `mensagem própria ${JSON.stringify(own)}: ownMessage recusa a quebra de linha (texto depois dela não pode passar sem ser lido)`,
+    )
+  }
+  const withoutSuffix = failureOf(() => assert.equal(0, 1, 'texto'))
+  withoutSuffix.message = 'texto'
+  assert.throws(() => ownMessage(withoutSuffix), /sufixo/, 'mensagem sem o sufixo do Node: ownMessage recusa (não tira o que não está lá)')
+})

@@ -269,3 +269,24 @@ post_merge:
     Gate CONCERNS, não bloqueante. TEST-RF72-01 a 03 (low) viraram a linha B-120 do plano. COND-RF72-01 cumprida: CI do PR verde com a base do main mais 4, piso OK e `.github/dependabot.yml` sem diff; CI do main verde em 6db0897.
   nota: >-
     Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.
+
+closure_rel_fix_082:
+  data: '<data do merge>'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #151 (7db5ecb), com o texto de closure_proposals do gate da REL-FIX-082 (escrito pelo @qa)'
+  item: 'TEST-RF72-01, TEST-RF72-02 e TEST-RF72-03 (linha B-120 do plano)'
+  how: >-
+    B-120, story REL-FIX-082 (só teste, web/tests/unit/guardrails/dependabot.test.ts): o número da linha que só a
+    regra do nome recusa passa a sair da posição que groupsOf leu no item /web, levada à linha crua por updateItems
+    (opção A1); saem webGroupsRegion, a busca por texto, o conjunto used e a queda no arquivo inteiro. CR2, LS2 e
+    PS2 dão a linha 11, CR1 6, CR3 10, C0 9, C4 e N2 12, nunca 0. ownMessage passa a receber o AssertionError,
+    tira só o sufixo que o Node gera e exige uma linha (opção B1); as mensagens 3 e 4 do G1 e a lista de (i) são
+    conferidas inteiras. Gate docs/qa/gates/REL-FIX-082-guardrail-dependabot-numero-da-juncao-com-cr-e-ls-e-mensagem-do-g1-inteira-so-teste.yml
+    (CONCERNS, não bloqueante); PR #151, merge 7db5ecb.
+  fecha: >-
+    TEST-RF72-01 (número errado com CR, U+2028 e U+2029 no meio da linha), TEST-RF72-02 (queda sem teste: a queda
+    saiu; índice sem comentário e região sem directory morrem por C4 e N2) e TEST-RF72-03 (mensagem do G1 conferida
+    só até a primeira quebra).
+  residual: >-
+    TEST-RF82-01 a TEST-RF82-03 (low, linha nova do plano): ramo sem updates: sem amostra, par k entre unrecognized
+    e unrecognizedAt sem amostra com duas linhas distintas, e kept sem amostra que guarde a mesma divisão de
+    withoutComments. updates: duas vezes segue limite declarado (D4). O número conta só LF (REL-FIX-044).

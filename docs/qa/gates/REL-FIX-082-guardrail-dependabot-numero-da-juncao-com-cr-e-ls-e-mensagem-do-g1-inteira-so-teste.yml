@@ -349,3 +349,23 @@ closure_proposals:
         TEST-RF82-01 a TEST-RF82-03 (low, linha nova do plano): ramo sem updates: sem amostra, par k entre unrecognized
         e unrecognizedAt sem amostra com duas linhas distintas, e kept sem amostra que guarde a mesma divisão de
         withoutComments. updates: duas vezes segue limite declarado (D4). O número conta só LF (REL-FIX-044).
+
+post_merge:
+  data: '2026-12-12'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 151
+  merge: '7db5ecb'
+  ci_do_pr: >-
+    run `48989819360` (`pull_request`, cabeça `cabc88a`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2440 testes, "Piso de cobertura: OK."; "E2E Public" 226 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48990707820` (`push`, `7db5ecb`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2440 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped; Vercel: deployment de Production `8497465317` success (15:20 UTC) no commit.
+  achados: >-
+    Gate CONCERNS, não bloqueante. COND-RF82-01 cumprida: CI do PR verde na cabeça mesclada com a base do main
+    mais 2 (2440) e "Piso de cobertura: OK."; CI do main verde em 7db5ecb. COND-RF82-02 cumprida: branch
+    rebaseada sobre 1d4348e antes do PR e gate local refeito (lint 0, typecheck 0, npm test 2440 de 2440,
+    "Piso de cobertura: OK.", check:migrations PASS). TEST-RF82-01 a TEST-RF82-03 (low) abertos na B-127 (linha nova do plano), por decisão do @po, sem
+    iteração 2; INFO-RF82-01 aceito pelo @po.
+  closure: 'Bloco closure_rel_fix_082 colado no gate da REL-FIX-072, com o residual apontando para a B-127.'
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no rebase e no transporte para a branch do PR,
+    com o mesmo conteúdo.

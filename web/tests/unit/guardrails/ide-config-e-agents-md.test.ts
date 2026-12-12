@@ -7,6 +7,26 @@
 // pastas de IDE que a ITER-006 tirou); (b) com o alvo `codex` desligado, `AGENTS.md` não aponta
 // `.codex` (pasta removida). Leitura por indentação, sem parser de YAML (o pacote `yaml` não é
 // permitido aqui, ver guardrails-sem-import.test.ts); só lê os dois blocos e escalares `chave: valor`.
+// REL-FIX-085 (D-07), falhar fechado: em seis níveis (a raiz, `ide`, `ide.configs`, `ideSync`,
+// `ideSync.targets` e o corpo de cada alvo) toda linha não ignorável no recuo do nível tem de ser
+// `chave:` sem aspas, com espaço ou TAB (ou fim de linha) depois dos dois-pontos, sem repetir a chave
+// no nível; o valor termina no `#` precedido de espaço ou TAB. Como o YAML: linhas partidas em
+// U+000D U+000A (CRLF) ou em U+000A (LF); U+000D sozinho reprova antes, em qualquer ponto (o `js-yaml`
+// parte a linha nele, o pacote `yaml` não); recuo só de espaço; linha ignorável só `[ \t]*(#.*)?`.
+// Segue sem ver (limite declarado): YAML inválido em linha mais funda que os níveis lidos e fora de
+// `ide.configs` e `ideSync.targets` (chave repetida em `mcp`, linha funda sob um escalar; o `ide-sync`
+// cai no padrão com tudo ligado; pendência D-08); alvo só em `ideSync.targets`, sem chave em
+// `ide.configs` (RF78-04, aceito); âncora ou alias em valor: em `enabled` do corpo do alvo e nos
+// valores de `ide.configs` reprovam por `readBoolean`; nos demais valores lidos (`path`, `format`,
+// `source` e valores da raiz, de `ide` e de `ideSync`) passam, como passam aspas abertas, `? x` como
+// valor e U+0085 ou U+3000 depois do valor (pendência D-08); YAML 1.1 além do que o `js-yaml` aceita.
+// Custo (reprova por desenho, com o bloco e a linha na mensagem): chave com aspas legítima em
+// qualquer dos seis níveis, `? chave`, âncora ou tag antes da chave, ponto no nome, arquivo ou nível
+// lido em fluxo (`{}`), diretiva `%YAML`, BOM no começo, `<<` legítimo nos níveis lidos e U+000D
+// sozinho em qualquer ponto (também o arquivo com U+000D no lugar de cada U+000A).
+// As amostras dos testes REL-FIX-085 partem de um recorte do core-config.yaml embutido aqui
+// (CORE_CONFIG_RECORTE), não do arquivo real; o arquivo real segue lido pelos dois testes da
+// REL-FIX-078 e pelo AC5 (os dois leitores o aprovam e `claude-code` está nos dois mapas).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -18,8 +38,8 @@ const repoRoot = resolve(testsUnitDir, '../../..')
 const coreConfig = readFileSync(resolve(repoRoot, '.aiox-core/core-config.yaml'), 'utf8')
 const agentsMd = readFileSync(resolve(repoRoot, 'AGENTS.md'), 'utf8')
 
-const isIgnorable = (line: string) => line.trim() === '' || /^\s*#/.test(line)
-const indentOf = (line: string) => line.length - line.trimStart().length
+const isIgnorable = (line: string) => /^[ \t]*(#.*)?$/.test(line)
+const indentOf = (line: string) => line.length - line.replace(/^ +/, '').length
 
 // Linhas filhas de `key:` (que deve aparecer uma única vez com o recuo `indent` em `lines`).
 function childBlock(lines: string[], key: string, indent: number): string[] | undefined {
@@ -37,14 +57,30 @@ function childBlock(lines: string[], key: string, indent: number): string[] | un
   return block
 }
 
+// Linha ofensora com o que não é ASCII visível como escape (TAB, CR, NBSP e BOM ficam visíveis).
+const show = (line: string) =>
+  line.replace(/[^\x20-\x7e]/gu, (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`)
+
 // Filhos diretos de um bloco: nome da chave -> valor escalar ('' se a chave abre sub-bloco).
-function directChildren(block: string[]): { indent: number; entries: Map<string, string> } {
+// REL-FIX-085: `name` vai na mensagem; linha mais funda que o nível só é aceita (e avaliada no seu
+// próprio nível) com `deeper`; recuo menor, linha fora da forma ou chave repetida reprova.
+function directChildren(
+  block: string[],
+  name: string,
+  deeper = false,
+): { indent: number; entries: Map<string, string> } {
   const indent = block.length > 0 ? indentOf(block[0]) : 0
   const entries = new Map<string, string>()
-  for (const line of block) {
-    if (indentOf(line) !== indent) continue
-    const match = /^\s*([A-Za-z0-9_-]+):\s*([^#]*?)\s*(#.*)?$/.exec(line)
-    if (match) entries.set(match[1], match[2])
+  for (const raw of block) {
+    const line = raw.replace(/[ \t]+$/, '')
+    if (deeper && indentOf(line) > indent) continue
+    assert.ok(indentOf(line) === indent, `bloco ${name}: recuo fora do nível: ${show(line)}`)
+    const match = /^ *([A-Za-z0-9_-]+):(?:[ \t]+(.*))?$/.exec(line)
+    assert.ok(match, `bloco ${name}: fora de "chave: valor" sem aspas: ${show(line)}`)
+    assert.ok(!entries.has(match[1]), `bloco ${name}: chave ${match[1]} repetida`)
+    const value = match[2] ?? ''
+    const comment = /(?:^|[ \t])#/.exec(value)
+    entries.set(match[1], (comment ? value.slice(0, comment.index) : value).replace(/[ \t]+$/, ''))
   }
   return { indent, entries }
 }
@@ -54,31 +90,46 @@ function readBoolean(raw: string | undefined, label: string): boolean {
   return raw === 'true'
 }
 
-const configLines = coreConfig.split(/\r?\n/)
+// Partição como o YAML: `\r\n`, `\r` sozinho ou `\n` (REL-FIX-085 AC4b).
+const yamlLines = (text: string) => text.split(/\r\n|\r|\n/)
 
-function ideConfigs(): Map<string, boolean> {
-  const ide = childBlock(configLines, 'ide', 0)
+// U+000D sozinho (não seguido de U+000A) reprova antes da partição, em qualquer ponto do texto: o
+// `js-yaml` (o leitor do `ide-sync`) parte a linha nele e o pacote `yaml` não (TEST-RF85-03).
+function rejectLoneCr(text: string): void {
+  const lone = /\r(?!\n)/.exec(text)
+  if (lone) assert.fail(`U+000D sozinho na linha ${yamlLines(text.slice(0, lone.index)).length} (o js-yaml parte a linha nele, o pacote yaml não)`)
+}
+
+function ideConfigs(text = coreConfig): Map<string, boolean> {
+  rejectLoneCr(text)
+  const lines = yamlLines(text)
+  directChildren(lines.filter((line) => !isIgnorable(line)), '(raiz)', true)
+  const ide = childBlock(lines, 'ide', 0)
   assert.ok(ide, 'core-config.yaml sem o bloco ide:')
-  const configs = childBlock(ide, 'configs', directChildren(ide).indent)
+  const configs = childBlock(ide, 'configs', directChildren(ide, 'ide', true).indent)
   assert.ok(configs && configs.length > 0, 'core-config.yaml sem ide.configs')
   const result = new Map<string, boolean>()
-  for (const [name, raw] of directChildren(configs).entries) {
+  for (const [name, raw] of directChildren(configs, 'ide.configs').entries) {
     result.set(name, readBoolean(raw, `ide.configs.${name}`))
   }
   return result
 }
 
-function ideSyncTargets(): Map<string, boolean> {
-  const ideSync = childBlock(configLines, 'ideSync', 0)
+function ideSyncTargets(text = coreConfig): Map<string, boolean> {
+  rejectLoneCr(text)
+  const lines = yamlLines(text)
+  directChildren(lines.filter((line) => !isIgnorable(line)), '(raiz)', true)
+  const ideSync = childBlock(lines, 'ideSync', 0)
   assert.ok(ideSync, 'core-config.yaml sem o bloco ideSync:')
-  const targets = childBlock(ideSync, 'targets', directChildren(ideSync).indent)
+  const targets = childBlock(ideSync, 'targets', directChildren(ideSync, 'ideSync', true).indent)
   assert.ok(targets && targets.length > 0, 'core-config.yaml sem ideSync.targets')
-  const { indent, entries } = directChildren(targets)
+  const { indent, entries } = directChildren(targets, 'ideSync.targets', true)
   const result = new Map<string, boolean>()
   for (const name of entries.keys()) {
+    assert.ok(entries.get(name) === '', `bloco ideSync.targets: alvo ${name} com valor na linha do nome`)
     const target = childBlock(targets, name, indent)
     assert.ok(target, `ideSync.targets.${name} sem corpo`)
-    const enabled = directChildren(target).entries.get('enabled')
+    const enabled = directChildren(target, `ideSync.targets.${name}`).entries.get('enabled')
     result.set(name, readBoolean(enabled, `ideSync.targets.${name}.enabled`))
   }
   return result
@@ -105,4 +156,267 @@ test('REL-FIX-078 AC7 (b): com o alvo codex desligado, AGENTS.md não aponta .co
     .filter(({ line }) => line.includes('.codex'))
     .map(({ line, number }) => `AGENTS.md:${number}: ${line.trim()}`)
   assert.deepEqual(offending, [])
+})
+
+// --- REL-FIX-085 (D-07): amostras = o recorte embutido abaixo com UM trecho trocado. --------------
+
+// Recorte fiel do `.aiox-core/core-config.yaml` de 2026-12-12 (linhas 1, 45 a 61, 309 a 347 e 396),
+// base das amostras (TEST-RF85-04): editar o arquivo real não mexe nas amostras.
+const CORE_CONFIG_RECORTE = [
+  'markdownExploder: true',
+  'ide:',
+  '  # ITER-006 (AC15, D3): só a IDE em uso (Claude Code); as pastas das outras IDEs',
+  '  # saíram do repositório e seus alvos de sincronização estão desligados abaixo.',
+  '  selected:',
+  '    - claude-code',
+  '  configs:',
+  '    vscode: false',
+  '    codex: false',
+  '    gemini: false',
+  '    cursor: false',
+  '    zed: false',
+  '    claude-desktop: false',
+  '    claude-code: true',
+  '    github-copilot: false',
+  '    antigravity: false',
+  'mcp:',
+  '  enabled: true',
+  'ideSync:',
+  '  enabled: true',
+  '  source: .aiox-core/development/agents',
+  '  targets:',
+  '    claude-code:',
+  '      enabled: true',
+  '      path: .claude/commands/AIOX/agents',
+  '      skillsPath: .claude/skills',
+  '      format: full-markdown-yaml',
+  '    codex:',
+  '      enabled: false',
+  '      path: .codex/agents',
+  '      format: full-markdown-yaml',
+  '    gemini:',
+  '      enabled: false',
+  '      path: .gemini/rules/AIOX/agents',
+  '      format: full-markdown-yaml',
+  '    # REL-FIX-078 (D3 da ITER-006): .github/agents segue versionado, sem sync, ate o dono decidir o Copilot.',
+  '    github-copilot:',
+  '      enabled: false',
+  '      path: .github/agents',
+  '      format: github-copilot',
+  '    cursor:',
+  '      enabled: false',
+  '      path: .cursor/rules/agents',
+  '      format: condensed-rules',
+  '    antigravity:',
+  '      enabled: false',
+  '      path: .antigravity/rules/agents',
+  '      format: cursor-style',
+  '    kimi:',
+  '      enabled: false',
+  '      path: .kimi/skills',
+  '      format: kimi-skill',
+  '  redirects: {}',
+  '  validation:',
+  '    strictMode: true',
+  '    failOnDrift: true',
+  '    failOnOrphaned: false',
+  'squadsLocation: squads',
+  '',
+].join('\n')
+
+// Troca `from` (que tem de aparecer uma única vez em `base`) por `to`.
+function variant(from: string, to: string, base = CORE_CONFIG_RECORTE): string {
+  const count = base.split(from).length - 1
+  assert.equal(count, 1, `amostra que troca ${show(from)}: o trecho aparece ${count} vez(es) no recorte embutido CORE_CONFIG_RECORTE (atualize essa amostra ou o recorte)`)
+  return base.replace(from, () => to)
+}
+
+// Trecho do recorte embutido de `start` (inclusive) até `end` (exclusive).
+function section(start: string, end: string): string {
+  const begin = CORE_CONFIG_RECORTE.indexOf(start)
+  return begin < 0 ? '' : CORE_CONFIG_RECORTE.slice(begin, CORE_CONFIG_RECORTE.indexOf(end, begin + start.length))
+}
+
+// Veredito sobre um texto: a primeira reprovação dos dois leitores ou a divergência que o teste (a)
+// acusaria; '' quando o texto passa.
+function rejection(text: string): string {
+  try {
+    const configs = ideConfigs(text)
+    const targets = ideSyncTargets(text)
+    return [...targets.keys()]
+      .filter((name) => configs.has(name) && targets.get(name) !== configs.get(name))
+      .map((name) => `${name}: ideSync ${targets.get(name)} x ide.configs ${configs.get(name)}`)
+      .join('; ')
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
+type Sample = { id: string; text: string; expect: string[] }
+
+// Amostras que não reprovaram, ou reprovaram sem algum trecho esperado na mensagem.
+function unrejected(samples: Sample[]): string[] {
+  return samples.flatMap(({ id, text, expect }) => {
+    const message = rejection(text)
+    if (message === '') return [`${id}: passou`]
+    const missing = expect.filter((fragment) => !message.includes(fragment))
+    return missing.length === 0 ? [] : [`${id}: mensagem sem ${missing.join(' / ')}: ${message}`]
+  })
+}
+
+const GEMINI_TARGET = '    gemini:\n      enabled: false\n'
+const GEMINI_CONFIG = '    gemini: false\n'
+const SQUADS = 'squadsLocation: squads'
+const REDIRECTS = '  redirects: {}\n'
+const IDESYNC_HEAD = 'ideSync:\n  enabled: true\n  source: .aiox-core/development/agents\n  targets:\n'
+
+test('REL-FIX-085 AC1: linha fora de "chave: valor" sem aspas reprova em ideSync.targets e ide.configs', () => {
+  const samples: Sample[] = [
+    { id: 'RF78-01a', text: variant(GEMINI_TARGET, '    "gemini":\n      enabled: true\n'), expect: ['bloco ideSync.targets:', '"gemini":'] },
+    { id: 'RF78-01b', text: variant(GEMINI_TARGET, "    'gemini':\n      enabled: true\n"), expect: ['bloco ideSync.targets:', "'gemini':"] },
+    { id: 'RF78-01c', text: variant('    github-copilot:\n', "    'github-copilot':\n"), expect: ['bloco ideSync.targets:', "'github-copilot':"] },
+    { id: 'F1', text: variant(GEMINI_TARGET, '    gemini :\n      enabled: true\n'), expect: ['bloco ideSync.targets:', 'gemini :'] },
+    { id: 'F10', text: variant(GEMINI_TARGET, '    ? gemini\n    : enabled: true\n'), expect: ['bloco ideSync.targets:', '? gemini'] },
+    { id: 'F13a', text: variant(GEMINI_CONFIG, '    "gemini": true\n'), expect: ['bloco ide.configs:', '"gemini": true'] },
+    { id: 'F13b', text: variant(GEMINI_CONFIG, "    'gemini': true\n"), expect: ['bloco ide.configs:', "'gemini': true"] },
+    { id: 'F19', text: variant(GEMINI_TARGET, '    gemini:\n      enabled:false\n'), expect: ['bloco ideSync.targets.gemini:', 'enabled:false'] },
+    {
+      id: 'F23',
+      text: variant(IDESYNC_HEAD, `x-ext: &ext\n  vscode:\n    enabled: true\n${IDESYNC_HEAD}    <<: *ext\n`),
+      expect: ['bloco ideSync.targets:', '<<: *ext'],
+    },
+    { id: 'F24', text: variant(GEMINI_CONFIG, '    gemini : true\n'), expect: ['bloco ide.configs:', 'gemini : true'] },
+    // TAB no recuo: para o YAML a linha começa na coluna 0, então quem reprova é a raiz.
+    { id: 'F26', text: variant(GEMINI_TARGET, '    gemini:\n\tenabled: false\n'), expect: ['bloco (raiz):', '\\u{9}enabled: false'] },
+    // Reforço do @dev (mutantes próprios; js-yaml 4.3.2 lança nos três: o ide-sync liga tudo).
+    { id: 'R1 recuo menor no corpo', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}     path: x\n`), expect: ['bloco ideSync.targets.gemini: recuo fora do nível:', 'path: x'] },
+    { id: 'R2 linha mais funda em ide.configs', text: variant('    vscode: false\n', '    vscode: false\n      x: 1\n'), expect: ['bloco ide.configs: recuo fora do nível:', 'x: 1'] },
+    { id: 'R3 NBSP antes do # no nome do alvo', text: variant(GEMINI_TARGET, '    gemini: \u{00A0}# c\n      enabled: false\n'), expect: ['bloco ideSync.targets: alvo gemini com valor'] },
+    // TEST-RF85-01 (mutante Q10, prefixo `? ` aceito): chave complexa e valor na mesma linha.
+    { id: 'Q10 ? gemini: false em ide.configs', text: variant(GEMINI_CONFIG, '    ? gemini: false\n'), expect: ['bloco ide.configs: fora de "chave: valor" sem aspas:', '? gemini: false'] },
+  ]
+  assert.deepEqual(unrejected(samples), [])
+})
+
+test('REL-FIX-085 AC2: chave repetida no mesmo bloco reprova citando o bloco e a chave', () => {
+  const samples: Sample[] = [
+    { id: 'RF78-02a', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: true\n      enabled: false\n'), expect: ['bloco ideSync.targets.gemini: chave enabled repetida'] },
+    { id: 'RF78-02b', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: false\n      enabled: true\n'), expect: ['bloco ideSync.targets.gemini: chave enabled repetida'] },
+    { id: 'F16', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: true\n      # c\n      enabled: false\n'), expect: ['bloco ideSync.targets.gemini: chave enabled repetida'] },
+    { id: 'F17', text: variant('      path: .codex/agents\n', '      path: a\n      path: b\n'), expect: ['bloco ideSync.targets.codex: chave path repetida'] },
+    { id: 'F14a', text: variant(GEMINI_CONFIG, `${GEMINI_CONFIG}    gemini: true\n`), expect: ['bloco ide.configs: chave gemini repetida'] },
+    { id: 'F14b', text: variant(GEMINI_CONFIG, `    gemini: true\n${GEMINI_CONFIG}`), expect: ['bloco ide.configs: chave gemini repetida'] },
+    // F12: alvo repetido sem aspas (só a repetição pega) e com aspas (a forma pega primeiro).
+    { id: 'F12', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}    gemini:\n      enabled: true\n`), expect: ['bloco ideSync.targets: chave gemini repetida'] },
+    { id: 'F12 com aspas', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}    "gemini":\n      enabled: true\n`), expect: ['bloco ideSync.targets:', '"gemini":'] },
+  ]
+  assert.deepEqual(unrejected(samples), [])
+})
+
+test('REL-FIX-085 AC3: o valor termina no # precedido de espaço ou TAB, como o YAML lê', () => {
+  const samples: Sample[] = [
+    { id: 'F20', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: false#x\n'), expect: ['ideSync.targets.gemini.enabled não é true/false: false#x'] },
+    { id: 'F20b', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: true#x\n'), expect: ['ideSync.targets.gemini.enabled não é true/false: true#x'] },
+    // Reforço do @dev: NBSP no fim não é espaço para o YAML (js-yaml 4.3.2 lê o texto "false" + NBSP: ligado).
+    { id: 'R4 enabled: false + NBSP', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: false\u{00A0}\n'), expect: ['ideSync.targets.gemini.enabled não é true/false: false'] },
+  ]
+  assert.deepEqual(unrejected(samples), [])
+  const f33 = variant(GEMINI_TARGET, '    gemini:\n\n      # c\n      enabled: false # ok\n')
+  assert.equal(rejection(f33), '')
+  assert.equal(ideSyncTargets(f33).get('gemini'), false)
+})
+
+test('REL-FIX-085 AC4: raiz, ide e ideSync seguem a mesma regra; linhas partidas e puladas como o YAML', () => {
+  const samples: Sample[] = [
+    { id: 'F25', text: variant(SQUADS, `${SQUADS}\n"ideSync":\n  targets:\n    gemini:\n      enabled: true`), expect: ['bloco (raiz):', '"ideSync":'] },
+    { id: 'P1', text: variant(REDIRECTS, `  "targets":\n    gemini:\n      enabled: true\n${REDIRECTS}`), expect: ['bloco ideSync:', '"targets":'] },
+    { id: 'P1b', text: variant(REDIRECTS, `  targets :\n    gemini:\n      enabled: true\n${REDIRECTS}`), expect: ['bloco ideSync:', 'targets :'] },
+    { id: 'P1c', text: variant('  configs:\n    vscode: false\n', '  "configs": {}\n  configs:\n    vscode: false\n'), expect: ['bloco ide:', '"configs": {}'] },
+    {
+      id: 'P1d',
+      text: variant('  enabled: true\n  source: .aiox-core/development/agents\n', '  enabled: true\n  enabled: true\n  source: .aiox-core/development/agents\n'),
+      expect: ['bloco ideSync: chave enabled repetida'],
+    },
+    { id: 'P2', text: variant(SQUADS, `${SQUADS}\n---\nx: 1`), expect: ['bloco (raiz):', '---'] },
+    { id: 'P3', text: variant(SQUADS, `${SQUADS}\nmcp: {}`), expect: ['bloco (raiz): chave mcp repetida'] },
+    { id: 'P4', text: variant('  targets:\n', '  targets:#x\n'), expect: ['bloco ideSync:', 'targets:#x'] },
+    { id: 'P4b', text: variant('ideSync:\n', 'ideSync:#x\n'), expect: ['bloco (raiz):', 'ideSync:#x'] },
+    // `\r` sozinho é quebra de linha para o YAML: o comentário esconde um alvo novo ligado.
+    {
+      id: 'P5',
+      text: variant('    # REL-FIX-078', '    # x\r    vscode:\r      enabled: true\r      path: .vscode\r    # REL-FIX-078'),
+      expect: ['U+000D sozinho na linha 36'],
+    },
+    { id: 'P5b', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}      # x\r      enabled: true\n`), expect: ['U+000D sozinho na linha 34'] },
+    // TEST-RF85-03: U+000D sozinho reprova em qualquer ponto (o js-yaml parte a linha nele, o pacote yaml não).
+    { id: 'U+000D sozinho no recuo de codex', text: variant('    codex:\n', '    \rcodex:\n'), expect: ['U+000D sozinho na linha 28'] },
+    { id: 'U+000D sozinho no recuo de gemini, enabled: true', text: variant(GEMINI_TARGET, '    \rgemini:\n      enabled: true\n'), expect: ['U+000D sozinho na linha 32'] },
+    {
+      id: 'U+000D sozinho no fim de format: antes de codex:',
+      text: variant('      format: full-markdown-yaml\n    codex:\n', '      format: full-markdown-yaml\r    codex:\n'),
+      expect: ['U+000D sozinho na linha 27'],
+    },
+    { id: 'U+000D no lugar de cada U+000A', text: CORE_CONFIG_RECORTE.replace(/\n/g, '\r'), expect: ['U+000D sozinho na linha 1'] },
+    // TEST-RF85-01 (mutante Q18: cabeçalho de bloco lido com valor e os filhos embaixo).
+    { id: 'Q18 targets: x', text: variant('  targets:\n', '  targets: x\n'), expect: ['core-config.yaml sem ideSync.targets'] },
+    { id: 'Q18 configs: {}', text: variant('  configs:\n', '  configs: {}\n'), expect: ['core-config.yaml sem ide.configs'] },
+    // TEST-RF85-01 (mutante Q28: raiz avaliada só no recuo 0): texto que começa recuado.
+    { id: 'Q28 x: 1 recuado antes da primeira linha', text: variant('markdownExploder: true\n', ' x: 1\nmarkdownExploder: true\n'), expect: ['bloco (raiz): recuo fora do nível:', 'markdownExploder: true'] },
+    // NBSP não é espaço para o YAML: a linha não é comentário nem linha em branco.
+    { id: 'P6', text: variant('    vscode: false\n', '    vscode: false\n    \u{00A0}# x\n'), expect: ['bloco ide.configs:', '\\u{a0}# x'] },
+    { id: 'P6b', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}\u{00A0}\n`), expect: ['bloco (raiz):', '\\u{a0}'] },
+    { id: 'P7', text: variant(SQUADS, `${SQUADS}\n? ideSync\n: {}`), expect: ['bloco (raiz):', '? ideSync'] },
+    // `S` aqui são os seis caracteres do escape de YAML entre aspas duplas (vira `S`).
+    { id: 'P7b', text: variant(SQUADS, `${SQUADS}\n"ide\\u0053ync": {}`), expect: ['bloco (raiz):', '"ide\\u0053ync": {}'] },
+  ]
+  assert.deepEqual(unrejected(samples), [])
+})
+
+test('REL-FIX-085 AC5: o core-config.yaml real e as formas legítimas passam com o mesmo mapa de hoje', () => {
+  const read = (text: string) =>
+    JSON.stringify({ configs: [...ideConfigs(text)].sort(), targets: [...ideSyncTargets(text)].sort() })
+  // Arquivo real: os dois leitores o aprovam (sem lançar) e `claude-code` está nos dois mapas.
+  assert.ok(ideConfigs(coreConfig).has('claude-code'), 'core-config.yaml real: ide.configs sem claude-code')
+  assert.ok(ideSyncTargets(coreConfig).has('claude-code'), 'core-config.yaml real: ideSync.targets sem claude-code')
+  // Recorte embutido (o estado de 2026-12-12): 9 chaves, 7 alvos, só `claude-code` ligado.
+  const configs = [...ideConfigs(CORE_CONFIG_RECORTE)]
+  const targets = [...ideSyncTargets(CORE_CONFIG_RECORTE)]
+  assert.equal(configs.length, 9, 'ide.configs do recorte tem 9 chaves')
+  assert.equal(targets.length, 7, 'ideSync.targets do recorte tem 7 alvos')
+  assert.deepEqual(configs.filter(([, on]) => on).map(([name]) => name), ['claude-code'])
+  assert.deepEqual(targets.filter(([, on]) => on).map(([name]) => name), ['claude-code'])
+  const today = read(CORE_CONFIG_RECORTE)
+
+  const configsBlock = section('  configs:\n', 'mcp:\n')
+  const targetsBlock = section('  targets:\n', REDIRECTS)
+  const geminiBlock = section(GEMINI_TARGET, '    # REL-FIX-078')
+  const withoutGemini = variant(geminiBlock, '')
+  const legit: Array<[string, string]> = [
+    ['F30 arquivo inteiro em CRLF', CORE_CONFIG_RECORTE.replace(/\n/g, '\r\n')],
+    ['recuo de 4 em ide.configs', variant(configsBlock, configsBlock.replace(/^ {4}/gm, ' '.repeat(6)))],
+    [
+      'recuo de 4 em ideSync.targets (nomes e corpos)',
+      variant(targetsBlock, targetsBlock.replace(/^ {6}/gm, ' '.repeat(10)).replace(/^ {4}(?=\S)/gm, ' '.repeat(6))),
+    ],
+    ['linha em branco e comentário em ide.configs', variant('    vscode: false\n', '    vscode: false\n\n    # c\n')],
+    ['F29 comentário indentado por TAB', variant('    vscode: false\n', '    vscode: false\n\t# x\n')],
+    ['F33 branco, comentário e enabled: false # ok', variant(GEMINI_TARGET, '    gemini:\n\n      # c\n      enabled: false # ok\n')],
+    ['P11 enabled: false, TAB e comentário', variant(GEMINI_TARGET, '    gemini:\n      enabled: false\t# c\n')],
+    ['P10 cabeçalho gemini: # c', variant(GEMINI_TARGET, '    gemini: # c\n      enabled: false\n')],
+    ['P20 targets:, TAB e comentário', variant('  targets:\n', '  targets:\t# c\n')],
+    ['P17 comentário na raiz e ideSync: # c', variant('ideSync:\n', '# c\nideSync: # c\n')],
+    ['F28 path entre aspas', variant('      path: .gemini/rules/AIOX/agents\n', '      path: ".gemini/rules/AIOX/agents"\n')],
+    [
+      'ordem dos alvos trocada (gemini antes de claude-code)',
+      variant('  targets:\n    claude-code:\n', `  targets:\n${geminiBlock}    claude-code:\n`, withoutGemini),
+    ],
+  ]
+  const problems = legit.flatMap(([id, text]) => {
+    try {
+      return read(text) === today ? [] : [`${id}: mapa diferente do de hoje`]
+    } catch (error) {
+      return [`${id}: ${error instanceof Error ? error.message : String(error)}`]
+    }
+  })
+  assert.deepEqual(problems, [])
 })

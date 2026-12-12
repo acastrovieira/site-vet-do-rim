@@ -434,3 +434,31 @@ post_merge:
     Gate CONCERNS, não bloqueante, re-revisado na cabeça da correção. TEST-RF70-02 e 03 resolvidos antes do PR. TEST-RF70-01, 04 e 05 (low) viraram a linha B-119 do plano. COND-RF70-01 cumprida: CI do PR verde com a base do main mais 7 e CI do main verde em 0a0a6b4.
   nota: >-
     Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.
+
+closure_rel_fix_083:
+  data: '<data do merge>'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #152 (1097db7), com o texto de closure_proposals do gate da REL-FIX-083 (escrito pelo @qa)'
+  item: 'TEST-RF70-01, TEST-RF70-04 e TEST-RF70-05 (linha B-119 do plano)'
+  how: >-
+    B-119, story REL-FIX-083 (só teste, web/tests/unit/guardrails/erros-nos-componentes.test.ts): na fronteira do
+    Next, todo elemento do padrão com chave computada sem nome de texto falha fechado com
+    NEXT_COMPUTED_KEY_PROBLEM, com arquivo e linha do elemento; o carregador de módulo por apelido falha fechado com
+    LOADER_PROBLEM (require, identificador ou literal de texto, fora de posição de nome e de chamada direta;
+    createRequire em qualquer posição; module.require como valor, com o receptor por unwrap; desestruturação
+    { require: r } em declaração e em atribuição (=, for-of, for-in, iteração 2); require ou import com argumento
+    espalhado); R-L15 e R-L18 fixam typeof error como anotação
+    inteira e o predicado error is Error. O L9 (4) deixa de dizer "nada a ampliar" e o L10 diz onde ampliar e o
+    que fica fora. Gate docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml
+    (iteração 2: CONCERNS, não bloqueante); PR #152, merge 1097db7.
+  fecha: >-
+    TEST-RF70-01 (chave computada embrulhada na fronteira do Next, e o "nada a ampliar" do L9 (4)), TEST-RF70-04
+    (carregador por apelido: createRequire, const req = require, require.call, Reflect.apply, require(...[...]) e
+    a família, mais PO1 a PO6 do @po) e TEST-RF70-05 (mutante T6 do typeOnly, morto pelo R-L15; o irmão
+    TypePredicate morto pelo R-L18).
+  residual: >-
+    TEST-RF83-02 a TEST-RF83-05 (low, B-130): três amostras do AC2 faltando, falsos positivos do LOADER_PROBLEM
+    declarados como custo no L10 pela iteração 2, amostras faltando da regra da atribuição (array, espalhamento de
+    array, aninhado, linha) e o espalhamento de objeto no alvo, sem efeito hoje (TEST-RF83-01, a atribuição
+    desestruturada, fechada na iteração 2). B-128: o
+    pacote dentro de uma expressão no argumento da chamada direta. Declarados no L10: .require como valor em outro
+    receptor, o pacote em variável (L8) e o carregador obtido sem nomear require nem createRequire (L4).

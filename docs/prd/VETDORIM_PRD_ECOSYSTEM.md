@@ -60,14 +60,16 @@ Tudo sob `vetdorim.com.br` para alavancar o **Domain Authority (SEO)**. Subdomí
 
 | Rota | O que é | Estado |
 |---|---|---|
-| `/` | Institucional (alta conversão, branding premium) | Existe |
-| `/blog`, `/blog/[slug]` | Artigos científicos, cluster de SEO, em MDX | Existe; 3 artigos em `web/src/content/blog/` |
-| `/ferramentas` | Calculadoras renais (lead magnets) | Existe; ver §4 |
+| `/` | Institucional | Existe |
+| `/blog`, `/blog/[slug]` | Artigos em MDX | Existe; 3 artigos em `web/src/content/blog/` |
+| `/ferramentas` | Calculadoras clínicas | Existe; ver §4 |
 | `/lab` | "Lab Evolution", área logada da equipe veterinária: painel, tutores, pacientes, laudos, revisão de leitura por IA, lançamento manual, exportação, registro de óbito, perfil | Existe |
 | `/portal` | Portal do tutor | **Só uma casca:** saudação e atalhos para o site, o blog e as ferramentas, sem dado clínico (`web/src/app/portal/page.tsx`). Portal de verdade: plano, item F-04 |
 | `/auth/*` | Login, cadastro, confirmação de e-mail, callback, recuperar e redefinir senha | Existe |
 | `/legal/privacidade`, `/legal/termos` | Política de privacidade e termos | Existe |
 | `/api/*` | Rotas de servidor (`lab`, `laudos`, `pets`, `tutores`, `cron`, `health`) | Existe; rotas de cron exigem `CRON_SECRET` |
+
+*Intenção de 2026-07 para as rotas públicas:* `/` institucional de alta conversão e branding premium; `/blog` com artigos científicos, cluster de SEO, gerado no servidor; `/ferramentas` com calculadoras renais como lead magnets.
 
 **Estrutura de pastas real** (substitui a "estrutura sugerida" de 2026-07, que previa route groups `(marketing)`, `(conteudo)`, `(ferramentas)`, `(auth)`, `(saas)`; o código não usa route groups):
 
@@ -124,9 +126,9 @@ web/src
 Não complique o MVP, mas deixe a base pronta:
 
 - **Base:** o texto de 2026-07 dizia "PostgreSQL no Supabase já suporta `pgvector`" e marcava como pronto. *Hoje:* nenhuma migration habilita a extensão `vector`. Sem item no plano.
-- **Fase 2 (Automação de Exames):** Vet faz upload do PDF de hemograma. Usar API da OpenAI (Structured Outputs) para ler o PDF, extrair ureia, creatinina, fósforo, e salvar formatado no JSONB do Supabase. Reduz tempo de digitação a zero. *Hoje: implementada.* O destino em JSONB se manteve; o que mudou foi o provedor, o fluxo de reserva e claim e a revisão humana:
+- **Fase 2 (Automação de Exames):** *Texto de 2026-07:* Vet faz upload do PDF de hemograma. Usar API da OpenAI (Structured Outputs) para ler o PDF, extrair ureia, creatinina, fósforo, e salvar formatado no JSONB do Supabase. Reduz tempo de digitação a zero. *Hoje: implementada.* O destino em JSONB se manteve; o que mudou foi o provedor, o fluxo de reserva e claim e a revisão humana:
   - envio do PDF por reserva de upload ao Storage privado (`web/src/app/api/laudos/reserve/`);
-  - leitura pela Edge Function `parse-laudo` (Gemini por padrão, OpenAI como alternativa), com cota de IA por usuário e ciclo de claim, finalização e estorno da cota;
+  - leitura pela Edge Function `parse-laudo` (Gemini quando há chave configurada, senão OpenAI), com cota de IA por usuário e ciclo de claim, finalização e estorno da cota;
   - a Edge Function grava o resultado no laudo com estado "aguardando revisão"; ele só vale depois da **revisão humana** (`web/src/app/api/laudos/[id]/review/`, `web/src/components/lab/AiResultReview.tsx`);
   - o resultado revisado fica em `laudos_pdf.resultado_ia` (JSONB validado por contrato), que é a fonte de verdade lida pela tabela evolutiva e pela exportação; `exam_result_items` deixou de ser escrita ([ADR-005](../architecture/ADR-005-exam-result-items-destino.md) §2);
   - alternativas sem IA: leitura local de PDF e OCR no navegador, lançamento manual e entrada por foto (story `LAB-ING-002`).
@@ -138,8 +140,8 @@ Não complique o MVP, mas deixe a base pronta:
 
 - **"Clinical Luxury":** Design minimalista, focado em ciência e empatia.
 - **Paleta de Cores:** *Texto de 2026-07:* Fundo principal `White` (#FFFFFF) ou `Off-white` (#FAFAFA). Acentos em Tons de `Slate` (Cinza Azulado) para sobriedade e `Sky Blue` (#0ea5e9) para tecnologia/confiança. *Hoje:* tokens próprios `brand` (azul-marinho), `science` e `gold` em `web/src/app/globals.css`, inspirados no [`manual-marca-vet-do-rim.md`](../manual-marca-vet-do-rim.md) mas com valores que não coincidem com os do manual; a conferência paleta × manual e o tema escuro nativo são o item D-01 do plano.
-- **Tipografia:** `Inter` para clareza em dashboards com muitos números, ou `Plus Jakarta Sans` para marketing. *Hoje:* `Inter` para texto e `Playfair Display` para títulos (`web/src/app/layout.tsx`); `Plus Jakarta Sans` não é usada.
-- **Interações:** Zero telas de carregamento brancas (usar skeletons no shadcn/ui). Animações de micro-interação suaves (`transition-all duration-300`). *Hoje:* estado de carregamento do `/lab` em `web/src/app/lab/loading.tsx`, sem shadcn/ui.
+- **Tipografia:** *Texto de 2026-07:* `Inter` para clareza em dashboards com muitos números, ou `Plus Jakarta Sans` para marketing. *Hoje:* `Inter` para texto e `Playfair Display` para títulos (`web/src/app/layout.tsx`); `Plus Jakarta Sans` não é usada.
+- **Interações:** *Texto de 2026-07:* Zero telas de carregamento brancas (usar skeletons no shadcn/ui). Animações de micro-interação suaves (`transition-all duration-300`). *Hoje:* estado de carregamento do `/lab` em `web/src/app/lab/loading.tsx`, sem shadcn/ui.
 - **Acessibilidade:** Contrastes estritos na área de laudos (médicos podem estar com pressa ou em ambientes muito iluminados). *Hoje:* contraste e componente `Field` medidos nas páginas públicas (`docs/ux/especificacao-contraste-e-field.md`); acessibilidade do `/lab`: plano, item B-07 (`ITER-005.1`).
 
 ---
@@ -157,7 +159,7 @@ Arquitetura RDBMS limpa com políticas Row Level Security (RLS). O esboço SQL d
 | `tutores`, `pets` | Tutores e pacientes, por clínica |
 | `laudos_pdf` | Laudos enviados, estado da leitura e resultado revisado (`resultado_ia`, JSONB), fonte de verdade dos exames |
 | `pet_death_events` | Registro de óbito, só acréscimo |
-| `exam_result_items` | Não é mais escrita nem lida pelo app; linhas antigas congeladas ([ADR-005](../architecture/ADR-005-exam-result-items-destino.md)) |
+| `exam_result_items` | Não é mais escrita nem lida pelo app; linhas antigas mantidas como estão ([ADR-005](../architecture/ADR-005-exam-result-items-destino.md)) |
 | `colaboradores`, `triagens`, `follow_ups` | Tabelas herdadas (`colaboradores` guarda o CRMV); nenhuma é lida pelas telas de `web/src` hoje |
 
 Tabelas de controle (claims de IA, limites de taxa, submissões) ficam no schema `private`.
@@ -234,3 +236,4 @@ Situação de cada item em 2026-12-12. O checklist de lançamento final é o ite
 | 2026-12-01 | Aviso de desatualização no topo (`ITER-000`) | `@po` |
 | 2026-12-12 | F-01: conferência contra o repositório. Mantidas visão (§1), decisão de domínio único (§3), estratégia de SEO e de IA (§4, §5) e princípios de UX (§6). Corrigidos stack e versões (§2), rotas e pastas reais (§3), ferramentas contidas (§4), modelo de dados e tenancy por `clinic_id` (§7), segurança pelo `proxy.ts` (§9). Status e roadmap passam a apontar para `STATUS.md` e para o plano, com a situação de cada entrega (§8, §10). Funil de cadastro marcado como alterado pela decisão do dono de 2026-12-02. Corrigidos "Vete do Rim" e "Validadada" | `@pm` |
 | 2026-12-12 | F-01, iteração 2 (gate FAIL do `@qa`): resultado de exame em `laudos_pdf.resultado_ia` conforme a ADR-005 (§5, §7); autorização das rotas por `authorizeClinicalRoute()` (§3, §7, §9); IRA restrita a profissional (§4, §8); CRMV ausente nos artigos (§4); paleta como tokens próprios, conferência no D-01 (§6). Restaurados como registro os textos de 2026-07 que a iteração 1 tinha tirado sem registro: justificativas da stack (inclusive a opção de CMS headless), propósito das rotas, frase da Fase 2 ("Reduz tempo de digitação a zero"), paleta, tipografia e interações originais. Continuam fora, com motivo: o esboço SQL (não corresponde ao banco, §7), a estrutura de pastas com route groups (não existe, §3) e os prazos das fases (vencidos, §8) | `@pm` |
+| 2026-12-12 | F-01, iteração 3 (gate CONCERNS do `@qa`): prefixo *Texto de 2026-07* nos textos restaurados da Fase 2, Tipografia e Interações (§5, §6); redação do provedor de IA igual à §2 (§5); `exam_result_items` com "linhas antigas mantidas como estão" (§7); adjetivos de 2026-07 das rotas públicas movidos para nota de intenção abaixo da tabela (§3) | `@pm` |

@@ -13,7 +13,8 @@
 // L6. Fronteiras de erro: só as do AC21 (classe com getDerivedStateFromError/componentDidCatch, error.tsx/global-error.tsx do Next, react-error-boundary proibida); outra biblioteca de fronteira cai no L3.
 // L7. Fora do alcance: src/app/api/**, src/lib/**, src/proxy.ts, src/types/**, src/content/**.
 // L8. Nome de fronteira (getDerivedStateFromError, componentDidCatch) ou o pacote react-error-boundary montados em tempo de execução (concatenação, variável não literal) ficam fora, como no L4; ler ou chamar esses nomes fora de chave de classe reprova também em uso legítimo (super.componentDidCatch), falha fechado (REL-FIX-041, decisão do @po).
-// L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira, menos nó de tipo (typeOnly, TEST-RF70-02: anotação de parâmetro ou de retorno, typeof, genérico, assinatura em tipo literal, como reset: (error?: Error) => void, não é uso, porque tipo não existe em execução); expressão dentro de as, satisfies e <T>, a classe em extends e a instanciação f<T> continuam lidas; (4) chave error repetida no padrão da fronteira do Next: nada a ampliar, todo elemento error é vigiado. Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
+// L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira, menos nó de tipo (typeOnly, TEST-RF70-02: anotação de parâmetro ou de retorno, typeof, genérico, assinatura em tipo literal, como reset: (error?: Error) => void, não é uso, porque tipo não existe em execução); expressão dentro de as, satisfies e <T>, a classe em extends e a instanciação f<T> continuam lidas; (4) chave error repetida no padrão da fronteira do Next: todo elemento error é vigiado, e a chave computada sem nome de texto falha fechado (L10). Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
+// L10. A REL-FIX-083 (B-119) fecha três formas; onde ampliar, regra por regra: (1) chave computada sem nome de texto no padrão da fronteira do Next ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado com NEXT_COMPUTED_KEY_PROBLEM, sem adivinhar o nome: staticName continua lendo só literal de texto; custo aceito: chave montada de outro nome (['re' + 'set']) também reprova; (2) carregador de módulo por apelido falha fechado com LOADER_PROBLEM: require (identificador ou literal de texto) fora de posição de nome e fora da chamada direta (subindo parênteses, as, satisfies, <T> e !), createRequire (identificador ou literal de texto) em qualquer posição, module.require como valor (receptor por unwrap) ou desestruturado ({ require: r } = module) e require ou import com argumento espalhado; custos aceitos: typeof require, require.resolve, chave de objeto createRequire e o literal de texto require ou createRequire fora de posição de nome (x['require']); ampliar a lista de embrulhos em directCallee ou o receptor module; ficam fora, declarados: .require como valor em outro receptor (process.mainModule.require, Module.prototype.require.call), o pacote em variável (L8), carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4) e o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x'), B-128); (3) typeof error (ou typeof info, typeof error.name) como anotação inteira de parâmetro ou de retorno e o predicado error is Error passam (R-L15, R-L18), porque typeOnly pula esses nós de tipo; mudar typeOnly exige manter RF83_LEGIT limpo.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -402,6 +403,12 @@ function errorUseProblems(file: string, source: string): string[] {
     // REL-FIX-070 (4): todo elemento cuja propriedade é error (não só o 1º); um que não seja identificador falha fechado.
     const elements = pattern?.elements.filter((candidate) => staticName(candidate.propertyName ?? candidate.name) === 'error') ?? []
     const errorNames = elements.map((element) => element.name).filter(ts.isIdentifier)
+    // REL-FIX-083 (1): todo elemento com chave computada sem nome de texto ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado.
+    for (const element of pattern?.elements ?? []) {
+      if (element.propertyName && ts.isComputedPropertyName(element.propertyName) && staticName(element.propertyName) === null) {
+        problems.push(`${file}:${lineOf(element)}: ${NEXT_COMPUTED_KEY_PROBLEM}`)
+      }
+    }
     if (!fn?.body || !pattern || errorNames.length === 0 || errorNames.length !== elements.length
       || pattern.elements.some((candidate) => candidate.dotDotDotToken)) {
       problems.push(`${file}: ${NEXT_BOUNDARY_PROBLEM}`)
@@ -440,6 +447,28 @@ function errorUseProblems(file: string, source: string): string[] {
   // AC22 (a): o identificador arguments, fora de posição de nome de propriedade.
   for (const node of descendants(sf)) {
     if (ts.isIdentifier(node) && node.text === 'arguments' && !isNamePosition(node)) bad(node, 'arguments')
+  }
+
+  // REL-FIX-083 (2): carregador de módulo por apelido falha fechado, com ou sem o pacote no fonte.
+  /** O nó é a expressão chamada de uma chamada, subindo parênteses, as, satisfies, <T> e ! (como unwrap). */
+  const directCallee = (node: ts.Node) => {
+    let top = node
+    while (ts.isParenthesizedExpression(top.parent) || ts.isAsExpression(top.parent) || ts.isSatisfiesExpression(top.parent)
+      || ts.isTypeAssertionExpression(top.parent) || ts.isNonNullExpression(top.parent)) top = top.parent
+    return ts.isCallExpression(top.parent) && top.parent.expression === top
+  }
+  const loaderBad = (node: ts.Node) => problems.push(`${file}:${lineOf(node)}: ${LOADER_PROBLEM}`)
+  for (const node of descendants(sf)) {
+    // Identificador ou literal de texto (inclusive template sem substituição); isNamePosition só compara o nó com parent.name.
+    const named = ts.isIdentifier(node) || ts.isStringLiteralLike(node) ? node.text : null
+    if (named === 'require' && !isNamePosition(node as ts.Identifier) && !directCallee(node)) loaderBad(node)
+    if (named === 'createRequire') loaderBad(node)
+    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && accessedName(node) === 'require' && !directCallee(node)) {
+      const receiver = unwrap(node.expression)
+      if (ts.isIdentifier(receiver) && receiver.text === 'module') loaderBad(node)
+    }
+    if (ts.isBindingElement(node) && staticName(node.propertyName) === 'require') loaderBad(node)
+    if (ts.isCallExpression(node) && loaderCall(unwrap(node.expression)) && node.arguments.some(ts.isSpreadElement)) loaderBad(node)
   }
 
   const allowed = (id: ts.Identifier, name: string, boundary = false) => {

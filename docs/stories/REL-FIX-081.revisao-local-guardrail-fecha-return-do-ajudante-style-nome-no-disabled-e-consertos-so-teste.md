@@ -1,6 +1,6 @@
 # REL-FIX-081 — Revisão local do laudo: o guardrail do aviso e do botão fecha o `return` de ajudante de render e de IIFE, o `<style>` que esconde o aviso, o global do DOM no `disabled` e passa a dizer como ampliar as listas (só testes)
 
-**Status:** Ready (2026-12-12; GO 8/10 do `@po`; "Decisões do `@po`" prevalecem sobre o Desenho)
+**Status:** Ready for Review (2026-12-12; implementada pelo `@dev`, aguardando gate do `@qa`; GO 8/10 do `@po`; "Decisões do `@po`" prevalecem sobre o Desenho)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-118** de `docs/plano-conclusao-2026-12.md:168` (o que sobra do gate da `REL-FIX-069`, B-93): achados `TEST-RF69-01`, `TEST-RF69-02`, `TEST-RF69-03` e `MNT-RF69-01` (todos low) de `docs/qa/gates/REL-FIX-069-revisao-local-guardrail-ve-ancestrais-lista-de-atributos-disabled-e-setphase.yml` (`issues:` em `:175-247`; mutantes do `@qa` em `mutations.ataques_do_qa`, `:100-133`; linha proposta em `closure_proposals.linha_nova_proposta`, `:280`). Story de origem: `docs/stories/REL-FIX-069.revisao-local-guardrail-ve-ancestrais-lista-de-atributos-disabled-e-setphase.md` (Done, no `main`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,15 d** (a linha diz 0,1 d; o `@po` somou cinco regras curtas, ver decisão 7; palpite, não medido). Baixa prioridade.
@@ -215,16 +215,16 @@ Mutantes de **mensagem** (AC4), amostras do texto: M1 `aria-busy={phase === 'ext
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-069` (D2 e AC1 a AC5) e o gate dela (`issues:` `TEST-RF69-01` a `MNT-RF69-01`), e `leitura-local-erros.test.ts` (`:1790-2361`, `:937-946`, `:959`, `:1112`).
-- [ ] Base: `leitura-local-erros` 27/27, pasta `guardrails` e `npm test` na cabeça do worktree (hoje 27, 843 e 2364); cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] **Vermelho (AC1):** montadores a partir do fonte real (ajudante, IIFE, componente de módulo, `export` trocado, `return` antecipado, portal) e amostras sobre o `A3C`, com `componentReturnProblems` devolvendo `[]`; ver vermelho; implementar (a) a (d); ver verde; fonte real `[]`; H01 a H06, A03, A04, A08 e A08b reprovados pelo verificador (AC8).
-- [ ] **Vermelho (AC2):** amostras e S01 a S04 com `styleInjectionProblems` devolvendo `[]`; implementar; fonte real `[]`.
-- [ ] **Vermelho (AC3):** amostras e D01 a D05, D08 e C05 com `disabledPropOnlyProblems` devolvendo `[]`; implementar (a) e (b); confirmar que `disabledNameProblems` continua aceitando `disabled || ocupado` e que o novo **não** entrou em `rf69Problems`.
-- [ ] **Vermelho (AC4):** testes de mensagem (M1 a M5, nomes citados existem no arquivo); trocar só o texto dos três `*_FIX` e o argumento de conserto em `:1837` (constante nova do `phase`); **não** tocar em `:1823` nem em `excerpt`; medir o maior comprimento (≤ 300, Q25e).
-- [ ] Conferir AC5 (legítimos), AC6 (comentários de limite), AC7 a AC11 (`git diff -U0`, contagens, `rg` dos invisíveis, arquivos tocados).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
-- [ ] Mutantes (AC8): cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem; apagar a cópia.
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-069` (D2 e AC1 a AC5) e o gate dela (`issues:` `TEST-RF69-01` a `MNT-RF69-01`), e `leitura-local-erros.test.ts` (`:1790-2361`, `:937-946`, `:959`, `:1112`).
+- [x] Base: `leitura-local-erros` 27/27, pasta `guardrails` e `npm test` na cabeça do worktree (hoje 27, 843 e 2364); cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
+- [x] **Vermelho (AC1):** montadores a partir do fonte real (ajudante, IIFE, componente de módulo, `export` trocado, `return` antecipado, portal) e amostras sobre o `A3C`, com `componentReturnProblems` devolvendo `[]`; ver vermelho; implementar (a) a (d); ver verde; fonte real `[]`; H01 a H06, A03, A04, A08 e A08b reprovados pelo verificador (AC8).
+- [x] **Vermelho (AC2):** amostras e S01 a S04 com `styleInjectionProblems` devolvendo `[]`; implementar; fonte real `[]`.
+- [x] **Vermelho (AC3):** amostras e D01 a D05, D08 e C05 com `disabledPropOnlyProblems` devolvendo `[]`; implementar (a) e (b); confirmar que `disabledNameProblems` continua aceitando `disabled || ocupado` e que o novo **não** entrou em `rf69Problems`.
+- [x] **Vermelho (AC4):** testes de mensagem (M1 a M5, nomes citados existem no arquivo); trocar só o texto dos três `*_FIX` e o argumento de conserto em `:1837` (constante nova do `phase`); **não** tocar em `:1823` nem em `excerpt`; medir o maior comprimento (≤ 300, Q25e).
+- [x] Conferir AC5 (legítimos), AC6 (comentários de limite), AC7 a AC11 (`git diff -U0`, contagens, `rg` dos invisíveis, arquivos tocados).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
+- [x] Mutantes (AC8): cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem; apagar a cópia.
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -418,9 +418,143 @@ Para o orquestrador (o `@po` não edita o plano).
 | B-NN | Revisão local do laudo, o que sobra da validação da `REL-FIX-081` (B-118), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: o `onClick` do botão "Extrair parâmetros gratuitamente" que retorna antes de `extract()` (`onClick={() => { if (!length) return; void extract() }}`) deixa o botão sem efeito e passa em tudo (0/27 no arquivo, 0/2364 na suíte, `tsc` e `eslint` 0, medido pelo `@po`); aceitar só `() => void extract()` e `() => { void extract() }` ou declarar junto do N07 da `REL-FIX-069`. Baixa prioridade | `@dev` `@qa` | B-118 | 0,05 d | Teste que falha com o retorno antecipado no `onClick`, aplicado ao fonte real pela AST, pelo verificador e não pela montagem, e passa no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
 ```
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-12, tarefa `dev-develop-story` em modo YOLO. Worktree `wt-b118`, branch `local/b118`, base `origin/main` `dbbffd5`. Node v22.23.5, TypeScript 5.9.3. Evidências e scripts fora do repositório: `/tmp/claude-0/s/720494000742/scratchpad/dev-b118/`.
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `a772033` | `test(lab): testes vermelhos dos verificadores novos da revisão local [B-118]` |
+| `7a3795b` | `test(lab): guardrail da revisão local fecha return, style, nome no disabled e consertos [B-118]` |
+| `e5021b9` | `test(lab): reforço do mutante V08, condição de COMPONENT_RETURNS vale uma vez [B-118]` |
+| (este) | `docs(story): REL-FIX-081 implementada, aguardando gate do @qa [B-118]` |
+
+### Contagens (antes, na cabeça do worktree, e depois)
+
+| Medida | Antes | Depois |
+|---|---|---|
+| `leitura-local-erros.test.ts`: testes executados | 27/27 | **32/32** |
+| `grep -c '^test('` | 27 | **32** |
+| ocorrências de `assert.` | 83 | **110** |
+| linhas do arquivo | 2361 | 2883 |
+| pasta `web/tests/unit/guardrails/*.test.ts` | 843/843 | **848/848** |
+| `npm test` da raiz | 2364/2364, "Piso de cobertura: OK." | **2369/2369**, 0 falha, 0 pulado, 0 todo, "Piso de cobertura: OK." |
+| cobertura `src/lib/**` (linhas, branches, funções) | 95.06%, 94.40%, 94.87% | 95.06%, 94.40%, 94.87% (pisos 93, 92, 92) |
+| cobertura `src/app/api/**` | 93.95%, 91.94%, 95.12% | 93.95%, 91.94%, 95.12% (pisos 91, 84, 94) |
+
+### Vermelho e verde
+
+- **Vermelho** (`a772033`): os cinco testes `REL-FIX-081` e os montadores, com os três verificadores devolvendo `[]` e os consertos antigos. Arquivo: 32 testes, **4 falhas**, AC5 verde por desenho. Primeiras mensagens: AC1 "ajudante com `<fieldset disabled>` em volta da chamada no botão: o verificador não acusou nada"; AC2 "`<style>` aberto: o verificador não acusou nada"; AC3 "disabled || !length: o verificador não acusou nada"; AC4 "M1: conserto de (l) sem citar PATH_ATTRIBUTES: …". `eslint` e `tsc` do arquivo em 0.
+- **Verde** (`7a3795b`): os três verificadores (`componentReturnProblems`, `styleInjectionProblems`, `disabledPropOnlyProblems`), as constantes `REVIEW_COMPONENT`, `COMPONENT_RETURNS`, `RETURN_PATH_KINDS`, `STYLE_TAGS` e os consertos; 32/32.
+- **Linhas existentes trocadas** (`git diff -U0 origin/main`, só 4 linhas `-`, todas autorizadas pelo AC7 e pela decisão 4): `:1837` (último argumento de `finding` passa a `PHASE_VALUE_FIX`), `:1843` `ALERT_PATH_FIX` (84 caracteres, texto do exemplo do `@po`), `:1844` `BUTTON_PATH_FIX` (83, idem) e `:1942` `PHASE_CALL_FIX` (89, cita `PHASE_PLACES`). `PHASE_VALUE_FIX` (68) entra como linha nova logo abaixo de `:1844`. `:1823`, `excerpt`, `PathRule`, `assertFindingShape` e todas as asserções antigas: intactos. Nenhum `skip`, `todo` ou `only`; nenhum `console.*` novo; nenhum arquivo escrito pelo teste; imports `:6-10` iguais.
+- **Teto de 300 caracteres:** Q25e foi a **297** `(l)` e **295** `(k)` (medido por sonda numa cópia). A maior mensagem dos verificadores novos sobre os 21 mutantes é **286**. A sonda achou uma de **315** (H05: o parâmetro tipado de `BotaoExtrair` inteiro no excerto de `disabledPropOnlyProblems`); corrigido antes do commit verde (cita só o nome do parâmetro e a função dona) e preso por um laço novo no AC4 que passa `assertFindingShape` nos três verificadores sobre todo mutante (o mutante V20 abaixo prova).
+
+### Provas em cópia (AC8)
+
+Cópia `git archive HEAD` do repositório inteiro (`7a3795b`) fora da árvore, `web/node_modules` por link. Base da cópia: `tsc --noEmit -p .` 0, arquivo 32/32. Os mutantes foram gerados pelo **próprio montador do teste** (`rf81Mutants`, com `test` trocado por função vazia numa cópia do arquivo, numa pasta temporária apagada em seguida) e aplicados ao componente **um por vez**; para cada um: `tsc --noEmit -p .` do `web/`, `eslint` do componente e `node --test` do arquivo do guardrail. Componente restaurado e conferido por `cmp` no fim.
+
+| Mutante | `tsc` | `eslint` | Arquivo (falhou/total) | Teste `REL-FIX-081` do AC: asserção e primeira mensagem |
+|---|---|---|---|---|
+| H01 | 0 | 0 | 8/32 | AC1, "fonte real": `(l) …:238: o alerta está no return de função anônima, fora do return de LocalExtractionReview()` |
+| H02 | 0 | 0 | 4/32 | AC1, "fonte real": `(k) …:206: o botão está no return de função anônima, …` |
+| H03 | 0 | 0 | 7/32 | AC1, "fonte real": `(k) …:191: o botão está no return de botaoExtrair(), …` |
+| H04 | 0 | 0 | 9/32 | AC1, "fonte real": `(l) …:191: o alerta está no return de avisoErro(), …` |
+| H05 | 0 | 0 | 8/32 | AC1, "fonte real": `(k) …:48: o botão está no return de BotaoExtrair(), …` |
+| H06 | 0 | 0 | 10/32 | AC1, "fonte real": `(l) …:191: o alerta está em avisoErro(), fora do return de LocalExtractionReview()` |
+| A03 | 0 | 0 | 6/32 | AC1, "fonte real": `(l) …:48: function LocalExtractionReview sem export` (e a reexportação `Envolto as LocalExtractionReview`) |
+| A04 | 0 | 0 | 2/32 | AC1, "fonte real": `(l) …:191: return antecipado em LocalExtractionReview(): if (error) return null` |
+| A08 | 0 | 0 | 3/32 | AC1, "fonte real": `(l) …:238: CallExpression entre o alerta e o return: createPortal((…` |
+| A08b | 0 | 0 | 4/32 | AC1, "fonte real": `(l) …:240: CallExpression entre o alerta e o return: createPortal((…` |
+| S01 | 0 | 0 | 2/32 | AC2, "fonte real": `(l) …:237: <style> no componente pode esconder o aviso por seletor` |
+| S02 | 0 | 0 | 2/32 | AC2, "fonte real": `(l) …:237: dangerouslySetInnerHTML no componente: …` |
+| S03 | 0 | 0 | 2/32 | AC2, "fonte real": `(l) …:240: <style> no componente …` |
+| S04 | 0 | 0 | 2/32 | AC2, "fonte real": `(l) …:237: <link> no componente …` |
+| D01 | 0 | 0 | 6/32 | AC3, "fonte real": `(k) …:209: disabled do botão de extração usa length` |
+| D02 | 0 | 0 | 6/32 | AC3, "fonte real": `… usa status` |
+| D03 | 0 | 0 | 6/32 | AC3, "fonte real": `… usa closed` |
+| D04 | 0 | 0 | 8/32 | AC3, "fonte real": `… usa event` |
+| D05 | 0 | 0 | 8/32 | AC3, "fonte real": `… usa window` |
+| D08 | 0 | 0 | 5/32 | AC3, "fonte real": `(k) …:49: disabled ligado fora dos parâmetros de LocalExtractionReview(), disabled = travarProp \|\| !file.na…` |
+| C05 | 0 | 0 | 3/32 | AC3, "fonte real": `(k) …:205: disabled ligado fora dos parâmetros …, parâmetro de função anônima: disabled`; AC1, "fonte real": `(k) …:205: o botão está em função anônima, …` |
+
+Em **todos** o teste do AC cai na asserção "fonte real", com a mensagem do verificador; nenhum com "nó não encontrado para envolver", "trecho não encontrado", "o verificador não acusou nada" ou "esperado (l), veio (k)". Os demais testes que caem junto (contados no `falhou/total`) são âncoras antigas e montagem dos mutantes de teste sobre o fonte já alterado, como a story previa. Os mutantes foram medidos sobre `7a3795b`; o reforço `e5021b9` só acrescenta uma amostra ao AC1.
+
+### Mutantes próprios dos verificadores novos
+
+24 mutantes do código do teste, cada um sozinho numa segunda cópia (`git archive HEAD`), `node --test` do arquivo; arquivo restaurado e conferido por `cmp`.
+
+| # | Mutação | Resultado | Primeira falha |
+|---|---|---|---|
+| V01 | (a) não confere `export` | morto 1/32 | AC1 "componente sem export: o verificador não acusou nada" |
+| V02 | (a) não confere reexportação | morto 1/32 | AC1 "export { Envolto as Tela }: (l) sem citar Envolto" |
+| V03 | (b) não confere o dono do `return` | morto 2/32 | AC1 "ajudante com `<fieldset disabled>` …: não acusou nada" |
+| V04 | (b) não para na primeira função | morto 1/32 | AC1 "H06: (l) sem citar avisoErro()" |
+| V05 | (c) lista de nós não conferida | morto 2/32 | AC1 "createPortal no alerta: não acusou nada" |
+| V06 | (c) `&&`/`?:` fora da lista curta | morto 2/32 | AC1 e AC5 "fonte real" |
+| V07 | (d) último comando não aceito | morto 2/32 | AC1 e AC5 "fonte real" |
+| V08 | (d) condição de `COMPONENT_RETURNS` repetida aceita | **vivo** em `7a3795b`; **morto** depois do reforço `e5021b9` (1/32, AC1 "if (phase === 'saved') return null repetido: não acusou nada") | — |
+| V09 | (d) `return` de função aninhada contado | morto 2/32 | AC1 e AC5 "fonte real" |
+| V10 | (d) `COMPONENT_RETURNS` vazia | morto 2/32 | AC1 e AC5 "fonte real" |
+| V11 | (d) qualquer `if` aceito | morto 2/32 | AC1 "if (error) return null …: não acusou nada" |
+| V12 | (b) só o alerta, sem o botão | morto 2/32 | AC1 "ajudante … no botão: não acusou nada" |
+| V13 | nome da arrow em `const` perdido | morto 1/32 | AC1 "H06: (l) sem citar avisoErro()" |
+| V14 | `STYLE_TAGS` sem `link` | morto 1/32 | AC2 "`<link />` autofechado: não acusou nada" |
+| V15 | só elemento de abertura | morto 1/32 | AC2 "`<style />` autofechado: não acusou nada" |
+| V16 | sem `dangerouslySetInnerHTML` | morto 1/32 | AC2 "dangerouslySetInnerHTML: não acusou nada" |
+| V17 | nome no `disabled` não conferido | morto 1/32 | AC3 "disabled \|\| !length: não acusou nada" |
+| V18 | ligações de `disabled` não conferidas | morto 2/32 | AC3 "Tela({ disabled, file }) com const disabled = !file: não acusou nada" |
+| V19 | parâmetro de qualquer função aceito | morto 1/32 | AC3 "C05: não acusou nada" |
+| V20 | excerto do parâmetro inteiro (mensagem longa) | morto 1/32 | AC4 "H05, três verificadores: mensagem com 344 caracteres" |
+| V21 | conserto do `phase` volta ao da lista | morto 1/32 | AC4 "M2: conserto do phase sem citar phase" |
+| V22 | conserto do alerta sem `ANCESTOR_TAGS` | morto 1/32 | AC4 "M1: conserto de (l) sem citar ANCESTOR_TAGS" |
+| V23 | conserto do (d) cita lista inexistente | morto 1/32 | AC4 "A04 (d): conserto sem citar COMPONENT_RETURNS" |
+| V24 | (a) aceita zero declarações | morto 1/32 | AC1, `TypeError` (o verificador quebra ao ler `modifiers` de `undefined`; cai, mas por exceção, não por asserção) |
+
+Total: 24 mutantes, 23 mortos na primeira rodada, 1 vivo (V08) morto pelo reforço em commit separado; 0 equivalente.
+
+### Gate local (da raiz do worktree, depois de `e5021b9`)
+
+`npm run lint` 0; `npm run typecheck` 0; `npm test` 2369/2369 com "**Piso de cobertura: OK.**" (`src/lib/**` 93/98 arquivos, 95.06% linhas; `src/app/api/**` 21/21, 93.95%); `npm run check:migrations` "Migration integrity PASS: 45 active file(s)". `guardrails-sem-import.test.ts` e `erros-nos-componentes.test.ts` verdes sem edição (pasta 848/848). AC11: o `rg` dos invisíveis nos dois arquivos tocados não acha nada. AC10: `git diff --stat origin/main` mostra só o arquivo de teste e esta story.
+
+### Decisões e desvios
+
+- `[AUTO-DECISION]` Problemas do componente inteiro, (a) `export` e (d) `return` antecipado, saem com **as duas tags**, `(l)` e `(k)` → motivo: o embrulho e o `return` antecipado escondem o alerta e o botão juntos; os mutantes A03 e A04 pedem `(l)` e recebem os dois.
+- `[AUTO-DECISION]` Cada condição de `COMPONENT_RETURNS` vale **uma vez** no componente → motivo: lista fechada; sem isso, um segundo `if (phase === 'saved') return …` passaria (V08). Amostra no AC1.
+- `[AUTO-DECISION]` (b): a subida para no primeiro `return` **ou** na primeira função; função antes de `return` (arrow de expressão, H06; IIFE de expressão, C05) vira problema citando a função dona → motivo: falha fechada sem depender da mensagem antiga "não está sob um return".
+- `[AUTO-DECISION]` O teste do AC4 lê o próprio arquivo com `readFileSync(import.meta.filename)` e `ts` (sem import novo) e confere que **todo nome em maiúsculas com `_`** citado em qualquer conserto medido existe como `const` do arquivo (além da lista explícita) → motivo: pega nome que sumir de qualquer conserto, não só dos quatro.
+- `[AUTO-DECISION]` Laço extra no AC4: `assertFindingShape` dos três verificadores sobre **todo** mutante da story → motivo: a sonda achou uma mensagem de 315 caracteres que os testes por AC não mediam (só olhavam o verificador do próprio AC).
+- Amostra certa a mais no AC1: `if (phase === 'saved') return null` no `A3C` (a condição listada é aceita).
+- `PHASE_CALL_FIX` tem texto próprio (89 caracteres), não o do `@po` (92); os de `ALERT_PATH_FIX` e `BUTTON_PATH_FIX` são os exemplos do `@po`.
+- Montador H05 no teste: o componente de módulo recebe `phase`, `disabled` e `onExtract` tipados, para o mesmo texto valer no `tsc` da cópia (0 erro).
+
+### Achados novos para o `@qa` e o `@po` (não implementados; fora dos ACs)
+
+- **X01, alerta movido para o `return` de `if (phase === 'saved')`** (a condição listada em `COMPONENT_RETURNS`) e tirado do `return` principal: `tsc` 0, `eslint` 0, **3/32 só pela razão errada** (`REL-FIX-031 AC3` "trecho não encontrado para a alteração", `REL-FIX-069 AC1` "Q23: esperado (l), veio (k)", `REL-FIX-081 AC4` "M1: esperado (l), veio (k)", todos montagem). `componentReturnProblems` aceita por desenho (o dono é o componente e o `return` é listado). Na tela, o aviso só apareceria na fase salva (julgado por leitura). Fechamento sugerido: exigir que o `return` dono do alerta e do botão seja o **último comando** do corpo. Medido na cópia (`mutantes-limites.log`).
+- **S05** (`document.createElement('style')` num efeito) medido: `tsc` 0, `eslint` 0, **0/32** no arquivo; segue vivo e declarado (AC6).
+
+### Não conferido
+
+- **Suíte inteira por mutante:** não rodada; cada mutante só no arquivo do guardrail (32 testes). O `npm test` com cobertura só na base e no fim (sem mutante).
+- **Navegador e E2E:** não rodados; o efeito dos mutantes na tela foi julgado por leitura.
+- **Mutantes da story sobre `e5021b9`:** medidos sobre `7a3795b`; o reforço só acrescenta uma amostra ao AC1 (a asserção "fonte real" vem antes dela).
+- `React.createElement('style', …)` e `cloneElement` fora de JSX: não medidos (mesma família do S05).
+- **CI**, Node além de v22.23.5 e **CodeRabbit** (CLI só no WSL do dono): não executados. O diagnóstico SYNAPSE anexado ao pedido não foi rodado (fora do escopo da story).
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/leitura-local-erros.test.ts` | por acréscimo no fim (seção `REL-FIX-081`, `:2365` em diante): constantes `REVIEW_COMPONENT`, `COMPONENT_RETURNS`, `RETURN_PATH_KINDS`, `STYLE_TAGS` e consertos; `functionLabel`, `alertParagraph`; verificadores `componentReturnProblems` `(l)`/`(k)`, `styleInjectionProblems` `(l)`, `disabledPropOnlyProblems` `(k)`; `rf81Problems`, `editAt`, `rf81Points`, `rf81Mutants`, `fixOf`; cinco testes `REL-FIX-081 AC1` a `AC5`; comentário de limites. Linhas existentes trocadas, só no texto: `:1837`, `:1843`, `:1844`, `:1942`; `PHASE_VALUE_FIX` acrescentada abaixo de `:1844` |
+| `docs/stories/REL-FIX-081.revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.md` | esta story: status, caixas, Dev Agent Record, File List, Change Log |
+
+Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/` nem `web/tests/unit/support/`.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-118 a partir do gate da `REL-FIX-069`, com os mutantes e as regras medidos em cópia de `dbbffd5`. |
 | 2026-12-12 | `@po` (Pax) | Validada GO (8/10). Status: Draft → Ready. Ataque medido em cópia: AC1 ganha `export`, lista curta de nós no caminho e lista fechada de `return` (A03, A04, A08, A08b); AC2 ganha `<link>` (S04); AC3 ganha a ligação de `disabled` (D08, C05); AC4 fica nos consertos curtos, sem tocar em `:1823` (medido: 297 e 295 de 300); `onClick` que retorna cedo vai para linha nova. Estimativa 0,15 d. |
+| 2026-12-12 | `@dev` (Dex) | Implementada só em teste (`a772033` vermelho, `7a3795b` verde, `e5021b9` reforço do V08): três verificadores novos, consertos que dizem qual lista ampliar, cinco testes `REL-FIX-081`. Arquivo 27 → 32 testes, pasta 843 → 848, `npm test` 2364 → 2369, "Piso de cobertura: OK.". 21 mutantes da story mortos na asserção "fonte real" em cópia (`tsc` e `eslint` 0); 24 mutantes próprios, 1 vivo (V08) fechado por reforço. Achado novo X01 para o `@qa`/`@po`. Status: Ready → Ready for Review. |

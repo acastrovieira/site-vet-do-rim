@@ -706,6 +706,28 @@ Nenhum dos 7 vivos é equivalente: O3, O4 e O5 mostram o separador cru ou fora d
 - As leituras de PyYAML 6.0.3 e `yaml` 2.9.0 da story não foram refeitas pelo `@dev`, salvo a sonda do U+00A0 (com o PyYAML 6.0.1 instalado aqui, não o 6.0.3).
 - CodeRabbit (CLI só no WSL do dono); CI do PR; outras versões do Node e outros sistemas.
 
+## QA Results
+
+**Revisor:** Quinn (`@qa`) · **Data:** 2026-12-12 · **Cabeça revisada:** `b8469e7` (base `0066dc2`, código de `dbbffd5`) · **Gate:** `docs/qa/gates/REL-FIX-079-guardrails-de-workflow-reprovam-continuacao-de-valor-em-persist-credentials-e-node-version.yml`
+
+**Veredito: CONCERNS** (iteração 1, não bloqueante). AC1 a AC13 cumpridos, conferidos por execução própria; o CONCERNS vem de um achado anterior e fora do escopo da B-121 (SEC-RF79-01).
+
+- **Escopo:** `git diff 0066dc2..HEAD` só no arquivo de teste (195 linhas `+`, 0 `-`; só inserções, G2, G3 e os testes antigos byte a byte iguais) e nesta story; `.github/`, `web/src` e `package.json` sem diff. Os 479 nomes da base estão na cabeça; 65 novos; `test(` 94 → 101, `assert.` 270 → 294; sem `skip`, `only`, `todo` nem `console.`. Os três blocos `ts` da story estão no arquivo letra a letra. 0 caractere invisível ou de controle literal no teste e na story. `guardrails-sem-import` 3/3.
+- **Gate local (raiz do worktree):** lint 0, typecheck 0, `npm test` **2429/2429**, "Piso de cobertura: OK." (`src/lib/**` 95,06% de linhas, `src/app/api/**` 93,95%), `check:migrations` PASS. Base `0066dc2` remedida: 2364 (+65).
+- **Vermelho e verde:** `184c9d6` 44/543 (43 por "nenhuma linha acusada", 1 por "Missing expected exception"); detector vazio na cabeça 45/544; cabeça 544/544.
+- **SEC-RF73-01 refeita:** N1 e P1 no `ci.yml`, no `deploy-edge-function.yml`, no `backup-restore-test.yml` e no `schema-drift.yml` (e com linha em branco, duas continuações, fim sem LF, U+2028 no fim): pasta 908 com 59 falhas na cabeça (a mensagem diz arquivo, linha e conserto) e 843/843 na base.
+- **Comparação em massa:** 12000 formas geradas (posição, recuo, separador, forma da chave, valor, fim do arquivo), lidas pelo PyYAML 6.0.3, pelo libyaml e pelo `yaml` 2.9.0: **0 continuação aceita**. 59 formas passam e são lidas com outro valor, todas da classe "valor, espaço Unicode, `#`" na linha da chave (SEC-RF79-01, média, anterior: passa também em `dbbffd5`). Falso positivo: só com CR, U+0085, U+2028 ou U+2029 (custo da D1); 0 sem separador.
+- **Limites declarados (item (x)):** recuo começado por TAB, U+00A0, U+3000, U+000B ou U+000C e recuo 10 ou 9: PyYAML e libyaml recusam, `yaml` 2.9.0 acusa erro e lê o literal; não são burla.
+- **Falsos positivos:** os 4 fixados são aceitáveis; nas formas legítimas do `@qa` só reprova a lista em bloco de matriz (o `lista-em-bloco` fixado). `node-version: ${{ matrix.node }}` e `node-version-file` no `with` do setup-node reprovam pelo G3 de hoje, não pelo detector novo.
+- **Mutantes:** 71 aplicados, 60 mortos. Da story, QK7, QK7dq e M1 a M25 mortos com as contagens do Dev Agent Record; M24 vivo e equivalente em segurança (provado: só acusa a mais); `Q1b` e `QT2` vivos (limite declarado). Do `@dev`, os 14 mortos. Próprios do `@qa` (25): 17 mortos, 5 equivalentes (Q24 e Q35 provados; Q02, Q03, Q29 só acusam a mais) e 3 lacunas low (TEST-RF79-01).
+- **Reforço do `@dev`:** coerente com a D1 e com AC1 e AC3; o total +65 em vez de +64 não pede nova validação, mas pede anotação do `@po` ou do orquestrador (números 544, 908, 2429).
+- **Achados:** SEC-RF79-01 (média, fora do escopo); SEC-RF79-02 (low, teórico: chave em outra caixa ao lado da certa); TEST-RF79-01 (low, mutantes Q09, Q13, Q17); TEST-RF79-02 (low, achado do `@dev`: linha só com espaços e U+00A0 sai vazia na mensagem). Todos para uma linha nova B-NN, separada da B-123.
+- **Condições:** COND-RF79-01 (CI do PR verde, base do main mais 65, piso OK) e COND-RF79-02 (rebase sobre o `main` e gate local refeito).
+- **Não executado:** CI, rebase, leitura das formas pelo runner do GitHub Actions, código das ações relido, mutantes com a suíte inteira, formas da B-123, E2E e build, CodeRabbit (CLI só no WSL do dono).
+
+`[AUTO-DECISION]` Status mantido em Ready for Review (motivo: o `@qa` só edita QA Results; o orquestrador põe Done depois do merge).
+`[AUTO-DECISION]` Achados do `@qa` numa linha B-NN e não na B-123 (motivo: não são continuação; outra natureza).
+
 ## Change Log
 
 | Data | Autor | Mudança |

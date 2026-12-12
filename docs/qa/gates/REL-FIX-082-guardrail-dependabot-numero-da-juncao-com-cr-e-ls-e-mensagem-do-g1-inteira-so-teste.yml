@@ -1,0 +1,348 @@
+schema: 1
+storyId: REL-FIX-082
+story: 'REL-FIX-082'
+title: 'Guardrail do dependabot.yml: número da linha certo com CR, U+2028 e U+2029 no meio da linha, e mensagem do G1 conferida inteira (pendências low do gate da REL-FIX-072) (só teste, item B-120)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC13 cumpridos e conferidos pelo @qa por execução. O ponto central (código de
+  verificador substituído, não só acrescentado) foi conferido de forma independente: as 63 linhas removidas do arquivo
+  de teste são 48 de verificador, 5 de chamada trocada por g1Own e 10 de comentário, nenhuma asserção, nenhum test(
+  e nenhuma tabela; os 26 testes antigos seguem com o mesmo nome, na mesma ordem e com o mesmo corpo (fora as 3
+  chamadas trocadas, que ficam mais fortes). Comparação diferencial própria (40000 textos, gerador do @qa): nenhum
+  texto em que o novo aprova e o antigo reprovava, ou o contrário; os campos que decidem são idênticos em todos;
+  details difere só em textos com CR, U+2028 ou U+2029 (282), por número e ordem (233) ou por uma entrada a menos que
+  o código antigo punha num número errado (49, INFO-RF82-01). Número fora de 1 até o total: 166 textos no antigo, 0
+  no novo; os 1916 números da regra do nome passam no oráculo de linha e os 16539 casos do oráculo causal também. Gate
+  local: lint 0, typecheck 0, npm test 2370/2370 (2368 + 2), "Piso de cobertura: OK.", check:migrations 0. Os 17
+  mutantes exigidos morrem; 6 de 6 da amostra do @dev morrem (CD4 vivo pela D4, número certo). Dos 22 mutantes
+  próprios, 15 morrem, 1 é equivalente provado, 1 é da classe D4 e 5 ficam vivos sem ser equivalentes (3 achados
+  low, TEST-RF82-01 a 03, todos de sem amostra no código novo; nenhum muda o que o G1 aprova no arquivo real).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-12T14:49:18Z'
+base: 8dd909a
+head: 3ada32c
+branch: 'local/b120 (worktree wt-b120, sobre 8edb32e; o main já está em 9b42d0d, PR que não toca este arquivo; rebase a cargo do orquestrador; sem push, sem PR)'
+commits_reviewed: >-
+  65e4b22 (testes vermelhos), 00d5622 (A1 e B1), b1a301e (ligação de g1Own, reforço do mutante D12), 3ada32c (story
+  do @dev). Base de comparação 8dd909a (story validada pelo @po, GO 9/10). Cadeia de pais conferida (65e4b22 sobre
+  8dd909a, linear até 3ada32c); em cada um dos quatro commits e na base, o arquivo de teste e a story têm 0 caractere
+  invisível ou de controle literal (Cc fora o LF, Cf, Zl, Zp, Co e Zs fora o espaço; inclui CR, U+2028, U+2029,
+  U+00A0, U+3000, U+FEFF e U+0085), por ponto de código.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): o @qa só edita QA Results (motivo: instrução da missão). O
+  orquestrador põe Done depois do merge.
+
+environment:
+  worktree: >-
+    npm run lint, npm run typecheck, npm test e npm run check:migrations da raiz do worktree, na cabeça 3ada32c (Node
+    v22.23.5; web/node_modules por link). Árvore limpa antes deste gate.
+  copia: >-
+    git archive HEAD do repositório inteiro em rascunho (fora da árvore), web/node_modules por link. Para a
+    comparação diferencial, duas cópias do arquivo de teste como módulos (base 8dd909a e HEAD), com o import de
+    node:test trocado por uma função vazia e um export de analyze, g1Failure, updateItems e groupsOf no fim; nada
+    disso foi versionado. Mutantes por troca de trecho que casa uma vez, um por vez, timeout 120 s, arquivo
+    restaurado e conferido por igualdade (controle 28/28 antes e depois).
+  node: >-
+    O CI usa Node 22.18.0 (.github/workflows/ci.yml, node-version nos 5 jobs; só leitura). O arquivo isolado deu
+    28/28 em 22.18.0 (baixado de nodejs.org, SHA-256 conferido com SHASUMS256.txt), em 22.23.5 e em 24.22.3; o
+    sufixo do AssertionError é o mesmo nas três versões para equal, deepEqual e ok.
+
+diff_scope: >-
+  git diff 8dd909a..HEAD --name-only (e 8edb32e..HEAD): só web/tests/unit/guardrails/dependabot.test.ts e a story.
+  git diff --stat 8dd909a..HEAD -- .github web/src package.json web/package.json: vazio. Imports do arquivo: só
+  node:assert/strict, node:fs, node:path e node:test; guardrails-sem-import.test.ts 3/3. 0 ocorrência de console. e
+  de webGroupsRegion no arquivo; nenhum only, skip ou todo.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/).'
+  typecheck: 'exit 0.'
+  test: >-
+    2370/2370, fail 0, skipped 0, todo 0 (2368 da base + 2). src/lib/** linhas 95,06% (piso 93), branches 94,40%
+    (92), funções 94,87% (92); src/app/api/** linhas 93,95% (91), branches 91,94% (84), funções 95,12% (94);
+    "Piso de cobertura: OK.".
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s)".'
+  pasta_guardrails: '845/845 (node --test tests/unit/guardrails/*.test.ts).'
+  arquivo_isolado: '28/28, duration_ms 435 (menos de 1 s).'
+
+red_green:
+  vermelho_65e4b22: >-
+    26/28. REL-FIX-082 AC1, AC2 reprova por asserção em CR2 ("na linha 11 do texto cru (lidas: [6])"), o defeito
+    certo. REL-FIX-082 AC4 reprova com TypeError (o ownMessage antigo recebe cadeia e o teste novo passa o erro).
+  verde_00d5622: '28/28.'
+  verde_b1a301e: '28/28.'
+  juizo_do_typeerror: >-
+    Aceito. O vermelho do AC4 é de assinatura nova, não de comportamento, e por isso sozinho não prova o defeito;
+    a prova está nos mutantes: refeitos pelo @qa sobre o arquivo da base 8dd909a, M4, M6 e M8 ficam vivos (26/26) e
+    sobre a cabeça morrem (27/28). Lint e typecheck não rodaram no commit vermelho (declarado pelo @dev); a cabeça
+    está verde nos dois.
+
+removed_lines:
+  total: 63
+  verificador_substituido: >-
+    48. updateItems (2, as duas linhas de split); groupsOf (6, assinatura, retorno cedo, for, dois ramos do else e
+    retorno); webGroupsRegion inteira com a linha em branco (27); analyze (3, filtro de webItems e chamada de groupsOf;
+    9, rawLines, region, used, o for antigo, find, inRegion, a queda e used.add); o ownMessage antigo (1).
+  chamadas_trocadas_por_g1Own: >-
+    5 (REL-FIX-072 AC1, AC2: 1; REL-FIX-072 AC4, AC5: renamed 1 e multi 3 linhas). Ficam mais fortes: g1Own devolve
+    a mesma cadeia que o corte na primeira quebra sempre que a mensagem é de uma linha seguida do sufixo do Node (as
+    comparações literais seguem verdes sem edição) e passa a reprovar quando há quebra no texto próprio ou falta o
+    sufixo (M4 a M9 vivos na base, mortos na cabeça).
+  comentario: >-
+    10 (groupsOf 1, webGroupsRegion 4, analyze 3, ownMessage antigo 1, comentário do teste REL-FIX-072 AC3 1).
+  assercoes_removidas: 0
+  tabelas_editadas: 0
+  testes_antigos: >-
+    26 nomes iguais e na mesma ordem (diff dos nomes); os hunks dentro de test( antigos são só as 3 chamadas e o
+    comentário do AC3; os 2 testes novos vêm no fim.
+
+differential:
+  gerador: >-
+    Próprio do @qa (não o corpus do @dev nem o do @po). 4 sementes de 10000 textos cada (40000), cada uma com 8
+    modelos fixos: o .github/dependabot.yml real, o real com linhas fora da regra do nome no bloco do /web, o real com
+    linha recusada antes de exclude-patterns, a junção CR2 sem o separador, um texto com item npm /docs antes do
+    /web, um texto com comentários de coluna 0 e recuados antes e dentro do bloco, o arquivo vazio e um arquivo só de
+    comentários. De 1 a 5 edições aleatórias por texto: CR, U+2028, U+2029, U+0085, tabulação, U+00A0, U+3000, U+FEFF,
+    VT e FF em posição aleatória da linha; junção de duas linhas trocando o LF por CR, U+2028, U+2029 ou U+0085;
+    comentário (coluna 0, recuado, linha longa); linha apagada ou duplicada; linha fora da regra do nome; item /web
+    repetido; updates: repetido; groups: em fluxo; chave de topo; linha de 10, 5000 ou 20000 caracteres; espaço ou
+    tabulação no fim; tabulação no recuo; edições concentradas perto do item /web; e, em 25%, BOM no início, CRLF no
+    arquivo inteiro, sem LF final ou LF a mais. 20097 textos com CR, U+2028 ou U+2029.
+  resultado: >-
+    Campos que decidem (webItems, groups, capturing, unquoted, multiEcosystem, unrecognized): idênticos nos 40000.
+    Veredito do g1 (aprova ou reprova): idêntico nos 40000. Primeiros 100 caracteres da mensagem do g1 (qual
+    asserção falha e com que contagem): idênticos nos 40000. Nenhuma exceção. Mensagem do g1 idêntica sempre que
+    details é idêntico. details difere em 282 textos, todos com CR, U+2028 ou U+2029 (0 sem eles): 233 só no número
+    e na ordem; 49 com uma entrada a menos no novo, sempre a entrada da regra do nome que o código antigo punha num
+    número errado, quando a mesma linha já está na lista pela forma do arquivo (INFO-RF82-01); nenhuma outra classe.
+  numero_da_linha: >-
+    Número fora de 1 até o total de linhas: 166 textos no antigo (linha 0), 0 no novo. Oráculo de linha: para cada
+    uma das 1916 entradas da regra do nome do novo, a linha crua contada por LF tem um trecho inicial (até um CR,
+    U+2028, U+2029 ou o fim) com 6 espaços e o mesmo texto mostrado da entrada, e não é linha de comentário: 1916 de
+    1916. Oráculo causal: para cada uma das 16539 linhas recusadas pela regra do nome no item /web, trocar o trecho
+    da linha crua apontada por um nome de grupo válido tira exatamente aquela linha da lista do groupsOf (se o número
+    apontasse outra linha com o mesmo texto, como no N2, a lista não mudaria): 16539 de 16539.
+  cr3: >-
+    CR3 dá a linha 10 duas vezes (caractere proibido, com o texto inteiro da linha crua, e regra do nome, com o trecho
+    "- x"). É o comportamento desejado: os dois motivos são da mesma linha crua, o número é o certo, e a repetição
+    de linha com caractere proibido que também cai na regra do nome já é pinada pela J2 (REL-FIX-044).
+
+mutations:
+  exigidos_pela_story: >-
+    17 de 17 mortos, refeitos pelo @qa: M2 26/28, M3 20/28, M3b 26/28, M4 a M9 27/28 cada, M10 a M12 24/28, M13
+    27/28, M14 27/28 (pela C0), MB1 27/28, MB2 27/28 (pelo caso sem o sufixo), MB3 25/28.
+  amostra_do_dev: >-
+    D1 13/28, D5 27/28, D8 27/28, D12 27/28 (pela ligação de b1a301e), D15 25/28, D16 27/28: mortos. CD4 (updates:
+    duas vezes, corpo até o fim do texto) vivo 28/28, como a D4 registra; o número não sai errado: com o /web na
+    primeira updates: e um CR antes, a entrada da regra do nome sai na linha 10, a certa, igual na cabeça e no CD4;
+    com o /web só na segunda, achados 0 nos dois; e as edições de updates: repetido do gerador passaram nos oráculos.
+  proprios_do_qa:
+    Q1_item_ate_o_item_seguinte_ao_proximo: 'morto 27/28.'
+    Q2_rawAt_soma_a_posicao_no_indice_cru_da_primeira_linha: 'morto 26/28.'
+    Q3_sem_o_retorno_quando_nao_ha_updates: 'VIVO 28/28. Não equivalente: arquivo vazio ou só de comentários lança TypeError em analyze (TEST-RF82-01).'
+    Q4_primeira_linha_contada_tambem_por_CR: 'morto 27/28.'
+    Q5_primeira_linha_contada_tambem_por_U2029: 'morto 27/28 (só o PS2 o pega).'
+    Q6_primeira_linha_contada_tambem_por_U2028: 'morto 27/28.'
+    Q7_laco_de_groupsOf_desde_groups: 'morto 16/28.'
+    Q8_unrecognizedAt_em_ordem_inversa: 'VIVO 28/28. Não equivalente: duas linhas distintas na junção trocam de número (TEST-RF82-02).'
+    Q9_par_k_invertido_em_analyze: 'VIVO 28/28. Não equivalente, mesma testemunha do Q8 (TEST-RF82-02).'
+    Q10_sem_comparar_o_texto_da_forma_na_mesma_linha: 'morto 26/28.'
+    Q11_forma_consultada_na_linha_seguinte: 'morto 27/28.'
+    Q12_actual_e_expected_trocados_no_sufixo: 'morto 25/28.'
+    Q13_operator_fixo_deepStrictEqual: 'morto 26/28.'
+    Q14_so_quebra_dupla_reprova: 'morto 27/28.'
+    Q15_includes_no_lugar_de_endsWith: >-
+      VIVO 28/28, equivalente provado: o sufixo do Node é vazio (ok) ou começa com LF (equal, deepEqual, medido em
+      22.18.0, 22.23.5 e 24.22.3); se o sufixo aparece antes do fim, o resto cortado contém esse LF e a conferência de
+      quebra reprova; sem o sufixo, includes e endsWith falham juntos. Muda só o motivo da recusa num caso que o Node
+      não gera.
+    Q16_g1Own_sem_conferir_AssertionError: 'morto 27/28 (só pela ligação textual).'
+    Q17_g1Own_devolve_x_quando_g1_passa: 'morto 27/28 (só pela ligação textual).'
+    Q18_kept_exige_espaco_depois_do_cerquilha: 'VIVO 28/28. Não equivalente: comentário "#c" antes do item /web leva a entrada da linha 7 para a 6 (TEST-RF82-03).'
+    Q19_resto_cortado_por_indexOf_do_sufixo: 'morto 26/28.'
+    Q20_webItems_so_com_o_primeiro_item: 'morto 26/28.'
+    Q21_updates_contado_pela_ultima_ocorrencia: 'VIVO 28/28. Classe D4 (updates: duas vezes): muda webItems para 0, mas o texto já reprova pela chave repetida; sem amostra por decisão D4.'
+    Q22_kept_dividido_tambem_por_CR: 'VIVO 28/28. Não equivalente: CR antes e comentário logo acima da linha recusada levam a entrada da linha 7 para a 6 (TEST-RF82-03).'
+  balanco: >-
+    Exigidos 17/17 mortos; amostra do @dev 6/6 mortos e CD4 vivo pela D4; próprios 22: 15 mortos, 1 equivalente
+    provado (Q15), 1 da classe D4 (Q21), 5 vivos não equivalentes (Q3, Q8, Q9, Q18, Q22), com testemunha medida
+    (módulo mutado contra a cabeça).
+
+assessments:
+  ligacao_textual_b1a301e: >-
+    Aceita, sem achado. Ler o próprio arquivo por texto é frágil a reformatação, mas falha fechado (reformatar g1Own
+    ou as três linhas de uso deixa o teste vermelho, com mensagem que diz onde ampliar), segue o precedente do teste
+    REL-FIX-044 AC5 (ligação) do mesmo arquivo e o repositório não tem formatador automático (sem prettier; lint é só
+    eslint). É ela que mata D12, D16 a D18, Q16 e Q17; sem ela o atalho do ownMessage antigo voltaria sem ser notado.
+  sufixo_do_node: >-
+    Não depende da versão no que o teste confere: o sufixo é regerado pela mesma classe, no mesmo processo, para os
+    mesmos valores; medido igual em 22.18.0 (a do CI), 22.23.5 e 24.22.3, e o arquivo dá 28/28 nas três.
+  desvios_do_dev: >-
+    (1) Ligação de g1Own em commit a mais (b1a301e): aceito, N continua 2. (2) details inteiro conferido por amostra,
+    mais forte que o AC1: aceito. (3) Commits vermelho e verde refeitos localmente para trocar caracteres invisíveis
+    literais por escapes: conferido, histórico linear sobre 8dd909a e 0 caractere invisível em todos os commits. (4)
+    Vermelho do AC4 por TypeError: aceito (red_green). (5) Corpus próprio de 6000 textos: o @qa refez com gerador
+    próprio de 40000.
+  afirmacao_uma_so_divisao: >-
+    O comentário de analyze diz "uma só divisão de linhas". Vale para o que importa (updateItems e groupsOf leem o
+    mesmo texto), mas kept, a tabela de linha sem comentário para linha crua, repete a divisão por LF e o regex de
+    comentário de withoutComments em vez de derivar deles; hoje coincidem por construção e nenhuma amostra o guarda
+    (TEST-RF82-03).
+
+ac_trace:
+  AC1: 'CUMPRIDO. CR2, LS2 e PS2: lista 7, 8, 11, 12, 13 e regra do nome na 11; CR1 6; CR3 10; faixa 1 até o total em todas.'
+  AC2: 'CUMPRIDO. C4 e N2 12, C0 9; M2, M3, M3b e M14 mortos.'
+  AC3: 'CUMPRIDO. Sem busca por texto, sem used, sem queda; webGroupsRegion 0 ocorrência; comentários de analyze e do teste REL-FIX-072 AC3 corrigidos (ressalva de texto em TEST-RF82-03).'
+  AC4: 'CUMPRIDO. ownMessage recebe o AssertionError, regera o sufixo, exige uma linha; 3 usos por g1Own; auto-teste com equal, deepEqual, ok, LF, LF duplo e sem o sufixo; M4 a M9 e MB1 a MB3 mortos.'
+  AC5: 'CUMPRIDO. Mensagens dizem o motivo e onde ampliar; lista esperada literal.'
+  AC6: 'CUMPRIDO. 63 linhas removidas classificadas pelo @qa; 0 asserção, 0 tabela, 0 test( removido; mudam só updateItems, groupsOf, o laço da junção e ownMessage.'
+  AC7: 'CUMPRIDO. 28, 845 e 2370 (N = 2).'
+  AC8: 'CUMPRIDO. Testes antigos verdes sem edição; arquivo real passa; comparação diferencial sem mudança de veredito.'
+  AC9: 'CUMPRIDO. guardrails-sem-import 3/3; imports só node:*.'
+  AC10: 'CUMPRIDO. 17 de 17 mortos, refeitos pelo @qa; nenhum equivalente declarado pelo @dev.'
+  AC11: 'CUMPRIDO. Só o teste e a story.'
+  AC12: 'CUMPRIDO. lint 0, typecheck 0, 2370/2370, piso OK; arquivo em 0,44 s.'
+  AC13: 'CUMPRIDO. 0 caractere invisível literal no teste e na story; sem console.; amostras sintéticas.'
+
+seven_checks:
+  1_codigo: 'OK. A1 e B1 como decididos (D1, D2); cerca de 30 linhas de verificador a menos; uma só leitura do item.'
+  2_testes: 'CONCERNS (low). 17 exigidos mortos; 5 mutantes próprios vivos e não equivalentes no código novo (TEST-RF82-01 a 03).'
+  3_acs: 'OK. AC1 a AC13.'
+  4_regressao: 'OK. Nada afrouxou: 0 asserção e 0 tabela removidas; 40000 textos sem mudança de veredito nem de campo que decide.'
+  5_desempenho: 'OK. Arquivo em 0,44 s.'
+  6_seguranca: 'OK. Só teste; amostras sintéticas; .github/dependabot.yml e PRs do Dependabot intocados; sem PII.'
+  7_documentacao: 'OK com ressalva: "uma só divisão de linhas" no comentário de analyze diz um pouco mais do que vale (kept, TEST-RF82-03).'
+
+issues:
+  - id: TEST-RF82-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      updateItems ganhou um ramo novo, "if (tops.length === 0) return []" (o código antigo dava lista vazia por
+      construção, com o "?? ''"). Nenhum teste o exerce: sem ele (Q3) o arquivo fica 28/28, e analyze lança TypeError
+      ("Cannot read properties of undefined") para o arquivo vazio e para um arquivo só de comentários, em vez de
+      webItems 0. Falha fechado (o G1 reprova do mesmo jeito), mas perde a mensagem de (i) com "achados 0" e o
+      conserto.
+    recommendation: 'Amostra no teste REL-FIX-082 (ou novo): analyze de texto vazio e de só comentários dá webItems 0 e details vazio, e o g1 reprova na asserção 1 com achados 0.'
+  - id: TEST-RF82-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      O par entre a k-ésima linha de unrecognized e a k-ésima posição de unrecognizedAt (código novo) não é pinado:
+      gravar as posições em ordem inversa (Q8) ou ler o par invertido em analyze (Q9) fica 28/28. Testemunha medida:
+      junção CR2 com "- x" e "- y" no bloco do /web; a cabeça dá "- x" na 10 e "- y" na 11, os mutantes dão "- y" na
+      10 e "- x" na 11. Nenhuma amostra tem duas entradas distintas da regra do nome no mesmo bloco.
+    recommendation: 'Acrescentar à tabela do teste REL-FIX-082 AC1, AC2 a amostra da junção com duas linhas distintas (números 10 e 11); Q8 e Q9 passam a morrer.'
+  - id: TEST-RF82-03
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      kept (linha sem comentário para linha crua) repete a divisão por LF e o regex de comentário de withoutComments
+      em vez de derivar deles; hoje coincidem por construção, mas as amostras não guardam a coincidência: exigir
+      espaço depois do cerquilha em kept (Q18) ou dividir kept também por CR (Q22) fica 28/28. Testemunhas medidas:
+      com "#c" (sem espaço) antes do item /web, a entrada da regra do nome vai da linha 7 para a 6; com CR antes e um
+      comentário logo acima da linha recusada, da 7 para a 6. As amostras com comentário (C0, C4, O12e, O12f) usam
+      "# c" e nenhuma combina comentário com CR, U+2028 ou U+2029. É a mesma classe de risco da TEST-RF72-01 (duas
+      leituras da divisão de linhas), em ponto menor; o comentário de analyze ("uma só divisão de linhas") a omite.
+    recommendation: >-
+      Derivar kept e o texto sem comentários de uma só função (mesmo predicado, mesma divisão) ou acrescentar amostras
+      com "#c" sem espaço e com CR antes de um comentário logo acima da linha recusada; Q18 e Q22 passam a morrer.
+  - id: INFO-RF82-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Em 49 dos 40000 textos (todos com CR, U+2028 ou U+2029), details do novo tem uma entrada a menos que o antigo:
+      a da regra do nome que o código antigo punha num número errado (por exemplo, a "- x" sob labels: de outro item)
+      enquanto a mesma linha, no número certo, já estava na lista pela forma do arquivo. Com o número certo, a regra
+      de não repetir linha que já existia (sameLine na mesma linha crua) passa a valer. Não é campo que decide e não
+      muda o veredito; é consequência desejada do conserto.
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-RF82-02
+    severity: info
+    category: process
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      O vermelho do AC4 (65e4b22) é TypeError de assinatura, não asserção. A prova de valor do B1 está nos mutantes
+      M4 a M9 (vivos na base, mortos na cabeça; M4, M6 e M8 refeitos pelo @qa sobre 8dd909a).
+    recommendation: 'Nenhuma ação.'
+
+conditions:
+  - id: COND-RF82-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total igual ao da base do main mais 2 e "Piso de
+      cobertura: OK."; os 2 testes REL-FIX-082 ok (o CI usa Node 22.18.0, já medido 28/28 pelo @qa); .github/ e
+      web/src sem diff no PR.
+  - id: COND-RF82-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Branch rebaseada sobre o main (hoje 9b42d0d) antes do PR e gate local refeito na cabeça rebaseada (lint,
+      typecheck, npm test com "Piso de cobertura: OK." e o total da base mais 2, check:migrations).
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF82-01).'
+  - 'Rebase sobre 9b42d0d e gate local depois dele: a cargo do orquestrador (COND-RF82-02).'
+  - 'Como o Dependabot (leitor de YAML do serviço) lê CR, U+2028, U+2029 e U+0085 no meio da linha: não conferido; a documentação em docs.github.com não foi consultada e nenhum leitor local é o Dependabot (B-13).'
+  - 'Como cada editor numera linhas com CR sozinho, NEL, LS e PS: não conferido (limite declarado da REL-FIX-044).'
+  - 'npm test da raiz, lint e typecheck por mutante: só o arquivo isolado; lint e typecheck no commit vermelho.'
+  - 'A comparação diferencial é amostragem (40000 textos de gerador próprio), não prova; os oráculos valem só para o novo.'
+  - 'Outros sistemas operacionais; Node fora de 22.18.0, 22.23.5 e 24.22.3.'
+  - 'E2E, build e check:predeploy: não rodados (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main, refazer o gate local, abrir o PR da B-120 e conferir COND-RF82-01 e COND-RF82-02.'
+  - 'Orquestrador: linha B-120 com closure_proposals.linha_implementada; linha nova com closure_proposals.linha_nova (TEST-RF82-01 a 03), se o dono quiser; bloco closure_rel_fix_082 no fim do gate da REL-FIX-072 depois do merge.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem outros gates. Cada linha tem 6 colunas (id, descrição,
+    responsáveis, dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula
+    (conferido por script). A B-120 mantém a descrição atual da linha, responsáveis, dependência e estimativa, com o
+    começo trocado pelo estado e pelo gate e o critério reescrito pelo @po (seção "Texto proposto para o plano" da
+    story). A linha nova usa o marcador B-NN (número a cargo do orquestrador).
+  linha_implementada: |-
+    | B-120 | **Implementada em 2026-12-12, aguardando CI do PR e merge** (story `REL-FIX-082`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `docs/qa/gates/REL-FIX-082-guardrail-dependabot-numero-da-juncao-com-cr-e-ls-e-mensagem-do-g1-inteira-so-teste.yml`: AC1 a AC13 cumpridos; só `web/tests/unit/guardrails/dependabot.test.ts` e a story mudam, `.github/dependabot.yml` e `web/src` sem diff; o número da junção sai da posição lida por `groupsOf` (opção A1, sem `webGroupsRegion`, busca por texto nem queda) e a mensagem do G1 é conferida inteira (opção B1); nenhuma asserção nem tabela existente removida; comparação diferencial do `@qa` em 40000 textos sem mudança de veredito nem de campo que decide; 17 de 17 mutantes exigidos refeitos pelo `@qa` e mortos; `npm test` 2370/2370 no worktree (base 2368, +2), "Piso de cobertura: OK."; pendências low na B-NN). Guardrail do `dependabot.yml` depois da `REL-FIX-072` (B-99), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-072-guardrail-dependabot-reforcos-do-gate-da-044.yml`), medidas em cópia de `6cbdfdd`. (1) TEST-RF72-01: a busca do número da junção cai no arquivo inteiro quando a região do bloco `groups:` fica vazia, e ela fica vazia com CR, U+2028 ou U+2029 no meio de uma linha (o `^` multilinha do JavaScript usado em `updateItems` começa linha depois deles; a réplica linha a linha de `webGroupsRegion` não): com o item `/web` depois de `ignore: a` seguido de CR ou U+2028 na linha do item anterior, `- x` do bloco (linha 11) sai como linha 6 (`- x` sob `labels:` do outro item) e abre a lista da recusa; o comentário de `analyze` diz que não deveria. (2) TEST-RF72-02: sem a queda a mesma amostra dá linha 0 (o `@dev` declarou o mutante equivalente; não é), e os mutantes índice sem comentário no lugar do cru (quatro comentários antes de `groups:`: 6 em vez de 12) e região sem conferir `directory: /web` (item npm `/docs` com `groups:` antes do `/web`: 6 em vez de 12) ficam vivos. (3) TEST-RF72-03: `ownMessage` compara a mensagem do G1 só até a primeira quebra; linha extra depois de uma quebra nova nas mensagens das asserções 3 e 4 ou depois da lista de (i) passa. Hoje 0 ocorrência; o arquivo real passa. Baixa prioridade | `@dev` `@qa` | B-99 | 0,15 d | o número da linha que só a regra do nome recusa sai da posição que `groupsOf` leu, mapeada para a linha crua por `updateItems` (sem busca por texto e sem queda no arquivo inteiro; some `webGroupsRegion`); amostras CR2, LS2 e PS2 (linha 11), CR1 (6), CR3, CR dentro do bloco `groups:` (10), C0, comentários antes do item (9), quatro comentários antes de `groups:` e item npm `/docs` antes do `/web` (12); todo número de 1 até o total de linhas, nunca 0; a mensagem do G1 é conferida inteira (só o sufixo do Node sai; quebra de linha ou falta do sufixo reprova); os mutantes índice sem comentário, item sem `directory`, número de outro item, deslocamentos da posição, contagem no texto cru, linha extra nas mensagens 3 e 4 e na lista de (i) e as três conferências de `ownMessage` morrem; comentários de `analyze` e do teste `REL-FIX-072 AC3` corrigidos; nenhuma tabela nem asserção existente editada (mudam `updateItems`, `groupsOf` e o laço da junção); lint, typecheck e test verdes |
+  linha_nova: |-
+    | B-NN | Guardrail do `dependabot.yml` depois da `REL-FIX-082` (B-120), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-082-guardrail-dependabot-numero-da-juncao-com-cr-e-ls-e-mensagem-do-g1-inteira-so-teste.yml`), medidas em cópia de `3ada32c`. (1) TEST-RF82-01: o ramo novo de `updateItems` para texto sem `updates:` não tem amostra; sem ele, `analyze` lança TypeError no arquivo vazio ou só de comentários em vez de dar "achados 0" (falha fechado, sem a mensagem de (i)). (2) TEST-RF82-02: o par entre a k-ésima linha de `unrecognized` e a k-ésima posição de `unrecognizedAt` não é pinado; com duas linhas distintas na junção (`- x` e `- y`), gravar as posições em ordem inversa troca os números (10 e 11) e o teste fica verde. (3) TEST-RF82-03: `kept` repete a divisão por LF e o regex de comentário de `withoutComments` em vez de derivar deles; exigir espaço depois do cerquilha ou dividir também por CR fica verde e leva a entrada da linha 7 para a 6 (comentário `#c` antes do item `/web`; CR antes e comentário logo acima da linha recusada). Hoje 0 ocorrência; o arquivo real passa. Baixa prioridade | `@dev` `@qa` | B-120 | 0,1 d | amostras de texto vazio e só de comentários (webItems 0, sem exceção), da junção com duas linhas distintas (10 e 11), de comentário `#c` sem espaço e de CR antes de comentário logo acima da linha recusada (ou `kept` e o texto sem comentários derivados de uma só função); os mutantes sem o retorno para texto sem `updates:`, posições em ordem inversa, par invertido em `analyze`, `kept` com espaço depois do cerquilha e `kept` dividido também por CR morrem; nenhuma tabela nem asserção existente editada; lint, typecheck e test verdes |
+  closure_rel_fix_082: |-
+    closure_rel_fix_082:
+      data: '<data do merge>'
+      aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-082 (escrito pelo @qa)'
+      item: 'TEST-RF72-01, TEST-RF72-02 e TEST-RF72-03 (linha B-120 do plano)'
+      how: >-
+        B-120, story REL-FIX-082 (só teste, web/tests/unit/guardrails/dependabot.test.ts): o número da linha que só a
+        regra do nome recusa passa a sair da posição que groupsOf leu no item /web, levada à linha crua por updateItems
+        (opção A1); saem webGroupsRegion, a busca por texto, o conjunto used e a queda no arquivo inteiro. CR2, LS2 e
+        PS2 dão a linha 11, CR1 6, CR3 10, C0 9, C4 e N2 12, nunca 0. ownMessage passa a receber o AssertionError,
+        tira só o sufixo que o Node gera e exige uma linha (opção B1); as mensagens 3 e 4 do G1 e a lista de (i) são
+        conferidas inteiras. Gate docs/qa/gates/REL-FIX-082-guardrail-dependabot-numero-da-juncao-com-cr-e-ls-e-mensagem-do-g1-inteira-so-teste.yml
+        (CONCERNS, não bloqueante); PR #<pr>, merge <sha>.
+      fecha: >-
+        TEST-RF72-01 (número errado com CR, U+2028 e U+2029 no meio da linha), TEST-RF72-02 (queda sem teste: a queda
+        saiu; índice sem comentário e região sem directory morrem por C4 e N2) e TEST-RF72-03 (mensagem do G1 conferida
+        só até a primeira quebra).
+      residual: >-
+        TEST-RF82-01 a TEST-RF82-03 (low, linha nova do plano): ramo sem updates: sem amostra, par k entre unrecognized
+        e unrecognizedAt sem amostra com duas linhas distintas, e kept sem amostra que guarde a mesma divisão de
+        withoutComments. updates: duas vezes segue limite declarado (D4). O número conta só LF (REL-FIX-044).

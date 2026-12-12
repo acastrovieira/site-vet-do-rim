@@ -1,6 +1,6 @@
 # REL-FIX-084 — Testes da leitura de `extracao_local.items`: a fixture ganha uma entrada com as chaves dos métodos de lista (`forEach`, `some`, `reduce`, `flatMap`, `every`, `findLast`, `findIndex` e outros) (só testes)
 
-**Status:** Ready for Review
+**Status:** InProgress (iteração 2 do `@dev`, decisão do `@po` pós-gate)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-122** de `docs/plano-conclusao-2026-12.md:172` (linha que começa com `| B-122 |`): achado `TEST-RF71-01` (low) de `docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml` (`issues:`; mutantes próprios do `@qa` QA3 e QA5 em `mutations.proprias_do_qa`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, uma entrada, dois testes novos medidos). Baixa prioridade.
@@ -422,6 +422,7 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 | 2026-12-12 | 0.1 | Story criada em Draft a partir da linha B-122 e do gate da `REL-FIX-071`; base 2438 em `1d4348e`; QA3 e QA5 reproduzidos vivos (suíte, `lint`, `typecheck`); seis reescritas a mais medidas vivas com `forEach` e `some` na lista; desenho B (uma entrada, 21 chaves) mata todas; necessidade de cada chave medida | `@sm` (River) |
 | 2026-12-12 | 0.2 | Validada pelo `@po` (Pax): **GO 9/10**, Draft → Ready. D1 B com 27 chaves (burla medida com 21: `toReversed`, `toSorted`, `toSpliced`, `with`); D2 complementar; D3 T1l e T2i mantidos; D4 linha B-122 reescrita; D5 sem linha para `Object.values`/`[0]`/`for...of` (já morrem), linha nova B-129 para `[items ?? []].flat()`; D6 valor `'x'` mantido (medido contra `null`, `0`, `7`, `true` e função). AC1, AC3, AC4 e AC5 ajustados; +5 mutantes (E4r, T4r, T5s, T6w, T7p); base 2438, esperado 2440 | `@po` (Pax) |
 | 2026-12-12 | 0.3 | Implementada (`3950d44`): entrada de 27 chaves e comentário com o critério; base de hoje 2440 → 2442, "Piso de cobertura: OK."; 12 mutantes vivos antes (suíte, `lint` 0, `typecheck` 0) e mortos depois (1 ou 4 falhas, suíte); remoção das 11 chaves devolve cada mutante à vida; M1 a M3, Q2, Q4, E1 morrem; L1 a L3 verdes. Ready → Ready for Review | `@dev` (Dex) |
+| 2026-12-12 | 0.4 | Decisão do `@po` pós-gate (CONCERNS): **iteração 2 do `@dev`**. TEST-RF84-01 deixa falsas frases da story (Valor, motivo da D1) e do comentário da fixture; D1 revista (entrada separada com as 9 chaves que alteram a lista); AC11 a AC14 novos, AC2 e AC6 ajustados para base + 4; INFO-RF84-01 e INFO-RF84-02 aceitos; B-129 sem mudança; sem B-131. Ready for Review → InProgress | `@po` (Pax) |
 
 ## QA Results
 
@@ -443,3 +444,90 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 **Chaves sem mutante próprio:** `reduceRight`, `findLastIndex` e `values` (3 de 3 amostradas) têm reescrita plausível viva sem a chave (`lint` e `typecheck` 0 na base) e morta com ela; `includes` é peso morto medido (a entrada `'x'` já a derruba). INFO-RF84-02.
 
 **Condições:** COND-RF84-01 (CI do PR verde com a base do `main` + 2 e piso OK) e COND-RF84-02 (rebase e gate local refeito se o `main` avançar). **Não executado:** CI e Node 22.18.0; 7 das 11 remoções do AC4; T3r; `lint`/`typecheck` de parte dos cenários (lista no gate); E2E; CodeRabbit (sem WSL).
+
+## Decisão do `@po` pós-gate
+
+**2026-12-12, Pax (`@po`). Decisão: (b) iteração 2 do `@dev`** (acrescentar a segunda entrada, com as 9 chaves dos métodos que alteram a lista) e novo gate do `@qa`. Não mesclar a cabeça `a3c324d` como está.
+
+### Motivo
+
+Critério da sprint: frase da story ou do teste que afirma estar fechado algo que o gate mostra aberto pede iteração; cobertura que falta sem frase falsa vai para linha nova. Com as oito reescritas do TEST-RF84-01 vivas, três frases que seriam mescladas ficam falsas:
+
+| Onde | Frase | Por que fica falsa |
+|---|---|---|
+| Story, "Valor" | "as reescritas sem `Array.isArray` deixam de passar em silêncio, para a família inteira de métodos de lista" | `push`, `sort`, `reverse` e `splice` são métodos de lista; as oito reescritas com eles passam em silêncio (suíte, `lint`, `typecheck`) |
+| Story, D1 do `@po` | "Métodos que alteram a lista (...) ficam fora: uma leitura que altere `resultado_ia` não é refator plausível." | as guardas `items?.push ? …` e `items?.sort ? …` não alteram nada (o `@qa` mediu o comportamento; conferido abaixo). E a mesma D1 aceitou como plausível a guarda `items?.with ? …` (T6w), que tem a mesma forma. O motivo não se sustenta para as guardas |
+| Fixture, comentário do topo (`laudo-items-nao-lista.ts:9-11`) | "reescritas com `forEach`, `some`, `reduce`, `flatMap`, `toReversed` etc. no lugar de `Array.isArray` não passam em silêncio" | o "etc." abre a lista para qualquer método de lista; a guarda por `push` passa em silêncio. O comentário da lista (`:21-24`) diz o critério certo ("que não altera a lista"), mas o do topo não |
+
+Não há regressão contra o `main` (só a fixture muda, +8 −0). Com a entrada nova, as três frases passam a ser verdadeiras sem reescrita de texto: as duas entradas juntas cobrem todos os métodos de `Array.prototype` fora `toString` e `toLocaleString`. O custo é uma linha de dados, +2 testes, com o efeito já medido pelo `@qa` e por mim (abaixo). Linha nova no plano (a B-131 proposta) deixaria a story mesclada com frase falsa e abriria um ciclo inteiro (Draft, validação, gate) para a mesma linha.
+
+### O que conferi, por execução
+
+Script próprio (`po-b122/pos.py`, fora da árvore): cópia nova `git archive HEAD` (`a3c324d`) do **repositório inteiro** por cenário, `web/node_modules` por link temporário (removido ao fim de cada cenário), troca que falha se o trecho "De" não casar exatamente uma vez (casou uma vez em todos), cópia apagada; worktree limpo antes e depois (`git status --short` vazio). Node v22.23.5.
+
+| Cenário | Fixture | Resultado | `lint` / `typecheck` |
+|---|---|---|---|
+| guarda `items?.push ? items.find(…) : undefined` (tabela, `ATpush` do `@qa`) | 15 (cabeça) | **suíte 0/2446, viva**, "Piso de cobertura: OK." | 0 / 0 |
+| `new Map(items?.sort?.().map(…) ?? [])` (exportação, `AEsort` do `@qa`) | 15 (cabeça) | **suíte 0/2446, viva**, "Piso de cobertura: OK." | não executado / 0 |
+| sem mutante, com a entrada de 9 chaves logo depois da de 27 | 16 | suíte 0/**2448** (2446 + 2), "Piso de cobertura: OK."; consumidores 0/99 | 0 / 0 |
+| guarda por `push` (tabela) | 16 | consumidores **4/99**: `AC1/AC2` e `AC4 [items com chaves de métodos que alteram a lista]`, `AC6`, `AC8` (`TypeError`) | não executado |
+| `sort?.()` (exportação) | 16 | consumidores **1/99**: `GET /api/lab/export [LAB-FIX-012 AC5]` | não executado |
+| `items?.reverse?.().find(…)` (tabela, `ATrev` do `@qa`) | 16 | consumidores **4/99**, os mesmos 4 da guarda por `push` | não executado |
+
+Leitura: duas das oito confirmadas vivas na suíte inteira (uma de cada consumidor, uma guarda sem alteração); com a entrada de 9 chaves, três das oito caem e a fixture sem mutante segue verde na suíte, `lint` e `typecheck`.
+
+**Não conferido pelo `@po`:** as outras cinco reescritas vivas e as outras cinco com a entrada de 9 (o `@qa` as mediu, consumidores 99); L1 a L3 e as equivalentes para JSON com a entrada de 9 (o `@qa` mediu nos consumidores, 0/99; não refeito); remoção de chave na entrada de 9; Node 22.18.0 (CI).
+
+### D1 revista
+
+**D1 → B com 27 chaves, mais uma segunda entrada com as 9 chaves dos métodos de `Array.prototype` que alteram a lista** (`copyWithin`, `fill`, `pop`, `push`, `reverse`, `shift`, `sort`, `splice`, `unshift`, valor `'x'`). Juntas, as duas entradas cobrem todos os métodos de `Array.prototype` fora `toString` e `toLocaleString` (que `Object.prototype` já tem). O motivo antigo para deixar os métodos que alteram a lista fora ("uma leitura que altere `resultado_ia` não é refator plausível") fica **retirado**: guarda por `push` ou `sort` não altera nada, e `reverse`/`sort`/`splice` também lançam para `items` objeto. Entrada **separada** (não fundir na de 27): o AC1 e a linha de 27 já gateados não mudam, e a falha diz pelo rótulo qual família caiu.
+
+### Ajustes de AC para a iteração 2 (do `@po`)
+
+- **AC1** não muda (a entrada de 27 fica como está, sem chave nova).
+- **AC2** vira **base + 4** (2444 para **2448** em `1097db7`; consumidores 95 para 99), "Piso de cobertura: OK.".
+- **AC6** vira: o `git diff` da fixture contra a base só acrescenta (agora a entrada de 27, a de 9 e o comentário).
+- **AC11 (novo).** `FORMATOS_NAO_LISTA` passa a ter **16** entradas: as 15 de hoje, sem alteração e na mesma ordem, e, logo depois de `items com chaves de métodos de lista` (antes de `extracao_local: 'x'`), exatamente esta linha (recuo de 2 espaços da lista):
+
+```ts
+['items com chaves de métodos que alteram a lista', { reviewed: true, items: { copyWithin: 'x', fill: 'x', pop: 'x', push: 'x', reverse: 'x', shift: 'x', sort: 'x', splice: 'x', unshift: 'x' } }],
+```
+
+- **AC12 (novo).** O comentário da fixture diz o critério das duas entradas: a de 27 com os métodos de `Array.prototype` que não alteram a lista, a de 9 com os que alteram, juntas todos fora `toString` e `toLocaleString`; método novo de `Array.prototype` entra à mão na entrada da sua família. O comentário do topo (`Story REL-FIX-084 (B-122)`) passa a citar as duas entradas. Nenhuma linha de comentário existente é apagada que não seja dessas duas passagens; nenhuma linha de entrada existente muda.
+- **AC13 (novo).** As oito reescritas do TEST-RF84-01 (texto exato em `qa-b122/scripts/qa.py`, chaves `ATsort`, `ATrev`, `ATpush`, `ATsortg`, `AEsort`, `AErev`, `AEspl`, `AEpush`; reproduzidas abaixo) passam na base sem a entrada de 9 (suíte 0, `lint` 0, `typecheck` 0) e **caem** com ela, na suíte inteira: as quatro da tabela em 4 testes cada (`AC1/AC2` e `AC4 [items com chaves de métodos que alteram a lista]`, `AC6`, `AC8`), as quatro da exportação em 1 (`GET /api/lab/export [LAB-FIX-012 AC5]`). Remoção (uma por vez, as outras 8 mantidas): sem `push`, a guarda `ATpush` volta a viver; sem `sort`, `ATsort`; sem `reverse`, `ATrev`; sem `splice`, `AEspl` (0 falhas cada). `copyWithin`, `fill`, `pop`, `shift` e `unshift` entram pelo critério.
+- **AC14 (novo).** Seguem morrendo, na suíte, os 12 mutantes do AC3 e M1 a M3, Q2, Q4, E1; seguem **verdes** L1 a L3 e as reescritas equivalentes para JSON do INFO-RF84-01 (`ATinst`, `ATjson`, `ATtypeof`, `AEjson`, `AEinst`, `AEtypeof`, `ATotos`, `ATctor`); `lint`, `typecheck`, `npm test` e `check:migrations` verdes da raiz do worktree; 0 caractere invisível na fixture e na story.
+
+Os oito "Para" (no lugar do trecho "De" do arquivo, como na seção "Mutantes"; `I` = `result.extracao_local?.items`; `F` = `(item) => item.parametro === key`; `P` = `(item) => [item.parametro, item]`; `VAZIO` como na seção "Mutantes"):
+
+| Id | Arquivo | Para |
+|---|---|---|
+| ATsort | `transform-laudo-data.ts` | `return I?.sort?.().find(F)` |
+| ATrev | `transform-laudo-data.ts` | `return I?.reverse?.().find(F)` |
+| ATpush | `transform-laudo-data.ts` | `return I?.push ? I.find(F) : undefined` |
+| ATsortg | `transform-laudo-data.ts` | `return I?.sort ? I.find(F) : undefined` |
+| AEsort | `route.ts` | `new Map(I?.sort?.().map(P) ?? [])` |
+| AErev | `route.ts` | `new Map(I?.reverse?.().map(P) ?? [])` |
+| AEspl | `route.ts` | `new Map(I?.splice?.(0).map(P) ?? [])` |
+| AEpush | `route.ts` | `I?.push ? new Map(I.map(P)) : VAZIO` |
+
+### Pedido exato ao `@dev` (iteração 2)
+
+1. No worktree `wt-b122`, branch `local/b122`, a partir de `a3c324d` (ou da cabeça rebaseada, se o `main` avançar além de `1097db7`; conferir que os trechos "De" de `route.ts:158-160` e `transform-laudo-data.ts:296-300` seguem iguais).
+2. Em `web/tests/unit/support/laudo-items-nao-lista.ts`: acrescentar a linha do AC11 logo depois de `items com chaves de métodos de lista`; ajustar o comentário do topo e o da lista conforme o AC12. Nada mais na fixture; nada em `web/src`, nos dois consumidores, `.github` ou `supabase`.
+3. Medir, em cópias `git archive` do repositório inteiro (harness como o da iteração 1): base sem a entrada de 9 (suíte, `lint`, `typecheck`), os oito do AC13 antes (suíte, `lint`, `typecheck`) e depois (suíte, falhas/total e nomes dos testes), as 4 remoções do AC13, e o AC14.
+4. Gate local da raiz do worktree: `npm run lint`, `npm run typecheck`, `npm test` (base + 4, "Piso de cobertura: OK."), `npm run check:migrations`; varredura de invisíveis.
+5. Na story: marcar caixas, File List (a fixture fica +N −M; dizer quais linhas de comentário mudaram), "Dev Agent Record, iteração 2" com cada cenário em falhas/total, Change Log 0.5; Status → Ready for Review. Não editar as seções do `@po` nem do `@qa`.
+6. Commits locais (fixture e story separados); sem push.
+
+### Destino de cada achado
+
+| Achado | Destino |
+|---|---|
+| TEST-RF84-01 (low) | **fechado nesta story**, iteração 2 (AC11 a AC14). Sem linha nova: o texto de `po-b122/bnn.txt` não vira B-131 e o número B-131 não é usado por esta story |
+| INFO-RF84-01 (info) | aceito, nenhuma ação; vira guarda no AC14 (as equivalentes para JSON seguem verdes com a entrada de 9) |
+| INFO-RF84-02 (info) | aceito, nenhuma ação na fixture. Correção de registro: a frase do AC4 "as outras 16 chaves não têm mutante medido que só elas derrubem" era verdadeira quando escrita; o gate mediu depois que `reduceRight`, `findLastIndex` e `values` têm (3 de 3 amostradas). `includes` é peso morto medido e fica pelo critério (custo zero) |
+| B-129 (família "embrulhar em lista") | sem mudança; texto de `po-b122/b129.txt` como escrito. A entrada de 9 não a toca (não chama método de `items`) |
+| Linha B-122 (`po-b122/impl.txt`) | **não aplicar** o texto de hoje (cita "pendência low na B-NN" e a contagem 2446); o `@qa` reescreve a proposta no gate da iteração 2 |
+| COND-RF84-01 e COND-RF84-02 | seguem para o gate da iteração 2, com base + 4 |
+
+Este registro não tem autoridade do dono; nada vai a produção.

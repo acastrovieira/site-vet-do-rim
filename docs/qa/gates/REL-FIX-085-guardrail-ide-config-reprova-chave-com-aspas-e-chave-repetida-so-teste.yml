@@ -622,3 +622,24 @@ closure_proposals:
         iteração 1 pegava por acaso) e TEST-RF85-07 (comentários). TEST-RF85-01, TEST-RF85-03 e TEST-RF85-04 fechados
         na iteração 2. RF78-03 e RF78-04 seguem aceitos (o RF78-04 até decisão do @po na D-09); RF78-06 (ide-sync
         validate) segue não executado.
+
+post_merge:
+  data: '2026-12-12'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 153
+  merge: '47fd84b'
+  ci_do_pr: >-
+    run `49029547699` (`pull_request`, cabeça `bf32e85`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2449 testes, "Piso de cobertura: OK."; "E2E Public" 226 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `49030512538` (`push`, `47fd84b`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2449 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped; Vercel: deployment de Production `8502610103` success (21:48 UTC) no commit.
+  achados: >-
+    Gate CONCERNS, não bloqueante. COND-RF85-01 cumprida: CI do PR verde na cabeça mesclada com a base do main
+    mais 5 (2449) e "Piso de cobertura: OK."; CI do main verde em 47fd84b. COND-RF85-02 cumprida: branch
+    rebaseada sobre 1097db7 antes do PR e gate local refeito (lint 0, typecheck 0, npm test 2449 de 2449,
+    "Piso de cobertura: OK.", check:migrations PASS). Os achados da iteração 1 que pediam correção foram fechados na
+    iteração 2; os resíduos low da iteração 2 ficam na D-09 (linha nova do plano), por decisão do @po, sem iteração 3;
+    a D-08 vem da validação do @po.
+  closure: 'Bloco closure_rel_fix_085 colado no gate da REL-FIX-078, com o residual apontando para a D-08 e a D-09.'
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no rebase e no transporte para a branch do PR,
+    com o mesmo conteúdo.

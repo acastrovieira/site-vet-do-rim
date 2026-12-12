@@ -240,3 +240,28 @@ post_merge:
     Gate PASS. RF78-01 e RF78-02 (low) viraram a linha D-07 do plano; RF78-05 (desvio do AC7, leitura do YAML como texto) aceito; RF78-06: ide-sync validate não executado (falta fs-extra no ambiente). COND-RF78-01 cumprida: CI do PR verde com a base do main mais 2 (2364); CI do main verde em dbbffd5.
   nota: >-
     Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.
+
+closure_rel_fix_085:
+  data: '<data do merge>'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #153 (47fd84b), com o texto de closure_proposals do gate da REL-FIX-085 (escrito pelo @qa)'
+  item: 'RF78-01 e RF78-02 (linha D-07 do plano)'
+  how: >-
+    D-07, story REL-FIX-085 (só teste, web/tests/unit/guardrails/ide-config-e-agents-md.test.ts; o
+    .aiox-core/core-config.yaml não muda): em seis níveis (a raiz, ide, ide.configs, ideSync, ideSync.targets e o
+    corpo de cada alvo), toda linha não ignorável no recuo do nível tem de ser chave sem aspas seguida de
+    dois-pontos e espaço, TAB ou fim de linha, sem repetir a chave no nível; o valor termina na cerquilha precedida
+    de espaço ou TAB; U+000D sozinho reprova em qualquer ponto, as linhas são partidas em CRLF ou LF, a linha
+    ignorável é só espaço, TAB e comentário, e o recuo conta só espaço. Cinco testes novos (REL-FIX-085 AC1 a AC5),
+    com amostras sobre um recorte embutido do core-config.yaml; os 2 da REL-FIX-078 iguais. Gate
+    docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml
+    (CONCERNS nas iterações 1 e 2, não bloqueante); PR #153, merge 47fd84b.
+  fecha: >-
+    RF78-01 (chave com aspas some da comparação; também espaço antes do dois-pontos, "? chave", <<: *x, nos dois
+    blocos) e RF78-02 (chave repetida no mesmo bloco, qualquer chave, nas duas ordens e nos dois blocos), mais as
+    formas irmãs que o @sm e o @po mediram (enabled:false, false#x, raiz e níveis do caminho, U+000D sozinho, NBSP).
+  residual: >-
+    D-08: YAML inválido em linha mais funda fora dos blocos lidos (P3b, P18, P19, alvo na coluna 0) e valor que o
+    js-yaml não lê numa linha lida (TEST-RF85-02). D-09: TEST-RF85-05 (Q23 vivo), TEST-RF85-06 (RF78-04 que a
+    iteração 1 pegava por acaso) e TEST-RF85-07 (comentários). TEST-RF85-01, TEST-RF85-03 e TEST-RF85-04 fechados
+    na iteração 2. RF78-03 e RF78-04 seguem aceitos (o RF78-04 até decisão do @po na D-09); RF78-06 (ide-sync
+    validate) segue não executado.

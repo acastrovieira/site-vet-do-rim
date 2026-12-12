@@ -483,6 +483,26 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 
 ## QA Results
 
+### Iteração 2
+
+**Revisão de 2026-12-12, Quinn (`@qa`). Veredito: CONCERNS, não bloqueante.** Gate: `docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml` (`iteration: 2`). Cabeça `275ada1`, base `bbe792c` (o `main` em `a5bd60c` só mudou documentação; suíte 2449 nos dois). Status mantido em Ready for Review.
+
+**Como foi conferido:** o mesmo harness próprio da iteração 1 (`qa-b122/scripts/qa.py`), com os cenários novos; "antes" = `72de336` (15 entradas), "depois" = `275ada1` (16). Node v22.23.5. Nada plantado no worktree; o link de `node_modules` do gate local foi removido.
+
+| Ponto | Resultado |
+|---|---|
+| AC11 | linha nova igual, caractere a caractere, à da decisão do `@po`; 16 entradas, as 15 anteriores intactas e na ordem; as 9 chaves não repetem nenhuma das 27, e as duas entradas juntas são os 36 métodos de `Array.prototype` fora `toString` e `toLocaleString` |
+| AC12 | cumprido; as 6 linhas removidas são só das duas passagens de comentário. Ressalva: o comentário do topo ("… `push`, `sort`, `reverse`, `splice` etc. … não passam em silêncio") é largo para as reescritas do TEST-RF84-02 |
+| AC13 | as oito do TEST-RF84-01: antes suíte 0/2451, `lint` 0, `typecheck` 0 (vivas); depois 4/2453 (tabela) e 1/2453 (exportação). Sem `push`, `sort`, `reverse` ou `splice`: 0/2453 (vivas de novo). Além do pedido: guardas por `pop`, `shift`, `unshift`, `fill` e `copyWithin` vivas antes, mortas depois e vivas sem a própria chave (consumidores) |
+| AC14 | QA5 4, E4r 1, M3 6, Q4 2 (suíte); os outros mutantes antigos com as mesmas contagens antes e depois (consumidores); L1 a L3, `instanceof` e `JSON.stringify` verdes na suíte com `lint` 0 e `typecheck` 0; as outras equivalentes verdes nos consumidores |
+| Gate local | `lint` 0, `typecheck` 0, `npm test` **2453/2453** (2449 + 4), "Piso de cobertura: OK.", `check:migrations` PASS; 0 caractere invisível na fixture e na story; `web/src`, consumidores, `.github` e `supabase` sem diff |
+
+**Ataque (19 reescritas novas):** as guardas pelas cinco chaves sem remoção própria morrem; três com `&&` entre dois métodos o `typecheck` reprova (TS2774). **Três vivem** na suíte (0/2453), `lint` e `typecheck`, todas exigindo uma chave de cada família: `items?.push ? items.find?.(…) : undefined` e a guarda com `'push' in items && 'find' in items` (tabela), `new Map((items?.push ? items.map?.(…) : undefined) ?? [])` (exportação). Lançam só para objeto com `push` e `find`/`map`. Achado **TEST-RF84-02** (low, plausibilidade baixa): linha nova **B-131** (entrada com as 36 chaves, que, só na cópia, mata as três e nada legítimo, ou comentário do topo mais estreito). Equivalentes para JSON (`find?.call?.`, `Symbol.iterator`, `Object.getPrototypeOf`) seguem verdes; a família da B-129 segue viva, como a linha diz.
+
+**Condições:** COND-RF84-01 (CI do PR com a base do `main` + 4 e piso OK) e COND-RF84-02 (rebase e gate local refeito). **Não executado:** CI e Node 22.18.0; remoção das cinco chaves extras e a sonda de 36 só nos consumidores; parte do AC14 só nos consumidores; T3r; E2E; CodeRabbit.
+
+### Iteração 1
+
 **Revisão de 2026-12-12, Quinn (`@qa`). Veredito: CONCERNS, não bloqueante.** Gate: `docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml`. Cabeça `64a978c`, base `1097db7` (`main` de hoje). Status mantido em Ready for Review.
 
 **Como foi conferido:** harness próprio (não o do `@dev`), uma cópia `git archive` do repositório inteiro por cenário, fora da árvore, `web/node_modules` por link, troca que casa exatamente uma vez, cópia apagada no fim; Node v22.23.5. Nada plantado no worktree.

@@ -13,7 +13,8 @@
 // L6. Fronteiras de erro: só as do AC21 (classe com getDerivedStateFromError/componentDidCatch, error.tsx/global-error.tsx do Next, react-error-boundary proibida); outra biblioteca de fronteira cai no L3.
 // L7. Fora do alcance: src/app/api/**, src/lib/**, src/proxy.ts, src/types/**, src/content/**.
 // L8. Nome de fronteira (getDerivedStateFromError, componentDidCatch) ou o pacote react-error-boundary montados em tempo de execução (concatenação, variável não literal) ficam fora, como no L4; ler ou chamar esses nomes fora de chave de classe reprova também em uso legítimo (super.componentDidCatch), falha fechado (REL-FIX-041, decisão do @po).
-// L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira, menos nó de tipo (typeOnly, TEST-RF70-02: anotação de parâmetro ou de retorno, typeof, genérico, assinatura em tipo literal, como reset: (error?: Error) => void, não é uso, porque tipo não existe em execução); expressão dentro de as, satisfies e <T>, a classe em extends e a instanciação f<T> continuam lidas; (4) chave error repetida no padrão da fronteira do Next: nada a ampliar, todo elemento error é vigiado. Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
+// L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira, menos nó de tipo (typeOnly, TEST-RF70-02: anotação de parâmetro ou de retorno, typeof, genérico, assinatura em tipo literal, como reset: (error?: Error) => void, não é uso, porque tipo não existe em execução); expressão dentro de as, satisfies e <T>, a classe em extends e a instanciação f<T> continuam lidas; (4) chave error repetida no padrão da fronteira do Next: todo elemento error é vigiado, e a chave computada sem nome de texto falha fechado (L10). Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
+// L10. A REL-FIX-083 (B-119) fecha três formas; onde ampliar, regra por regra: (1) chave computada sem nome de texto no padrão da fronteira do Next ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado com NEXT_COMPUTED_KEY_PROBLEM, sem adivinhar o nome: staticName continua lendo só literal de texto; custo aceito: chave montada de outro nome (['re' + 'set']) também reprova; (2) carregador de módulo por apelido falha fechado com LOADER_PROBLEM: require (identificador ou literal de texto) fora de posição de nome e fora da chamada direta (subindo parênteses, as, satisfies, <T> e !), createRequire (identificador ou literal de texto) em qualquer posição, module.require como valor (receptor por unwrap), a propriedade require desestruturada em declaração e em atribuição (const { require: r } = module, ({ require: r } = module), for ({ require: r } of …); na atribuição, o objeto literal alvo de =, de for-of ou de for-in, subindo parênteses, array, espalhamento e objetos aninhados) e require ou import com argumento espalhado; custos aceitos: typeof require, require.resolve, chave de objeto createRequire, o literal de texto require ou createRequire fora de posição de nome (x['require']), desestruturar a propriedade require de qualquer objeto, em declaração ou atribuição (function Field({ require: isRequired })), ligação chamada require (const { require } = props) e o nome require em assinatura de método, acessor (get require()) e membro de enum (reduzir esses custos é a B-130); ampliar a lista de embrulhos em directCallee ou o receptor module; ficam fora, declarados: .require como valor em outro receptor (process.mainModule.require, Module.prototype.require.call), o pacote em variável (L8), carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4) e o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x'), B-128); (3) typeof error (ou typeof info, typeof error.name) como anotação inteira de parâmetro ou de retorno e o predicado error is Error passam (R-L15, R-L18), porque typeOnly pula esses nós de tipo; mudar typeOnly exige manter RF83_LEGIT limpo.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -163,6 +164,10 @@ const BOUNDARY_METHODS = new Set(['getDerivedStateFromError', 'componentDidCatch
 /** AC21 (b): fronteira de erro do Next (`error.tsx` e `global-error.tsx` em qualquer segmento de `src/app`). */
 const NEXT_BOUNDARY = /^src\/app\/(?:.*\/)?(?:global-)?error\.tsx?$/
 const NEXT_BOUNDARY_PROBLEM = 'fronteira de erro do Next sem { error } desestruturado na função exportada por padrão'
+/** REL-FIX-083 (1): elemento do padrão da fronteira do Next com chave computada sem nome de texto (não dá para saber se é error). */
+const NEXT_COMPUTED_KEY_PROBLEM = 'fronteira de erro do Next com chave computada sem nome de texto no padrão desestruturado (L10)'
+/** REL-FIX-083 (2): carregador de módulo por apelido (require como valor, createRequire, module.require como valor, espalhamento). */
+const LOADER_PROBLEM = 'carregador de módulo por apelido: require ou module.require fora de chamada direta, createRequire ou argumento espalhado (L10)'
 /** AC21 (c): biblioteca de fronteira proibida (adotá-la exige story com regra própria). */
 const FORBIDDEN_BOUNDARY_MODULE = 'react-error-boundary'
 /** REL-FIX-041 AC2 (D2): motivo do nome de fronteira fora de chave de método ou propriedade de classe. */
@@ -398,6 +403,12 @@ function errorUseProblems(file: string, source: string): string[] {
     // REL-FIX-070 (4): todo elemento cuja propriedade é error (não só o 1º); um que não seja identificador falha fechado.
     const elements = pattern?.elements.filter((candidate) => staticName(candidate.propertyName ?? candidate.name) === 'error') ?? []
     const errorNames = elements.map((element) => element.name).filter(ts.isIdentifier)
+    // REL-FIX-083 (1): todo elemento com chave computada sem nome de texto ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado.
+    for (const element of pattern?.elements ?? []) {
+      if (element.propertyName && ts.isComputedPropertyName(element.propertyName) && staticName(element.propertyName) === null) {
+        problems.push(`${file}:${lineOf(element)}: ${NEXT_COMPUTED_KEY_PROBLEM}`)
+      }
+    }
     if (!fn?.body || !pattern || errorNames.length === 0 || errorNames.length !== elements.length
       || pattern.elements.some((candidate) => candidate.dotDotDotToken)) {
       problems.push(`${file}: ${NEXT_BOUNDARY_PROBLEM}`)
@@ -436,6 +447,39 @@ function errorUseProblems(file: string, source: string): string[] {
   // AC22 (a): o identificador arguments, fora de posição de nome de propriedade.
   for (const node of descendants(sf)) {
     if (ts.isIdentifier(node) && node.text === 'arguments' && !isNamePosition(node)) bad(node, 'arguments')
+  }
+
+  // REL-FIX-083 (2): carregador de módulo por apelido falha fechado, com ou sem o pacote no fonte.
+  /** O nó é a expressão chamada de uma chamada, subindo parênteses, as, satisfies, <T> e ! (como unwrap). */
+  const directCallee = (node: ts.Node) => {
+    let top = node
+    while (ts.isParenthesizedExpression(top.parent) || ts.isAsExpression(top.parent) || ts.isSatisfiesExpression(top.parent)
+      || ts.isTypeAssertionExpression(top.parent) || ts.isNonNullExpression(top.parent)) top = top.parent
+    return ts.isCallExpression(top.parent) && top.parent.expression === top
+  }
+  const loaderBad = (node: ts.Node) => problems.push(`${file}:${lineOf(node)}: ${LOADER_PROBLEM}`)
+  /** O objeto literal é alvo de atribuição: subindo parênteses, array, espalhamento e objetos aninhados, chega ao left de = ou ao initializer de for-of/for-in. */
+  const assignmentTarget = (literal: ts.ObjectLiteralExpression) => {
+    let top: ts.Node = literal
+    while (ts.isParenthesizedExpression(top.parent) || ts.isArrayLiteralExpression(top.parent) || ts.isSpreadElement(top.parent)
+      || ts.isObjectLiteralExpression(top.parent) || (ts.isPropertyAssignment(top.parent) && top.parent.initializer === top)) top = top.parent
+    const parent = top.parent
+    return (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && parent.left === top)
+      || ((ts.isForOfStatement(parent) || ts.isForInStatement(parent)) && parent.initializer === top)
+  }
+  for (const node of descendants(sf)) {
+    // Identificador ou literal de texto (inclusive template sem substituição); isNamePosition só compara o nó com parent.name.
+    const named = ts.isIdentifier(node) || ts.isStringLiteralLike(node) ? node.text : null
+    if (named === 'require' && !isNamePosition(node as ts.Identifier) && !directCallee(node)) loaderBad(node)
+    if (named === 'createRequire') loaderBad(node)
+    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && accessedName(node) === 'require' && !directCallee(node)) {
+      const receiver = unwrap(node.expression)
+      if (ts.isIdentifier(receiver) && receiver.text === 'module') loaderBad(node)
+    }
+    if (ts.isBindingElement(node) && staticName(node.propertyName) === 'require') loaderBad(node)
+    // A mesma desestruturação por atribuição: ({ require: r } = module), ({ 'require': r } = module), for ({ require: r } of …).
+    if (ts.isPropertyAssignment(node) && staticName(node.name) === 'require' && assignmentTarget(node.parent)) loaderBad(node)
+    if (ts.isCallExpression(node) && loaderCall(unwrap(node.expression)) && node.arguments.some(ts.isSpreadElement)) loaderBad(node)
   }
 
   const allowed = (id: ts.Identifier, name: string, boundary = false) => {
@@ -1576,4 +1620,139 @@ test('REL-FIX-070 TEST-RF70-02: as fronteiras não leem posição de tipo, mas s
   const header = read('tests/unit/guardrails/erros-nos-componentes.test.ts').split('\nimport ')[0]
   const l9 = header.slice(header.indexOf('\n// L9. '))
   for (const term of ['nó de tipo', 'TEST-RF70-02', 'extends', 'f<T>']) assert.ok(l9.includes(term), `L9 sem "${term}"`)
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-083 (B-119): chave computada na fronteira do Next (TEST-RF70-01), carregador por apelido
+// (TEST-RF70-04) e typeof error direto na anotação (TEST-RF70-05)
+// ---------------------------------------------------------------------------
+
+/** Refatorações legítimas R-L15 a R-L18; todas `[]` (não editam RF70_LEGIT). */
+const RF83_LEGIT: ReadonlyArray<[string, string, string]> = [
+  // TEST-RF70-05: o typeof é a anotação inteira (dentro de união, array ou tipo literal o nó de fora já é pulado antes).
+  ['R-L15 getDerivedStateFromError(error, _x?: typeof error)', RF41_CLASS,
+    boundary("  static getDerivedStateFromError(error: unknown, _x?: typeof error) { return { msg: 'x' } }")],
+  ['R-L15 getDerivedStateFromError(error): typeof error no retorno', RF41_CLASS,
+    boundary("  static getDerivedStateFromError(error: unknown): typeof error { return { msg: 'x' } }")],
+  ['R-L15 componentDidCatch(_e, info, _x?: typeof info)', RF41_CLASS,
+    boundary(`  componentDidCatch(_e: unknown, ${RF70_INFO}, _x?: typeof info) {}`)],
+  ['R-L15 Next { error }: …, _x?: typeof error (.tsx)', RF70_NEXT_TSX,
+    "'use client'\nexport default function E({ error }: { error: Error & { digest?: string } }, _x?: typeof error) { return <p>{error.digest}</p> }\n"],
+  ['R-L15 Next { error }: …, _x?: typeof error (.ts)', RF70_NEXT_TS,
+    "'use client'\nimport { createElement } from 'react'\nexport default function E({ error }: { error: Error & { digest?: string } }, _x?: typeof error) { return createElement('p', null, error.digest) }\n"],
+  ['R-L15 getDerivedStateFromError(error, _x?: typeof error.name)', RF41_CLASS,
+    boundary("  static getDerivedStateFromError(error: unknown, _x?: typeof error.name) { return { msg: 'x' } }")],
+  // TEST-RF70-01: chave computada com nome de texto de outra propriedade.
+  ["R-L16 { error, ['reset']: r } com error.digest", RF70_NEXT_TS, nextTs("{ error, ['reset']: r }", 'error.digest')],
+  ["R-L16 { error: e, ['digest']: d } com d", RF70_NEXT_TSX, nextTsx("{ error: e, ['digest']: d }", 'd')],
+  // TEST-RF70-04: a chamada direta de outro módulo, entre parênteses e com as, satisfies, <T> e !.
+  ["R-L17 (require)('./x'), (module.require)('react'), (require as NodeRequire)('./x') e require!('./x')", RF41_MODULE,
+    "export const a = (require)('./x')\nexport const b = (module.require)('react')\nexport const c = (require as NodeRequire)('./x')\nexport const d = require!('./x')\nexport const e = (require satisfies NodeRequire)('./x')\nexport const f = (<NodeRequire>require)('./x')\n"],
+  // .require como valor só reprova com receptor module (o objeto comum segue limpo, como o R-L10).
+  ['R-L17 o.require como valor de objeto comum', RF41_MODULE, 'const o = { require: 1 }\nexport const b = o.require\n'],
+  // TEST-RF83-01: o objeto literal à direita do = não é alvo de atribuição.
+  ['R-L17 p = { require: false } (objeto à direita da atribuição)', RF41_MODULE, 'let p = {}\np = { require: false }\nexport const b = p\n'],
+  // Decisão 6 do @po: o predicado de tipo também é só tipo.
+  ['R-L18 getDerivedStateFromError(error): error is Error', RF41_CLASS,
+    boundary('  static getDerivedStateFromError(error: unknown): error is Error { return true }')],
+]
+const rf83Legit = (...ids: string[]) => RF83_LEGIT.filter(([label]) => ids.some((id) => label.startsWith(`${id} `)))
+/** Primeiro trecho de cada problema (arquivo:linha: motivo), sem a dica de conserto. */
+const rf83Head = (problems: string[]) => problems.map((problem) => problem.split(';')[0])
+
+test('REL-FIX-083 AC1: chave computada sem nome de texto no padrão da fronteira do Next falha fechado', () => {
+  for (const [file, next] of [[RF70_NEXT_TS, nextTs], [RF70_NEXT_TSX, nextTsx]] as const) {
+    assertAccused([
+      [`1a { error, [('error')]: e } (${file})`, file, next("{ error, [('error')]: e }", 'e.message')],
+      [`1b { error, ['error' as const]: e } (${file})`, file, next("{ error, ['error' as const]: e }", 'e.message')],
+      [`1c { error, ['err' + 'or']: e } (${file})`, file, next("{ error, ['err' + 'or']: e }", 'e.message')],
+      [`1d { [('error')]: e, error } (${file})`, file, next("{ [('error')]: e, error }", 'e.message')],
+      [`1e { [('error')]: e } sem error literal (${file})`, file, next("{ [('error')]: e }", 'e.message')],
+      [`1g { error, [K]: e } com const K = 'error' (${file})`, file,
+        mutate(next('{ error, [K]: e }', 'e.message'), "'use client'\n", "'use client'\nconst K = 'error'\n")],
+    ], NEXT_COMPUTED_KEY_PROBLEM)
+  }
+  // Arquivo e linha do elemento, e só o motivo novo (o e com chave computada não vira variável de erro).
+  assert.deepEqual(rf83Head(errorUseProblems(RF70_NEXT_TSX,
+    "'use client'\nexport default function E({\n  error,\n  [('error')]: e,\n}: { error: Error & { digest?: string } }) {\n  return <p>{e.message}</p>\n}\n")),
+  [`${RF70_NEXT_TSX}:4: ${NEXT_COMPUTED_KEY_PROBLEM}`], 'linha do elemento')
+  assertClean([...rf83Legit('R-L16')])
+  // ['error']: e segue lido como error (caso 4e da REL-FIX-070), sem o motivo novo.
+  const literalKey = errorUseProblems(RF70_NEXT_TSX, nextTsx("{ error, ['error']: e }", 'e.message'))
+  assert.ok(literalKey.some((problem) => problem.includes('uso não permitido de e: e.message')), literalKey.join('\n'))
+  assert.ok(!literalKey.some((problem) => problem.includes(NEXT_COMPUTED_KEY_PROBLEM)), literalKey.join('\n'))
+  // O fonte real das duas fronteiras do Next continua sem achado.
+  assert.deepEqual(errorUseProblems(NEXT_ERROR, read(NEXT_ERROR)), [], NEXT_ERROR)
+  assert.deepEqual(errorUseProblems(NEXT_GLOBAL_ERROR, read(NEXT_GLOBAL_ERROR)), [], NEXT_GLOBAL_ERROR)
+})
+
+test('REL-FIX-083 AC2: carregador de módulo por apelido falha fechado (require como valor, createRequire, module.require, espalhamento)', () => {
+  const pkg = "'react-error-boundary'"
+  const nodeModule = "from 'node:module'"
+  assertAccused([
+    ['2a createRequire(import.meta.url)(…)', RF41_MODULE, `import { createRequire } ${nodeModule}\nexport const m = createRequire(import.meta.url)(${pkg})\n`],
+    ['2c const req = require', RF41_MODULE, `const req = require\nexport const m = req(${pkg})\n`],
+    ['2d require.call(null, …)', RF41_MODULE, `export const m = require.call(null, ${pkg})\n`],
+    ['2e Reflect.apply(require, null, […])', RF41_MODULE, `export const m = Reflect.apply(require, null, [${pkg}])\n`],
+    ['2f require(...[…])', RF41_MODULE, `export const m = require(...[${pkg}])\n`],
+    ['2f (require)(...[…]) com a chamada entre parênteses', RF41_MODULE, `export const m = (require)(...[${pkg}])\n`],
+    ['2g (0, require)(…)', RF41_MODULE, `export const m = (0, require)(${pkg})\n`],
+    ['2h (0, module.require)(…)', RF41_MODULE, `export const m = (0, module.require)(${pkg})\n`],
+    ['2i const load = module.require', RF41_MODULE, `const load = module.require\nexport const m = load(${pkg})\n`],
+    ['2j require.apply(null, […])', RF41_MODULE, `export const m = require.apply(null, [${pkg}])\n`],
+    ['2k require.bind(null)(…)', RF41_MODULE, `export const m = require.bind(null)(${pkg})\n`],
+    ['2l import { createRequire as cr }', RF41_MODULE, `import { createRequire as cr } ${nodeModule}\nexport const m = cr(import.meta.url)(${pkg})\n`],
+    ['2m nm.createRequire', RF41_MODULE, `import * as nm ${nodeModule}\nexport const m = nm.createRequire(import.meta.url)(${pkg})\n`],
+    ['2n const { require: r } = module', RF41_MODULE, `const { require: r } = module\nexport const m = r(${pkg})\n`],
+    ['2p module.require.call(null, …)', RF41_MODULE, `export const m = module.require.call(null, ${pkg})\n`],
+    ['2q [require].map((r) => r(…))', RF41_MODULE, `export const m = [require].map((r) => r(${pkg}))\n`],
+    ['2r Function.prototype.call.call(require, null, …)', RF41_MODULE, `export const m = Function.prototype.call.call(require, null, ${pkg})\n`],
+    ['2s ((r) => r(…))(require)', RF41_MODULE, `export const m = ((r: NodeRequire) => r(${pkg}))(require)\n`],
+    ['2t export const m = require (sem o pacote)', RF41_MODULE, 'export const m = require\n'],
+    ["PO1 const load = module[('require')]", RF41_MODULE, `const load = module[('require')]\nexport const m = load(${pkg})\n`],
+    ['PO2 const load = (module).require', RF41_MODULE, `const load = (module).require\nexport const m = load(${pkg})\n`],
+    ['PO2 const load = (module as NodeModule).require', RF41_MODULE, `const load = (module as NodeModule).require\nexport const m = load(${pkg})\n`],
+    ['PO2 const load = module!.require', RF41_MODULE, `const load = module!.require\nexport const m = load(${pkg})\n`],
+    ["PO3 const { [('require')]: r } = module", RF41_MODULE, `const { [('require')]: r } = module\nexport const m = r(${pkg})\n`],
+    ['PO3 com template sem substituição', RF41_MODULE, `const { [(\`require\`)]: r } = module\nexport const m = r(${pkg})\n`],
+    ["PO4 nm['createRequire'](import.meta.url)(…)", RF41_MODULE, `import * as nm ${nodeModule}\nexport const m = nm['createRequire'](import.meta.url)(${pkg})\n`],
+    ["PO5 const { 'createRequire': cr } = await import('node:module')", RF41_MODULE,
+      `const { 'createRequire': cr } = await import('node:module')\nexport const m = cr(import.meta.url)(${pkg})\n`],
+    ["PO6 import { 'createRequire' as cr }", RF41_MODULE, `import { 'createRequire' as cr } ${nodeModule}\nexport const m = cr(import.meta.url)(${pkg})\n`],
+    // TEST-RF83-01: desestruturação por atribuição (o require é PropertyAssignment, não BindingElement).
+    ['2u ({ require: box.r } = module)', RF41_MODULE,
+      `const box: { r?: (id: string) => unknown } = {}\n;({ require: box.r } = module)\nexport const m = box.r?.(${pkg})\n`],
+    ["2v ({ 'require': r } = module)", RF41_MODULE,
+      `let r: (id: string) => unknown = String\n;({ 'require': r } = module)\nexport const m = r(${pkg})\n`],
+    ['2w for ({ require: r } of [module])', RF41_MODULE,
+      `let r!: (id: string) => unknown\nfor ({ require: r } of [module]) break\nexport const m = r(${pkg})\n`],
+  ], LOADER_PROBLEM)
+  // Arquivo e linha do apelido, e só o motivo novo.
+  assert.deepEqual(rf83Head(errorUseProblems(RF41_MODULE, 'export const a = 1\n\nexport const req = require\n')),
+    [`${RF41_MODULE}:3: ${LOADER_PROBLEM}`], 'linha do apelido')
+  assertClean([...rf70Legit('R-L9', 'R-L10'), ...rf83Legit('R-L17')])
+})
+
+test('REL-FIX-083 AC3: typeof error como anotação inteira e o predicado error is Error passam nas fronteiras', () => {
+  assertClean([...rf83Legit('R-L15', 'R-L18')])
+  // O caso não abre burla: o uso real do erro ao lado do typeof continua acusado.
+  assertAccused([
+    ['getDerivedStateFromError(error): typeof error { return error }', RF41_CLASS,
+      boundary('  static getDerivedStateFromError(error: unknown): typeof error { return error }')],
+    ['getDerivedStateFromError(error, _x: typeof error = String(error))', RF41_CLASS,
+      boundary('  static getDerivedStateFromError(error: unknown, _x: typeof error = String(error)) { return { msg: _x } }')],
+  ], 'uso não permitido de error')
+})
+
+test('REL-FIX-083 AC4: o comentário de limites diz onde ampliar as três formas (L9 (4) e L10)', () => {
+  const header = read('tests/unit/guardrails/erros-nos-componentes.test.ts').split('\nimport ')[0]
+  assert.ok(header.includes('\n// L10. '), 'L10 fora do comentário de limites')
+  const l10 = header.slice(header.indexOf('\n// L10. '))
+  const l9 = header.slice(header.indexOf('\n// L9. '), header.indexOf('\n// L10. '))
+  assert.ok(!l9.includes('nada a ampliar, todo elemento error'), 'L9 (4) ainda diz "nada a ampliar, todo elemento error"')
+  assert.ok(l9.includes('(4)') && l9.includes('L10'), 'L9 (4) não aponta o L10')
+  for (const term of ['REL-FIX-083', 'NEXT_COMPUTED_KEY_PROBLEM', 'staticName', 'LOADER_PROBLEM', 'createRequire', 'module.require', 'L8', 'L4',
+    'R-L15', 'typeOnly', 'literal de texto', 'B-128', 'atribuição']) {
+    assert.ok(l10.includes(term), `L10 sem "${term}"`)
+  }
 })

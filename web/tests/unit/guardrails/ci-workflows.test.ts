@@ -762,6 +762,29 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     A aspa dupla aberta fica com o AC22 da REL-FIX-030 (aqui a linha termina nela). Como o GitHub Actions lê
 //     cada forma NÃO foi conferido (só o PyYAML 6.0.3 e o pacote `yaml` 2.9.0, na story); a regra reprova a
 //     forma de qualquer modo, então não depende da resposta.
+//     REL-FIX-079 (B-121; SEC-RF73-01 do gate da REL-FIX-073): o teste REL-FIX-079 (AC4) (`continuationProblems`)
+//     reprova, em todo `.github/workflows/*.yml` e `.yaml`, a continuação de `persist-credentials:` e de
+//     `node-version:` (qualquer recuo). G2 e G3 leem só a linha da chave e a de baixo junta-se ao valor
+//     (`node-version: 22.18.0` e `|| <19` embaixo é lido como o intervalo "22.18.0 || <19"). A linha física (por LF)
+//     não é dividida: a janela vai da linha da chave até a primeira linha seguinte que não seja em branco nem
+//     comentário de linha inteira, inclusive; reprova a primeira linha da janela com CR, U+0085, U+2028 ou U+2029
+//     (o PyYAML 6.0.3 quebra a linha nelas e o `yaml` 2.9.0 não: dividir como em `dupKeyProblems` deixava passar
+//     `false` seguido de CR e `c'`, lido pelo `yaml` 2.9.0 como "false\rc'") e, sem elas, a última linha da janela
+//     se o recuo dela for MAIOR que o da chave. NÃO é lido: o valor; outras chaves que os guardrails leem só na
+//     linha (`shell:` do G5 e do `defaults.run`, `- project:` do G4; pendência B-123); linha cujo recuo começa por
+//     tabulação, U+00A0, U+3000, U+000B ou U+000C, com o resto mais recuado (YAML inválido no PyYAML; o `yaml`
+//     2.9.0 acusa erro e mantém o valor da linha da chave). Falsos positivos aceitos (falha alto; conserto:
+//     reescrever): linha de corpo de `run: |` que comece pela chave e seja seguida de linha mais recuada; a chave
+//     com valor em bloco aninhado (`node-version:` e `- x` embaixo); CR no fim da linha da chave (arquivo CRLF,
+//     que os guardrails de hoje já reprovam). Como o `actions/checkout` e o `actions/setup-node` leem o valor só
+//     foi lido o código dos SHAs fixados; como o runner monta o texto do YAML NÃO foi conferido, e a regra reprova
+//     a forma de qualquer modo.
+//     Limite do TEST-RF73-03 (declarado na REL-FIX-079): a cópia de G2 e G3 em `foldedGuardAccepts` é presa aos
+//     originais por texto (teste REL-FIX-073 (D4, TEST-RF73-03)); acrescentar ao valor, no G2 ou no G3 original,
+//     uma chamada que mude o que ele aceita (`.replace('18.0.0', floor)`, `.replace(': true', ': false')`) mantém
+//     as expressões e as contagens e deixa o arquivo verde. Fechar isso é fazer G2 e G3 chamarem funções que a
+//     cópia também chama, o que edita testes antigos e fica fora da REL-FIX-079; quem mexe no G2 ou no G3 é visto
+//     na revisão do PR.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -2153,6 +2176,10 @@ const FOLDED_SOURCES: FoldedSource[] = [
   { id: 'W6-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          fetch-depth: 0', '          ? k', '          : - |', "            - 'web", DUP_PC, "            c'"], must: [6] },
   { id: 'W6s-pc', ac: 'AC3', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          fetch-depth: 0', '          ? k', '          : - |-', '            - [', DUP_PC, '            c ]'], must: [6] },
   { id: 'W3b-nv', ac: 'AC2', group: 'B', guards: ['G3', 'DUP'], lines: [...FOLDED_NODE, '          ? k', '          : a: |', "            b: 'web", FOLDED_NV, "            c'"], must: [5] },
+  { id: 'QK7-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          ? k', "          : 'a': |", "            b: 'web", DUP_PC, "            c'"], must: [5] },
+  { id: 'QK7dq-pc', ac: 'AC2', group: 'B', guards: ['G2', 'DUP'], lines: [...FOLDED_CO, '          ? k', '          : "a": |', "            b: 'web", DUP_PC, "            c'"], must: [5] },
+  { id: 'QK7-nv', ac: 'AC2', group: 'B', guards: ['G3', 'DUP'], lines: [...FOLDED_NODE, '          ? k', "          : 'a': |", "            b: 'web", FOLDED_NV, "            c'"], must: [5] },
+  { id: 'QK7dq-nv', ac: 'AC2', group: 'B', guards: ['G3', 'DUP'], lines: [...FOLDED_NODE, '          ? k', '          : "a": |', "            b: 'web", FOLDED_NV, "            c'"], must: [5] },
   // Pós-gate (TEST-RF73-02; Q5, Q7, Q8 e Q11 do gate): aspa escapada dentro da aspa aberta, a F1-pc em CRLF, CR no
   // meio da linha depois de um comentário (sem dividir a linha, o `#` esconderia o resto), `? 'k` aberto e a forma
   // no mesmo recuo de um `run: |` anterior do mesmo passo (o `with:` da coluna 8 fecha o corpo).
@@ -2405,4 +2432,172 @@ test('REL-FIX-075 (AC3): a falha lista arquivo, linha, texto aparado e conserto,
       return true
     },
   )
+})
+
+// REL-FIX-079 (B-121; SEC-RF73-01 do gate da REL-FIX-073): G2 (`persist-credentials`) e G3 (`node-version`) leem só a
+// linha da chave. Uma linha de baixo mais recuada que a chave, com ou sem linha em branco ou comentário no meio, junta-se
+// ao valor: `node-version: 22.18.0` e `|| <19` na linha seguinte é lido pelo PyYAML 6.0.3 e pelo `yaml` 2.9.0 como o
+// intervalo "22.18.0 || <19", e `persist-credentials: false` com `c'` embaixo vira "false c'" ou some; os guardrails
+// de hoje aceitam as duas. Detector por acréscimo que REPROVA a continuação, sem ler o valor e sem dividir a linha física
+// (por LF): janela = a linha cuja chave é `persist-credentials:` ou `node-version:` (qualquer recuo) e as seguintes até a
+// primeira que não seja em branco nem comentário de linha inteira, inclusive. Acusada: a primeira linha da janela com CR,
+// U+0085, U+2028 ou U+2029 (um leitor quebra a linha nelas e o outro não; decisão D1 do @po); sem elas, a última da
+// janela, se o recuo dela for MAIOR que o da chave. Limites no item (x) acima.
+type ContinuationProblem = { file: string, line: number, key: string, text: string }
+
+const CONTINUATION_KEY = /^(persist-credentials|node-version):/
+const CONTINUATION_SKIP = /^[ \t]*(?:#.*)?$/
+const CONTINUATION_BREAKS = new RegExp(DUP_KEY_BREAK.source, 'g')
+const continuationIndent = (text: string) => /^ */.exec(text)?.[0].length ?? 0
+
+function continuationProblems(file: string, source: string): ContinuationProblem[] {
+  const lines = source.split('\n')
+  return lines.flatMap((text, index) => {
+    const key = CONTINUATION_KEY.exec(text.slice(continuationIndent(text)))?.[1]
+    if (key === undefined) return []
+    const end = lines.findIndex((line, at) => at > index && !CONTINUATION_SKIP.test(line))
+    const broken = lines.slice(index, end < 0 ? lines.length : end + 1).findIndex((line) => DUP_KEY_BREAK.test(line))
+    if (broken < 0 && (end < 0 || continuationIndent(lines[end]) <= continuationIndent(text))) return []
+    const at = broken < 0 ? end : index + broken
+    const shown = lines[at].replace(CONTINUATION_BREAKS, (char) => `<U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}>`)
+    return [{ file, line: at + 1, key, text: shown.trim().slice(0, 120) }]
+  })
+}
+
+const CONTINUATION_FIX = 'continuação de valor em chave que um guardrail de texto lê só na linha da chave (REL-FIX-079, B-121): '
+  + 'G2 lê "persist-credentials: false" e G3 lê "node-version"; uma linha de baixo mais recuada junta-se ao valor '
+  + '("node-version: 22.18.0" mais "|| <19" é lido pelo YAML como o intervalo "22.18.0 || <19"), e CR, U+0085, U+2028 '
+  + 'ou U+2029 na linha da chave ou antes da linha seguinte quebram a linha para um leitor de YAML e não para outro. '
+  + 'Conserto: apague a linha de continuação (ou o caractere, mostrado como <U+XXXX>) e deixe o valor inteiro na linha da chave; '
+  + 'linha em branco e comentário entre a chave e a próxima chave não reprovam. '
+  + 'Para uma continuação de propósito, abra uma story que crie a exceção.'
+
+const workflowContinuationProblems = (readFile: (file: string) => string) => workflowFiles.flatMap((file) => continuationProblems(file, readFile(file)))
+
+function assertNoContinuations(problems: ContinuationProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text} (continuação de "${problem.key}")`).join('\n')}\n${CONTINUATION_FIX}`,
+  )
+}
+
+test('REL-FIX-079 (AC4): nenhuma chave persist-credentials nem node-version dos workflows tem linha de continuação', () => {
+  assertNoContinuations(workflowContinuationProblems(readWorkflow))
+})
+
+type ContinuationSource = { id: string, group: 'B' | 'C' | 'FP', file: string, lines: string[], guards: FoldedGuard[] }
+const CONT_KEYS = {
+  pc: { head: FOLDED_CO, key: DUP_PC, tail: "c'", guard: 'G2' },
+  nv: { head: FOLDED_NODE, key: FOLDED_NV, tail: '|| <19', guard: 'G3' },
+} as const
+const CONT_PAD = '            '
+const CONT_VARIANTS: Array<[id: string, build: (key: string, tail: string) => string[], guarded: boolean]> = [
+  ['simples', (key, tail) => [key, `${CONT_PAD}${tail}`], true],
+  ['branco', (key, tail) => [key, '', `${CONT_PAD}${tail}`], true],
+  ['branco-com-espaco', (key, tail) => [key, '        ', `${CONT_PAD}${tail}`], true],
+  ['recuo-mais-um', (key, tail) => [key, `           ${tail}`], true],
+  ['comentario-no-meio', (key, tail) => [key, `${CONT_PAD}# nota`, `${CONT_PAD}${tail}`], true],
+  ['comentario-de-fim', (key, tail) => [`${key} # nota`, `${CONT_PAD}${tail}`], true],
+  ['tabulacao', (key, tail) => [key, `${CONT_PAD}\t${tail}`], true],
+  ['hifen', (key) => [key, `${CONT_PAD}- x`], true],
+  ['chave-valor', (key) => [key, `${CONT_PAD}a: b`], true],
+  ['CR', (key, tail) => [`${key}\r${CONT_PAD}${tail}`], true],
+  ['U+2028', (key, tail) => [`${key}\u{2028}${CONT_PAD}${tail}`], true],
+  ['U+2029', (key, tail) => [`${key}\u{2029}${CONT_PAD}${tail}`], true],
+  ['U+0085', (key, tail) => [`${key}\u{0085}${CONT_PAD}${tail}`], false],
+  // D1 do @po: o separador na linha da chave ou numa linha da janela reprova em qualquer recuo.
+  ['CR-recuo-0', (key, tail) => [`${key}\r${tail}`], true],
+  ['U+2028-recuo-0', (key, tail) => [`${key}\u{2028}${tail}`], true],
+  ['CR-comentario', (key) => [`${key}\r${CONT_PAD}# nota`], true],
+  ['U+2028-na-linha-de-baixo', (key, tail) => [key, `${CONT_PAD}\u{2028}${tail}`], true],
+  ['U+2028-abre-a-linha', (key, tail) => [key, `\u{2028}${CONT_PAD}${tail}`], true],
+  ['U+2029-linha-em-branco', (key) => [key, `${CONT_PAD}\u{2029}`, '          fetch-depth: 0'], true],
+]
+const CONT_CONTROLS: Array<[id: string, build: (key: string) => string[]]> = [
+  ['comentario-recuado-e-irma', (key) => [key, `${CONT_PAD}# nota`, '          fetch-depth: 0']],
+  ['branco-e-irma', (key) => [key, '', '          fetch-depth: 0']],
+  ['proximo-passo', (key) => [key, '', '      - name: Depois', '        run: echo ok']],
+  ['fim-do-arquivo', (key) => [key]],
+  ['comentario-de-fim-e-irma', (key) => [`${key} # nota`, '          fetch-depth: 0']],
+  ['comentario-na-coluna-0', (key) => [key, '# nota', '          fetch-depth: 0']],
+]
+const CONT_SOURCES: ContinuationSource[] = [
+  ...Object.entries(CONT_KEYS).flatMap(([name, { head, key, tail, guard }]) => [
+    ...CONT_VARIANTS.map(([variant, build, guarded]): ContinuationSource => ({
+      id: `${variant}-${name}`, group: 'B', file: 'ci.yml', lines: [...head, ...build(key, tail)], guards: guarded ? [guard, 'DUP'] : [],
+    })),
+    ...CONT_CONTROLS.map(([variant, build]): ContinuationSource => ({
+      id: `${variant}-${name}`, group: 'C', file: 'ci.yml', lines: [...head, ...build(key)], guards: [],
+    })),
+  ]),
+  { id: 'chave-parecida', group: 'C', file: 'ci.yml', lines: [...FOLDED_NODE, '          node-version-file: .nvmrc', `${CONT_PAD}x`, '          persist-credentials-extra: a', `${CONT_PAD}x`], guards: [] },
+  { id: 'chave-em-comentario', group: 'C', file: 'ci.yml', lines: [...FOLDED_NODE, '          # node-version: 22.18.0', `${CONT_PAD}x`], guards: [] },
+  { id: 'valor-entre-aspas', group: 'C', file: 'ci.yml', lines: [...DUP_NODE, "          cache: 'npm'"], guards: [] },
+  { id: 'staging', group: 'B', file: 'staging.yml', lines: [...FOLDED_CO, DUP_PC, `${CONT_PAD}x`], guards: ['G2', 'DUP'] },
+  { id: 'corpo-de-run-nv', group: 'FP', file: 'ci.yml', lines: ['      - name: Run extra', '        run: |', '          node-version: x', `${CONT_PAD}y`], guards: [] },
+  { id: 'corpo-de-run-pc', group: 'FP', file: 'ci.yml', lines: ['      - name: Run extra', '        run: |', '          persist-credentials: x', `${CONT_PAD}y`], guards: [] },
+  { id: 'lista-em-bloco', group: 'FP', file: 'ci.yml', lines: ['      - name: Run extra', '        env:', '          node-version:', `${CONT_PAD}- x`, '        run: echo ok'], guards: [] },
+  { id: 'CRLF-na-chave', group: 'FP', file: 'ci.yml', lines: [...FOLDED_NODE, `${FOLDED_NV}\r`], guards: [] },
+]
+
+const continuationSourceText = ({ file, lines }: ContinuationSource) => withWorkflowSource(file, lines)
+
+for (const source of CONT_SOURCES) {
+  const { id, group, file, lines, guards } = source
+  test(`REL-FIX-079 (${group === 'C' ? 'AC4' : group === 'FP' ? 'AC5' : 'AC2'}): ${id} (${group === 'C' ? 'controle' : group === 'FP' ? 'falso positivo fixado' : 'burla'}, ${file}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const read = continuationSourceText(source)
+    const problems = workflowContinuationProblems(read)
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    const text = read(file)
+    for (const guard of guards) assert.ok(foldedGuardAccepts(guard, text), `${id}: ${guard} de hoje já reprova a amostra (a burla tem de enganar o guardrail de hoje)`)
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    const start = workflowLineCount(file)
+    for (const problem of problems) {
+      assert.equal(problem.file, file, `${id}: problema acusado em ${problem.file}, fora do arquivo da fonte`)
+      assert.ok(problem.line > start && problem.line <= start + lines.length, `${id}: linha ${problem.line} acusada fora da fonte (linhas ${start + 1} a ${start + lines.length}): ${problem.text}`)
+    }
+  })
+}
+
+test('REL-FIX-079 (AC3): a falha lista arquivo, linha, texto aparado, a chave e o conserto, uma linha por problema, na ordem', () => {
+  const long = `${CONT_PAD}${'y'.repeat(130)}`
+  const read = withWorkflowSource('ci.yml', [...FOLDED_CO, DUP_PC, `${CONT_PAD}c'`, ...FOLDED_NODE, FOLDED_NV, long, ...FOLDED_CO, `${DUP_PC}\u{2028}c'`, `${CONT_PAD}d`])
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoContinuations(workflowContinuationProblems(read)),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const message = error.message
+      const first = `.github/workflows/ci.yml:${start + 5}: c' (continuação de "persist-credentials")\n`
+      const second = `.github/workflows/ci.yml:${start + 10}: ${'y'.repeat(120)} (continuação de "node-version")\n`
+      const third = `.github/workflows/ci.yml:${start + 14}: persist-credentials: false<U+2028>c' (continuação de "persist-credentials")\n`
+      assert.ok(message.includes(first), `mensagem sem a primeira linha: ${message}`)
+      assert.ok(message.includes(second), `mensagem sem a segunda linha: ${message}`)
+      assert.ok(message.includes(third), `mensagem sem a terceira linha (separador mostrado como <U+2028>): ${message}`)
+      assert.ok(!DUP_KEY_BREAK.test(message), `mensagem com separador de linha cru: ${message}`)
+      assert.ok(!message.includes('y'.repeat(121)), `mensagem sem aparar a 120 caracteres: ${message}`)
+      assert.ok(message.indexOf(first) < message.indexOf(second) && message.indexOf(second) < message.indexOf(third), `linhas fora de ordem: ${message}`)
+      assert.ok(message.indexOf(third) < message.indexOf('Conserto: apague'), `conserto antes das linhas: ${message}`)
+      assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
+      assert.equal(message.split('Conserto: apague').length, 2, `conserto repetido: ${message}`)
+      return true
+    },
+  )
+})
+
+// Reforço do @dev (mutantes próprios O3, O4, O5, O10, O11, O12 e O13, vivos só com as fontes acima): cada separador
+// mostrado com quatro dígitos em caixa alta; a chave medida pelo próprio recuo (não pela coluna 10); só espaço e
+// tabulação fazem linha em branco (U+00A0 depois do recuo junta-se ao valor nos dois leitores); sem linha que encerre
+// a janela, ela vai até o fim do arquivo; e um problema só já reprova.
+test('REL-FIX-079 (AC1, AC3): reforço do @dev: separadores mostrados, chave em outro recuo, U+00A0, janela até o fim e um problema só', () => {
+  const found = (lines: string[]) => continuationProblems('ci.yml', `${lines.join('\n')}\n`).map(({ line, key, text }) => [line, key, text])
+  assert.deepEqual(found([`${DUP_PC}\r\u{0085}c'\u{2029}`]), [[1, 'persist-credentials', "persist-credentials: false<U+000D><U+0085>c'<U+2029>"]])
+  assert.deepEqual(found(['        with:', "            node-version: '22.18.0'", "            cache: 'npm'"]), [], 'irmã no recuo 12 de uma chave no recuo 12')
+  assert.deepEqual(found(['      with:', '        node-version: 22.18.0', '         || <19']), [[3, 'node-version', '|| <19']])
+  assert.deepEqual(found([FOLDED_NV, `${CONT_PAD}\u{00A0}`, '          cache: npm']).map(([line, key]) => [line, key]), [[2, 'node-version']])
+  assert.deepEqual(found([FOLDED_NV, `${CONT_PAD}# x\u{0085}y`]), [[2, 'node-version', '# x<U+0085>y']])
+  assert.throws(() => assertNoContinuations(continuationProblems('ci.yml', `${DUP_PC}\n${CONT_PAD}c'\n`)), /ci\.yml:2: c' \(continuação de "persist-credentials"\)/)
 })

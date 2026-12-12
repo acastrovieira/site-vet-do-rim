@@ -293,3 +293,22 @@ post_merge:
     Gate CONCERNS, não bloqueante. TEST-RF69-01 a TEST-RF69-03 e MNT-RF69-01 (low) viraram a linha B-118 do plano. CI do PR verde na cabeça mesclada 6a1694e e CI do main verde em f0d4a9c.
   nota: >-
     Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.
+
+closure_rel_fix_081:
+  data: '2026-12-12'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  story: 'REL-FIX-081 (B-118)'
+  gate: 'docs/qa/gates/REL-FIX-081-revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.yml (CONCERNS, não bloqueante)'
+  pr: 149
+  merge: '9b42d0d'
+  fecha:
+    TEST-RF69-01: 'fechado: componentReturnProblems exige export function do componente, return dono do componente, caminho só por JSX e condição e lista fechada de return (H01 a H06, A03, A04, A08 e A08b caem pelo verificador).'
+    TEST-RF69-02: 'fechado: styleInjectionProblems reprova <style>, <link> e dangerouslySetInnerHTML (S01 a S04); S05 e CSS global seguem declarados.'
+    TEST-RF69-03: 'fechado: disabledPropOnlyProblems aceita no disabled só o nome disabled e toda ligação de disabled como parâmetro do componente (D01 a D05, D08 e C05); a sombra local, antes declarada, fica presa.'
+    MNT-RF69-01: 'fechado: consertos citam PATH_ATTRIBUTES, BUTTON_ATTRIBUTES, ANCESTOR_TAGS e PHASE_PLACES e "na mesma mudança"; phase no caminho do alerta com conserto próprio; Q25e dentro de 300 caracteres.'
+  resta: >-
+    Linha nova B-125 do plano: o onClick que retorna cedo (C02, já previsto) e os achados low TEST-RF81-01 a 06 do
+    gate da REL-FIX-081 (alerta no return de saved; estilo por createElement, tag dinâmica e dangerouslySetInnerHTML
+    espalhado; botão travado só com o nome disabled; agregador sem autoteste; montador com âncora de texto;
+    mensagem de 312 caracteres). Limites que seguem declarados: S05, CSS global, estilo ou ajudante importado,
+    esconder por classe e embrulho do componente na página.

@@ -606,3 +606,31 @@ Decisão: **B-130 separada** da B-128. A B-128 é anterior à B-119 (o pacote de
 `[AUTO-DECISION]` Linha nova B-130, não fundida na B-128 (motivo: origem e conserto diferentes; podem ir numa story só).
 
 **Não conferido pelo `@po` nesta decisão:** não rodei sonda, plantio, mutantes nem os gates locais; a burla Q1 a Q3 e os falsos positivos são os medidos pelo `@qa` (`qa-b119/attack-head.txt` lido, Q1 a Q3 com 0 problema). O desenho do "alvo de atribuição" da instrução 1 não foi prototipado; se o `@dev` medir falso positivo no código real ou queda de teste existente, para e devolve ao `@po`. Os totais 915/919 e 2440/2444 são os do gate do `@qa` (não remedidos por mim).
+
+## QA Results, iteração 2
+
+**Veredito: CONCERNS, não bloqueante. TEST-RF83-01 fechado.** Quinn (`@qa`), 2026-12-12, mesmo gate (`docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml`, bloco `iteracao_2`). Cabeça `2144113` sobre o `main` `7db5ecb`; iteração 2 = `e510fa2` (vermelho), `818a77f` (verde), `2144113` (story), sobre `f79b489`. O que vale da iteração 1 segue no gate sem edição; aqui só o que mudou.
+
+**Como foi conferido.** Execução: gate local na raiz do worktree; cópia `git archive` de `2144113` fora da árvore (`web/node_modules` por link, Node v22.23.5) para sonda, plantio como arquivo real (`tsc --noEmit -p .` do projeto, `eslint` da pasta, varredura real), emissão com `node --check` e mutantes um por vez; base pelo arquivo de teste de `f79b489` na mesma cópia. Cópia apagada no fim.
+
+| Ponto | Resultado do `@qa` |
+|---|---|
+| TEST-RF83-01 (as três formas do gate 1) | plantadas: `tsc` 0, `eslint` 0, acusadas com `LOADER_PROBLEM` na linha 2; na base `f79b489`, 0 problema. **Fechado** |
+| Ataque à regra nova (33 formas) | caem também: aninhamento, array, default no alvo e do elemento, parênteses no alvo, encadeada (`a = { require: r } = module`), vírgula, `for-of` com array, `for await`, default aninhado, espalhamento de array, escape unicode na chave, `for-in` (o `tsc` barra). Passam sem efeito: atribuição composta, objeto em chamada e objeto com `as`, `satisfies` ou `!` à esquerda (o `tsc` barra, TS2364, e o Node recusa); chave montada (valor dinâmico, L9). Passa e é achado novo: espalhamento de objeto (TEST-RF83-05) |
+| Falsos positivos (19 legítimos) | objeto literal com `require` à direita do `=`, em argumento, `return`, inicializador, default de parâmetro, encadeada, composta, vírgula, condicional, `for-of`, `for-in`, JSX: todos limpos; código real: 0 chave `require` em `web/src`, varredura real verde |
+| L10 frase a frase | 43 frases executadas: o que "falha fechado" falha, os custos reprovam (com remissão à B-130), o que "fica fora" passa no `LOADER_PROBLEM`; 42 de 43 conferem: "espalhamento" não cobre o de objeto (TEST-RF83-05) |
+| Nada afrouxou | iteração 2 contra `f79b489`: +22 -2 (o L10, só o item (2), e a lista de termos do `AC4`, que só ganha `'atribuição'`); contra `origin/main`: +180 -1 (o L9); `test(` 34, os 30 nomes antigos iguais e na mesma ordem; 0 `skip`, `only`, `todo` nas linhas novas |
+| Vermelho e verde | `e510fa2`: 35/37, caem `AC2` (2u) e `AC4` (`L10 sem "atribuição"`); cabeça: 37/37; pasta `guardrails` 919/919 |
+| Mutantes | Z1 a Z5 do `@po` mortos, 1/37 cada, pela regra certa. 10 próprios: Z14 equivalente; Z6 e Z10 só com testemunha que o `tsc` barra; Z7, Z8, Z9, Z13 e Z15 vivos e não equivalentes (array, espalhamento de array, aninhado, linha, subida inteira); Z11 e Z12 vivos só de falso positivo (TEST-RF83-04) |
+| Gate local (cabeça `2144113`) | `lint` 0; `typecheck` 0; `npm test` **2444/2444**, "Piso de cobertura: OK." (`src/lib/**` linhas 95,06%, `src/app/api/**` 93,95%); `check:migrations` PASS (45); `git status` limpo |
+| Desvios do `@dev` | aceitos: 2v com tipo (a grafia `let r = String` dá TS2739, medido); `['require']` com dois problemas na mesma linha (a declaração já dava 2, medido); espalhamento de objeto não coberto: aceito como pendência low (TEST-RF83-05) |
+
+**Achados novos (low, sem ocorrência no código de hoje, para a B-130):**
+- **TEST-RF83-04** (amostras): a regra da atribuição só tem amostras de objeto imediato; com a subida por array, por espalhamento de array ou por objeto aninhado retirada, ou com a linha do objeto no lugar da propriedade, os 37 testes passam, e as testemunhas (`[{ require: r }] = [module]`, `[...[{ require: r }]] = [module]`, `({ a: { require: r } } = { a: module })`, objeto alvo em várias linhas) têm `tsc` 0, `eslint` 0 e entregam o carregador no Node. Faltam também legítimos para `for-of` e operador que não é atribuição.
+- **TEST-RF83-05** (espalhamento de objeto): `({ ...{ require: box.r } } = module)` passa no guardrail com `tsc` 0 e `eslint` 0, e o L10 (2) diz "espalhamento" sem distinguir. Sem efeito hoje: em ES2022 o Node recusa a sintaxe; com o alvo ES2017 do `tsconfig` o `tsc` emite com `__rest`, o Node roda, e `box.r` fica `undefined` (`require` não é propriedade própria de `module`). Corrige o "o Node recusa" do Dev Agent Record: vale só sem rebaixamento.
+
+**Estado dos achados:** TEST-RF83-01 fechado; TEST-RF83-02 e 03 seguem na B-130 (os custos do 03 agora declarados no L10); 04 e 05 acrescentados à B-130. `closure_proposals` do gate conferido e ajustado: B-119 cita o gate da iteração 2 e o que ele mediu; B-128 sem mudança; B-130 com os itens (3) e (4); `closure_rel_fix_083` com a atribuição e o residual. A seção "Linhas para o plano" acima fica desatualizada na B-119 e na B-130: valem os textos do gate. Cada linha com 7 barras, numa linha só (conferido por script).
+
+**Condições (sem mudança):** COND-RF83-01 (CI do PR verde com a base do `main` mais 4 e "Piso de cobertura: OK.") e COND-RF83-02 (rebase e gate local refeito se o `main` andar). Status fica Ready for Review.
+
+**Não executado:** CI e Node 22.18.0; SWC/Turbopack, `next build`, navegador e E2E (como o bundler trata o espalhamento de objeto no alvo e o objeto `module`); suíte inteira, `tsc` e `eslint` por mutante; mutantes e plantio da iteração 1 não refeitos (confirmação indireta pelo 37/37, 919/919 e 2444/2444); `check:predeploy`; CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE e checklist-runner (fora da missão de gate).

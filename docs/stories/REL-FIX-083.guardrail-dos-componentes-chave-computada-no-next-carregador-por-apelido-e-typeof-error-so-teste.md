@@ -466,3 +466,31 @@ Total: 52 mutantes; **40 mortos**, 12 vivos, todos equivalentes ou artificiais d
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-119 a partir do gate da `REL-FIX-070`, com as formas plantadas (78 arquivos), os protótipos das três regras e 33 mutantes medidos em cópia de `9b42d0d`. |
 | 2026-12-12 | `@po` (Pax) | Validada: GO 9/10, Draft → Ready. Decisões D1 a D9; a D3 fecha seis burlas do carregador achadas no ataque (PO1 a PO6: literal de texto `require` e `createRequire`, receptor `module` com `unwrap`), com CR12 a CR14; R-L18 incluído (`TQ2`); AC2, AC3, AC4, mutantes, custos, limites e tarefas ajustados; linha nova B-128 proposta. Protótipo do `@po` em cópia: `npm test` 2377/2377, pasta 852, arquivo 34, `lint` e `typecheck` 0. |
 | 2026-12-12 | `@dev` (Dex) | Implementada em TDD (`b9699cf` vermelho, `df8fcee` verde, `9e2c6ce` reforço): `NEXT_COMPUTED_KEY_PROBLEM`, `LOADER_PROBLEM`, L9 (4) e L10, `RF83_LEGIT` e testes `REL-FIX-083 AC1` a `AC4`; 52 mutantes (40 mortos, 12 equivalentes ou artificiais declarados); `npm test` 2377/2377, piso OK, `lint`, `typecheck` e `check:migrations` verdes. Ready → Ready for Review. |
+
+## QA Results
+
+**Veredito: CONCERNS, não bloqueante.** Quinn (`@qa`), 2026-12-12, gate em `docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml`. Cabeça `d90959a`, rebaseada sobre o `main` `7db5ecb`; os hashes do Dev Agent Record são os de antes do rebase (arquivo de teste idêntico par a par: `b9699cf` = `056db2d`, `df8fcee` = `db08e69`, `9e2c6ce` = `246a9b9`).
+
+**Como foi conferido.** Leitura do diff e **execução**: gate local na raiz do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link, Node v22.23.5) para sonda, plantio como arquivo real (`tsc --noEmit -p .` do projeto, `eslint` dos arquivos e varredura real `REL-FIX-027 AC8/AC10`) e mutantes um por vez; cópia de `origin/main` para medir a base. Tudo apagado no fim; a árvore só ganha o gate e esta seção.
+
+| Ponto | Resultado do `@qa` |
+|---|---|
+| Escopo (AC11) | só o arquivo de teste (+160, -1) e a story; nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/` |
+| Nada afrouxou (AC5) | a única linha `-` é o L9, conferida por script: só o item (4) muda de texto, os termos exigidos pela 070 e pelo `TEST-RF70-02` seguem; `test(` 30 → 34, nomes antigos iguais e na mesma ordem; `assert.` 71 → 81; 0 `skip`, `only`, `todo` |
+| Vermelho e verde (AC9) | `056db2d`: 34/37, caem `AC1`, `AC2` e `AC4` pela regra nova, `AC3` verde; `db08e69` e `246a9b9`: 37/37 |
+| Gate local (AC13) | `lint` 0; `typecheck` 0; `npm test` **2444/2444** (base `7db5ecb` medida: 2440, +4), "Piso de cobertura: OK." (`src/lib/**` linhas 95,06%, `src/app/api/**` 93,95%); `check:migrations` PASS (45); pasta `guardrails` 915 → 919; `git status` limpo |
+| Falso positivo no código real (AC7) | 0 (varredura real verde) |
+| Caractere invisível (AC12) | 0 no teste e na story (lista do AC12 mais CR, U+0085 e controles) |
+| Mutantes (AC8) | 24 da story refeitos: 21 mortos pela regra certa, CR11, TQ4 e X9 equivalentes (CR11 e X9 com o `tsc` medido: TS2554 e TS2538); 4 do `@dev` (X2, X4, X7, X10) mortos; 20 próprios: 12 mortos, Y4 equivalente, Y6 e Y7 barrados pelo `tsc`, 5 vivos não equivalentes (abaixo) |
+| Desvios do `@dev` | coerentes, todos por acréscimo: casos a mais no AC2 e no R-L17 seguem CR3, CR6, o ataque do `@po` e os mutantes X2, X4 e X10; R-L15 com seis casos cobre a D3; motivos sem `FIX_HINT` seguem o precedente do `NEXT_BOUNDARY_PROBLEM` |
+
+**Ataque (38 formas e 18 legítimas próprias, plantadas).** Sem burla nova na chave computada do Next. No carregador, todas as formas da story e as variantes do `@qa` (`Reflect.get(module, 'require')`, `require.main!.require`, `module.require.bind`, `catch ({ require: r })`, `(require)` como valor, `require` como valor padrão, `eval('require')`, espalhamento com `!` e em `module.require`) caem com `LOADER_PROBLEM`. Passam, declaradas no L10: `.require` em outro receptor (`globalThis.module.require`, `mm = module`, `module.parent!.require`, `Object.assign({}, module).require`) e nome montado (L4, L8).
+
+**Achados (todos low, sem ocorrência no código de hoje):**
+- **TEST-RF83-01** (burla): a desestruturação **por atribuição** passa no guardrail, no `tsc` e no `eslint`: `({ require: box.r } = module)`, `({ 'require': r } = module)` e `for ({ require: r } of [module])`. A regra só lê declaração; o L10 (2) diz que `({ require: r } = module)` falha fechado.
+- **TEST-RF83-02** (amostras): Y1 (`const { 'require': r } = module`), Y2 (`module.require(...[pkg])`) e Y5 (linha do `require` em linha própria) ficam vivos por falta de caso no AC2; o código está certo hoje.
+- **TEST-RF83-03** (falso positivo): `LOADER_PROBLEM` reprova, sem estar entre os custos do L10, desestruturar `require` de qualquer objeto (`function Field({ require: isRequired })`), ligação chamada `require`, método `require` em interface, `get require()` e membro de enum `require` (todos com `tsc` 0 e `eslint` 0); faltam casos legítimos para `{ 'require': true }` e `submodule.require` (Y8, Y13).
+
+**Condições:** COND-RF83-01 (CI do PR verde com a base do `main` mais 4 e "Piso de cobertura: OK.") e COND-RF83-02 (rebase e gate local refeito se o `main` andar). **Fechamento:** linha B-119, B-128 sem mudança, linha nova `B-NN` com os três achados (pode ir junto da B-128) e bloco `closure_rel_fix_083` para o gate da `REL-FIX-070`, em `closure_proposals` do gate.
+
+**Não executado:** CI e Node 22.18.0; suíte inteira, `tsc` e `eslint` por mutante; mutantes da story fora da amostra; plantio das formas 1a a 2y e PO1 a PO6 da story (vistas pela sonda e pelos testes); Turbopack, navegador, `next build`, E2E, `check:predeploy`; CodeRabbit (CLI só no WSL do dono).

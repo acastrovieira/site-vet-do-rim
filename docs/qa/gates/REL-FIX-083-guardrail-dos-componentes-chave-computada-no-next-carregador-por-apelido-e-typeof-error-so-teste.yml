@@ -1,0 +1,326 @@
+schema: 1
+storyId: REL-FIX-083
+story: 'REL-FIX-083'
+title: 'Guardrail dos componentes: a chave computada na fronteira do Next, o carregador de módulo por apelido e o typeof error direto na anotação (pendências low do gate da REL-FIX-070) (só teste, item B-119)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC13 cumpridos e conferidos pelo @qa por execução. Só o arquivo de teste e a story
+  mudam; a única linha removida é o L9, trocada só no item (4); 0 test( removido, 0 skip, only ou todo; os 30 nomes
+  antigos iguais e na mesma ordem; assert. 71 para 81. Vermelho certo em 056db2d (AC1, AC2 e AC4 caem pela regra nova,
+  AC3 verde por desenho) e verde em db08e69 e 246a9b9. Gate local na cabeça d90959a: lint 0, typecheck 0, npm test
+  2444/2444 (base do main 7db5ecb medida em 2440, +4), "Piso de cobertura: OK.", check:migrations PASS. Formas da
+  story e as 30 próprias do @qa plantadas como arquivo real: as da story caem pela regra certa; sobra uma burla
+  nova, low, da mesma família que o L10 diz fechar: a desestruturação por atribuição, ({ require: box.r } = module),
+  ({ 'require': r } = module) e for ({ require: r } of [module]), com tsc 0, eslint 0 e a varredura real verde
+  (TEST-RF83-01). Mutantes: 24 da amostra da story (21 mortos, 3 equivalentes como declarado), 4 do @dev (mortos),
+  20 próprios (12 mortos, 1 equivalente, 2 barrados pelo tsc, 5 vivos não equivalentes: TEST-RF83-02 e 03). Falsos
+  positivos não declarados no L10, todos com tsc 0 e eslint 0, 0 no código real (TEST-RF83-03).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-12T15:46:59Z'
+base: 7db5ecb
+head: d90959a
+branch: 'local/b119 (worktree wt-b119, já rebaseada sobre o main 7db5ecb; sem push, sem PR)'
+commits_reviewed: >-
+  78ccb2f (Draft), 5183057 (validação do @po), 056db2d (testes vermelhos), db08e69 (regras e L10), 246a9b9 (reforço
+  contra X2, X4 e X10), d90959a (story do @dev). Cadeia linear sobre 7db5ecb. Os hashes que a story cita (b9699cf,
+  df8fcee, 9e2c6ce) são os de antes do rebase: o arquivo de teste é idêntico, par a par, em b9699cf e 056db2d, df8fcee
+  e db08e69, 9e2c6ce e 246a9b9 (git diff --quiet); o arquivo de teste também é igual entre 9b42d0d (base da story) e
+  7db5ecb.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): o @qa só edita QA Results (motivo: instrução da missão). O
+  orquestrador põe Done depois do merge.
+
+environment:
+  worktree: >-
+    npm run lint, npm run typecheck, npm test e npm run check:migrations da raiz do worktree, na cabeça d90959a (Node
+    v22.23.5; web/node_modules por link). Árvore limpa antes e depois.
+  copia: >-
+    git archive HEAD do repositório inteiro em rascunho (fora da árvore), web/node_modules por link. Sonda: cópia do
+    arquivo de teste com um teste a mais que chama errorUseProblems sobre fontes dadas e grava o resultado (só na
+    cópia, apagada a cada uso). Plantio: arquivos reais em src/components/zz/ e src/app/zzq*/ da cópia, com tsc
+    --noEmit -p . do projeto inteiro, eslint dos arquivos e o arquivo do guardrail inteiro (varredura real REL-FIX-027
+    AC8/AC10); apagados depois. Mutantes por troca de trecho que casa uma vez, um por vez, arquivo mais
+    guardrails-sem-import (37 testes), arquivo restaurado e conferido por cmp depois de cada rodada. Base: git archive
+    de origin/main (7db5ecb) para medir o npm test da base; apagada.
+
+diff_scope: >-
+  git diff --stat origin/main..HEAD: só web/tests/unit/guardrails/erros-nos-componentes.test.ts (+160, -1) e a story
+  (+468). Nada em web/src, .github/, supabase/, .aiox-core/ nem em outro teste. Imports do arquivo sem mudança (só
+  node:assert/strict, node:fs, node:path, node:test e typescript); cabeçalho de guardrail intacto;
+  guardrails-sem-import verde nas 37 execuções da cabeça.
+
+nada_afrouxou:
+  linhas_removidas: >-
+    1 (git diff -U0 origin/main). É o L9: o @qa conferiu por script que a linha nova é a antiga com só o item (4)
+    trocado, de "nada a ampliar, todo elemento error é vigiado." para "todo elemento error é vigiado, e a chave
+    computada sem nome de texto falha fechado (L10)."; os termos que o REL-FIX-070 AC5 e o TEST-RF70-02 exigem no L9
+    seguem (nó de tipo, TEST-RF70-02, extends, f<T>, unwrap, realParameters, typeOnly, L6, L8).
+  linhas_adicionadas: '160 (153 não vazias): duas constantes de motivo, a regra da chave computada, o bloco do carregador, o L10, RF83_LEGIT, rf83Legit, rf83Head e quatro test( no fim.'
+  testes: 'grep -c "^test(" 30 para 34; nomes dos 30 antigos iguais e na mesma ordem (diff dos nomes); assert. 71 para 81; 0 skip, only ou todo nas linhas novas.'
+  verificadores_antigos: 'staticName, unwrap, loaderCall, typeOnly, realParameters, isNamePosition e RF70_LEGIT sem edição (só acréscimo depois deles).'
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/).'
+  typecheck: 'exit 0.'
+  test: >-
+    2444/2444, fail 0, skipped 0, todo 0 (base 7db5ecb medida pelo @qa: 2440/2440, "Piso de cobertura: OK."; +4).
+    src/lib/** linhas 95,06% (piso 93), branches 94,40% (92), funções 94,87% (92); src/app/api/** linhas 93,95% (91),
+    branches 91,94% (84), funções 95,12% (94); "Piso de cobertura: OK.".
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s)".'
+  pasta_guardrails: '915/915 na base para 919/919 na cabeça (+4; a story citava 848 para 852 em 9b42d0d).'
+  arquivo_mais_sem_import: '33/33 na base para 37/37 na cabeça.'
+
+red_green:
+  vermelho_056db2d: >-
+    34/37. Caem REL-FIX-083 AC1 ("1a { error, [('error')]: e } (src/app/x/error.ts): não acusado por ...chave
+    computada..."), AC2 ("2a createRequire(import.meta.url)(...): não acusado por carregador de módulo por
+    apelido...") e AC4 ("L10 fora do comentário de limites"); AC3 verde por desenho (AC9). Nenhum "trecho não
+    encontrado".
+  verde_db08e69: '37/37.'
+  verde_246a9b9: '37/37.'
+
+ataque:
+  metodo: >-
+    Sonda sobre a cabeça e plantio como arquivo real (tsc do projeto inteiro, eslint e varredura real) de 38 formas de
+    ataque e 18 legítimas próprias do @qa, mais 8 testemunhas de mutante. "Burla" = forma que carrega o pacote por um
+    apelido do carregador, com tsc 0 e eslint 0, e que a varredura real não acusa.
+  burlas_nao_declaradas:
+    Q1_atribuicao_desestruturada_em_membro: "({ require: box.r } = module); box.r?.('react-error-boundary'): guardrail 0 problema, tsc 0, eslint 0, ausente da varredura real. TEST-RF83-01."
+    Q2_atribuicao_com_chave_de_texto: "let r = String; ({ 'require': r } = module); r(pkg): guardrail 0, tsc 0, eslint 0. TEST-RF83-01."
+    Q3_for_of_com_padrao_de_atribuicao: 'for ({ require: r } of [module]) break; r(pkg): guardrail 0, tsc 0, eslint 0. TEST-RF83-01.'
+    porque: >-
+      A regra (iii) só olha BindingElement (declaração); na atribuição desestruturada o require é o nome de um
+      PropertyAssignment (posição de nome, isenta) e o module é um identificador comum. O L10 diz "module.require como
+      valor ... ou desestruturado ({ require: r } = module)", justamente a grafia da atribuição.
+  burlas_declaradas_que_passam:
+    outro_receptor_familia_r1: 'globalThis.module.require (Q6), const mm = module; mm.require (Q7), module.parent!.require (Q9), Object.assign({}, module).require (Q10): guardrail 0, tsc 0, eslint 0. O L10 declara ".require como valor em outro receptor".'
+    nome_montado_L4_L8: "module[`req${'uire'}`] (Q12), new Function('return req' + 'uire') (Q25), busca em Object.values(module) (Q27): guardrail 0, tsc 0, eslint 0; module['req' + 'uire'] (Q11) o tsc barra (TS7053); { ['req' + 'uire']: r } (Q13) o eslint barra (as unknown as da amostra)."
+  formas_acusadas_pela_cabeca: >-
+    [r] = [module.require], ({ require } = module) abreviada, Reflect.get(module, 'require'),
+    Object.getOwnPropertyDescriptor(..., 'require'), require?.call, require.main!.require, module.require.bind(module),
+    catch ({ require: r }), [module].map(({ require: r }) => ...), (module.require satisfies ...) como valor,
+    (require) como valor, require como valor padrão de parâmetro, export { x as require }, eval('require'), spread em
+    (require!), em module.require e em import() (este o tsc também barra, TS1325), const { 'require': r } = module,
+    const { createRequire: cr } = await import('node:module') (r6), new require(pkg) e require com template marcado.
+  next_chave_computada: >-
+    Sem burla nova: [(`error`)], [String(Symbol.for('error').description)], [0], [('error') as 'error'] em .ts e
+    global-error.tsx caem com NEXT_COMPUTED_KEY_PROBLEM; padrão computado no 2º parâmetro cai por "uso não permitido de
+    error". Passam e não são burla: { error, 1n: e } (o tsc barra, TS2538) e chave computada dentro do padrão de outro
+    membro ({ error, props: { [('error')]: e } }: o e não é o erro da fronteira).
+
+falsos_positivos:
+  codigo_real: '0 (REL-FIX-027 AC8/AC10 verde na cabeça; varredura de src/components, src/hooks e src/app sem api).'
+  legitimos_limpos: >-
+    { require: true } e rules.require, objeto com método require() e w.require('a'), required e requireAuth, typeof
+    module, import() direto com lazy e dynamic do next, { error, unstable_retry }, { error, reset } com useEffect,
+    typeof error dentro de união no 2º parâmetro do Next, required e aria-required no JSX, { 'require': true }.
+  reprovam_e_estao_declarados_no_L10: "type Regra = 'require' | 'optional' e t('require') (literal de texto require fora de posição de nome)."
+  reprovam_sem_estar_declarados: >-
+    function Field({ require: isRequired }: { require: boolean }) e const { require: r } = rules (desestruturar a
+    propriedade require de qualquer objeto, não só de module), const { require } = props (ligação chamada require),
+    interface Regras { require(campo: string): boolean } (assinatura de método), get require() em classe e enum
+    Regra { require = 1 }. Todos com tsc 0 e eslint 0. TEST-RF83-03.
+
+mutations:
+  amostra_da_story: >-
+    24 refeitos pelo @qa, um por vez, 37 testes: CK1, CK3, CK4, CK5, CK6, CK8 mortos 1/37 (REL-FIX-083 AC1); CR1, CR2,
+    CR4, CR6, CR8, CR9, CR12, CR13, CR14 mortos 1/37 (AC2); CR7 e CR10 mortos 3/37 (REL-FIX-070 AC1, AC5 e
+    REL-FIX-083 AC2); TQ1 e TQ2 mortos 1/37 (AC3, pelo R-L15 e pelo R-L18); LM1 e LM2 mortos 1/37 (AC4). Vivos como
+    declarado: CR11 (equivalente: require(x, ...[pkg]) o tsc barra com TS2554 e o eslint também, medido; o literal na frente já é acusado), TQ4
+    (equivalente) e X9 (equivalente: a única chave não computada com staticName nulo é bigint, e o tsc barra a forma
+    { error, 1n: e } com TS2538, medido). Nenhum caiu com "trecho não encontrado".
+  amostra_do_dev: 'X2, X4 e X10 (os três do reforço) mortos 1/37 em AC2; X7 morto 2/37 (REL-FIX-041 AC4 e AC2).'
+  proprios_do_qa:
+    Y1_desestruturacao_so_com_chave_identificador: "VIVO 37/37. Não equivalente: const { 'require': r } = module (tsc 0, eslint 0) é acusado na cabeça e passa no mutante. TEST-RF83-02."
+    Y2_espalhamento_so_em_require_identificador: 'VIVO 37/37. Não equivalente: module.require(...[pkg]) (tsc 0, eslint 0) é acusado na cabeça e passa no mutante. TEST-RF83-02.'
+    Y3_espalhamento_em_qualquer_chamada: 'morto 2/37 (REL-FIX-027 AC8/AC10 e AC20 (d) (iv): o código real tem espalhamento legítimo).'
+    Y4_receptor_so_PropertyAccess: 'VIVO 37/37, equivalente provado: todo ElementAccess com accessedName require tem o literal de texto require como argumento, que a regra (a) da D3 já acusa (parente ElementAccess nunca é chamada); muda só a contagem de entradas.'
+    Y5_linha_do_pai_no_carregador: 'VIVO 37/37. Não equivalente: com o require em linha própria dentro de um array de várias linhas, a cabeça dá a linha 2 e o mutante a 1. TEST-RF83-02.'
+    Y6_directCallee_aceita_new: 'VIVO 37/37. new require(pkg) passa no mutante, mas o tsc barra (TS7009). Sem ação.'
+    Y7_directCallee_aceita_template_marcado: 'VIVO 37/37. require com template marcado passa no mutante, mas o tsc barra (TS2345). Sem ação.'
+    Y8_literal_require_isento_so_se_identificador: "VIVO 37/37. Não equivalente, só falso positivo: { 'require': true } limpo na cabeça, acusado no mutante; nenhum caso legítimo com chave de texto require. TEST-RF83-03."
+    Y9_createRequire_isento_em_posicao_de_nome: 'morto 1/37 (2m nm.createRequire).'
+    Y10_chave_computada_lida_na_lista_filtrada: 'morto 1/37 (1a).'
+    Y11_chave_computada_diferente_de_error: 'morto 1/37 (R-L16).'
+    Y12_createRequire_descaracterizado_no_named: 'morto 1/37 (2a).'
+    Y13_receptor_module_por_texto_contido: 'VIVO 37/37. Não equivalente, só falso positivo: submodule.require como valor limpo na cabeça, acusado no mutante. TEST-RF83-03.'
+    Y14_unwrap_do_receptor_so_parenteses: 'morto 1/37 (PO2 com as NodeModule).'
+    Y15_directCallee_sem_as_e_nao_nulo: 'morto 1/37 (R-L17).'
+    Y16_L10_sem_B-128: 'morto 1/37 (AC4).'
+    Y17_carregador_so_nos_comandos_de_topo: 'morto 1/37 (2a).'
+    Y18_chave_computada_sem_linha: 'morto 1/37 (linha do elemento).'
+    Y19_TQ1_e_TQ2_juntos: 'morto 1/37 (R-L15).'
+    Y20_chave_computada_so_embrulho_ou_binaria: "morto 1/37 (1g [K])."
+  balanco: >-
+    48 mutantes rodados pelo @qa: 37 mortos; 11 vivos, dos quais 4 equivalentes provados (CR11, TQ4, X9, Y4), 2
+    barrados pelo tsc (Y6, Y7) e 5 não equivalentes (Y1, Y2 e Y5 sem amostra no AC2; Y8 e Y13 só de falso positivo,
+    sem caso legítimo), com testemunha medida.
+
+desvios_do_dev:
+  avaliacao: >-
+    Coerentes com a story, todos por acréscimo. (1) Casos a mais no AC2 (2p, PO2 com as e !, (require)(...[...]) e PO3
+    com template): citados no CR6, no ataque do @po e no reforço contra X2 e X4, mortos medidos. (2) R-L17 com
+    satisfies, <T> e o.require de objeto comum: seguem o CR3 da story e matam o X10 (medido). (3) R-L15 com seis
+    casos: os quatro da D3 mais o retorno e o Next em .ts. (4) rf83Head com arquivo e linha: mais forte que o AC1 e o
+    AC2 pedem; mata X5, X6 e Y18. (5) Motivos novos sem FIX_HINT: a dica fala da lista de funções e não se aplica;
+    mesmo precedente do NEXT_BOUNDARY_PROBLEM; o texto dos dois motivos aponta o L10. Aceitos.
+
+ac_trace:
+  AC1: 'CUMPRIDO. 1a, 1b, 1c, 1d, 1e e 1g em .ts e .tsx com NEXT_COMPUTED_KEY_PROBLEM; linha do elemento conferida; R-L16 limpo; caso 4e da 070 sem o motivo novo; error.tsx e global-error.tsx reais [].'
+  AC2: 'CUMPRIDO. 2a, 2c a 2n, 2p, 2q a 2t e PO1 a PO6 com LOADER_PROBLEM; R-L9, R-L10 e R-L17 limpos. Fora da letra: TEST-RF83-01 (atribuição desestruturada).'
+  AC3: 'CUMPRIDO. R-L15 e R-L18 limpos; usos reais com typeof acusados; TQ1 e TQ2 caem no AC3.'
+  AC4: 'CUMPRIDO. L9 (4) sem "nada a ampliar"; L10 com os 12 termos. Ressalva: o L10 diz que ({ require: r } = module) falha fechado, o que não vale para a atribuição (TEST-RF83-01), e não lista os custos de TEST-RF83-03.'
+  AC5: 'CUMPRIDO. Uma linha -, o L9 só no texto; 0 skip, only, todo; 30 testes antigos iguais.'
+  AC6: 'CUMPRIDO. 30 para 34; pasta 915 para 919; npm test 2440 para 2444 (N = 4).'
+  AC7: 'CUMPRIDO. Varredura real verde, sem exceção, mínimo nem âncora nova.'
+  AC8: 'CUMPRIDO. Amostra de 24 refeita pelo @qa com a mensagem da regra certa; nenhum "trecho não encontrado".'
+  AC9: 'CUMPRIDO. 056db2d: AC1, AC2 e AC4 vermelhos, AC3 verde.'
+  AC10: 'CUMPRIDO. Imports e cabeçalho iguais; guardrails-sem-import verde.'
+  AC11: 'CUMPRIDO. Só o teste e a story.'
+  AC12: 'CUMPRIDO. 0 caractere invisível ou de controle literal nos dois arquivos (lista do AC12 mais CR, U+0085 e controles C0).'
+  AC13: 'CUMPRIDO. lint 0, typecheck 0, 2444/2444, piso OK; git status limpo.'
+
+seven_checks:
+  1_codigo: 'OK. Duas regras curtas por acréscimo, sem tocar staticName, unwrap, loaderCall nem typeOnly.'
+  2_testes: 'CONCERNS (low). Amostra da story morta; 5 mutantes próprios vivos não equivalentes (TEST-RF83-02 e 03).'
+  3_acs: 'OK. AC1 a AC13.'
+  4_regressao: 'OK. Nada afrouxou; 0 falso positivo no código real.'
+  5_desempenho: 'OK. Pasta guardrails em 21 s na cabeça e 38 s na base (máquina carregada; tempo não vale como medida, só que não piorou de forma visível).'
+  6_seguranca: 'CONCERNS leve. Fecha as formas pedidas; sobra a atribuição desestruturada (TEST-RF83-01), sem ocorrência no código.'
+  7_documentacao: 'OK com ressalva: L10 (2) diz mais do que vale para a desestruturação e não lista os custos de TEST-RF83-03.'
+
+issues:
+  - id: TEST-RF83-01
+    severity: low
+    category: security
+    owner: 'orquestrador (plano, linha nova B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      Carregador por apelido em atribuição desestruturada passa: ({ require: box.r } = module), ({ 'require': r } =
+      module) com let r reatribuída e for ({ require: r } of [module]), cada um seguido da chamada com
+      'react-error-boundary', plantados em src/components/zz/: tsc 0, eslint 0, varredura real sem o arquivo. A regra
+      (iii) só lê BindingElement; na atribuição o require é nome de PropertyAssignment (posição de nome, isenta). O L10
+      (2) diz que "({ require: r } = module)" falha fechado. Mesma família das PO1 a PO6 que a story fechou. Nenhum
+      caso no código de hoje.
+    recommendation: >-
+      Reprovar PropertyAssignment com nome require (identificador ou texto) dentro de objeto literal que é alvo de
+      atribuição (lado esquerdo de = ou inicializador de for-of e for-in), com os três casos no AC2; ou declarar no
+      L10 e corrigir o texto do (2).
+  - id: TEST-RF83-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      Três mutantes próprios vivos e não equivalentes por falta de amostra no AC2, com o código certo hoje: Y1 (a
+      desestruturação só com chave identificador) deixa passar const { 'require': r } = module; Y2 (o espalhamento
+      só em require identificador) deixa passar module.require(...[pkg]), ambos com tsc 0 e eslint 0; Y5 (linha do
+      nó pai) dá a linha errada quando o require está em linha própria dentro de expressão de várias linhas (a
+      amostra "linha do apelido" é de uma linha só).
+    recommendation: "Acrescentar ao REL-FIX-083 AC2: const { 'require': r } = module, module.require(...[pkg]) e um require em linha própria com a linha conferida por rf83Head."
+  - id: TEST-RF83-03
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      Falsos positivos do LOADER_PROBLEM que o L10 não lista entre os custos, todos com tsc 0 e eslint 0: desestruturar
+      a propriedade require de qualquer objeto (function Field({ require: isRequired }), const { require: r } =
+      rules; a regra (iii) não olha o receptor, ao contrário do .require como valor), ligação chamada require (const {
+      require } = props), assinatura de método require em interface, get require() em classe e membro de enum
+      require (isNamePosition não cobre MethodSignature, acessores nem EnumMember). E dois mutantes mais estritos
+      vivos (Y8: chave de texto 'require' em objeto literal; Y13: receptor que contém o texto module) por falta de
+      caso legítimo. 0 no código real; falha fechado, com arquivo, linha e motivo.
+    recommendation: >-
+      Ou restringir a regra (iii) ao receptor module (com unwrap, como o .require como valor) e ampliar isNamePosition
+      local do carregador, ou listar esses custos no L10; e acrescentar ao RF83_LEGIT { 'require': true } e
+      submodule.require como valor.
+  - id: INFO-RF83-01
+    severity: info
+    category: process
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      A story cita os totais de 9b42d0d (848 na pasta, 2373 no npm test) e os hashes de antes do rebase; na cabeça
+      rebaseada são 915 para 919 e 2440 para 2444, com o mesmo N = 4, e o arquivo de teste é idêntico ao de antes do
+      rebase em cada commit.
+    recommendation: 'Nenhuma ação; o orquestrador usa os números deste gate no plano.'
+
+conditions:
+  - id: COND-RF83-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total igual ao da base do main mais 4 (hoje 2440 + 4 =
+      2444) e "Piso de cobertura: OK."; os testes REL-FIX-083 AC1 a AC4 ok; web/src, .github/ e supabase/ sem diff no
+      PR.
+  - id: COND-RF83-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Se o main andar antes do PR, rebasear a branch sobre ele e refazer o gate local na cabeça rebaseada (lint,
+      typecheck, npm test com "Piso de cobertura: OK." e o total da base mais 4, check:migrations).
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF83-01).'
+  - 'Node 22.18.0 do CI: não rodado; só v22.23.5.'
+  - 'Suíte inteira, tsc e eslint por mutante: só o arquivo e guardrails-sem-import (os mutantes mudam só o arquivo de teste).'
+  - 'Mutantes da story fora da amostra (CK2, CK7, CR3 e suas quatro partes, CR5, TQ3, TQ5, TQ6, TQ7, X1, X3, X5, X6, X8, X11, X12): não refeitos (o @dev registrou todos mortos ou equivalentes).'
+  - 'Plantio das formas 1a a 2y e PO1 a PO6 da story: não refeito como arquivo real (o @sm e o @po plantaram); o @qa as viu cair pela sonda e pelos testes do AC1 e do AC2.'
+  - 'Como o bundler do Next (Turbopack) trata module.require, createRequire e a atribuição desestruturada num componente: não conferido; navegador, next build e E2E não rodados.'
+  - 'check:predeploy: não rodado (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR da B-119 (rebasear e refazer o gate local se o main andar) e conferir COND-RF83-01 e COND-RF83-02.'
+  - 'Orquestrador: linha B-119 com closure_proposals.linha_implementada; B-128 com closure_proposals.linha_b_128; linha nova com closure_proposals.linha_nova (número B-NN a definir), se o dono quiser; bloco closure_rel_fix_083 no fim do gate da REL-FIX-070 depois do merge.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem outros gates. Cada linha tem 6 colunas (id, descrição,
+    responsáveis, dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de célula
+    (conferido por script). A B-119 parte do texto atual da linha (docs/plano-conclusao-2026-12.md:169 em 7db5ecb),
+    com o começo trocado pelo estado e pelo gate e as quatro trocas da seção "Texto proposto para o plano" da story
+    (o @po não mexe no critério; responsáveis, dependência, estimativa e critério iguais aos atuais). A B-128 é o
+    texto do @po sem mudança (os achados do @qa são de outra natureza). A linha nova usa o marcador B-NN (o
+    orquestrador numera; pode ir na mesma story da B-128, mesmo arquivo).
+  linha_implementada: |-
+    | B-119 | **Implementada em 2026-12-12, aguardando CI do PR e merge** (story `REL-FIX-083`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml`: AC1 a AC13 cumpridos; só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` e a story mudam, `web/src` sem diff; `NEXT_COMPUTED_KEY_PROBLEM` (chave computada sem nome de texto na fronteira do Next) e `LOADER_PROBLEM` (`require` e `module.require` fora de chamada direta, `createRequire`, desestruturação e espalhamento) falham fechado, com o L9 (4) corrigido e o L10 novo; R-L15 e R-L18 fixam `typeof error` e `error is Error`; única linha removida é o L9, só no texto; 0 teste removido; 24 mutantes da story refeitos pelo `@qa` (21 mortos, 3 equivalentes); `npm test` 2444/2444 no worktree (base 2440, +4), "Piso de cobertura: OK."; pendências low na B-NN). Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-070` (B-96), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml`). Medido em cópia de `9b42d0d` (os hashes antigos não existem nesta árvore; merge da 070 `0a0a6b4`). (1) TEST-RF70-01: na fronteira do Next, `{ error, [('error')]: e }` e `{ error, ['error' as const]: e }` com `e.message` na tela passam no guardrail, no `typecheck` e no `lint` (plantados): a chave computada embrulhada não é lida como `error`; `{ error, ['err' + 'or']: e }` também passa no guardrail (o `typecheck` barra conforme o tipo, TS2537); o L9 diz "nada a ampliar" na regra (4). (2) TEST-RF70-04: o pacote por apelido do carregador passa com o literal inteiro no fonte (`createRequire(import.meta.url)('react-error-boundary')`, `const req = require`, `require.call`, `Reflect.apply(require, ...)`, `require(...[...])`), com `typecheck` verde (o `lint` barra `require(...[...])`); `(0, require)(...)` o `typecheck` barra. (3) TEST-RF70-05: mutante vivo `typeOnly` sem pular `typeof X`: reprovaria a forma legítima `getDerivedStateFromError(error: unknown, _x?: typeof error)` (o `typeof` como anotação inteira), que nenhum caso fixa; só falso positivo. Nenhum caso existe hoje. Conserto candidato: chave computada sem nome estático no padrão do Next falha fechado; `require` como valor e `createRequire` no alcance falham fechado (ou declarar no L9); `.require` como valor só com receptor `module` (o R-L10 exige `{ require: 1 }.require` limpo); legítimo R-L15 com `typeof error` direto na anotação. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-96 | 0,1 d | As formas (1) e (2) reprovam com motivo próprio ou ficam declaradas no comentário de limites; a forma do (3) passa e entra nas refatorações legítimas, com o mutante morto; zero ocorrências no código de hoje, sem exceção nova; os testes da `REL-FIX-027`, da `REL-FIX-041` e da `REL-FIX-070` seguem sem afrouxar; `lint`, `typecheck` e `test` verdes |
+  linha_b_128: |-
+    | B-128 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-083` (B-119), só teste: o pacote `react-error-boundary` com o literal inteiro no fonte, mas dentro de uma expressão no argumento de uma chamada direta de carregador, passa no guardrail (medido pelo `@po` em cópia de `d838e17`, base `9b42d0d`, com o protótipo da B-119): `import(true ? 'react-error-boundary' : './x')` passa também no `typecheck` e no `lint` (plantado); em `require(true ? … : './x')` só o `lint` barra; com OU lógico e `'./x'` só o `typecheck` barra (TS2872); `require(('./x', …))` e `import([…][0])` passam no guardrail (só sonda). Anterior à B-119: a regra (1) da `REL-FIX-070` lê só o literal desembrulhado (`loaded`). Conserto candidato: reprovar a chamada carregadora cujo argumento contém o literal do pacote (ou subcaminho) em qualquer ponto, sem repetir o problema que `loaded` já dá (o `REL-FIX-070 AC5` exige um só), ou declarar no L10. Nenhum caso existe hoje. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-119 | 0,1 d (palpite, não medido) | as formas reprovam com motivo próprio ou ficam declaradas no comentário de limites; `REL-FIX-070 AC5` sem edição; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_nova: |-
+    | B-NN | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-083` (B-119), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml`), medidas em cópia de `d90959a` (base `7db5ecb`). (1) TEST-RF83-01: o carregador por apelido em atribuição desestruturada passa no guardrail, no `typecheck` e no `lint` (plantados): `({ require: box.r } = module)`, `({ 'require': r } = module)` e `for ({ require: r } of [module])`, seguidos da chamada com `'react-error-boundary'`; a regra da desestruturação só lê declaração, e o L10 (2) diz que `({ require: r } = module)` falha fechado. (2) TEST-RF83-02: três mutantes vivos por falta de amostra no `REL-FIX-083 AC2` (o código está certo hoje): desestruturação só com chave identificador (deixa passar `const { 'require': r } = module`), espalhamento só em `require` identificador (deixa passar `module.require(...[...])`) e linha do nó pai (linha errada com `require` em linha própria). (3) TEST-RF83-03: `LOADER_PROBLEM` reprova formas legítimas que o L10 não lista entre os custos, com `typecheck` e `lint` verdes: desestruturar a propriedade `require` de qualquer objeto (`function Field({ require: isRequired })`, `const { require: r } = rules`), ligação chamada `require`, assinatura de método `require` em interface, `get require()` e membro de enum `require`; e faltam casos legítimos para `{ 'require': true }` e `submodule.require` como valor (dois mutantes mais estritos vivos). Nenhum caso existe hoje. Conserto candidato: reprovar o nome `require` em objeto literal alvo de atribuição (ou declarar no L10); amostras novas no `AC2`; restringir a desestruturação ao receptor `module` ou listar os custos no L10. Pode ir na mesma story da B-128. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-119 | 0,1 d (palpite, não medido) | as três formas do (1) reprovam com `LOADER_PROBLEM` ou ficam declaradas no comentário de limites, com o texto do L10 (2) corrigido; as amostras do (2) entram no `REL-FIX-083 AC2` e os três mutantes morrem; os falsos positivos do (3) passam ou ficam declarados no L10, com os dois casos legítimos novos; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_083: |-
+    closure_rel_fix_083:
+      data: '<data do merge>'
+      aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-083 (escrito pelo @qa)'
+      item: 'TEST-RF70-01, TEST-RF70-04 e TEST-RF70-05 (linha B-119 do plano)'
+      how: >-
+        B-119, story REL-FIX-083 (só teste, web/tests/unit/guardrails/erros-nos-componentes.test.ts): na fronteira do
+        Next, todo elemento do padrão com chave computada sem nome de texto falha fechado com
+        NEXT_COMPUTED_KEY_PROBLEM, com arquivo e linha do elemento; o carregador de módulo por apelido falha fechado com
+        LOADER_PROBLEM (require, identificador ou literal de texto, fora de posição de nome e de chamada direta;
+        createRequire em qualquer posição; module.require como valor, com o receptor por unwrap; desestruturação
+        { require: r }; require ou import com argumento espalhado); R-L15 e R-L18 fixam typeof error como anotação
+        inteira e o predicado error is Error. O L9 (4) deixa de dizer "nada a ampliar" e o L10 diz onde ampliar e o
+        que fica fora. Gate docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml
+        (CONCERNS, não bloqueante); PR #<pr>, merge <sha>.
+      fecha: >-
+        TEST-RF70-01 (chave computada embrulhada na fronteira do Next, e o "nada a ampliar" do L9 (4)), TEST-RF70-04
+        (carregador por apelido: createRequire, const req = require, require.call, Reflect.apply, require(...[...]) e
+        a família, mais PO1 a PO6 do @po) e TEST-RF70-05 (mutante T6 do typeOnly, morto pelo R-L15; o irmão
+        TypePredicate morto pelo R-L18).
+      residual: >-
+        TEST-RF83-01 a TEST-RF83-03 (low, linha nova do plano): atribuição desestruturada do require de module passa,
+        três amostras do AC2 faltando e falsos positivos do LOADER_PROBLEM fora da lista de custos do L10. B-128: o
+        pacote dentro de uma expressão no argumento da chamada direta. Declarados no L10: .require como valor em outro
+        receptor, o pacote em variável (L8) e o carregador obtido sem nomear require nem createRequire (L4).

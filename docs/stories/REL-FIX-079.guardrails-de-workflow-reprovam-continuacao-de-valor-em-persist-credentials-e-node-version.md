@@ -1,6 +1,6 @@
 # REL-FIX-079 — Guardrails de workflow: a continuação de valor em `persist-credentials` e `node-version` reprova, e as fontes `QK7` e `QK7dq` do detector de formas (só teste)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-12
 **Base da medição:** worktree `wt-b121`, branch `local/b121`, base `dbbffd5` (`origin/main`). Node v22.23.5; `web/node_modules` do repositório principal por link. Medido por mim na base: `ci-workflows.test.ts` isolado **479/479** (arquivo de 2408 linhas); pasta `web/tests/unit/guardrails/*.test.ts` **843/843**; `npm test` da raiz do `web/` **2364/2364**, "Piso de cobertura: OK.". Com o protótipo desta story aplicado na cópia: arquivo **529/529**, pasta **893/893**, `npm test` **2414/2414**, "Piso de cobertura: OK.", `eslint` do arquivo e `tsc --noEmit -p .` do `web/` com saída 0 (479 + 50; 843 + 50; 2364 + 50).
 **Medição do `@po` (prevalece; D1):** o desenho A2 do protótipo acima deixava passar 21 formas medidas (ver "Validação do `@po`"). Com o texto exato desta story depois da D1, na cópia `git archive HEAD` de `79157ae`: arquivo **543/543**, pasta **907/907**, `npm test` do `web/` **2428/2428** com "Piso de cobertura: OK.", `eslint` do arquivo e `tsc --noEmit -p .` do `web/` com saída 0; `git diff -U0` do arquivo **181 linhas `+` e 0 `-`** (479 + 64; 843 + 64; 2364 + 64). Base refeita: 479/479, 843/843, 2364/2364.
@@ -416,13 +416,13 @@ Todos em `web/tests/unit/guardrails/ci-workflows.test.ts` (e na story); amostras
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-073` (SEC-RF73-01, TEST-RF73-03 e 04, `proprios_do_qa`) e, em `ci-workflows.test.ts`, `:611-613` e `:723-764` (itens (ii) e (x)), `:867-899` (G2, G3), `:1723-1772` (`DUP_KEY_BREAK`, `dupKeyProblems`), `:1960-2042` (`foldedScan`), `:2098-2109` e `:2228-2266` (a cópia e a amarração), `:2291-2408` (o bloco da `REL-FIX-075`, o modelo).
-- [ ] **T2.** Base: medir o arquivo (479), a pasta (843) e o `npm test` (2364) na cabeça do worktree **antes** de editar; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] **T3 (vermelho).** Escrever as quatro linhas de `QK7` e o bloco (fontes, laços e teste da mensagem) com `continuationProblems` devolvendo `[]`; ver **44 vermelhos de 543** (39 burlas, 4 falsos positivos e a mensagem; medido pelo `@po`) (AC2, AC3, AC5).
-- [ ] **T4 (verde).** Implementar `CONTINUATION_KEY`, `CONTINUATION_SKIP`, `CONTINUATION_BREAKS` e `continuationProblems` (AC1); arquivo 543/543; os 7 workflows com 0 achado (AC4, AC10).
-- [ ] **T5 (comentário).** Item (x) (AC8); registrar o número de linhas `+` e `-` (AC9).
-- [ ] **T6 (mutantes).** Aplicar `QK7`, `QK7dq`, M1 a M25 (um por vez; M24 é o vivo equivalente, cópia do repositório inteiro, contagem 1 por script); registrar `falhou/total` e o nome do teste; apagar a cópia (AC6).
-- [ ] **T7.** Conferir AC7 a AC13 (`git diff -U0`, contagens, workflows sem diff, varredura de invisíveis, `lint`, `typecheck` e `test` da raiz); marcar caixas, File List, Dev Agent Record e Change Log.
+- [x] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-073` (SEC-RF73-01, TEST-RF73-03 e 04, `proprios_do_qa`) e, em `ci-workflows.test.ts`, `:611-613` e `:723-764` (itens (ii) e (x)), `:867-899` (G2, G3), `:1723-1772` (`DUP_KEY_BREAK`, `dupKeyProblems`), `:1960-2042` (`foldedScan`), `:2098-2109` e `:2228-2266` (a cópia e a amarração), `:2291-2408` (o bloco da `REL-FIX-075`, o modelo).
+- [x] **T2.** Base: medir o arquivo (479), a pasta (843) e o `npm test` (2364) na cabeça do worktree **antes** de editar; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
+- [x] **T3 (vermelho).** Escrever as quatro linhas de `QK7` e o bloco (fontes, laços e teste da mensagem) com `continuationProblems` devolvendo `[]`; ver **44 vermelhos de 543** (39 burlas, 4 falsos positivos e a mensagem; medido pelo `@po`) (AC2, AC3, AC5).
+- [x] **T4 (verde).** Implementar `CONTINUATION_KEY`, `CONTINUATION_SKIP`, `CONTINUATION_BREAKS` e `continuationProblems` (AC1); arquivo 543/543; os 7 workflows com 0 achado (AC4, AC10).
+- [x] **T5 (comentário).** Item (x) (AC8); registrar o número de linhas `+` e `-` (AC9).
+- [x] **T6 (mutantes).** Aplicar `QK7`, `QK7dq`, M1 a M25 (um por vez; M24 é o vivo equivalente, cópia do repositório inteiro, contagem 1 por script); registrar `falhou/total` e o nome do teste; apagar a cópia (AC6).
+- [x] **T7.** Conferir AC7 a AC13 (`git diff -U0`, contagens, workflows sem diff, varredura de invisíveis, `lint`, `typecheck` e `test` da raiz); marcar caixas, File List, Dev Agent Record e Change Log.
 
 ## Riscos
 
@@ -464,6 +464,8 @@ Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencia
 |---|---|
 | `web/tests/unit/guardrails/ci-workflows.test.ts` | Quatro linhas de `QK7`/`QK7dq` em `FOLDED_SOURCES`; bloco no fim: `CONTINUATION_KEY`, `CONTINUATION_SKIP`, `CONTINUATION_BREAKS`, `continuationProblems`, `CONTINUATION_FIX`, `workflowContinuationProblems`, `assertNoContinuations`, teste `REL-FIX-079 (AC4)` (D9 do `@po`), tabelas `CONT_KEYS`, `CONT_VARIANTS`, `CONT_CONTROLS`, `CONT_SOURCES`, laço das fontes e teste da mensagem; parágrafo novo no item (x) do comentário. Só linhas `+`. |
 | `docs/stories/REL-FIX-079.guardrails-de-workflow-reprovam-continuacao-de-valor-em-persist-credentials-e-node-version.md` | Esta story (status, tarefas, File List, Dev Agent Record e Change Log) |
+
+**Feito pelo `@dev`:** `web/tests/unit/guardrails/ci-workflows.test.ts` com tudo o que a linha acima prevê, mais um teste de reforço no fim (`REL-FIX-079 (AC1, AC3): reforço do @dev: ...`, 14 linhas `+`), em commit separado, para os mutantes próprios vivos (ver Dev Agent Record). `git diff -U0 dbbffd5` do arquivo: **195 linhas `+` e 0 `-`** (181 do texto da D1 e 14 do reforço). Nenhum outro arquivo do repositório mudou além desta story.
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
 
@@ -598,9 +600,116 @@ Linha nova (6 colunas, 7 barras, sem barra dentro de célula; contagem conferida
 | B-123 | Guardrails de texto dos workflows, continuação de valor em outras chaves que os testes leem só na linha (achado do `@po` na validação da `REL-FIX-079`, B-121, D6), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@po` em cópia de `79157ae` (PyYAML 6.0.3; arquivo 529/529 com o protótipo do `@sm`): o item `- project: chromium-tablet-smoke` do include de `e2e-cross-browser` no `ci.yml`, seguido de uma linha mais recuada com `x`, é lido como `chromium-tablet-smoke x` e o G4 da `REL-FIX-004` passa; `shell: bash` de `defaults.run` do job `e2e-public`, seguido de uma linha mais recuada com `-e {0}`, é lido como `bash -e {0}` e o teste da `REL-FIX-002` (`defaults.run.shell: bash`) passa. O `shell:` por passo (G5) não foi medido; como o GitHub Actions lê esses valores não foi conferido. Conserto candidato: estender a regra da `REL-FIX-079` (janela até a primeira linha seguinte que não seja em branco nem comentário; separador CR, U+0085, U+2028 ou U+2029 reprova; recuo maior que o da chave reprova) a `project:` depois de `- ` e a `shell:`, com fontes e mutantes próprios, sem afrouxar os testes de hoje. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-121 | 0,15 d (palpite, não medido) | a continuação de `- project:` e de `shell:` reprova com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
 
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO. **Worktree:** branch `local/b121` sobre `0066dc2` (story validada; base de código `dbbffd5`). Node v22.23.5; `web/node_modules` por link (sem `npm ci`).
+
+### Commits
+
+| Commit | Mensagem | Conteúdo |
+|---|---|---|
+| `184c9d6` | `test(ci): autoteste do detector de continuação de valor em persist-credentials e node-version [B-121]` | Vermelho: as quatro fontes `QK7`/`QK7dq` em `FOLDED_SOURCES` e o bloco do fim com `continuationProblems` devolvendo `[]` |
+| `3f6635c` | `test(ci): guardrails reprovam continuação de valor em persist-credentials e node-version [B-121]` | Verde: `CONTINUATION_KEY`, `CONTINUATION_SKIP`, `CONTINUATION_BREAKS`, `continuationIndent`, `continuationProblems` (regra da D1) e o parágrafo do item (x) |
+| `8b6195f` | `test(ci): reforço do detector de continuação para mutantes próprios do @dev [B-121]` | Um teste a mais (reforço; ver Mutantes) |
+| (este) | `docs(story): REL-FIX-079 implementada, aguardando gate do @qa [B-121]` | Esta story |
+
+O texto de `3f6635c` foi conferido contra os blocos da story linha a linha e é **idêntico** ao arquivo medido pelo `@po` (comparação byte a byte com a cópia dele); o `lint` não pediu ajuste.
+
+### Contagens (medidas na cabeça do worktree)
+
+| Medida | Antes (`0066dc2`) | Depois (`8b6195f`) |
+|---|---|---|
+| `ci-workflows.test.ts`, testes executados | **479/479** | **544/544** (479 + 64 da story + 1 de reforço) |
+| linhas com `test(` no arquivo | 94 | 101 |
+| ocorrências de `assert.` no arquivo | 270 | 294 |
+| linhas do arquivo | 2408 | 2603 |
+| pasta `web/tests/unit/guardrails/*.test.ts` | **843/843** | **908/908** |
+| `npm test` da raiz | **2364/2364**, "Piso de cobertura: OK." | **2429/2429**, "Piso de cobertura: OK." |
+| cobertura `src/lib/**` (linhas, branches, funções) | 95,06%, 94,40%, 94,87% | 95,06%, 94,40%, 94,87% (inalterada; arquivo de guardrail não conta) |
+| cobertura `src/app/api/**` | 93,95%, 91,94%, 95,12% | 93,95%, 91,94%, 95,12% |
+| `git diff -U0 dbbffd5` do arquivo | — | **195 `+`, 0 `-`** |
+
+### Vermelho e verde
+
+- **Vermelho (`184c9d6`):** arquivo **44 vermelhos de 543** (499 verdes), igual ao medido pelo `@po`: as 39 burlas e os 4 falsos positivos fixados falham por `nenhuma linha acusada` (43; nenhuma pela asserção de `guards`, ou seja, todas enganam a cópia de G2/G3 e o detector de chave repetida de hoje), e o teste da mensagem (AC3) por `Missing expected exception`. Verdes: os 15 controles, o teste dos 7 workflows (AC4) e as quatro `QK7`/`QK7dq` (o `foldedScan` real já as acusa).
+- **Verde (`3f6635c`):** arquivo **543/543**; `eslint` do arquivo e `tsc --noEmit -p .` com saída 0.
+
+### Provas em cópia
+
+Cópia `git archive HEAD` (cabeça `8b6195f`) do repositório inteiro, fora da árvore, com `web/node_modules` por link. Sem edição: arquivo **544/544** e pasta **908/908** com os 7 workflows reais (0 achado do detector novo). Cada forma trocou uma linha de um workflow **da cópia** (ou duas, a chave e a de baixo), o arquivo foi rodado inteiro e o workflow restaurado e conferido por comparação (`diff -r` do `.github` da cópia contra o da árvore: igual no fim). A mesma bateria em cópia `git archive dbbffd5` dá o "hoje".
+
+| Forma | Onde | `dbbffd5` (479) | Cabeça (detector novo) |
+|---|---|---|---|
+| N1, a burla SEC-RF73-01: `node-version: 22.18.0` e `\|\| <19` com 12 espaços | `ci.yml:47` | 0 falha | vermelho, `REL-FIX-079 (AC4)` acusa `.github/workflows/ci.yml:48: \|\| <19 (continuação de "node-version")` e o conserto |
+| P1: `persist-credentials: false` e `c'` com 12 espaços | `ci.yml:42` | 0 falha | vermelho (AC4) |
+| N2 (linha em branco no meio), N5 (11 espaços), N13 (`a: b`), comentário no meio | `ci.yml:47` | 0 falha cada | vermelho (AC4) em todas |
+| N8 com CR, U+2028 e U+2029 na linha da chave | `ci.yml:47` | 0 falha cada | vermelho (AC4) em todas |
+| N8 com U+0085 | `ci.yml:47` | 17 falhas (o G3 de hoje já reprova) | vermelho (AC4 e mais 77) |
+| `CR-recuo-0-pc`, `U+2028-abre-a-linha-pc` | `ci.yml:42` | 0 falha cada | vermelho (AC4) |
+| N1 e P1 | `staging.yml:69` e `:64` | 0 falha cada | vermelho (AC4) |
+| N1 | `deploy-edge-function.yml:81` | 0 falha | vermelho (AC4) |
+| P1 | `backup-supabase.yml:46` | 0 falha | vermelho (AC4) |
+
+Com a forma no workflow real, as 58 fontes do autoteste (que acrescentam ao mesmo arquivo) também ficam vermelhas, porque o detector acusa uma linha fora da fonte; esperado. O texto aparece na mensagem com arquivo e linha, sem o workflow.
+
+### Mutantes
+
+Um por vez, na cópia, trecho único com contagem 1 conferida por script, arquivo rodado inteiro, restaurado e conferido depois de cada um; nenhum travou (cada execução em cerca de 1 s; limite de 300 s). Primeiro rodada sobre `3f6635c` (543 testes), depois sobre `8b6195f` (544).
+
+| Mutante | 543 | 544 | Morre por |
+|---|---|---|---|
+| `QK7` | 2 | 2 | `QK7-pc`, `QK7-nv` |
+| `QK7dq` | 2 | 2 | `QK7dq-pc`, `QK7dq-nv` |
+| M1 | 2 | 2 | `comentario-recuado-e-irma-pc`, `-nv` |
+| M2 | 2 | 2 | `comentario-no-meio-pc`, `-nv` |
+| M3 | 6 | 6 | `branco-*`, `branco-com-espaco-*`, `comentario-recuado-e-irma-*` |
+| M4 | 59 | 60 | AC4 (7 workflows), fontes, controles |
+| M5 | 2 | 3 | `recuo-mais-um-*` (e o reforço) |
+| M6 | 18 | 19 | as de separador, `CRLF-na-chave`, AC3 |
+| M6b | 2 | 3 | `U+2028-abre-a-linha-*` |
+| M7 | 22 | 23 | as `-pc`, `staging`, `corpo-de-run-pc`, AC3 |
+| M8 | 23 | 24 | as `-nv`, `corpo-de-run-nv`, `lista-em-bloco`, `CRLF-na-chave`, AC3 |
+| M9 | 1 | 1 | `chave-parecida` |
+| M10 | 1 | 1 | `chave-em-comentario` |
+| M11, M12, M13a | 1 | 2 | AC3 (e o reforço) |
+| M13b, M17, M19, M20, M22 | 1 | 1 | AC3 |
+| M14, M15 | 1 | 1 | `staging` |
+| M16 | 2 | 2 | `branco-com-espaco-*` |
+| M18 | 2 | 2 | `chave-valor-*` |
+| M21 | 1 | 2 | AC3 (e o reforço) |
+| M23 | 2 | 2 | `U+2028-abre-a-linha-*` |
+| M25 | 15 | 16 | as de separador (a story diz 15/543; conferido) |
+| **M24** | **0** | **0** | **vivo equivalente**, como a story registra (fonte `tabulacao` tem 12 espaços antes do TAB; recuo começado por TAB fica fora, item (x)) |
+| `Q1b`, `QT2` | — | **0** | **vivos**, limite declarado no item (x) (D3), como a story prevê |
+
+**Próprios do `@dev` (14):** O1 chave só na coluna 0 (sem `text.slice(continuationIndent(text))`): 44/543; O2 `at > index` vira `>=`: 29/543; O3 `CONTINUATION_BREAKS` sem `g`: **0/543 (vivo)**; O4 sem `padStart(4, '0')`: **0/543 (vivo)**; O5 sem `toUpperCase()`: **0/543 (vivo)**; O6 corte a 121: 1/543 (AC3); O7 `key` fixo em `node-version`: 1/543 (AC3); O8 janela sem a linha da chave (`slice(index + 1, …)`): 16/543; O9 `&&` vira `||` na condição: 40/543; O10 recuo da chave trocado pela coluna fixa 10: **0/543 (vivo)**; O11 `assertNoContinuations` aceita um problema (`<= 1`): **0/543 (vivo)**; O12 linha em branco medida depois de `trim()`: **0/543 (vivo)**; O13 sem linha que encerre a janela, janela só com a linha da chave: **0/543 (vivo)**; O14 `key` sempre `persist-credentials`: 1/543 (AC3).
+
+Nenhum dos 7 vivos é equivalente: O3, O4 e O5 mostram o separador cru ou fora de `<U+XXXX>` em caixa alta com quatro dígitos (AC1); O10 mede pela coluna 10 e não pelo recuo da chave ("qualquer recuo", AC1); O11 deixa um workflow com **uma** continuação passar o AC4; O12 trata U+00A0 (e outros caracteres que o `trim()` do JavaScript apaga) como linha em branco, e a linha de 12 espaços e U+00A0 depois de `node-version: 22.18.0` junta-se ao valor nos dois leitores (sonda: `yaml` 2.9.0 `"22.18.0  "` com o U+00A0, sem erro; PyYAML **6.0.1** do sistema `'22.18.0 \xa0'`); O13 perde U+0085 dentro de comentário entre a chave e o fim do arquivo (o `.` da expressão de comentário aceita U+0085). **Reforço** em commit separado (`8b6195f`): um teste, `REL-FIX-079 (AC1, AC3): reforço do @dev: ...`, com seis asserções diretas sobre `continuationProblems` e `assertNoContinuations`. Com ele os sete morrem (1/544 cada) e todos os mutantes da story seguem mortos (tabela acima). Mortos: 2 (`QK7`, `QK7dq`) + 26 da tabela M (M1 a M25 com M6b, M13a e M13b, menos M24) + 14 próprios = **42**; vivos: M24 (equivalente) e `Q1b`/`QT2` (limite declarado).
+
+### Gate local (raiz do worktree, cabeça `8b6195f`)
+
+`npm run lint` saída 0 (sem aviso); `npm run typecheck` saída 0; `npm test` **2429/2429**, "Piso de cobertura: OK." (`src/lib/**` 95,06% / 94,40% / 94,87%; `src/app/api/**` 93,95% / 91,94% / 95,12%); `npm run check:migrations` "Migration integrity PASS: 45 active file(s)". `guardrails-sem-import.test.ts` verde sem edição (na pasta 908/908); imports do arquivo iguais (`node:assert/strict`, `node:fs`, `node:path`, `node:test`); 0 `console.`, `skip`, `todo`, `only` ou escrita em disco nas linhas novas. Varredura de invisíveis (Cc fora o LF, Cf, Zl, Zp, U+00A0, U+0085, U+FEFF, U+3000, TAB) no arquivo de teste e nesta story: **0**. `git diff --stat dbbffd5`: só o arquivo de teste e esta story; nenhum workflow mudou.
+
+### Desvios em relação à story
+
+1. **Um teste a mais (reforço do `@dev`)**, em commit separado: arquivo **544** (não 543), pasta **908** (não 907), `npm test` **2429** (não 2428), `git diff -U0` **195 `+`** (não 181), por causa dos 7 mutantes próprios vivos e não equivalentes (acima). O texto da D1 entrou sem mudança; nenhum teste existente mudou.
+2. Nenhum outro desvio. ACs, escopo e título intocados.
+
+### Achados para o `@qa` e o `@po` (não implementados)
+
+- **Mensagem com texto vazio para U+00A0:** quando a linha acusada só tem espaços e U+00A0 (forma do reforço), o `trim()` do JavaScript apaga o U+00A0 e a mensagem diz `ci.yml:<linha>:  (continuação de "node-version")`, com arquivo e linha mas sem mostrar o caractere. A regra reprova; só a mensagem não diz o quê. Mostrar U+00A0 como `<U+00A0>` mudaria o texto da D1; fica para decisão.
+
+### Não conferido
+
+- Como o runner do GitHub Actions junta as linhas de um escalar simples, o que faz com CR, U+0085, U+2028, U+2029 e com YAML inválido: nenhuma execução no Actions.
+- O que o `@actions/tool-cache` resolve para `22.18.0 || <19`; o código dos `actions/*` não foi relido pelo `@dev` (aceito da story).
+- As leituras de PyYAML 6.0.3 e `yaml` 2.9.0 da story não foram refeitas pelo `@dev`, salvo a sonda do U+00A0 (com o PyYAML 6.0.1 instalado aqui, não o 6.0.3).
+- CodeRabbit (CLI só no WSL do dono); CI do PR; outras versões do Node e outros sistemas.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-121 a partir da linha do plano e do gate da `REL-FIX-073` (SEC-RF73-01, TEST-RF73-04, resto do TEST-RF73-03); reproduzido por execução em cópia de `dbbffd5` (479/479, 843/843, 2364; N1, P1 e 13 variantes com os dois leitores; `QK7`, `QK7dq`, `Q1b` e `QT2` vivos); levantamento nos 7 workflows (26 linhas de chave, 0 reprovada); protótipo na cópia (479 → 529; 22 mutantes mortos e 1 vivo equivalente; vermelho do detector vazio 30/529; `eslint`, `tsc` e `npm test` 2414/2414) |
 | 2026-12-12 | `@po` (Pax) | Validação: GO 9/10, Draft → Ready. Refeito por execução em cópia de `79157ae`: base 479/479, 843/843, 2364; N1 e P1 com os dois leitores; `QK7`, `QK7dq`, `Q1b` e `QT2` vivos; levantamento dos 7 workflows (26 linhas, 0 achado); protótipo A2 529/529. Ataque ao desenho: 21 formas com separador (CR, U+0085, U+2028, U+2029) passam na A2 e são lidas pelo `yaml` 2.9.0 com valor diferente do literal; D1 troca a regra por janela sem dividir a linha, com separador reprovando (arquivo 543/543, pasta 907/907, `npm test` 2428/2428, 181 `+` e 0 `-`, 27 mutantes mortos e M24 vivo equivalente, vermelho do detector vazio 44/543). D2 a D9 decididas; texto exato, fontes, ACs, mutantes e tarefas ajustados; pendência B-123 (G4 e `defaults.run.shell`, medido) com linha pronta para o plano |
+| 2026-12-12 | `@dev` (Dex) | Implementada, Ready → Ready for Review. Vermelho `184c9d6` (44/543), verde `3f6635c` (543/543, texto da D1 sem mudança), reforço `8b6195f` (1 teste, 544/544) para 7 mutantes próprios vivos e não equivalentes. Provas em cópia: N1 (SEC-RF73-01), P1 e variantes no `ci.yml`, `staging.yml`, `deploy-edge-function.yml` e `backup-supabase.yml` reprovam (0 falha em `dbbffd5`). Mutantes: 42 mortos, M24 vivo equivalente, `Q1b`/`QT2` vivos e declarados. Gate local: lint, typecheck, `npm test` 2429/2429 com "Piso de cobertura: OK.", `check:migrations` PASS |

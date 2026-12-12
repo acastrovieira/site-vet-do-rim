@@ -606,3 +606,26 @@ post_merge:
     Gate FAIL na iteração 1 (TEST-RF73-01, burla no corpo de escalar em bloco), corrigido antes do PR; CONCERNS não bloqueante na iteração 2. SEC-RF73-01 (média, anterior à story), TEST-RF73-04 e o resto do TEST-RF73-03 viraram a linha B-121 do plano. COND-RF73-01 cumprida: CI do PR verde com a base do main mais 48; CI do main verde em de373dc.
   nota: >-
     Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.
+
+closure_rel_fix_079:
+  data: '2026-12-12'
+  registrado_por: 'orquestrador, depois do merge da REL-FIX-079 (B-121)'
+  pr: '150'
+  merge: '1d4348e'
+  gate: 'docs/qa/gates/REL-FIX-079-guardrails-de-workflow-reprovam-continuacao-de-valor-em-persist-credentials-e-node-version.yml (CONCERNS, cabeça b8469e7)'
+  fecha:
+    SEC-RF73-01: >-
+      Fechada pela REL-FIX-079: o teste REL-FIX-079 (AC4) (continuationProblems) reprova a continuação de
+      persist-credentials: e node-version: em todo workflow (janela até a primeira linha que não seja em branco nem
+      comentário; CR, U+0085, U+2028 ou U+2029 na janela reprovam; recuo maior que o da chave reprova). Medido pelo
+      @qa: a forma N1 e a P1 no ci.yml, no deploy-edge-function.yml, no backup-restore-test.yml e no
+      schema-drift.yml reprovam na cabeça e passam na base; 0 continuação aceita em 12000 formas lidas por três
+      leitores.
+    TEST-RF73-04: 'Fechada pela REL-FIX-079: fontes QK7-pc, QK7dq-pc, QK7-nv e QK7dq-nv em FOLDED_SOURCES; os mutantes QK7 e QK7dq morrem (2/544 cada).'
+  resta:
+    TEST-RF73-03: >-
+      Resto declarado no item (x) pela REL-FIX-079 (D3 do @po): a cópia de G2 e G3 em foldedGuardAccepts é presa
+      aos originais por texto; Q1b e QT2 seguem vivos (0/544). Fecha só se G2 e G3 virarem funções chamadas pelos
+      dois lados (edita testes antigos; sem linha própria).
+  novos: 'B-123 (continuação em - project: e shell:) e B-126 (SEC-RF79-01, SEC-RF79-02, TEST-RF79-01, TEST-RF79-02), do gate da REL-FIX-079.'
+  ci_do_pr: '<run, total do Quality Gates = base do main + 65, "Piso de cobertura: OK.">'

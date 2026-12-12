@@ -1,6 +1,6 @@
 # REL-FIX-084 — Testes da leitura de `extracao_local.items`: a fixture ganha uma entrada com as chaves dos métodos de lista (`forEach`, `some`, `reduce`, `flatMap`, `every`, `findLast`, `findIndex` e outros) (só testes)
 
-**Status:** InProgress (iteração 3 do `@dev`, decisão do `@po` pós-gate da iteração 2)
+**Status:** Ready for Review (iteração 3 do `@dev` concluída; aguarda o gate 3 do `@qa`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-122** de `docs/plano-conclusao-2026-12.md:172` (linha que começa com `| B-122 |`): achado `TEST-RF71-01` (low) de `docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml` (`issues:`; mutantes próprios do `@qa` QA3 e QA5 em `mutations.proprias_do_qa`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, uma entrada, dois testes novos medidos). Baixa prioridade.
@@ -198,6 +198,15 @@ L1 a L3 não foram rodadas na suíte inteira com B (só nos consumidores, 0/97);
 - [x] 5. Story: caixas, File List, Dev Agent Record "Iteração 2", Change Log 0.5, Status Ready for Review.
 - [x] 6. Commits locais separados (fixture e story); sem push.
 
+**Iteração 3 (pedido do `@po` pós-gate da iteração 2, passos 1 a 6):**
+
+- [x] 1. A partir da cabeça `c214c5a` (sobre o `main` `bbe792c`); trechos "De" de `route.ts` e `transform-laudo-data.ts` casam uma vez.
+- [x] 2. Linha do AC15 logo depois de `items com chaves de métodos que alteram a lista`; os dois textos de comentário do AC16, caractere a caractere; nada mais na fixture, nada em `web/src`, consumidores, `.github` ou `supabase`.
+- [x] 3. Medição em cópias `git archive` do repositório inteiro: base sem a entrada de 36, as três do AC17 antes e depois (e as duas com `&&` no `typecheck`), o AC18 inteiro na suíte.
+- [x] 4. Gate local da raiz do worktree (`lint`, `typecheck`, `npm test` base + 6 com piso, `check:migrations`) e varredura de invisíveis.
+- [x] 5. Story: caixas, File List, Dev Agent Record "Iteração 3", Change Log 0.7, Status Ready for Review.
+- [x] 6. Commits locais separados (fixture e story); sem push; link de `node_modules` removido.
+
 ## Riscos
 
 | Risco | Probabilidade | Mitigação |
@@ -352,7 +361,7 @@ Nenhum arquivo de `web/src` entra; `lab-evolucao-items-nao-lista.test.ts` e `api
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/support/laudo-items-nao-lista.ts` | iteração 1 (`3950d44`), +8 −0: entrada `items com chaves de métodos de lista` (27 chaves, valor `'x'`) logo depois de `items com chave filter`; 3 linhas no comentário do topo (REL-FIX-084) e 4 no comentário da lista (critério das chaves). Iteração 2 (`7edcab7`), +11 −6: entrada `items com chaves de métodos que alteram a lista` (9 chaves, linha do AC11) logo depois da de 27; as 3 linhas do topo (`Story REL-FIX-084 (B-122)`) viram 4 (citam as duas entradas); das 4 linhas do comentário da lista, a primeira fica e as outras 3 viram 6 (critério das duas famílias, juntas todos os métodos fora `toString` e `toLocaleString`, método novo na entrada da sua família). Contra o `main` (`bbe792c`): +13 −0 |
+| `web/tests/unit/support/laudo-items-nao-lista.ts` | iteração 1 (`3950d44`), +8 −0: entrada `items com chaves de métodos de lista` (27 chaves, valor `'x'`) logo depois de `items com chave filter`; 3 linhas no comentário do topo (REL-FIX-084) e 4 no comentário da lista (critério das chaves). Iteração 2 (`7edcab7`), +11 −6: entrada `items com chaves de métodos que alteram a lista` (9 chaves, linha do AC11) logo depois da de 27; as 3 linhas do topo (`Story REL-FIX-084 (B-122)`) viram 4 (citam as duas entradas); das 4 linhas do comentário da lista, a primeira fica e as outras 3 viram 6 (critério das duas famílias, juntas todos os métodos fora `toString` e `toLocaleString`, método novo na entrada da sua família). Iteração 3 (`658db9c`), +10 −5: entrada `items com todas as chaves de métodos de lista` (36 chaves, linha do AC15) logo depois da de 9; as 4 linhas do topo viram as 6 do AC16; a última linha da passagem do AC12 no comentário da lista vira as 3 do AC16. Contra o `main` (`bbe792c`): +18 −0 |
 | `docs/stories/REL-FIX-084.fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.md` | status, caixas, File List, Dev Agent Record (iterações 1 e 2), Change Log |
 
 O gate do `@qa` (`docs/qa/gates/REL-FIX-084-*.yml`) fica com o `@qa`.
@@ -458,6 +467,53 @@ As contagens dos 12 mutantes do AC3 e de M1 a M3, Q2, Q4, E1 são as mesmas da i
 
 **Não conferido:** CI (Node 22.18.0) e E2E; CodeRabbit (sem WSL); `lint`/`typecheck` dos cenários "depois" dos mutantes (só suíte; o código de produção mutado é o mesmo do "antes"); remoção de `copyWithin`, `fill`, `pop`, `shift` e `unshift` (entram pelo critério, sem reescrita medida); T3r e as remoções do AC4 não refeitas nesta iteração; reescrita com `ATspl` (`splice` na tabela, já morta antes pelo gate); família B-129; laudo real nesses formatos (sem credencial de produção).
 
+### Iteração 3
+
+**Agente:** `@dev` (Dex), modo YOLO, a partir da decisão do `@po` pós-gate da iteração 2. **Base:** cabeça `c214c5a` sobre o `main` `bbe792c` (suíte do `main` 2449; com as entradas de 27 e 9, 2453). Trechos "De" de `route.ts` e `transform-laudo-data.ts` casam uma vez. **Commits:** `658db9c` (fixture) e o desta story.
+
+**Harness.** O da iteração 2, com as reescritas `C2*` e `B129*` copiadas sem mudança de `qa-b122/scripts/qa.py`. Cópia nova `git archive <ref>` do **repositório inteiro** por cenário, fora da árvore, `web/node_modules` por link desfeito no fim; toda troca casou exatamente uma vez nos 53 cenários. "Antes" = `c214c5a` (fixture de 16), "depois" = `658db9c` (fixture de 17). Contagens da **suíte inteira** (`npm test` da raiz da cópia), "Piso de cobertura: OK." em todos; **nenhum cenário foi amostrado só nos consumidores**. Node v22.23.5. O lote "depois" foi interrompido uma vez por limite de tempo do processo em segundo plano; as duas cópias órfãs (AEsort, AErev) foram apagadas (link desfeito antes) e os cenários não concluídos rodaram de novo do zero. Nada plantado no worktree.
+
+**Base.** Fixture de 16 (`c214c5a`): suíte 0/2453, `lint` 0, `typecheck` 0. Fixture de 17 (`658db9c`): suíte 0/**2455** (+2: `AC1/AC2` e `AC4 [items com todas as chaves de métodos de lista]`), `lint` 0, `typecheck` 0; consumidores 0/101 no worktree.
+
+**AC17, as três reescritas do TEST-RF84-02:**
+
+| Id | Antes (16): suíte / `lint` / `typecheck` | Depois (17): falhas/total | Testes que caem |
+|---|---|---|---|
+| C2Tpushopt | 0/2453 (viva) / 0 / 0 | **4/2455** | `AC1/AC2` e `AC4 [items com todas as chaves de métodos de lista]`, `AC6`, `AC8` |
+| C2Tinpush | 0/2453 (viva) / 0 / 0 | **4/2455** | os mesmos 4 |
+| C2Epushopt | 0/2453 (viva) / 0 / 0 | **1/2455** | `GET /api/lab/export [LAB-FIX-012 AC5]` |
+| C2Tfindpush | `typecheck` código 2, TS2774 | `typecheck` código 2, TS2774 | sem suíte (AC17) |
+| C2Emappush | `typecheck` código 2, TS2774 | `typecheck` código 2, TS2774 | sem suíte (AC17) |
+
+(O resumo do harness conta "erros=0" nesses dois porque o padrão de contagem herdado não casa a linha; o log de cada um mostra `error TS2774` em `transform-laudo-data.ts(297,48)` e `route.ts(158,64)`.)
+
+**AC18** (fixture de 17, suíte):
+
+| Cenário | Falhas/total | Testes que caem | `lint` / `typecheck` |
+|---|---|---|---|
+| QA3, E1r, E2f, E3e, E4r (AC3) | 1/2455 cada | `GET /api/lab/export [LAB-FIX-012 AC5]` | não executado |
+| QA5, T1l, T2i, T4r, T5s, T6w, T7p (AC3) | **6/2455** cada | `AC1/AC2` e `AC4` de `[items com chaves de métodos de lista]` e de `[items com todas as chaves de métodos de lista]`, `AC6`, `AC8` | não executado |
+| ATsort, ATrev, ATpush, ATsortg (AC13) | **6/2455** cada | `AC1/AC2` e `AC4` de `[items com chaves de métodos que alteram a lista]` e de `[items com todas as chaves de métodos de lista]`, `AC6`, `AC8` | não executado |
+| AEsort, AErev, AEspl, AEpush (AC13) | 1/2455 cada | exportação AC5 | não executado |
+| M1, M2 (`REL-FIX-071`) | 1/2455 cada | exportação AC5 | não executado |
+| M3 (`REL-FIX-071`) | **8/2455** | `AC1/AC2` e `AC4` de `[items com chave filter]`, `[items com chaves de métodos de lista]` e `[items com todas as chaves de métodos de lista]`, `AC6`, `AC8` | não executado |
+| Q2 (`REL-FIX-043`) | **8/2455** | os mesmos de M3, com `[items com chave find]` no lugar de `[items com chave filter]` | não executado |
+| Q4 (`REL-FIX-043`) | 2/2455 | `AC1/AC2 [items parecido com lista]`, `AC6` | não executado |
+| E1 (`REL-FIX-043`) | 1/2455 | exportação AC5 | não executado |
+| L1, L2, L3 | 0/2455 cada (verdes) | — | 0 / 0 |
+| ATinst, ATjson, ATtypeof, ATotos, ATctor, AEjson, AEinst, AEtypeof, C2Tfindcall, C2Tsymiter (equivalentes para JSON) | 0/2455 cada (verdes) | — | 0 / 0 |
+| B129T, B129E (`[items ?? []].flat()`, B-129 segue aberta) | 0/2455 cada (verdes) | — | 0 / 0 |
+
+Os mutantes da tabela sobem de 4 para 6 falhas e M3/Q2 de 6 para 8 porque a entrada de 36 também tem a chave que os derruba (mais `AC1/AC2` e `AC4` dela); os da exportação seguem em 1 (um teste itera todos os formatos). Todos continuam morrendo.
+
+**AC15, AC16, AC6 a AC9.** 17 entradas; as 16 anteriores intactas e na mesma ordem; a linha nova é igual, caractere a caractere, à do bloco do AC15 (recuo de 2 espaços), entre a entrada de 9 e `extracao_local: 'x'`; suas 36 chaves são, na ordem, as 27 seguidas das 9, sem repetição. Os dois blocos de comentário do AC16 estão na fixture caractere a caractere. `git diff c214c5a 658db9c`: só a fixture, +10 −5 (as 5 removidas: as 4 linhas do topo e a última da passagem do AC12). `git diff bbe792c 658db9c` da fixture: +18 −0. `web/src`, `lab-evolucao-items-nao-lista.test.ts`, `api-handlers-lab.test.ts`, `.github/` e `supabase/` sem diff contra o `main`. Esperados literais intactos. Varredura Unicode (Cc fora `\n`, Cf, Zl, Zp, Co, Zs fora o espaço) na fixture e nesta story: 0; `µ` U+00B5.
+
+**Gate local (raiz do worktree, `658db9c`, `web/node_modules` por link temporário, removido ao fim):** `npm run lint` 0, `npm run typecheck` 0, `npm test` **2455/2455** (base do `main` 2449 + 6), "Piso de cobertura: OK.", `npm run check:migrations` PASS (45 arquivos ativos). `git status --short` vazio ao fim.
+
+**Desvios:** nenhum.
+
+**Não conferido:** CI (Node 22.18.0) e E2E; CodeRabbit (sem WSL); `lint`/`typecheck` dos cenários "depois" dos mutantes (só suíte; o código mutado é o mesmo já medido antes); remoção de chave na entrada de 36 (não pedida); T3r; laudo real nesses formatos (sem credencial de produção).
+
 ## Validação do `@sm` (`story-draft-checklist`)
 
 | Seção | Resultado | Nota |
@@ -481,6 +537,7 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 | 2026-12-12 | 0.4 | Decisão do `@po` pós-gate (CONCERNS): **iteração 2 do `@dev`**. TEST-RF84-01 deixa falsas frases da story (Valor, motivo da D1) e do comentário da fixture; D1 revista (entrada separada com as 9 chaves que alteram a lista); AC11 a AC14 novos, AC2 e AC6 ajustados para base + 4; INFO-RF84-01 e INFO-RF84-02 aceitos; B-129 sem mudança; sem B-131. Ready for Review → InProgress | `@po` (Pax) |
 | 2026-12-12 | 0.5 | Iteração 2 implementada (`7edcab7`): entrada `items com chaves de métodos que alteram a lista` (9 chaves, AC11) e comentários do AC12; base de hoje 2451 (`main` 2449 + 2) → 2453, "Piso de cobertura: OK."; as oito reescritas do TEST-RF84-01 vivas antes (suíte, `lint` 0, `typecheck` 0) e mortas depois (4 ou 1 falhas, suíte); remoção de `push`, `sort`, `reverse` e `splice` devolve cada uma à vida; AC14 verde (12 mutantes do AC3, M1 a M3, Q2, Q4, E1 morrem; L1 a L3 e as 8 equivalentes para JSON verdes). InProgress → Ready for Review | `@dev` (Dex) |
 | 2026-12-12 | 0.6 | Decisão do `@po` pós-gate, iteração 2 (CONCERNS): **iteração 3 do `@dev`**. TEST-RF84-02 deixa falsas a frase do comentário do topo da fixture e a do "Valor"; entrada única com as 36 chaves (AC15) e comentário do topo reescrito com afirmação que a entrada garante por construção (AC16); AC17 e AC18 novos; AC2 e AC6 para base + 6; "Valor" delimitado pelo `@po`; regra de parada para o gate 3; sem B-131. Ready for Review → InProgress | `@po` (Pax) |
+| 2026-12-12 | 0.7 | Iteração 3 implementada (`658db9c`): entrada `items com todas as chaves de métodos de lista` (36 chaves, AC15) e comentários do AC16; base 2453 → 2455 (`main` 2449 + 6), "Piso de cobertura: OK."; as três reescritas do TEST-RF84-02 vivas antes (suíte, `lint` 0, `typecheck` 0) e mortas depois (4, 4 e 1 falhas, suíte); as duas com `&&` seguem reprovadas pelo `typecheck` (TS2774); AC18 verde na suíte (mutantes antigos e as oito da iteração 2 morrem; L1 a L3, equivalentes para JSON e B-129 verdes com `lint` 0 e `typecheck` 0). InProgress → Ready for Review | `@dev` (Dex) |
 
 ## QA Results
 

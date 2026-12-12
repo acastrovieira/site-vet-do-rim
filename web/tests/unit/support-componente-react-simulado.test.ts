@@ -222,3 +222,26 @@ test('REL-FIX-080 AC3 (8): setState num efeito da montagem renderiza depois da m
   assert.equal(m.arvore, 1)
   assert.equal(m.setStateDepoisDoDesmonte, 1)
 })
+
+test('REL-FIX-080 reforço (9): setState depois do desmonte é contado mesmo com valor igual e não chama a função de atualização', async () => {
+  let mudar: Setter<number> = () => {}
+  let chamadas = 0
+  function Componente() {
+    const [valor, setValor] = stub.useState(0)
+    mudar = setValor
+    return valor
+  }
+
+  const m = stub.montar(Componente)
+  m.desmontar()
+  mudar(0)
+  mudar((anterior) => {
+    chamadas++
+    return anterior + 1
+  })
+  await proximaVolta()
+  assert.equal(m.renders, 1)
+  assert.equal(m.arvore, 0)
+  assert.equal(chamadas, 0)
+  assert.equal(m.setStateDepoisDoDesmonte, 2)
+})

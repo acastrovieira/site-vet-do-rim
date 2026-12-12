@@ -61,7 +61,7 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 | [`runbooks/fase0-auth-reconciliation-checklist.md`](runbooks/fase0-auth-reconciliation-checklist.md) | Conferência do painel de Auth × `config.toml` (alimenta S-04) | 2026-12-01 (passo 7) |
 | [`runbooks/sprint-3-release-privacy-backup.md`](runbooks/sprint-3-release-privacy-backup.md) | Release, privacidade, backup e rollback (lido por teste e script) | 2026-08-24 |
 | [`runbooks/atualizacao-playwright-ci.md`](runbooks/atualizacao-playwright-ci.md) | Atualização do `@playwright/test`: PR isolado pelo Dependabot e troca manual de tag e digest da imagem do CI e da tabela do guardrail (REL-FIX-010). Sem produção | 2026-12-06 |
-| [`prd/VETDORIM_PRD_ECOSYSTEM.md`](prd/VETDORIM_PRD_ECOSYSTEM.md) | PRD do ecossistema (atualização prevista na Sprint 8) | 2026-12-01 (aviso) |
+| [`prd/VETDORIM_PRD_ECOSYSTEM.md`](prd/VETDORIM_PRD_ECOSYSTEM.md) | PRD do ecossistema (atualizado ao estado real pela F-01) | 2026-12-12 |
 | [`manual-marca-vet-do-rim.md`](manual-marca-vet-do-rim.md) | Manual de identidade visual | 2026-07-06 |
 | [`identidade_institucional.md`](identidade_institucional.md) | Missão, posicionamento e tom da marca | 2026-07-06 |
 | [`aiox-root-config-audit-2026-07-16.md`](aiox-root-config-audit-2026-07-16.md) | Limites do AIOX vendorizado (citado por `AGENTS.md`) | 2026-07-18 |

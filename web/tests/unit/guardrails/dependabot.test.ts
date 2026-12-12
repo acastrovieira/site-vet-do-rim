@@ -1511,4 +1511,24 @@ test('REL-FIX-082 AC4: ownMessage tira só o sufixo do Node e recusa mensagem co
   const withoutSuffix = failureOf(() => assert.equal(0, 1, 'texto'))
   withoutSuffix.message = 'texto'
   assert.throws(() => ownMessage(withoutSuffix), /sufixo/, 'mensagem sem o sufixo do Node: ownMessage recusa (não tira o que não está lá)')
+  // Ligação: g1Own entrega o erro do g1 a ownMessage, sem atalho que corte a mensagem, e os três usos passam por g1Own
+  // (as mensagens do G1 de hoje são de uma linha, então um atalho passaria nos testes de comportamento).
+  const source = readFileSync(import.meta.filename, 'utf8')
+  const g1OwnBody = source.split('\nfunction g1Own(text: string) {\n')[1]?.split('\n}\n')[0]?.split('\n')
+  assert.deepEqual(
+    g1OwnBody,
+    [
+      '  try {',
+      '    g1(text)',
+      '  } catch (error) {',
+      '    assert.ok(error instanceof assert.AssertionError, `g1 reprova por asserção, não por erro de código: ${String(error)}`)',
+      '    return ownMessage(error)',
+      '  }',
+      "  return ''",
+    ],
+    'o corpo de g1Own entrega o erro a ownMessage (onde ampliar: g1Own e esta ligação)',
+  )
+  for (const use of ['\n    const message = g1Own(text)\n', '\n  const renamed = g1Own(swapOnce(', '\n  const multi = g1Own(swapOnce(']) {
+    assert.equal(source.split(use).length - 1, 1, `uso de g1Own nos testes REL-FIX-072 (mensagem do G1 inteira): ${JSON.stringify(use)}`)
+  }
 })

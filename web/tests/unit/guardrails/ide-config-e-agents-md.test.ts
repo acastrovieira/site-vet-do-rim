@@ -208,6 +208,10 @@ test('REL-FIX-085 AC1: linha fora de "chave: valor" sem aspas reprova em ideSync
     { id: 'F24', text: variant(GEMINI_CONFIG, '    gemini : true\n'), expect: ['bloco ide.configs:', 'gemini : true'] },
     // TAB no recuo: para o YAML a linha começa na coluna 0, então quem reprova é a raiz.
     { id: 'F26', text: variant(GEMINI_TARGET, '    gemini:\n\tenabled: false\n'), expect: ['bloco (raiz):', '\\u{9}enabled: false'] },
+    // Reforço do @dev (mutantes próprios; js-yaml 4.3.2 lança nos três: o ide-sync liga tudo).
+    { id: 'R1 recuo menor no corpo', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}     path: x\n`), expect: ['bloco ideSync.targets.gemini: recuo fora do nível:', 'path: x'] },
+    { id: 'R2 linha mais funda em ide.configs', text: variant('    vscode: false\n', '    vscode: false\n      x: 1\n'), expect: ['bloco ide.configs: recuo fora do nível:', 'x: 1'] },
+    { id: 'R3 NBSP antes do # no nome do alvo', text: variant(GEMINI_TARGET, '    gemini: \u{00A0}# c\n      enabled: false\n'), expect: ['bloco ideSync.targets: alvo gemini com valor'] },
   ]
   assert.deepEqual(unrejected(samples), [])
 })
@@ -231,6 +235,8 @@ test('REL-FIX-085 AC3: o valor termina no # precedido de espaço ou TAB, como o 
   const samples: Sample[] = [
     { id: 'F20', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: false#x\n'), expect: ['ideSync.targets.gemini.enabled não é true/false: false#x'] },
     { id: 'F20b', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: true#x\n'), expect: ['ideSync.targets.gemini.enabled não é true/false: true#x'] },
+    // Reforço do @dev: NBSP no fim não é espaço para o YAML (js-yaml 4.3.2 lê o texto "false" + NBSP: ligado).
+    { id: 'R4 enabled: false + NBSP', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: false\u{00A0}\n'), expect: ['ideSync.targets.gemini.enabled não é true/false: false'] },
   ]
   assert.deepEqual(unrejected(samples), [])
   const f33 = variant(GEMINI_TARGET, '    gemini:\n\n      # c\n      enabled: false # ok\n')

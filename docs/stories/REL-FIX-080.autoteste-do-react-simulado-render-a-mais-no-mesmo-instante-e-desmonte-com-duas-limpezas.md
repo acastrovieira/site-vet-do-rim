@@ -164,6 +164,7 @@ Contagens de PO1 e PO2 e a coluna "Com os dois casos" delas: do `@po`, refeitas 
 4. **AC4.** **Os mutantes morrem.** Q1 derruba o caso (6); Q24 e Q27 derrubam o caso (7); PO1 e PO2 derrubam o caso (8); cada um com pelo menos 1 teste vermelho nos quatro arquivos (esperado 37/38 em cada); com o stub de hoje, 38/38.
 5. **AC5.** Nenhum teste existente é removido, pulado (`skip`, `todo`, `only`) nem afrouxado: `git diff` do arquivo só tem linhas `+` (os casos novos, com a linha em branco que os separa); os 5 nomes `REL-FIX-067 AC2 (1)` a `(5)` seguem iguais e os 29 testes dos três arquivos que usam o stub e os 6 do quarto passam sem edição.
 6. **AC6.** O total só cresce: autoteste **5 → 8**; quatro arquivos **35 → 38**; `npm test` **2364 → 2367** (base + 3; se o `main` andar antes, o `@dev` mede de novo a base e o total é base + 3).
+   - *Anotação do `@po`, 2026-12-12 (COND-RF80-02):* reforço (9) aceito; os totais valem **base + 4**: autoteste **5 → 9**, quatro arquivos **35 → 39**, três que usam o stub **29 → 33**, `npm test` **2364 → 2368** (ou a base do `main` + 4). Texto acima mantido como histórico; ver "Decisão do `@po` sobre o gate".
 7. **AC7.** `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." e `skipped 0`.
 8. **AC8.** **Nada fora do arquivo de teste e da story:** `git diff --stat origin/main -- web/src web/tests/unit/support .github .aiox-core supabase docs/plano-conclusao-2026-12.md docs/STATUS.md` vazio; o `stubs/react.mjs` e o `componente.ts` não mudam.
 9. **AC9.** Sem caractere invisível, de controle bidirecional ou de uso privado nas linhas acrescentadas; sem `console.`; só `node:assert/strict`, `node:timers/promises`, `node:test` e o stub (os imports já do arquivo); dados sintéticos (nenhum dado pessoal ou clínico).
@@ -475,6 +476,34 @@ Medido pelo `@qa` em cópias próprias `git archive` (`1ab2135`, `3285845` e a c
 `[AUTO-DECISION]` Status mantido em Ready for Review (motivo: o `@qa` só edita QA Results; Done é do orquestrador depois do merge).
 `[AUTO-DECISION]` Veredito CONCERNS em vez de PASS (motivo: AC6 excedido na letra até a anotação do `@po`; quatro achados low novos, nenhum bloqueante).
 
+## Decisão do `@po` sobre o gate
+
+Pax (`@po`), 2026-12-12, sobre o gate CONCERNS (iteração 1, cabeça `356229c`). O `@po` não editou o gate, o plano, testes nem código.
+
+### 1. COND-RF80-02 — reforço (9) (`eff0dc3`): **mantido**
+
+- **Motivo.** O caso (9) confere a promessa escrita do stub (`react.mjs:9-10`: "Depois do desmonte, o `setState` é ignorado e contado em `setStateDepoisDoDesmonte`"), na mesma região que o `@po` já trouxe para o escopo com o PO2 (o contador que os testes de componente usam para flagrar `setState` depois do desmonte). Mata DEV2, DEV7 e QA12, vivos com os três casos. Custo: 23 linhas, só `+`, commit separado, sem mudar stub nem `web/src`. Descartar devolveria três mutantes vivos à linha nova sem ganho.
+- **AC6 anotado** (no próprio AC, como acréscimo datado, sem reescrever o texto original): totais em **base + 4**: autoteste **5 → 9**, quatro arquivos **35 → 39**, três que usam o stub **29 → 33**, `npm test` **2364 → 2368** (ou a base do `main` + 4, para a COND-RF80-01).
+- **Conferido pelo `@po`:** por leitura, o diff de `eff0dc3` (um caso, 23 linhas `+`, só o autoteste) e o cabeçalho do stub (`:9-10`); por execução, em cópia `git archive` de `356229c` fora da árvore (`web/node_modules` por link, stub restaurado e conferido por `cmp`): autoteste **9/9** no stub de hoje; DEV2 (setter depois do desmonte conta e não retorna) **8/9**, cai só o (9); uma forma do DEV7 escrita pelo `@po` (valor igual depois do desmonte não é contado) **8/9**, cai só o (9). **Não refeito pelo `@po`:** o texto exato do DEV7 do `@dev`, o QA12, os quatro arquivos e o `npm test` 2368 (números do `@dev` e do `@qa`).
+
+### 2. TEST-RF80-01 a TEST-RF80-04: **linha nova do plano** (sem iteração 2)
+
+- **Motivo.** Os quatro são low, fora do escopo da B-117 (não são TEST-RF67-01 nem TEST-RF67-02) e nenhum mostra defeito no stub de hoje; a story já cresceu um caso além dos ACs. Iteração 2 reabriria o ciclo `@dev`/`@qa` desta story por um item de baixa prioridade de 0,05 d; a linha nova mantém o escopo fechado e a B-117 pronta para PR. O `@qa` deixou a linha pronta em `closure_proposals.linha_nova`, com as sondas s3 a s7 já medidas.
+- **Correção do texto:** o `@qa` escreveu "Um caso curto para cada", mas o (4) tem duas garantias e duas sondas (s6 e s7); são **cinco** casos curtos. Também deixei explícito que "quatro arquivos" são os do gate (três usam o stub), como na linha da B-117. Dependência B-117 mantida: os casos novos entram no fim do mesmo arquivo, depois do (9).
+- **Texto final para o orquestrador** (numerar `B-NN`):
+
+> | B-NN | React simulado dos testes de componente, o que sobra do gate da `REL-FIX-080` (B-117), só teste, em `web/tests/unit/support-componente-react-simulado.test.ts`, sem mudar o `stubs/react.mjs` nem `web/src`: (1) TEST-RF80-01 (low): o cabeçalho promete o render do `setState` numa microtarefa, mas trocar `queueMicrotask` por `setImmediate` ou por microtarefa dentro de microtarefa passa nos quatro arquivos do gate (três usam o stub), porque todo teste espera com `setImmediate`; (2) TEST-RF80-02 (low): o desmonte que só roda a limpeza de efeito com lista passa, porque nenhum caso desmonta efeito sem lista; (3) TEST-RF80-03 (low): comparar só o primeiro item da lista de dependências passa, porque o autoteste só usa listas de um item, e `web/src/hooks/useAccessibleDialog.ts` usa lista de dois; (4) TEST-RF80-04 (low): `renderizarDeNovo()` depois do desmonte sem lançar passa, e `montado = false` marcado só depois do primeiro hook do laço do desmonte passa, porque o caso (8) declara o `useState` antes do efeito. Cinco casos curtos (um para cada achado, dois para o (4)), já medidos em sondas do `@qa` (s3 a s7, verdes no stub de hoje). Baixa prioridade | `@dev` `@qa` | B-117 | 0,05 d | Teste que falha com cada um dos seis mutantes do gate da `REL-FIX-080` (QA01, QA02, QA06, QA10, QA15, QA17) e passa no stub de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+
+- **Não conferido pelo `@po`:** as sondas s3 a s7 e os mutantes QA01, QA02, QA06, QA10, QA15 e QA17 (medidos pelo `@qa`, não refeitos); por leitura, conferi só a lista de dois itens em `web/src/hooks/useAccessibleDialog.ts:37`.
+
+### Efeito no gate e no status
+
+- COND-RF80-02 resolvida por esta seção; DOC-RF80-01 atendido. Resta a COND-RF80-01 (CI do PR, total = base do `main` + 4), a cargo do orquestrador e do `@devops`.
+- Para os textos de `closure_proposals` do gate: valem como estão (supõem `eff0dc3` mantido). Status segue **Ready for Review**; Done é do orquestrador depois do merge.
+
+`[AUTO-DECISION]` Reforço (9) mantido → motivo: testa promessa escrita do stub, mata três mutantes, custo de 23 linhas em commit separado (recomendação do `@qa`).
+`[AUTO-DECISION]` TEST-RF80-01 a 04 em linha nova, não iteração 2 → motivo: low, fora do escopo da B-117, 0,05 d, linha já pronta e medida.
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -482,3 +511,4 @@ Medido pelo `@qa` em cópias próprias `git archive` (`1ab2135`, `3285845` e a c
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-117 a partir da linha do plano e do gate da `REL-FIX-067` (TEST-RF67-01 e TEST-RF67-02); Q1 e Q24 refeitos em cópia de `dbbffd5` (vivos, 35/35); dois casos prototipados no fim do autoteste (5 → 7; quatro arquivos 35 → 37; `npm test` 2364 → 2366; `lint` e `typecheck` verdes) e medidos contra Q1, Q24, Q25, Q26, Q27 e Q28; stub inalterado; Status Draft. |
 | 2026-12-12 | `@po` (Pax) | Validada **GO 9/10**, Status Draft → Ready. Refeitos em cópia de `10b2ebe`: base 5/5 e 35/35, Q1, Q24 e Q27 vivos, os dois casos verdes no stub de hoje e vermelhos com o mutante certo, divergência dos "quatro arquivos" confirmada. Ataque: PO1 (flag limpa no fim do render) e PO2 (`montado = false` depois das limpezas) vivos com os dois casos; caso (8) acrescentado (AC3 novo, ACs renumerados, AC4 com Q1, Q24, Q27, PO1 e PO2 obrigatórios, totais base + 3: autoteste 8, quatro arquivos 38, `npm test` 2367 medido na cópia, `lint` e `typecheck` 0; T4b). D1 a D5 decididas; sem pendência nova; texto proposto para a linha B-117. |
 | 2026-12-12 | `@dev` (Dex) | Implementada, Status Ready → Ready for Review. Casos (6), (7) e (8) no fim do autoteste (`3285845`), texto da "Proposta" sem ajuste; vermelho em cópia: Q1, Q24, Q27, PO1 e PO2 derrubam o caso certo (37/38), verde 38/38. 22 mutantes refeitos (os 14 da story e 8 próprios); DEV2 e DEV7 vivos com os três casos, mortos pelo caso de reforço (9) em commit separado (`eff0dc3`, desvio do AC6: autoteste 5 → 9, quatro arquivos 35 → 39, `npm test` 2364 → 2368); DEV8 equivalente justificado. Gate local: `lint` 0, `typecheck` 0, `npm test` 2368/2368 com "Piso de cobertura: OK.", `check:migrations` PASS. |
+| 2026-12-12 | `@po` (Pax) | Decisão sobre o gate CONCERNS: reforço (9) (`eff0dc3`) mantido, AC6 anotado em base + 4 (autoteste 9, quatro arquivos 39, três que usam o stub 33, `npm test` 2368), COND-RF80-02 resolvida; DEV2 e uma forma do DEV7 refeitos em cópia (8/9, só o (9) cai). TEST-RF80-01 a 04 vão para linha nova do plano (`B-NN`), sem iteração 2; texto do `@qa` corrigido (cinco casos curtos, não um por achado). Status segue Ready for Review. |

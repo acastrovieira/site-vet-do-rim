@@ -1,6 +1,6 @@
 # REL-FIX-084 — Testes da leitura de `extracao_local.items`: a fixture ganha uma entrada com as chaves dos métodos de lista (`forEach`, `some`, `reduce`, `flatMap`, `every`, `findLast`, `findIndex` e outros) (só testes)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-122** de `docs/plano-conclusao-2026-12.md:172` (linha que começa com `| B-122 |`): achado `TEST-RF71-01` (low) de `docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml` (`issues:`; mutantes próprios do `@qa` QA3 e QA5 em `mutations.proprias_do_qa`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, uma entrada, dois testes novos medidos). Baixa prioridade.
@@ -178,16 +178,16 @@ L1 a L3 não foram rodadas na suíte inteira com B (só nos consumidores, 0/97);
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-071` (`mutations.proprias_do_qa`, `issues`) e os três arquivos de teste citados.
-- [ ] Rebasear em `main`; cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); medir a base (2438 em `1d4348e`), `lint` e `typecheck`; se o `main` tiver mudado `export/route.ts`, `transform-laudo-data.ts` ou a fixture, conferir que os trechos "De" ainda casam uma vez.
-- [ ] **Vermelho antes (AC3):** aplicar QA3, QA5, E1r, E2f, E3e, T1l, T2i, E4r, T4r, T5s, T6w, T7p (e T3r) ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde e `typecheck` 0 (os vivos); guardar falhas/total, `lint` e `typecheck`.
-- [ ] Acrescentar a entrada (AC1) e ajustar o comentário de `laudo-items-nao-lista.ts`; ver a suíte verde sem mutante (base + 2) (AC2).
-- [ ] **Vermelho depois (AC3):** reaplicar os mutantes com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste.
-- [ ] Teste de remoção (AC4): tirar cada uma das 11 chaves e confirmar que o mutante correspondente volta a viver; devolver a chave.
-- [ ] M1, M2, M3 (da `REL-FIX-071`) e L1, L2, L3 (AC5); mutantes antigos com a fixture de 15 (Q2, Q4, E1 da `REL-FIX-043`, ver story): devem seguir morrendo.
-- [ ] Conferir AC6 a AC9 (`git diff` só acrescenta na fixture; consumidores e `web/src` sem diff; `rg` dos invisíveis; dados sintéticos).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total`, `lint`, `typecheck` e o teste que caiu).
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-071` (`mutations.proprias_do_qa`, `issues`) e os três arquivos de teste citados.
+- [x] Rebasear em `main`; cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); medir a base (2438 em `1d4348e`), `lint` e `typecheck`; se o `main` tiver mudado `export/route.ts`, `transform-laudo-data.ts` ou a fixture, conferir que os trechos "De" ainda casam uma vez.
+- [x] **Vermelho antes (AC3):** aplicar QA3, QA5, E1r, E2f, E3e, T1l, T2i, E4r, T4r, T5s, T6w, T7p (e T3r) ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde e `typecheck` 0 (os vivos); guardar falhas/total, `lint` e `typecheck`.
+- [x] Acrescentar a entrada (AC1) e ajustar o comentário de `laudo-items-nao-lista.ts`; ver a suíte verde sem mutante (base + 2) (AC2).
+- [x] **Vermelho depois (AC3):** reaplicar os mutantes com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste.
+- [x] Teste de remoção (AC4): tirar cada uma das 11 chaves e confirmar que o mutante correspondente volta a viver; devolver a chave.
+- [x] M1, M2, M3 (da `REL-FIX-071`) e L1, L2, L3 (AC5); mutantes antigos com a fixture de 15 (Q2, Q4, E1 da `REL-FIX-043`, ver story): devem seguir morrendo.
+- [x] Conferir AC6 a AC9 (`git diff` só acrescenta na fixture; consumidores e `web/src` sem diff; `rg` dos invisíveis; dados sintéticos).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total`, `lint`, `typecheck` e o teste que caiu).
 
 ## Riscos
 
@@ -339,6 +339,69 @@ Executor `@dev`, gate `@qa`. CodeRabbit: sem seção nas stories deste projeto (
 
 Nenhum arquivo de `web/src` entra; `lab-evolucao-items-nao-lista.test.ts` e `api-handlers-lab.test.ts` não mudam.
 
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/support/laudo-items-nao-lista.ts` | +8 −0: entrada `items com chaves de métodos de lista` (27 chaves, valor `'x'`) logo depois de `items com chave filter`; 3 linhas no comentário do topo (REL-FIX-084) e 4 no comentário da lista (critério das chaves) |
+| `docs/stories/REL-FIX-084.fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.md` | status, caixas, File List, Dev Agent Record, Change Log |
+
+O gate do `@qa` (`docs/qa/gates/REL-FIX-084-*.yml`) fica com o `@qa`.
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO. **Base:** `46db5ac`, já rebaseada sobre o `main` de hoje (`7db5ecb`); os trechos "De" de `route.ts:158-160` e `transform-laudo-data.ts:296-300` casam uma vez nessa base (o `main` mudou só `web/tests/unit/guardrails/dependabot.test.ts` desde `1d4348e` nos caminhos relevantes). **Commits:** `3950d44` (fixture) e o desta story.
+
+**Harness.** Cada cenário numa cópia nova `git archive <ref>` do **repositório inteiro**, fora da árvore (scratchpad), `web/node_modules` por link; "antes" = `46db5ac` (fixture de 14), "depois" = `3950d44` (fixture de 15). Toda troca de texto (mutante e remoção de chave) falha se o trecho "De" não casar exatamente uma vez: casou uma vez em todos os cenários. `I` e `VAZIO` expandidos para o texto completo. Cópia apagada ao fim de cada cenário; nada foi plantado no worktree. Node v22.23.5. Todas as contagens abaixo são da **suíte inteira** (`npm test` da raiz da cópia), não só dos consumidores; "Piso de cobertura: OK." em todos os cenários.
+
+**Base.** Fixture de 14: suíte 0/2440, `lint` 0, `typecheck` 0. Fixture de 15: suíte 0/**2442** (+2: AC1/AC2 e AC4 da entrada nova), `lint` 0, `typecheck` 0. Consumidores no worktree: 95 → 97.
+
+**AC3, vermelho antes e depois** (antes: suíte, `lint` e `typecheck` em todos; depois: suíte):
+
+| Mutante | Antes (14): suíte / `lint` / `typecheck` | Depois (15): falhas/total | Testes que caem |
+|---|---|---|---|
+| QA3 | 0/2440 (vivo) / 0 / 0 | **1/2442** | `GET /api/lab/export [LAB-FIX-012 AC5]: formatos não-lista de extracao_local exportam o valor como laudo sem evidência, sem aviso nem log` |
+| E1r | 0/2440 (vivo) / 0 / 0 | **1/2442** | o mesmo |
+| E2f | 0/2440 (vivo) / 0 / 0 | **1/2442** | o mesmo |
+| E3e | 0/2440 (vivo) / 0 / 0 | **1/2442** | o mesmo |
+| E4r | 0/2440 (vivo) / 0 / 0 | **1/2442** | o mesmo |
+| QA5 | 0/2440 (vivo) / 0 / 0 | **4/2442** | `AC1/AC2 [items com chaves de métodos de lista]`, `AC4 [items com chaves de métodos de lista]`, `AC6`, `AC8` |
+| T1l | 0/2440 (vivo) / 0 / 0 | **4/2442** | os mesmos 4 |
+| T2i | 0/2440 (vivo) / 0 / 0 | **4/2442** | os mesmos 4 |
+| T4r | 0/2440 (vivo) / 0 / 0 | **4/2442** | os mesmos 4 |
+| T5s | 0/2440 (vivo) / 0 / 0 | **4/2442** | os mesmos 4 |
+| T6w | 0/2440 (vivo) / 0 / 0 | **4/2442** | os mesmos 4 |
+| T7p | 0/2440 (vivo) / 0 / 0 | **4/2442** | os mesmos 4 |
+| T3r (extra) | 0/2440 / 0 / **1 erro** (TS2769, código de saída 2) | 4/2442 | os mesmos 4 |
+
+Todas as contagens batem com o AC3. `lint` e `typecheck` de E1r, E2f, E3e, T1l, T2i, T5s, T6w e T7p (não conferidos pelo `@po`) agora medidos com a fixture de 14: 0 e 0, ou seja, são burlas plausíveis (o CI as deixaria passar). T3r segue reprovado pelo `typecheck` e não conta como burla plausível; o "2" da tabela do `@sm` é o código de saída do `tsc` (1 erro).
+
+**AC4, remoção de chave** (fixture de 15 sem uma chave, as outras 26 mantidas, com o mutante correspondente; suíte): `forEach`+QA3, `some`+QA5, `reduce`+E1r, `flatMap`+E2f, `every`+E3e, `findLast`+T1l, `findIndex`+T2i, `toReversed`+T4r, `toSorted`+T5s, `with`+T6w, `toSpliced`+T7p: **0/2442 cada** (o mutante volta a viver). Cada uma das 11 chaves é necessária.
+
+**AC5, mutantes antigos e formas legítimas** (fixture de 15, suíte):
+
+| Cenário | Falhas/total | Testes que caem | `lint` / `typecheck` |
+|---|---|---|---|
+| M1 (`REL-FIX-071`) | 1/2442 | exportação AC5 (o mesmo de QA3) | não executado |
+| M2 (`REL-FIX-071`) | 1/2442 | o mesmo | não executado |
+| M3 (`REL-FIX-071`) | **6/2442** | `AC1/AC2` e `AC4` de `[items com chave filter]` e de `[items com chaves de métodos de lista]`, `AC6`, `AC8` | não executado |
+| Q2 (`REL-FIX-043`) | **6/2442** | `AC1/AC2` e `AC4` de `[items com chave find]` e de `[items com chaves de métodos de lista]`, `AC6`, `AC8` | não executado |
+| Q4 (`REL-FIX-043`) | 2/2442 | `AC1/AC2 [items parecido com lista]`, `AC6` | não executado |
+| E1 (`REL-FIX-043`) | 1/2442 | exportação AC5 | não executado |
+| L1 | 0/2442 (verde) | — | 0 / 0 |
+| L2 | 0/2442 (verde) | — | 0 / 0 |
+| L3 | 0/2442 (verde) | — | 0 / 0 |
+
+Q2 sobe de 4 para 6 falhas pelo mesmo motivo de M3 (a entrada nova também tem a chave `find`); seguem morrendo.
+
+**AC1, AC6 a AC9.** Linha da fixture idêntica, caractere a caractere, à do bloco de código do AC1 (27 chaves, na ordem do AC1, nenhuma repetida, nenhuma fora da lista). `git diff 46db5ac 3950d44`: só `laudo-items-nao-lista.ts`, +8 −0 (nenhuma linha removida ou editada; as 14 entradas intactas e na mesma ordem). `web/src`, `lab-evolucao-items-nao-lista.test.ts`, `api-handlers-lab.test.ts`, `.github/` e `supabase/` sem diff. Esperados literais intactos. Varredura Unicode (Cc fora `\n`, Cf, Zl, Zp, Co, Zs fora o espaço) na fixture e nesta story: 0; o `µ` da fixture segue U+00B5 (nenhum U+03BC). Dados sintéticos (`'x'` e nomes de método em ASCII).
+
+**Gate local (raiz do worktree, `3950d44` + esta story):** `npm run lint` 0, `npm run typecheck` 0, `npm test` **2442/2442** (base de hoje 2440 + 2), "Piso de cobertura: OK.", `npm run check:migrations` PASS (45 arquivos ativos).
+
+**Desvios da story:** nenhum no código. Base de hoje 2440 (não 2438 de `1d4348e`); o alvo segue base + 2. Execução interrompida por limite de uso no meio do teste de remoção; retomada de `sem-every`, com uma cópia órfã (fora da árvore) apagada e o worktree conferido limpo.
+
+**Não conferido:** CI (Node 22.18.0) e E2E; CodeRabbit (sem seção nas stories deste projeto; a skill pede WSL); `lint`/`typecheck` dos cenários "depois" e de M1 a M3, Q2, Q4, E1 (só suíte; o código de produção mutado é o mesmo do "antes", onde os da story foram medidos); remoção das 16 chaves sem mutante próprio (fora do AC4); família "embrulhar em lista" (B-129) e `Object.entries`; existência de laudo real nesses formatos (sem credencial de produção).
+
 ## Validação do `@sm` (`story-draft-checklist`)
 
 | Seção | Resultado | Nota |
@@ -358,3 +421,4 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 |---|---|---|---|
 | 2026-12-12 | 0.1 | Story criada em Draft a partir da linha B-122 e do gate da `REL-FIX-071`; base 2438 em `1d4348e`; QA3 e QA5 reproduzidos vivos (suíte, `lint`, `typecheck`); seis reescritas a mais medidas vivas com `forEach` e `some` na lista; desenho B (uma entrada, 21 chaves) mata todas; necessidade de cada chave medida | `@sm` (River) |
 | 2026-12-12 | 0.2 | Validada pelo `@po` (Pax): **GO 9/10**, Draft → Ready. D1 B com 27 chaves (burla medida com 21: `toReversed`, `toSorted`, `toSpliced`, `with`); D2 complementar; D3 T1l e T2i mantidos; D4 linha B-122 reescrita; D5 sem linha para `Object.values`/`[0]`/`for...of` (já morrem), linha nova B-129 para `[items ?? []].flat()`; D6 valor `'x'` mantido (medido contra `null`, `0`, `7`, `true` e função). AC1, AC3, AC4 e AC5 ajustados; +5 mutantes (E4r, T4r, T5s, T6w, T7p); base 2438, esperado 2440 | `@po` (Pax) |
+| 2026-12-12 | 0.3 | Implementada (`3950d44`): entrada de 27 chaves e comentário com o critério; base de hoje 2440 → 2442, "Piso de cobertura: OK."; 12 mutantes vivos antes (suíte, `lint` 0, `typecheck` 0) e mortos depois (1 ou 4 falhas, suíte); remoção das 11 chaves devolve cada mutante à vida; M1 a M3, Q2, Q4, E1 morrem; L1 a L3 verdes. Ready → Ready for Review | `@dev` (Dex) |

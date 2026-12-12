@@ -546,3 +546,23 @@ closure_proposals:
         desestruturada, fechada na iteração 2). B-128: o
         pacote dentro de uma expressão no argumento da chamada direta. Declarados no L10: .require como valor em outro
         receptor, o pacote em variável (L8) e o carregador obtido sem nomear require nem createRequire (L4).
+
+post_merge:
+  data: '2026-12-12'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 152
+  merge: '1097db7'
+  ci_do_pr: >-
+    run `48996835911` (`pull_request`, cabeça `3dfdaae`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2444 testes, "Piso de cobertura: OK."; "E2E Public" 226 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `49028471650` (`push`, `1097db7`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2444 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped; Vercel: deployment de Production `8502360072` success (21:28 UTC) no commit.
+  achados: >-
+    Gate CONCERNS, não bloqueante. COND-RF83-01 cumprida: CI do PR verde na cabeça mesclada com a base do main
+    mais 4 (2444) e "Piso de cobertura: OK."; CI do main verde em 1097db7. COND-RF83-02 cumprida: branch
+    rebaseada sobre 7db5ecb antes do PR e gate local refeito (lint 0, typecheck 0, npm test 2444 de 2444,
+    "Piso de cobertura: OK.", check:migrations PASS). TEST-RF83-01 fechado na iteração 2; TEST-RF83-02 a TEST-RF83-05 (low) abertos na B-130 (linha nova do
+    plano), por decisão do @po, sem iteração 3; a B-128 vem do ataque do @po na validação.
+  closure: 'Bloco closure_rel_fix_083 colado no gate da REL-FIX-070, com o residual apontando para a B-128 e a B-130.'
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no rebase e no transporte para a branch do PR,
+    com o mesmo conteúdo.

@@ -1,6 +1,6 @@
 # REL-FIX-080 — Autoteste do React simulado: dois casos que faltam (render a mais quando `setState` e `renderizarDeNovo()` acontecem juntos; desmonte que roda só a primeira limpeza), só teste
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-117** de `docs/plano-conclusao-2026-12.md:167`; achados **TEST-RF67-01** e **TEST-RF67-02** (severidade low) do gate `docs/qa/gates/REL-FIX-067-react-simulado-e-exportacao-na-ficha-do-paciente-sem-lote-sem-autoteste-e-sem-caso-de-rede.yml` (mutantes `Q1` e `Q24`, sonda `s1`/`s2`, `closure_proposals.linha_nova_proposta`); story de origem `docs/stories/REL-FIX-067.react-simulado-e-exportacao-na-ficha-do-paciente-sem-lote-sem-autoteste-e-sem-caso-de-rede.md` (Done, PR #133, merge `62dffd3`).
 **Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,05 d** (a da linha B-117; palpite, não medido). Baixa prioridade.
@@ -171,15 +171,15 @@ Contagens de PO1 e PO2 e a coluna "Com os dois casos" delas: do `@po`, refeitas 
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1.** Ler `web/AGENTS.md`, o gate da `REL-FIX-067` (achados e `closure_proposals`) e o cabeçalho do stub. Medir a base: autoteste (5), quatro arquivos (35) e `npm test` da raiz (esperado 2364, ou o que o `main` tiver); registrar.
-- [ ] **T2.** Em cópia (`git archive HEAD` fora da árvore, `web/node_modules` por link), aplicar **Q1**, **Q24**, **Q27**, **PO1** e **PO2** ao stub e confirmar que ficam vivos (35/35) na suíte de hoje. É a prova de que os casos faltam.
-- [ ] **T3.** Escrever o caso **(6)** no fim do autoteste; rodar contra o stub de hoje (verde) e contra Q1 (vermelho, `3 !== 2`).
-- [ ] **T4.** Escrever o caso **(7)** no fim do autoteste; rodar contra o stub de hoje (verde) e contra Q24, Q25 e Q27 (vermelho).
-- [ ] **T4b.** Escrever o caso **(8)** depois do (7); rodar contra o stub de hoje (verde) e contra PO1 (`1 !== 2`) e PO2 (`0 !== 1`) (vermelho).
-- [ ] **T5.** Refazer **todos** os mutantes da tabela, um por vez, nos quatro arquivos; registrar contagens e testes que caíram; restaurar o stub depois de cada um.
-- [ ] **T6.** Conferir AC5, AC8 e AC9: `git diff` só `+` no arquivo de teste; `git diff --stat` dos protegidos vazio; varredura de caracteres invisíveis.
-- [ ] **T7.** Da raiz: `npm run lint`, `npm run typecheck` e `npm test`; registrar os totais e "Piso de cobertura: OK.".
-- [ ] **T8.** Preencher Dev Agent Record e File List; marcar os checkboxes; Status Draft → Ready for Review só depois do `@po` ter posto Ready.
+- [x] **T1.** Ler `web/AGENTS.md`, o gate da `REL-FIX-067` (achados e `closure_proposals`) e o cabeçalho do stub. Medir a base: autoteste (5), quatro arquivos (35) e `npm test` da raiz (esperado 2364, ou o que o `main` tiver); registrar.
+- [x] **T2.** Em cópia (`git archive HEAD` fora da árvore, `web/node_modules` por link), aplicar **Q1**, **Q24**, **Q27**, **PO1** e **PO2** ao stub e confirmar que ficam vivos (35/35) na suíte de hoje. É a prova de que os casos faltam.
+- [x] **T3.** Escrever o caso **(6)** no fim do autoteste; rodar contra o stub de hoje (verde) e contra Q1 (vermelho, `3 !== 2`).
+- [x] **T4.** Escrever o caso **(7)** no fim do autoteste; rodar contra o stub de hoje (verde) e contra Q24, Q25 e Q27 (vermelho).
+- [x] **T4b.** Escrever o caso **(8)** depois do (7); rodar contra o stub de hoje (verde) e contra PO1 (`1 !== 2`) e PO2 (`0 !== 1`) (vermelho).
+- [x] **T5.** Refazer **todos** os mutantes da tabela, um por vez, nos quatro arquivos; registrar contagens e testes que caíram; restaurar o stub depois de cada um.
+- [x] **T6.** Conferir AC5, AC8 e AC9: `git diff` só `+` no arquivo de teste; `git diff --stat` dos protegidos vazio; varredura de caracteres invisíveis.
+- [x] **T7.** Da raiz: `npm run lint`, `npm run typecheck` e `npm test`; registrar os totais e "Piso de cobertura: OK.".
+- [x] **T8.** Preencher Dev Agent Record e File List; marcar os checkboxes; Status Draft → Ready for Review só depois do `@po` ter posto Ready.
 
 ## Riscos
 
@@ -225,6 +225,13 @@ Prevista:
 | `docs/qa/gates/REL-FIX-080-*.yml` | A, pelo `@qa` |
 
 Nenhum outro arquivo.
+
+Real (`@dev`):
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/support-componente-react-simulado.test.ts` | **M**: casos `REL-FIX-080 AC1 (6)`, `AC2 (7)` e `AC3 (8)` (`3285845`) e `REL-FIX-080 reforço (9)` (`eff0dc3`); só linhas `+` (91) |
+| `docs/stories/REL-FIX-080.autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.md` | **M**: Status, tarefas, Dev Agent Record, File List, Change Log |
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
 
@@ -341,7 +348,101 @@ Critério da linha, se o orquestrador quiser alinhar: "Teste que falha com a mic
 
 ## Dev Agent Record
 
-(A preencher pelo `@dev`: base medida antes de editar, vermelho dos mutantes, verde, conferências.)
+Dex (`@dev`), 2026-12-12, modo YOLO. Worktree `wt-b117`, branch `local/b117` sobre `1ab2135` (story validada; `origin/main` `dbbffd5`), Node v22.23.5, `web/node_modules` por link. Mutantes e protótipos só em cópia `git archive` de `1ab2135` fora da árvore (`/tmp/claude-0/s/720494000742/scratchpad/dev-b117/copia`); um mutante por vez, por substituição de trecho com contagem 1 conferida pelo script (`dev-b117/mutar.mjs`), stub restaurado depois de cada um e conferido por `cmp` no fim. A árvore do worktree nunca recebeu mutante.
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `3285845` | `test(support): autoteste do React simulado ganha os casos (6), (7) e (8) [B-117]` (+68 linhas, 0 removidas) |
+| `eff0dc3` | `test(support): reforço (9) no autoteste do React simulado: setState depois do desmonte [B-117]` (+23 linhas, 0 removidas; ver "Desvios") |
+| (este) | `docs(story): REL-FIX-080 implementada, aguardando gate do @qa [B-117]` |
+
+### Contagens do autoteste (`web/tests/unit/support-componente-react-simulado.test.ts`)
+
+| Momento | Linhas | `test(` | `assert.` | Testes executados |
+|---|---:|---:|---:|---|
+| Antes (`1ab2135`) | 156 | 5 | 24 | 5/5 |
+| Depois de `3285845` (casos 6 a 8, texto da "Proposta" sem ajuste) | 224 | 8 | 37 | 8/8 |
+| Depois de `eff0dc3` (reforço 9) | 247 | 9 | 41 | 9/9 |
+
+Quatro arquivos do gate da `REL-FIX-067`: **35/35** (base) → **38/38** (casos 6 a 8) → **39/39** (com o reforço). `npm test` da raiz: base **2364/2364** medida por mim na cópia de `1ab2135`, "Piso de cobertura: OK."; no worktree, depois dos dois commits de teste, **2368/2368** (base + 4), `skipped 0`, `todo 0`, "Piso de cobertura: OK.".
+
+### Vermelho e verde
+
+T2 (suíte de hoje, sem os casos novos, quatro arquivos): Q1, Q24, Q27, PO1 e PO2 **vivos, 35/35** cada (confere com o `@sm` e o `@po`).
+
+Com os casos (6), (7) e (8) na cópia (38 testes nos quatro arquivos); stub de hoje **38/38**:
+
+| Mutante | Resultado | Caso que cai | Mensagem |
+|---|---|---|---|
+| **Q1** | 37/38 | só o (6) | `3 !== 2` (`renders`) |
+| **Q24** | 37/38 | só o (7) | `deepEqual` do registro (falta `limpeza:c`) |
+| **Q27** | 37/38 | só o (7) | `deepEqual` do registro (ordem inversa) |
+| **PO1** | 37/38 | só o (8) | `1 !== 2` (`renders`) |
+| **PO2** | 37/38 | só o (8) | `0 !== 1` (`setStateDepoisDoDesmonte`) |
+
+### Mutantes (todos, quatro arquivos, um por vez)
+
+Coluna "hoje" = suíte de `1ab2135` (35); "(6)-(8)" = com os três casos (38); "com (9)" = com o reforço (39).
+
+| # | Mutante (no `react.mjs`) | Hoje | (6)-(8) | Com (9) | Quem mata (casos novos) |
+|---|---|---|---|---|---|
+| Q1 | microtarefa sem conferir a flag | vivo | morto, 1 | morto, 1 | (6) |
+| Q24 | desmonte: primeira limpeza e `break` | vivo | morto, 1 | morto, 1 | (7) |
+| Q25 | desmonte: `break` no primeiro efeito sem limpeza | morto, 1 | morto, 2 | morto, 2 | (7) |
+| Q26 | desmonte sem `typeof hook.limpeza` | morto, 9 | morto, 10 | morto, 10 | (7) |
+| Q27 | desmonte em ordem inversa | vivo | morto, 1 | morto, 1 | (7) |
+| Q28 | limpeza do desmonte roda duas vezes | morto, 2 | morto, 4 | morto, 4 | (7) e (8) |
+| PO1 | flag limpa no fim de `renderizar()` | vivo | morto, 1 | morto, 1 | (8) |
+| PO2 | `montado = false` depois das limpezas | vivo | morto, 1 | morto, 1 | (8) |
+| PO3 | flag limpa só na microtarefa | vivo | morto, 1 | morto, 1 | (6) |
+| PO4 | desmonte roda só a última limpeza | vivo | morto, 1 | morto, 1 | (7) |
+| PO5 | desmonte pula o hook 0 | vivo | morto, 1 | morto, 1 | (7) |
+| PO6 | microtarefa sem conferir `montado` | morto, 1 | morto, 1 | morto, 1 | — (caso 4) |
+| PO7 | `renderizar()` não limpa; a microtarefa confere e limpa | vivo | morto, 1 | morto, 1 | (6) |
+| Q2 | `renderizar()` não limpa a flag | morto, 9 | morto, 10 | morto, 10 | (6) |
+| DEV1 | microtarefa: `||` vira `&&` | morto, 1 | morto, 2 | morto, 2 | (6) |
+| DEV2 | setter depois do desmonte conta mas **não retorna** (chama a função de atualização e agenda) | vivo | **vivo** | morto, 1 | (9), `chamadas` `1 !== 0` |
+| DEV3 | `desmontar()` sem `montado = false` | morto, 1 | morto, 2 | morto, 3 | (8) e (9) |
+| DEV4 | `renderizar()` não roda a limpeza anterior antes do efeito | morto, 2 | morto, 2 | morto, 2 | — (casos 1 e 2) |
+| DEV5 | `queueMicrotask` trocado por chamada síncrona | morto, 2 | morto, 4 | morto, 4 | (6) e (8) |
+| DEV6 | `renderizarDeNovo()` restaura a flag depois do render | vivo | morto, 1 | morto, 1 | (6) |
+| DEV7 | setter confere valor igual **antes** de conferir o desmonte | vivo | **vivo** | morto, 1 | (9) |
+| DEV8 | `desmontar()` põe `renderAgendado = true` | vivo | vivo | vivo | **equivalente** (abaixo) |
+
+Mortos com os três casos: Q1, Q24, Q25, Q26, Q27, Q28, PO1 a PO7, Q2, DEV1, DEV3 a DEV6. Vivos com os três casos: DEV2, DEV7 (mortos pelo reforço 9) e DEV8 (equivalente).
+
+**DEV8 equivalente, justificado:** depois de `desmontar()`, `renderAgendado` só é lido em `agendarRender` (inalcançável: o setter retorna antes, em `react.mjs:33-36`) e na microtarefa (guardada por `!instancia.montado`, `:50`); `renderizar()` não roda mais (`renderizarDeNovo()` lança, `:110`). Nenhum caminho observável lê a flag depois do desmonte.
+
+### Conferências (AC5, AC8, AC9)
+
+- `git diff origin/main -- web/tests/unit/support-componente-react-simulado.test.ts`: **91 linhas `+`, 0 `-`**; os 5 nomes `REL-FIX-067 AC2 (1)` a `(5)` intactos.
+- `git diff --stat origin/main -- web/src web/tests/unit/support .github .aiox-core supabase docs/plano-conclusao-2026-12.md docs/STATUS.md`: **vazio**; `stubs/react.mjs` igual ao original (`cmp`).
+- Linhas acrescentadas: nenhum caractere de categoria Unicode `Cf`, `Co`, `Cs` ou de controle (varredura por script); nenhum `console.` nem `import` novo; dados sintéticos.
+
+### Gate local (raiz do worktree, depois de `eff0dc3`)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | **2368/2368**, `fail 0`, `skipped 0`, `todo 0`; `src/lib/**` linhas 95.06% (piso 93%), branches 94.40% (92%), funções 94.87% (92%); `src/app/api/**` linhas 93.95% (91%), branches 91.94% (84%), funções 95.12% (94%); "Piso de cobertura: OK." |
+| `npm run check:migrations` | exit 0, "Migration integrity PASS: 45 active file(s)" |
+
+`lint` e `typecheck` também rodaram com exit 0 depois de `3285845`, antes do reforço.
+
+### Desvios em relação à story
+
+1. **Caso (9) de reforço** (commit separado `eff0dc3`), fora dos três casos dos ACs: dois mutantes próprios do `@dev` na região do setter depois do desmonte (DEV2, DEV7) sobreviviam aos casos (6) a (8). O cabeçalho do stub (`react.mjs:9-10`) promete "Depois do desmonte, o `setState` é ignorado e contado"; o caso (9) confere essas duas coisas (valor igual também é contado; a função de atualização não é chamada). Efeito nos totais: autoteste **5 → 9** (AC6 diz 8), quatro arquivos **35 → 39** (AC6 diz 38), `npm test` base **+ 4** (AC6 diz + 3). `[AUTO-DECISION]` Mutante próprio vivo → reforço em commit separado (motivo: regra do orquestrador para esta story; o commit pode ser descartado sem afetar os casos 6 a 8 se o `@qa` ou o `@po` preferirem manter o escopo de três casos).
+2. Nenhum ajuste no texto dos casos (6), (7) e (8): o `lint` não pediu mudança.
+
+### Não conferido
+
+- O React real (ordem das limpezas no desmonte, renders com `setState` junto de render externo, chamada da função de atualização depois do desmonte): não executado; os esperados são os que o cabeçalho do stub promete.
+- O `npm test` com só os três casos (sem o reforço) no worktree: não rodado; medido só depois de `eff0dc3` (2368). O `@po` mediu 2367 com os três casos na cópia dele.
+- CI do PR, rebase, push e merge (a cargo do `@devops`); E2E (não se aplica); CodeRabbit (CLI só no WSL do dono).
+- Mutantes fora da região (useRef, ordem de hooks, `depsMudaram`, `Object.is` do setter) e os da `REL-FIX-067` (S05, S06, L1, L2, Q3 a Q22): não refeitos.
 
 ## QA Results
 
@@ -353,3 +454,4 @@ Critério da linha, se o orquestrador quiser alinhar: "Teste que falha com a mic
 |---|---|---|
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-117 a partir da linha do plano e do gate da `REL-FIX-067` (TEST-RF67-01 e TEST-RF67-02); Q1 e Q24 refeitos em cópia de `dbbffd5` (vivos, 35/35); dois casos prototipados no fim do autoteste (5 → 7; quatro arquivos 35 → 37; `npm test` 2364 → 2366; `lint` e `typecheck` verdes) e medidos contra Q1, Q24, Q25, Q26, Q27 e Q28; stub inalterado; Status Draft. |
 | 2026-12-12 | `@po` (Pax) | Validada **GO 9/10**, Status Draft → Ready. Refeitos em cópia de `10b2ebe`: base 5/5 e 35/35, Q1, Q24 e Q27 vivos, os dois casos verdes no stub de hoje e vermelhos com o mutante certo, divergência dos "quatro arquivos" confirmada. Ataque: PO1 (flag limpa no fim do render) e PO2 (`montado = false` depois das limpezas) vivos com os dois casos; caso (8) acrescentado (AC3 novo, ACs renumerados, AC4 com Q1, Q24, Q27, PO1 e PO2 obrigatórios, totais base + 3: autoteste 8, quatro arquivos 38, `npm test` 2367 medido na cópia, `lint` e `typecheck` 0; T4b). D1 a D5 decididas; sem pendência nova; texto proposto para a linha B-117. |
+| 2026-12-12 | `@dev` (Dex) | Implementada, Status Ready → Ready for Review. Casos (6), (7) e (8) no fim do autoteste (`3285845`), texto da "Proposta" sem ajuste; vermelho em cópia: Q1, Q24, Q27, PO1 e PO2 derrubam o caso certo (37/38), verde 38/38. 22 mutantes refeitos (os 14 da story e 8 próprios); DEV2 e DEV7 vivos com os três casos, mortos pelo caso de reforço (9) em commit separado (`eff0dc3`, desvio do AC6: autoteste 5 → 9, quatro arquivos 35 → 39, `npm test` 2364 → 2368); DEV8 equivalente justificado. Gate local: `lint` 0, `typecheck` 0, `npm test` 2368/2368 com "Piso de cobertura: OK.", `check:migrations` PASS. |

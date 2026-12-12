@@ -1,6 +1,6 @@
 # REL-FIX-083 — Guardrail dos componentes: a chave computada na fronteira do Next, o carregador de módulo por apelido e o `typeof error` direto na anotação (só testes)
 
-**Status:** Ready (2026-12-12; validada pelo `@po`, GO 9/10; rascunho do `@sm` em 2026-12-12)
+**Status:** Ready for Review (2026-12-12; implementada pelo `@dev`, aguardando gate do `@qa`; validada pelo `@po`, GO 9/10; rascunho do `@sm` em 2026-12-12)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-119** de `docs/plano-conclusao-2026-12.md:169` (o que sobra do gate da `REL-FIX-070`, B-96): achados `TEST-RF70-01`, `TEST-RF70-04` e `TEST-RF70-05` (todos low) de `docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml` (`issues:`; comentário de limites L9; `closure_proposals.linha_nova`). Story de origem: `docs/stories/REL-FIX-070.guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.md` (Done, no `main`, merge `0a0a6b4`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -210,16 +210,16 @@ Cada mutante é aplicado **sozinho** ao verificador **depois** dos acréscimos (
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-070` (story e gate: `TEST-RF70-01`, `04`, `05`, L9) e `erros-nos-componentes.test.ts` (`:105-129`, `:176-181`, `:392-407`, `:486-498`, `:1429-1579`).
-- [ ] Base: contagens do arquivo (30), da pasta (848) e do `npm test` (2373) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] **Vermelho (AC1):** amostras da chave computada (`.ts` e `.tsx`) com o verificador de hoje; ver vermelho; acrescentar `NEXT_COMPUTED_KEY_PROBLEM` e a regra (bloco da fronteira do Next); ver verde; fonte real `[]`; CK1 a CK8 mortos.
-- [ ] **Vermelho (AC2):** amostras do carregador (e os legítimos R-L17); ver vermelho; acrescentar `LOADER_PROBLEM` e as quatro regras depois de `isNamePosition`, com os ajustes da decisão 3 do `@po` (literal de texto `require` e `createRequire`, receptor `module` com `unwrap`); ver verde; fonte real `[]`; CR1 a CR10 e CR12 a CR14 mortos (CR7 e CR10 pelos testes existentes).
-- [ ] **AC3:** casos R-L15 em `RF83_LEGIT` (e R-L18 se a decisão 6 incluir); aplicar `TQ1` na cópia e ver o vermelho; usos reais com `typeof` acusados.
-- [ ] **AC4:** editar o L9 (4) (`:16`, só texto) e acrescentar o L10; teste que lê o próprio arquivo; LM1 e LM2 mortos.
-- [ ] Conferir AC5 (`git diff -U0`: só `+`, salvo `:16`), AC6 (contagens), AC7 (varredura real), AC10 a AC12.
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
-- [ ] Mutantes (AC8): cada um sozinho em cópia; registrar `falhou/total` e o teste que caiu; apagar a cópia.
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-070` (story e gate: `TEST-RF70-01`, `04`, `05`, L9) e `erros-nos-componentes.test.ts` (`:105-129`, `:176-181`, `:392-407`, `:486-498`, `:1429-1579`).
+- [x] Base: contagens do arquivo (30), da pasta (848) e do `npm test` (2373) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
+- [x] **Vermelho (AC1):** amostras da chave computada (`.ts` e `.tsx`) com o verificador de hoje; ver vermelho; acrescentar `NEXT_COMPUTED_KEY_PROBLEM` e a regra (bloco da fronteira do Next); ver verde; fonte real `[]`; CK1 a CK8 mortos.
+- [x] **Vermelho (AC2):** amostras do carregador (e os legítimos R-L17); ver vermelho; acrescentar `LOADER_PROBLEM` e as quatro regras depois de `isNamePosition`, com os ajustes da decisão 3 do `@po` (literal de texto `require` e `createRequire`, receptor `module` com `unwrap`); ver verde; fonte real `[]`; CR1 a CR10 e CR12 a CR14 mortos (CR7 e CR10 pelos testes existentes).
+- [x] **AC3:** casos R-L15 em `RF83_LEGIT` (e R-L18 se a decisão 6 incluir); aplicar `TQ1` na cópia e ver o vermelho; usos reais com `typeof` acusados.
+- [x] **AC4:** editar o L9 (4) (`:16`, só texto) e acrescentar o L10; teste que lê o próprio arquivo; LM1 e LM2 mortos.
+- [x] Conferir AC5 (`git diff -U0`: só `+`, salvo `:16`), AC6 (contagens), AC7 (varredura real), AC10 a AC12.
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
+- [x] Mutantes (AC8): cada um sozinho em cópia; registrar `falhou/total` e o teste que caiu; apagar a cópia.
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -389,9 +389,80 @@ Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
 - `tsc` e `eslint` de A14 e A16 (`require(('./x', pkg))`, `import([pkg][0])`): só sonda.
 - Navegador, `next build`, Turbopack, E2E, CI e CodeRabbit: não executados. Como o bundler do Next trata `module.require` e `createRequire` num componente: não conferido.
 
+## File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | por acréscimo (160 linhas `+`, 1 `-`): `NEXT_COMPUTED_KEY_PROBLEM` e `LOADER_PROBLEM`; regra da chave computada no bloco da fronteira do Next (depois de `errorNames`); bloco do carregador por apelido (`directCallee`, `loaderBad`, cinco condições) depois do laço do `arguments`; L9 (4) editado só no texto (a única linha `-`) e L10 novo; `RF83_LEGIT` (R-L15 a R-L18), `rf83Legit`, `rf83Head`; testes `REL-FIX-083 AC1` a `AC4` |
+| `docs/stories/REL-FIX-083.guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.md` | status, caixas das tarefas, esta File List, Dev Agent Record e Change Log |
+
+Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
+
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-12, modo YOLO. Worktree `wt-b119`, branch `local/b119`, sem push. Node v22.23.5. Evidências (logs, sonda, script e saída dos mutantes) fora da árvore, no scratchpad da sessão (`dev-b119/`).
+
+**Commits:**
+
+| Hash | Mensagem | Fase |
+|---|---|---|
+| `b9699cf` | `test(lab): autotestes da chave computada no Next, do carregador por apelido e do typeof error na anotação [B-119]` | vermelho (constantes dos dois motivos, `RF83_LEGIT`, quatro testes; verificador sem regra nova) |
+| `df8fcee` | `test(lab): guardrail dos componentes reprova chave computada no Next e carregador por apelido [B-119]` | verde (duas regras, L9 (4), L10) |
+| `9e2c6ce` | `test(lab): reforço dos autotestes do carregador por apelido contra três mutantes vivos [B-119]` | reforço (mutantes próprios X2, X4, X10) |
+| este | `docs(story): REL-FIX-083 implementada, aguardando gate do @qa [B-119]` | story |
+
+**Contagens (antes → depois):** `grep -c '^test('` 30 → **34**; `assert.` 71 → 81; linhas 1579 → 1738; arquivo mais `guardrails-sem-import` 33/33 → **37/37**; pasta `guardrails` 848/848 → **852/852**; `npm test` da raiz 2373/2373 → **2377/2377** (base + 4), "Piso de cobertura: OK." (`src/lib/**` linhas 95,06%, `src/app/api/**` linhas 93,95%).
+
+**Vermelho (`b9699cf`, AC9):** 37 testes, 34 passam, 3 caem: `AC1` (`1a { error, [('error')]: e } (src/app/x/error.ts): não acusado por "…chave computada sem nome de texto…"`), `AC2` (`2a createRequire(import.meta.url)(…): não acusado por "carregador de módulo por apelido…"`) e `AC4` (`L10 fora do comentário de limites`); `AC3` verde por desenho. Sonda (cópia do arquivo com `assertAccused` registrando em vez de parar, fora da árvore): as **38** formas acusáveis do `AC1` (12) e do `AC2` (26) **passavam** no verificador de hoje; os 7 legítimos do `AC3` limpos; os 2 usos reais com `typeof` já acusados.
+
+**Verde (`df8fcee`):** 37/37 no arquivo; pasta 852/852; `REL-FIX-027 AC8/AC10` (varredura real) verde: as duas regras novas não acusam nada no código real (AC7), sem exceção, mínimo nem âncora nova.
+
+**Mutantes (AC8):** script aplica cada um **sozinho** numa cópia `git archive HEAD` do repositório inteiro (`web/node_modules` por link), confere contagem 1 do trecho trocado, roda arquivo mais `guardrails-sem-import` (37 testes) e restaura. Rodada final sobre `9e2c6ce`:
+
+| Mutante | Resultado | Teste que caiu / mensagem |
+|---|---|---|
+| CK1 a CK8 | **mortos**, 1/37 cada | `REL-FIX-083 AC1` (CK1, CK3, CK6: 1a; CK2: 1c `['err' + 'or']`; CK4: 1d chave antes do `error`; CK5: R-L16 `['reset']: r`; CK7: 1a em `.tsx`; CK8: 1e sem `error` literal), sempre "não acusado por …chave computada…" ou o legítimo pelo rótulo |
+| CR1, CR4, CR5, CR6, CR8, CR9, CR12, CR13, CR14 | **mortos**, 1/37 cada | `REL-FIX-083 AC2`: 2c, 2a, 2m, 2h, 2n, 2f, PO1, PO4, PO2, cada um "não acusado por carregador de módulo por apelido…" |
+| CR2, CR3 (e CR3 separado em `as`, `satisfies`, `<T>`, `!`) | **mortos**, 1/37 cada | `REL-FIX-083 AC2`, legítimo R-L17 reprovado |
+| CR7, CR10 | **mortos**, 3/37 | `REL-FIX-070 AC1`, `REL-FIX-070 AC5` e `REL-FIX-083 AC2` (R-L10 e R-L9) |
+| CR11 | vivo 0/37, **equivalente** (como a story) | sem ação |
+| TQ1, TQ2 | **mortos**, 1/37 | `REL-FIX-083 AC3` (R-L15 e R-L18 deixam de ser `[]`), não "não acusou nada" |
+| TQ3, TQ5 | vivos 0/37, artificiais, declarados (como a story) | sem ação |
+| TQ4, TQ6, TQ7 (seis) | vivos 0/37, **equivalentes** (como a story) | sem ação |
+| LM1, LM2 | **mortos**, 1/37 | `REL-FIX-083 AC4` ("L10 fora…", "L9 (4) ainda diz…") |
+| X1 `directCallee` aceita qualquer argumento de chamada | morto 1/37 | AC2, 2e |
+| X2 só literal simples (sem template) | vivo na 1ª rodada → reforço `9e2c6ce` (PO3 com template) → **morto** 1/37 | AC2 |
+| X3 desestruturação lida pelo `name` | morto 1/37 | AC2, 2n |
+| X4 espalhamento sem `unwrap` no callee | vivo na 1ª rodada → reforço (`(require)(...[…])`) → **morto** 1/37 | AC2 |
+| X5 linha do padrão em vez do elemento | morto 1/37 | AC1, "linha do elemento" |
+| X6 linha fixa 1 no carregador | morto 1/37 | AC2, "linha do apelido" |
+| X7 `require` sem a exceção da chamada direta | morto 2/37 | `REL-FIX-041 AC4` e AC2 |
+| X8 `module.require` sem a exceção da chamada direta | morto 3/37 | `REL-FIX-070 AC1`, `AC5` e AC2 |
+| X9 sem `ts.isComputedPropertyName` na regra do Next | vivo 0/37, **equivalente** por leitura: `staticName` só devolve `null` para chave computada ou bigint, e chave bigint em padrão não é TS válido (não conferido com `tsc`) | sem ação |
+| X10 receptor qualquer identificador (não só `module`) | vivo na 1ª rodada → reforço (R-L17 `o.require` de objeto comum limpo) → **morto** 1/37 | AC2 |
+| X11 motivo novo trocado por `NEXT_BOUNDARY_PROBLEM` | morto 1/37 | AC1 |
+| X12 `createRequire` só como literal | morto 1/37 | AC2, 2a |
+
+Total: 52 mutantes; **40 mortos**, 12 vivos, todos equivalentes ou artificiais declarados (CR11, TQ3 a TQ7, X9). Nenhum mutante caiu com "trecho não encontrado".
+
+**Conferências:** AC5: `git diff -U0 9b42d0d` do arquivo tem uma única linha `-`, o L9 (`:16`), trocada só no texto do item (4) (de "nada a ampliar, todo elemento error é vigiado." para "todo elemento error é vigiado, e a chave computada sem nome de texto falha fechado (L10)."); nenhum `skip`, `only` nem `todo`; os 30 testes de hoje sem edição. AC10: imports só `node:assert/strict`, `node:fs`, `node:path`, `node:test` e `typescript`; `guardrails-sem-import` verde (as amostras com `require` e `createRequire` são texto). AC11: `git diff --stat 9b42d0d` só o arquivo de teste e a story. AC12: varredura de caractere invisível nos dois arquivos sem achado.
+
+**Gate local (raiz do worktree, cabeça `9e2c6ce`):** `npm run lint` 0; `npm run typecheck` 0; `npm test` 2377/2377, "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 arquivos ativos).
+
+**Desvios em relação à story (todos por acréscimo, nenhum afrouxa):**
+- AC2 ganhou casos além da lista: 2p (`module.require.call`, citado no CR6), PO2 também com `as NodeModule` e `!` (citados no ataque do `@po`) e, pelo reforço, `(require)(...[…])` e PO3 com template sem substituição.
+- R-L17 ganhou `(require satisfies NodeRequire)('./x')` e `(<NodeRequire>require)('./x')` (o CR3 cita `satisfies` e `<T>`) e um caso separado `o.require` de objeto comum (mata o X10).
+- R-L15 tem seis casos (os quatro da D3, o retorno `: typeof error` e o Next também em `.ts`).
+- AC1 e AC2 conferem arquivo e linha exatos de uma forma cada (`rf83Head`), além do `assertAccused`.
+- Os dois motivos novos saem sem a dica `FIX_HINT` (que fala da lista de funções e não se aplica); o texto do motivo aponta o L10.
+- O roteiro do `@dev` (`brief-aiox-dev.txt`) é o da `REL-FIX-026`; segui o processo dele adaptado a esta story (prova em cópia de workflow não se aplica).
+
+**Não conferido:** navegador, `next build`, Turbopack e E2E; CI do GitHub; CodeRabbit (CLI só no WSL do dono); `tsc` e `eslint` das formas novas plantadas como arquivo real (o `@sm` e o `@po` plantaram as da story; os casos extras do reforço só passaram pelo verificador); a equivalência do X9 só por leitura; Node além de v22.23.5.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-12 | `@sm` (River) | Rascunho (Draft) do item B-119 a partir do gate da `REL-FIX-070`, com as formas plantadas (78 arquivos), os protótipos das três regras e 33 mutantes medidos em cópia de `9b42d0d`. |
 | 2026-12-12 | `@po` (Pax) | Validada: GO 9/10, Draft → Ready. Decisões D1 a D9; a D3 fecha seis burlas do carregador achadas no ataque (PO1 a PO6: literal de texto `require` e `createRequire`, receptor `module` com `unwrap`), com CR12 a CR14; R-L18 incluído (`TQ2`); AC2, AC3, AC4, mutantes, custos, limites e tarefas ajustados; linha nova B-128 proposta. Protótipo do `@po` em cópia: `npm test` 2377/2377, pasta 852, arquivo 34, `lint` e `typecheck` 0. |
+| 2026-12-12 | `@dev` (Dex) | Implementada em TDD (`b9699cf` vermelho, `df8fcee` verde, `9e2c6ce` reforço): `NEXT_COMPUTED_KEY_PROBLEM`, `LOADER_PROBLEM`, L9 (4) e L10, `RF83_LEGIT` e testes `REL-FIX-083 AC1` a `AC4`; 52 mutantes (40 mortos, 12 equivalentes ou artificiais declarados); `npm test` 2377/2377, piso OK, `lint`, `typecheck` e `check:migrations` verdes. Ready → Ready for Review. |

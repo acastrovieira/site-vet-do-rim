@@ -1637,6 +1637,8 @@ const RF83_LEGIT: ReadonlyArray<[string, string, string]> = [
   // TEST-RF70-04: a chamada direta de outro módulo, entre parênteses e com as, satisfies, <T> e !.
   ["R-L17 (require)('./x'), (module.require)('react'), (require as NodeRequire)('./x') e require!('./x')", RF41_MODULE,
     "export const a = (require)('./x')\nexport const b = (module.require)('react')\nexport const c = (require as NodeRequire)('./x')\nexport const d = require!('./x')\nexport const e = (require satisfies NodeRequire)('./x')\nexport const f = (<NodeRequire>require)('./x')\n"],
+  // .require como valor só reprova com receptor module (o objeto comum segue limpo, como o R-L10).
+  ['R-L17 o.require como valor de objeto comum', RF41_MODULE, 'const o = { require: 1 }\nexport const b = o.require\n'],
   // Decisão 6 do @po: o predicado de tipo também é só tipo.
   ['R-L18 getDerivedStateFromError(error): error is Error', RF41_CLASS,
     boundary('  static getDerivedStateFromError(error: unknown): error is Error { return true }')],
@@ -1680,6 +1682,7 @@ test('REL-FIX-083 AC2: carregador de módulo por apelido falha fechado (require 
     ['2d require.call(null, …)', RF41_MODULE, `export const m = require.call(null, ${pkg})\n`],
     ['2e Reflect.apply(require, null, […])', RF41_MODULE, `export const m = Reflect.apply(require, null, [${pkg}])\n`],
     ['2f require(...[…])', RF41_MODULE, `export const m = require(...[${pkg}])\n`],
+    ['2f (require)(...[…]) com a chamada entre parênteses', RF41_MODULE, `export const m = (require)(...[${pkg}])\n`],
     ['2g (0, require)(…)', RF41_MODULE, `export const m = (0, require)(${pkg})\n`],
     ['2h (0, module.require)(…)', RF41_MODULE, `export const m = (0, module.require)(${pkg})\n`],
     ['2i const load = module.require', RF41_MODULE, `const load = module.require\nexport const m = load(${pkg})\n`],
@@ -1698,6 +1701,7 @@ test('REL-FIX-083 AC2: carregador de módulo por apelido falha fechado (require 
     ['PO2 const load = (module as NodeModule).require', RF41_MODULE, `const load = (module as NodeModule).require\nexport const m = load(${pkg})\n`],
     ['PO2 const load = module!.require', RF41_MODULE, `const load = module!.require\nexport const m = load(${pkg})\n`],
     ["PO3 const { [('require')]: r } = module", RF41_MODULE, `const { [('require')]: r } = module\nexport const m = r(${pkg})\n`],
+    ['PO3 com template sem substituição', RF41_MODULE, `const { [(\`require\`)]: r } = module\nexport const m = r(${pkg})\n`],
     ["PO4 nm['createRequire'](import.meta.url)(…)", RF41_MODULE, `import * as nm ${nodeModule}\nexport const m = nm['createRequire'](import.meta.url)(${pkg})\n`],
     ["PO5 const { 'createRequire': cr } = await import('node:module')", RF41_MODULE,
       `const { 'createRequire': cr } = await import('node:module')\nexport const m = cr(import.meta.url)(${pkg})\n`],

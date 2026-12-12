@@ -2587,3 +2587,17 @@ test('REL-FIX-079 (AC3): a falha lista arquivo, linha, texto aparado, a chave e 
     },
   )
 })
+
+// Reforço do @dev (mutantes próprios O3, O4, O5, O10, O11, O12 e O13, vivos só com as fontes acima): cada separador
+// mostrado com quatro dígitos em caixa alta; a chave medida pelo próprio recuo (não pela coluna 10); só espaço e
+// tabulação fazem linha em branco (U+00A0 depois do recuo junta-se ao valor nos dois leitores); sem linha que encerre
+// a janela, ela vai até o fim do arquivo; e um problema só já reprova.
+test('REL-FIX-079 (AC1, AC3): reforço do @dev: separadores mostrados, chave em outro recuo, U+00A0, janela até o fim e um problema só', () => {
+  const found = (lines: string[]) => continuationProblems('ci.yml', `${lines.join('\n')}\n`).map(({ line, key, text }) => [line, key, text])
+  assert.deepEqual(found([`${DUP_PC}\r\u{0085}c'\u{2029}`]), [[1, 'persist-credentials', "persist-credentials: false<U+000D><U+0085>c'<U+2029>"]])
+  assert.deepEqual(found(['        with:', "            node-version: '22.18.0'", "            cache: 'npm'"]), [], 'irmã no recuo 12 de uma chave no recuo 12')
+  assert.deepEqual(found(['      with:', '        node-version: 22.18.0', '         || <19']), [[3, 'node-version', '|| <19']])
+  assert.deepEqual(found([FOLDED_NV, `${CONT_PAD}\u{00A0}`, '          cache: npm']).map(([line, key]) => [line, key]), [[2, 'node-version']])
+  assert.deepEqual(found([FOLDED_NV, `${CONT_PAD}# x\u{0085}y`]), [[2, 'node-version', '# x<U+0085>y']])
+  assert.throws(() => assertNoContinuations(continuationProblems('ci.yml', `${DUP_PC}\n${CONT_PAD}c'\n`)), /ci\.yml:2: c' \(continuação de "persist-credentials"\)/)
+})

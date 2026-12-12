@@ -7,6 +7,19 @@
 // pastas de IDE que a ITER-006 tirou); (b) com o alvo `codex` desligado, `AGENTS.md` não aponta
 // `.codex` (pasta removida). Leitura por indentação, sem parser de YAML (o pacote `yaml` não é
 // permitido aqui, ver guardrails-sem-import.test.ts); só lê os dois blocos e escalares `chave: valor`.
+// REL-FIX-085 (D-07), falhar fechado: em seis níveis (a raiz, `ide`, `ide.configs`, `ideSync`,
+// `ideSync.targets` e o corpo de cada alvo) toda linha não ignorável no recuo do nível tem de ser
+// `chave:` sem aspas, com espaço ou TAB (ou fim de linha) depois dos dois-pontos, sem repetir a chave
+// no nível; o valor termina no `#` precedido de espaço ou TAB. Como o YAML: linhas partidas em
+// `\r\n`, `\r` sozinho ou `\n`; recuo só de espaço; linha ignorável só `[ \t]*(#.*)?`.
+// Segue sem ver (limite declarado): YAML inválido em linha mais funda que os níveis lidos e fora de
+// `ide.configs` e `ideSync.targets` (chave repetida em `mcp`, linha funda sob um escalar; o `ide-sync`
+// cai no padrão com tudo ligado; pendência D-08); alvo só em `ideSync.targets`, sem chave em
+// `ide.configs` (RF78-04, aceito); âncora ou alias em valor (reprovam por `readBoolean`, não pela
+// forma); YAML 1.1 além do que o `js-yaml` aceita.
+// Custo (reprova por desenho, com o bloco e a linha na mensagem): chave com aspas legítima em
+// qualquer dos seis níveis, ponto no nome, arquivo ou nível lido em fluxo (`{}`), diretiva `%YAML`,
+// BOM no começo e `<<` legítimo nos níveis lidos.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -18,8 +31,8 @@ const repoRoot = resolve(testsUnitDir, '../../..')
 const coreConfig = readFileSync(resolve(repoRoot, '.aiox-core/core-config.yaml'), 'utf8')
 const agentsMd = readFileSync(resolve(repoRoot, 'AGENTS.md'), 'utf8')
 
-const isIgnorable = (line: string) => line.trim() === '' || /^\s*#/.test(line)
-const indentOf = (line: string) => line.length - line.trimStart().length
+const isIgnorable = (line: string) => /^[ \t]*(#.*)?$/.test(line)
+const indentOf = (line: string) => line.length - line.replace(/^ +/, '').length
 
 // Linhas filhas de `key:` (que deve aparecer uma única vez com o recuo `indent` em `lines`).
 function childBlock(lines: string[], key: string, indent: number): string[] | undefined {
@@ -37,37 +50,51 @@ function childBlock(lines: string[], key: string, indent: number): string[] | un
   return block
 }
 
-// Filhos diretos de um bloco: nome da chave -> valor escalar ('' se a chave abre sub-bloco).
-function directChildren(block: string[]): { indent: number; entries: Map<string, string> } {
-  const indent = block.length > 0 ? indentOf(block[0]) : 0
-  const entries = new Map<string, string>()
-  for (const line of block) {
-    if (indentOf(line) !== indent) continue
-    const match = /^\s*([A-Za-z0-9_-]+):\s*([^#]*?)\s*(#.*)?$/.exec(line)
-    if (match) entries.set(match[1], match[2])
-  }
-  return { indent, entries }
-}
-
 // Linha ofensora com o que não é ASCII visível como escape (TAB, CR, NBSP e BOM ficam visíveis).
 const show = (line: string) =>
   line.replace(/[^\x20-\x7e]/gu, (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`)
+
+// Filhos diretos de um bloco: nome da chave -> valor escalar ('' se a chave abre sub-bloco).
+// REL-FIX-085: `name` vai na mensagem; linha mais funda que o nível só é aceita (e avaliada no seu
+// próprio nível) com `deeper`; recuo menor, linha fora da forma ou chave repetida reprova.
+function directChildren(
+  block: string[],
+  name: string,
+  deeper = false,
+): { indent: number; entries: Map<string, string> } {
+  const indent = block.length > 0 ? indentOf(block[0]) : 0
+  const entries = new Map<string, string>()
+  for (const raw of block) {
+    const line = raw.replace(/[ \t]+$/, '')
+    if (deeper && indentOf(line) > indent) continue
+    assert.ok(indentOf(line) === indent, `bloco ${name}: recuo fora do nível: ${show(line)}`)
+    const match = /^ *([A-Za-z0-9_-]+):(?:[ \t]+(.*))?$/.exec(line)
+    assert.ok(match, `bloco ${name}: fora de "chave: valor" sem aspas: ${show(line)}`)
+    assert.ok(!entries.has(match[1]), `bloco ${name}: chave ${match[1]} repetida`)
+    const value = match[2] ?? ''
+    const comment = /(?:^|[ \t])#/.exec(value)
+    entries.set(match[1], (comment ? value.slice(0, comment.index) : value).replace(/[ \t]+$/, ''))
+  }
+  return { indent, entries }
+}
 
 function readBoolean(raw: string | undefined, label: string): boolean {
   assert.ok(raw === 'true' || raw === 'false', `${label} não é true/false: ${raw}`)
   return raw === 'true'
 }
 
-const yamlLines = (text: string) => text.split(/\r?\n/)
+// Partição como o YAML: `\r\n`, `\r` sozinho ou `\n` (REL-FIX-085 AC4b).
+const yamlLines = (text: string) => text.split(/\r\n|\r|\n/)
 
 function ideConfigs(text = coreConfig): Map<string, boolean> {
   const lines = yamlLines(text)
+  directChildren(lines.filter((line) => !isIgnorable(line)), '(raiz)', true)
   const ide = childBlock(lines, 'ide', 0)
   assert.ok(ide, 'core-config.yaml sem o bloco ide:')
-  const configs = childBlock(ide, 'configs', directChildren(ide).indent)
+  const configs = childBlock(ide, 'configs', directChildren(ide, 'ide', true).indent)
   assert.ok(configs && configs.length > 0, 'core-config.yaml sem ide.configs')
   const result = new Map<string, boolean>()
-  for (const [name, raw] of directChildren(configs).entries) {
+  for (const [name, raw] of directChildren(configs, 'ide.configs').entries) {
     result.set(name, readBoolean(raw, `ide.configs.${name}`))
   }
   return result
@@ -75,16 +102,18 @@ function ideConfigs(text = coreConfig): Map<string, boolean> {
 
 function ideSyncTargets(text = coreConfig): Map<string, boolean> {
   const lines = yamlLines(text)
+  directChildren(lines.filter((line) => !isIgnorable(line)), '(raiz)', true)
   const ideSync = childBlock(lines, 'ideSync', 0)
   assert.ok(ideSync, 'core-config.yaml sem o bloco ideSync:')
-  const targets = childBlock(ideSync, 'targets', directChildren(ideSync).indent)
+  const targets = childBlock(ideSync, 'targets', directChildren(ideSync, 'ideSync', true).indent)
   assert.ok(targets && targets.length > 0, 'core-config.yaml sem ideSync.targets')
-  const { indent, entries } = directChildren(targets)
+  const { indent, entries } = directChildren(targets, 'ideSync.targets', true)
   const result = new Map<string, boolean>()
   for (const name of entries.keys()) {
+    assert.ok(entries.get(name) === '', `bloco ideSync.targets: alvo ${name} com valor na linha do nome`)
     const target = childBlock(targets, name, indent)
     assert.ok(target, `ideSync.targets.${name} sem corpo`)
-    const enabled = directChildren(target).entries.get('enabled')
+    const enabled = directChildren(target, `ideSync.targets.${name}`).entries.get('enabled')
     result.set(name, readBoolean(enabled, `ideSync.targets.${name}.enabled`))
   }
   return result

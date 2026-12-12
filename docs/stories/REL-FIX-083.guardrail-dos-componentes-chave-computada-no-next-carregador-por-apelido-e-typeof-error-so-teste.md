@@ -1,6 +1,6 @@
 # REL-FIX-083 — Guardrail dos componentes: a chave computada na fronteira do Next, o carregador de módulo por apelido e o `typeof error` direto na anotação (só testes)
 
-**Status:** Ready (iteração 2) (2026-12-12; gate do `@qa` CONCERNS; o `@po` pediu iteração 2 mínima do `@dev`, ver "Decisão do `@po` pós-gate", e depois novo gate; implementada pelo `@dev` na iteração 1; validada pelo `@po`, GO 9/10; rascunho do `@sm` em 2026-12-12)
+**Status:** Ready for Review (iteração 2) (2026-12-12; iteração 2 do `@dev` feita, aguardando novo gate do `@qa`; gate do `@qa` CONCERNS; o `@po` pediu iteração 2 mínima do `@dev`, ver "Decisão do `@po` pós-gate", e depois novo gate; implementada pelo `@dev` na iteração 1; validada pelo `@po`, GO 9/10; rascunho do `@sm` em 2026-12-12)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-119** de `docs/plano-conclusao-2026-12.md:169` (o que sobra do gate da `REL-FIX-070`, B-96): achados `TEST-RF70-01`, `TEST-RF70-04` e `TEST-RF70-05` (todos low) de `docs/qa/gates/REL-FIX-070-guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.yml` (`issues:`; comentário de limites L9; `closure_proposals.linha_nova`). Story de origem: `docs/stories/REL-FIX-070.guardrail-dos-componentes-fecha-formas-da-iteracao-3-so-testes.md` (Done, no `main`, merge `0a0a6b4`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -394,7 +394,8 @@ Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
 | Arquivo | Mudança |
 |---|---|
 | `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | por acréscimo (160 linhas `+`, 1 `-`): `NEXT_COMPUTED_KEY_PROBLEM` e `LOADER_PROBLEM`; regra da chave computada no bloco da fronteira do Next (depois de `errorNames`); bloco do carregador por apelido (`directCallee`, `loaderBad`, cinco condições) depois do laço do `arguments`; L9 (4) editado só no texto (a única linha `-`) e L10 novo; `RF83_LEGIT` (R-L15 a R-L18), `rf83Legit`, `rf83Head`; testes `REL-FIX-083 AC1` a `AC4` |
-| `docs/stories/REL-FIX-083.guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.md` | status, caixas das tarefas, esta File List, Dev Agent Record e Change Log |
+| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (iteração 2) | 22 linhas `+`, 2 `-` contra `f79b489`: `assignmentTarget` e a condição do `PropertyAssignment` ao lado da do `BindingElement`; L10 (2) reescrito (as duas `-` são a linha do L10 e a da lista de termos do `REL-FIX-083 AC4`, ambas acrescentadas por esta story na iteração 1); amostras 2u, 2v, 2w no `AC2`; legítimo `R-L17 p = { require: false }`; termo `'atribuição'` no `AC4`. Contra `origin/main` (`7db5ecb`): 180 `+`, 1 `-` (o L9) |
+| `docs/stories/REL-FIX-083.guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.md` | status, caixas das tarefas, esta File List, Dev Agent Record e Change Log (iterações 1 e 2) |
 
 Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
 
@@ -459,6 +460,64 @@ Total: 52 mutantes; **40 mortos**, 12 vivos, todos equivalentes ou artificiais d
 
 **Não conferido:** navegador, `next build`, Turbopack e E2E; CI do GitHub; CodeRabbit (CLI só no WSL do dono); `tsc` e `eslint` das formas novas plantadas como arquivo real (o `@sm` e o `@po` plantaram as da story; os casos extras do reforço só passaram pelo verificador); a equivalência do X9 só por leitura; Node além de v22.23.5.
 
+### Iteração 2 (TEST-RF83-01, decisão do `@po` pós-gate)
+
+**Agente:** Dex (`@dev`), 2026-12-12, modo YOLO. Worktree `wt-b119`, branch `local/b119`, cabeça de partida `f79b489` (rebaseada sobre o `main` `7db5ecb`), sem push e sem rebase. Node v22.23.5. Evidências no scratchpad da sessão (`dev-b119/it2/`: logs do vermelho, verde, plantio, mutantes e gate).
+
+**Commits:**
+
+| Hash | Mensagem | Fase |
+|---|---|---|
+| `e510fa2` | `test(lab): autotestes da desestruturação por atribuição do require e termo atribuição no L10 [B-119]` | vermelho (2u, 2v, 2w no `AC2`; legítimo R-L17; `'atribuição'` no `AC4`) |
+| `818a77f` | `test(lab): guardrail dos componentes reprova a desestruturação por atribuição do require e o L10 declara os custos [B-119]` | verde (regra e L10 (2)) |
+| este | `docs(story): REL-FIX-083 iteração 2, aguardando novo gate do @qa [B-119]` | story |
+
+**Regra (instrução 1).** No bloco do carregador, `assignmentTarget(literal)` sobe do `ObjectLiteralExpression` por `ParenthesizedExpression`, `ArrayLiteralExpression`, `SpreadElement`, `ObjectLiteralExpression` e `PropertyAssignment` (só como inicializador) e exige o `left` de um `=` (`EqualsToken`) ou o `initializer` de `for-of`/`for-in`; ao lado da condição do `BindingElement`, `PropertyAssignment` com `staticName(node.name) === 'require'` cujo objeto é alvo reprova com `loaderBad(node)`. `staticName`, `unwrap`, `loaderCall`, `typeOnly`, `isNamePosition` e `directCallee` sem edição. `ShorthandPropertyAssignment` fora, como a instrução 1 (a abreviada já cai pela regra do identificador).
+
+**Vermelho (`e510fa2`):** 37 testes, 35 passam; caem `AC2` (`2u ({ require: box.r } = module): não acusado por "carregador de módulo por apelido…"`) e `AC4` (`L10 sem "atribuição"`). Sonda em cópia: 2u, 2v e 2w com **0** problema no verificador de antes; o legítimo novo do R-L17 já limpo.
+
+**Verde (`818a77f`):** arquivo mais `guardrails-sem-import` 37/37; pasta `guardrails` **919/919**; `REL-FIX-027 AC8/AC10` (varredura real) verde: a regra nova não acusa nada no código real, sem exceção nem ajuste de teste; nenhum teste existente caiu.
+
+**Contagens:** `test(` 34 (sem teste novo); `assert.` 81; linhas 1738 → 1758; `npm test` **2444/2444** (base 2440 + 4, sem mudança), "Piso de cobertura: OK." (`src/lib/**` linhas 95,06%, `src/app/api/**` 93,95%).
+
+**Plantio como arquivo real** (cópia `git archive HEAD` fora da árvore, `src/components/zz/`, `tsc --noEmit -p .` do projeto, `eslint` da pasta, varredura real; base = arquivo de teste de `f79b489` na mesma cópia):
+
+| Forma | `tsc` | `eslint` | Antes (`f79b489`) | Agora |
+|---|---|---|---|---|
+| 2u `({ require: box.r } = module)` | 0 | 0 | passa | **acusa** (linha 2) |
+| 2v `let r: (id: string) => unknown = String` e `({ 'require': r } = module)` | 0 | 0 | passa | **acusa** |
+| 2w `for ({ require: r } of [module]) break` | 0 | 0 | passa | **acusa** |
+| `[{ require: box.r }] = [module]` | 0 | 0 | passa | **acusa** |
+| `({ a: { require: box.r } } = { a: module })` | 0 | 0 | passa | **acusa** |
+| `({ require: box.r = x } = module)` | 0 | 0 | passa | **acusa** (linha do `require`) |
+| `[...[{ require: box.r }]] = [module]` | 0 | 0 | passa | **acusa** |
+| `({ require: (box.r) } = module)` | 0 | 0 | passa | **acusa** |
+| `({ x: [{ require: box.r }] } = { x: [module] })` | 0 | 0 | passa | **acusa** |
+| `for ({ require: r } in { a: 1 })` | TS2491 | 0 | passa | acusa |
+| `({ ...{ require: box.r } } = module)` | 0 | 0 | passa | **passa** (ver desvios) |
+| legítimos: `p = { require: false }`, `[{ require: 1 }]`, `f({ require: 2 })`, `q = [{ require: 3 }]` | 0 | 0 | limpo | limpo |
+
+**Mutantes (instrução 4, AC8):** cada um aplicado sozinho na cópia (trecho com contagem conferida), arquivo mais `guardrails-sem-import`, restaurado no fim (0 falha):
+
+| Mutante | Resultado | Teste que caiu / mensagem |
+|---|---|---|
+| Z1 sem a regra nova | **morto**, 1/37 | `REL-FIX-083 AC2`, "2u … não acusado por carregador de módulo por apelido…" |
+| Z2 alvo aceita qualquer lado do `=` | **morto**, 1/37 | `REL-FIX-083 AC2`, legítimo `R-L17 p = { require: false }` reprovado |
+| Z3 sem `for-of`/`for-in` | **morto**, 1/37 | `REL-FIX-083 AC2`, "2w … não acusado…" |
+| Z4 só chave identificador (`ts.isIdentifier` no lugar de `staticName`) | **morto**, 1/37 | `REL-FIX-083 AC2`, "2v … não acusado…" |
+| Z5 L10 sem "atribuição" (as três ocorrências) | **morto**, 1/37 | `REL-FIX-083 AC4`, `L10 sem "atribuição"` |
+
+**Conferências:** AC5: contra `origin/main` (`7db5ecb`) o arquivo tem 180 `+` e uma só `-` (o L9); contra `f79b489` (iteração 2) 22 `+` e 2 `-`, as duas em linhas que a própria story criou na iteração 1 (o L10 e a lista de termos do `AC4`, onde só entra `'atribuição'`; os termos de antes ficam); 0 `skip`, `only`, `todo`; nenhum teste removido nem afrouxado. AC10: imports só `node:*` e `typescript`. AC11: `git diff --stat 7db5ecb` só o arquivo de teste, a story e o gate do `@qa`. AC12: varredura de caractere invisível (controles, C1, U+0085, U+00A0, U+00AD, larguras zero, bidi, seletores de variação, tags) no teste e na story: 0.
+
+**Gate local (raiz do worktree, cabeça `818a77f`):** `npm run lint` 0; `npm run typecheck` 0; `npm test` 2444/2444, "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 arquivos ativos).
+
+**Desvios (iteração 2):**
+- A amostra 2v usa `let r: (id: string) => unknown = String` (forma do ataque do `@qa`), não `let r = String`: plantada, a grafia da instrução dá `tsc` TS2739 (`NodeRequire` não é `StringConstructor`); o guardrail acusa as duas. As variáveis de 2u e 2w seguem a mesma tipagem do ataque do `@qa`.
+- `({ ['require']: r } = module)` passa a dar dois problemas na mesma linha (o do literal `'require'` e o da regra nova), igual ao que a declaração `const { ['require']: r } = module` já dava; continua acusada, nenhum teste conta problemas dessa forma.
+- `({ ...{ require: box.r } } = module)` fica passando: no AST é `SpreadAssignment` (não `SpreadElement`, o único espalhamento da instrução 1); `tsc` 0 e `eslint` 0, mas o Node v22.23.5 recusa a sintaxe (`SyntaxError: '...' must be followed by an assignable reference in assignment contexts`), então não roda. Não ampliei a regra nem o L10 (fora da instrução); fica para o `@po` decidir (B-130 ou declarar).
+
+**Não conferido (iteração 2):** CI do GitHub; Turbopack, `next build` e SWC (se aceitam ou recusam a forma do `SpreadAssignment`); navegador e E2E; CodeRabbit (CLI só no WSL do dono); suíte inteira, `tsc` e `eslint` por mutante; Node além de v22.23.5.
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -467,6 +526,7 @@ Total: 52 mutantes; **40 mortos**, 12 vivos, todos equivalentes ou artificiais d
 | 2026-12-12 | `@po` (Pax) | Validada: GO 9/10, Draft → Ready. Decisões D1 a D9; a D3 fecha seis burlas do carregador achadas no ataque (PO1 a PO6: literal de texto `require` e `createRequire`, receptor `module` com `unwrap`), com CR12 a CR14; R-L18 incluído (`TQ2`); AC2, AC3, AC4, mutantes, custos, limites e tarefas ajustados; linha nova B-128 proposta. Protótipo do `@po` em cópia: `npm test` 2377/2377, pasta 852, arquivo 34, `lint` e `typecheck` 0. |
 | 2026-12-12 | `@dev` (Dex) | Implementada em TDD (`b9699cf` vermelho, `df8fcee` verde, `9e2c6ce` reforço): `NEXT_COMPUTED_KEY_PROBLEM`, `LOADER_PROBLEM`, L9 (4) e L10, `RF83_LEGIT` e testes `REL-FIX-083 AC1` a `AC4`; 52 mutantes (40 mortos, 12 equivalentes ou artificiais declarados); `npm test` 2377/2377, piso OK, `lint`, `typecheck` e `check:migrations` verdes. Ready → Ready for Review. |
 | 2026-12-12 | `@po` (Pax) | Decisão pós-gate sobre o gate CONCERNS do `@qa`: iteração 2 mínima do `@dev` (TEST-RF83-01: atribuição desestruturada do `require` falha fechado; L10 (2) corrigido e custos do TEST-RF83-03 declarados; três amostras e um legítimo no AC2; termo `atribuição` no AC4), depois novo gate do `@qa`; TEST-RF83-02 e 03 na linha nova B-130; B-128 sem mudança; totais na cabeça rebaseada: pasta 915 → 919, `npm test` 2440 → 2444. Ready for Review → volta ao `@dev`. |
+| 2026-12-12 | `@dev` (Dex) | Iteração 2 em TDD (`e510fa2` vermelho, `818a77f` verde): `PropertyAssignment` `require` em objeto literal alvo de atribuição (`=`, `for-of`, `for-in`) reprova com `LOADER_PROBLEM`; L10 (2) diz declaração e atribuição e declara os custos do TEST-RF83-03 com remissão à B-130; 2u, 2v, 2w no `AC2`, legítimo `R-L17 p = { require: false }`, `'atribuição'` no `AC4`; Z1 a Z5 mortos (1/37 cada); totais sem mudança (arquivo 34, pasta 919, `npm test` 2444/2444, piso OK); `lint`, `typecheck` e `check:migrations` verdes. Ready (iteração 2) → Ready for Review. |
 
 ## QA Results
 

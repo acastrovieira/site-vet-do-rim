@@ -2359,3 +2359,395 @@ test('REL-FIX-069 AC5: refatorações legítimas do fonte real, pela AST, não r
     assert.deepEqual(rf69Problems(altered), [], label)
   }
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-081 (B-118): o que sobra do gate da REL-FIX-069 (TEST-RF69-01 a 03 e MNT-RF69-01).
+// Três verificadores novos, por acréscimo, chamados só pelos testes REL-FIX-081 (fora de
+// rf69PathProblems e de rf69Problems): componentReturnProblems, (l) e (k), o return do alerta e
+// do botão é o do próprio componente; styleInjectionProblems, (l), sem <style>, <link> nem
+// dangerouslySetInnerHTML; disabledPropOnlyProblems, (k), no disabled só o nome disabled, ligado
+// só como parâmetro do componente. Mutantes montados uma vez, pela AST, a partir do fonte real.
+// Limites declarados (AC6), seguem sem prova: S05 (document.createElement('style') num efeito),
+// CSS global, ajudante ou estilo importado de outro arquivo, esconder por classe (N03, N11),
+// onClick que retorna cedo (C02, linha nova do plano) e embrulho do componente fora do arquivo
+// (na página). disabledPropOnlyProblems é mais estrito que disabledNameProblems (aceita só o nome
+// disabled, ligado no arquivo ou não) e é usado sobre o fonte real, onde o tsc recusa nome solto;
+// as amostras antigas com disabled || ocupado seguem aceitas pelo verificador antigo.
+// Custo declarado: componente em const, memo ou forwardRef (já cai hoje pela REL-FIX-031 AC1) e
+// return antecipado novo, como if (!file) return null, reprovam; a mensagem diz o que ampliar.
+// ---------------------------------------------------------------------------
+
+/** AC1: o componente da revisão local; renomear exige ajustar esta constante na mesma mudança. */
+const REVIEW_COMPONENT = 'LocalExtractionReview'
+
+/** AC1 (TEST-RF69-01), tags (l) e (k): o return do alerta e do botão é o do próprio componente. */
+function componentReturnProblems(source: string, componentName: string): string[] {
+  void source
+  void componentName
+  return []
+}
+
+/** AC2 (TEST-RF69-02), tag (l): nenhuma folha de estilo nem HTML cru no componente. */
+function styleInjectionProblems(source: string): string[] {
+  void source
+  return []
+}
+
+/** AC3 (TEST-RF69-03), tag (k): no disabled do botão só o nome disabled, ligado só como parâmetro do componente. */
+function disabledPropOnlyProblems(source: string, componentName: string): string[] {
+  void source
+  void componentName
+  return []
+}
+
+const rf81Problems = (source: string) => [
+  ...componentReturnProblems(source, REVIEW_COMPONENT),
+  ...styleInjectionProblems(source),
+  ...disabledPropOnlyProblems(source, REVIEW_COMPONENT),
+]
+
+/** REL-FIX-081: aplica trocas [início, fim, texto] achadas pela AST no fonte real, da última para a primeira. */
+function editAt(source: string, edits: Array<[number | undefined, number | undefined, string]>, label: string) {
+  let out = source
+  for (const [start, end, text] of [...edits].sort((a, b) => (b[0] ?? 0) - (a[0] ?? 0))) {
+    assert.ok(start !== undefined && end !== undefined && start <= end, `${label}: ponto não encontrado pela AST`)
+    out = out.slice(0, start) + text + out.slice(end)
+  }
+  assert.notEqual(out, source, label)
+  return out
+}
+
+/** Pontos do fonte real usados pelos mutantes e pelas refatorações da REL-FIX-081, achados pela AST. */
+function rf81Points(source: string) {
+  const sf = parse(COMPONENT, source)
+  const at = rf69Points(source)
+  const component = functionsNamed(sf, REVIEW_COMPONENT)[0]
+  const statements = component?.body?.statements
+  const last = statements?.[statements.length - 1]
+  const parameter = component?.parameters[0]
+  const disabledElement = parameter && ts.isObjectBindingPattern(parameter.name)
+    ? parameter.name.elements.find((element) => element.name.getText() === 'disabled')
+    : undefined
+  const shown = descendants(sf).find((node) => ts.isJsxExpression(node) && node.expression !== undefined
+    && ts.isIdentifier(node.expression) && node.expression.text === 'error' && ts.isJsxElement(node.parent))
+  const blockExpression = (block: ts.Node | undefined) => block && ts.isJsxExpression(block) ? block.expression : undefined
+  const alertExpression = blockExpression(at.alertBlock)
+  return {
+    alertBlock: at.alertBlock,
+    buttonBlock: at.buttonBlock,
+    alertExpression: alertExpression?.getText(),
+    alertRight: alertExpression && ts.isBinaryExpression(alertExpression) ? alertExpression.right.getText() : undefined,
+    buttonExpression: blockExpression(at.buttonBlock)?.getText(),
+    paragraph: shown && ts.isJsxElement(shown.parent) ? shown.parent : undefined,
+    shownEnd: shown?.getEnd(),
+    component,
+    componentStart: component?.getStart(),
+    exportKeyword: component?.modifiers?.find((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword),
+    firstStatement: statements?.[0]?.getStart(),
+    mainReturn: last && ts.isReturnStatement(last) ? last.getStart() : undefined,
+    firstImport: sf.statements.find(ts.isImportDeclaration)?.getStart(),
+    disabledElement,
+    disabled: rf38Points(source).disabled,
+  }
+}
+
+/** Mutantes da story REL-FIX-081 sobre o fonte real, cada um montado do fonte real (nunca de um já alterado). */
+function rf81Mutants(source: string) {
+  const at = rf81Points(source)
+  const span = (node: ts.Node | undefined, text: string): [number | undefined, number | undefined, string] => [node?.getStart(), node?.getEnd(), text]
+  const before = (position: number | undefined, text: string): [number | undefined, number | undefined, string] => [position, position, text]
+  const alert = at.alertExpression ?? ''
+  const button = at.buttonExpression ?? ''
+  const clickOnly = button.replace('onClick={() => void extract()}', 'onClick={onExtract}')
+  assert.ok(alert && button && clickOnly !== button && at.alertRight, 'bloco do alerta ou do botão não achado pela AST; ajuste este autoteste')
+  const portalImport = before(at.firstImport, "import { createPortal } from 'react-dom'\n")
+  const hideAlert = "<style>{'[role=alert]{display:none}'}</style>"
+  const disabledBy = (text: string, label: string) => editAt(source, [span(at.disabled, `disabled={disabled || ${text}}`)], label)
+  return {
+    H01: editAt(source, [span(at.alertBlock, `<div hidden>\n        {(() => {\n          return ${alert}\n        })()}\n      </div>`)], 'H01'),
+    H02: editAt(source, [span(at.buttonBlock, `<fieldset disabled>\n        {(() => {\n          return ${button}\n        })()}\n      </fieldset>`)], 'H02'),
+    H03: editAt(source, [span(at.buttonBlock, '<fieldset disabled>{botaoExtrair()}</fieldset>'),
+      before(at.mainReturn, `function botaoExtrair() {\n    return ${button}\n  }\n\n  `)], 'H03'),
+    H04: editAt(source, [span(at.alertBlock, '<div hidden>{avisoErro()}</div>'),
+      before(at.mainReturn, `function avisoErro() {\n    return ${alert}\n  }\n\n  `)], 'H04'),
+    H05: editAt(source, [span(at.buttonBlock, '<fieldset disabled>\n        <BotaoExtrair phase={phase} disabled={disabled} onExtract={() => void extract()} />\n      </fieldset>'),
+      before(at.componentStart, `function BotaoExtrair({ phase, disabled, onExtract }: { phase: string; disabled: boolean; onExtract: () => void }) {\n  return ${clickOnly}\n}\n\n`)], 'H05'),
+    H06: editAt(source, [span(at.alertBlock, '<div hidden>{avisoErro()}</div>'),
+      before(at.mainReturn, `const avisoErro = () => (${alert})\n\n  `)], 'H06'),
+    A03: editAt(source, [span(at.exportKeyword, ''), before(source.length,
+      '\nfunction Envolto(props: Props) {\n  return <div hidden><LocalExtractionReview {...props} /></div>\n}\n\nexport { Envolto as LocalExtractionReview }\n')], 'A03'),
+    A04: editAt(source, [before(at.mainReturn, 'if (error) return null\n\n  ')], 'A04'),
+    A08: editAt(source, [span(at.alertBlock, `{error && createPortal(${at.alertRight}, document.createElement('div'))}`), portalImport], 'A08'),
+    A08b: editAt(source, [span(at.alertBlock, `<div hidden ref={setHost} />\n      {error && host && createPortal(${at.alertRight}, host)}`),
+      before(at.firstStatement, 'const [host, setHost] = useState<HTMLElement | null>(null)\n  '), portalImport], 'A08b'),
+    S01: editAt(source, [before(at.alertBlock?.getStart(), `${hideAlert}\n      `)], 'S01'),
+    S02: editAt(source, [before(at.alertBlock?.getStart(), "<div dangerouslySetInnerHTML={{ __html: '<style>[role=alert]{display:none}</style>' }} />\n      ")], 'S02'),
+    S03: editAt(source, [before(at.shownEnd, hideAlert)], 'S03'),
+    S04: editAt(source, [before(at.alertBlock?.getStart(), '<link rel="stylesheet" href="data:text/css,[role=alert]{display:none}" />\n      ')], 'S04'),
+    D01: disabledBy('!length', 'D01'),
+    D02: disabledBy('!status', 'D02'),
+    D03: disabledBy('!closed', 'D03'),
+    D04: disabledBy('!event', 'D04'),
+    D05: disabledBy('!window.length', 'D05'),
+    D08: editAt(source, [span(at.disabledElement, 'disabled: travarProp = false'),
+      before(at.firstStatement, "const disabled = travarProp || !file.name.includes('.')\n  ")], 'D08'),
+    C05: editAt(source, [span(at.buttonBlock, `{((disabled: boolean) => (${button}))(true)}`)], 'C05'),
+  }
+}
+
+/** O texto do conserto de uma mensagem `(tag) arquivo:linha: achado; conserto: ...`. */
+const fixOf = (problem: string) => problem.slice(problem.indexOf('; conserto: ') + '; conserto: '.length)
+
+/** Amostras do A3C (componente Tela): troca do bloco do botão ou do alerta e inserção antes do return. */
+const A3C_RETURN = '  return (\n'
+const A3C_BUTTON_EXPR = A3C_BUTTON.trim().slice(1, -1)
+const A3C_ALERT_EXPR = A3C_ALERT.trim().slice(1, -1)
+const withHelper = (block: string, call: string, helper: string) => mutate(mutate(A3C, block, `      ${call}\n`), A3C_RETURN, `${helper}${A3C_RETURN}`)
+
+test('REL-FIX-081 AC1 (TEST-RF69-01): o return do alerta e do botão é o do próprio componente (H01 a H06, A03, A04, A08, A08b)', () => {
+  // AC6: ajudante importado de outro arquivo e embrulho do componente na página seguem sem prova aqui; limite declarado.
+  const source = read(COMPONENT)
+  assert.deepEqual(componentReturnProblems(source, REVIEW_COMPONENT), [], 'fonte real')
+  assert.deepEqual(componentReturnProblems(A3C, 'Tela'), [], 'A3C')
+  const good: Array<[string, string]> = [
+    ['div em volta do alerta', aroundA3C('alert', '<div className="space-y-2">', '</div>')],
+    ['div em volta do botão', aroundA3C('button', '<div className="space-y-2">', '</div>')],
+    ['fragmento em volta do alerta', aroundA3C('alert', '<>', '</>')],
+    ['fragmento em volta do botão', aroundA3C('button', '<>', '</>')],
+    ['alerta em ternário', mutate(A3C, A3C_ALERT, `      {error ? (${A3C_ALERT_EXPR.slice('error && ('.length)} : null}\n`)],
+    ["if (phase === 'saved') return null (COMPONENT_RETURNS)", mutate(A3C, A3C_RETURN, `  if (phase === 'saved') return null\n${A3C_RETURN}`)],
+  ]
+  for (const [label, altered] of good) {
+    assert.notEqual(altered, A3C, label)
+    assert.deepEqual(componentReturnProblems(altered, 'Tela'), [], label)
+  }
+  const unexported = mutate(A3C, 'export function Tela() {', 'function Tela() {')
+  const samples: Array<[string, string, Array<[string, string]>]> = [
+    ['ajudante com <fieldset disabled> em volta da chamada no botão',
+      withHelper(A3C_BUTTON, '<fieldset disabled>{botaoExtrair()}</fieldset>', `  function botaoExtrair() {\n    return ${A3C_BUTTON_EXPR}\n  }\n`), [['(k)', 'botaoExtrair()']]],
+    ['ajudante com <div hidden> em volta da chamada no alerta',
+      withHelper(A3C_ALERT, '<div hidden>{avisoErro()}</div>', `  function avisoErro() {\n    return ${A3C_ALERT_EXPR}\n  }\n`), [['(l)', 'avisoErro()']]],
+    ['IIFE com bloco nos dois', mutate(mutate(A3C, A3C_BUTTON, `      <fieldset disabled>{(() => {\n        return ${A3C_BUTTON_EXPR}\n      })()}</fieldset>\n`),
+      A3C_ALERT, `      <div hidden>{(() => {\n        return ${A3C_ALERT_EXPR}\n      })()}</div>\n`), [['(k)', 'função anônima'], ['(l)', 'função anônima']]],
+    ['função de módulo nos dois', mutate(mutate(mutate(A3C, A3C_BUTTON, '      <fieldset disabled><BotaoExtrair /></fieldset>\n'), A3C_ALERT, '      <div hidden><AvisoErro /></div>\n'),
+      'export function Tela() {', `function BotaoExtrair() {\n  return ${A3C_BUTTON_EXPR}\n}\nfunction AvisoErro() {\n  return ${A3C_ALERT_EXPR}\n}\nexport function Tela() {`),
+    [['(k)', 'BotaoExtrair()'], ['(l)', 'AvisoErro()']]],
+    ['if (error) return null antes do return', mutate(A3C, A3C_RETURN, `  if (error) return null\n${A3C_RETURN}`), [['(l)', 'if (error) return null'], ['(k)', 'if (error) return null']]],
+    ['createPortal no alerta', mutate(A3C, A3C_ALERT, `      {error && createPortal(${A3C_ALERT_EXPR.slice('error && '.length)}, document.body)}\n`), [['(l)', 'createPortal']]],
+    ['componente sem export', unexported, [['(l)', 'sem export'], ['(k)', 'sem export']]],
+    ['export { Envolto as Tela }', `${unexported}function Envolto() {\n  return <div hidden><Tela /></div>\n}\nexport { Envolto as Tela }\n`, [['(l)', 'Envolto'], ['(k)', 'Envolto']]],
+  ]
+  for (const [label, altered, expected] of samples) {
+    const problems = componentReturnProblems(altered, 'Tela')
+    for (const [tag, name] of expected) assertCaughtName(problems, tag, name, label)
+    assertFindingShape(problems, ['(l)', '(k)'], [COMPONENT], [altered], label)
+  }
+  const absent = componentReturnProblems(A3C, 'Outra')
+  assertCaughtName(absent, '(l)', '0 declarações', 'componente com outro nome')
+  assertFindingShape(absent, ['(l)', '(k)'], [COMPONENT], [A3C], 'componente com outro nome')
+
+  const m = rf81Mutants(source)
+  const mutants: Array<[string, string, string, string]> = [
+    ['H01', m.H01, '(l)', 'função anônima'],
+    ['H02', m.H02, '(k)', 'função anônima'],
+    ['H03', m.H03, '(k)', 'botaoExtrair()'],
+    ['H04', m.H04, '(l)', 'avisoErro()'],
+    ['H05', m.H05, '(k)', 'BotaoExtrair()'],
+    ['H06', m.H06, '(l)', 'avisoErro()'],
+    ['A03', m.A03, '(l)', 'Envolto'],
+    ['A04', m.A04, '(l)', 'if (error) return null'],
+    ['A08', m.A08, '(l)', 'createPortal'],
+    ['A08b', m.A08b, '(l)', 'createPortal'],
+    ['C05', m.C05, '(k)', 'função anônima'],
+  ]
+  for (const [label, altered, tag, name] of mutants) {
+    const problems = componentReturnProblems(altered, REVIEW_COMPONENT)
+    assertCaughtName(problems, tag, name, label)
+    assertFindingShape(problems, ['(l)', '(k)'], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-081 AC2 (TEST-RF69-02): nenhum <style>, <link> nem dangerouslySetInnerHTML no componente (S01 a S04)', () => {
+  // AC6: S05 (document.createElement('style') num efeito), CSS global e esconder por classe seguem sem prova aqui; limite declarado.
+  const source = read(COMPONENT)
+  assert.deepEqual(styleInjectionProblems(source), [], 'fonte real')
+  assert.deepEqual(styleInjectionProblems(A3C), [], 'A3C')
+  assert.deepEqual(styleInjectionProblems(mutate(A3C, '<div role="alert">', '<div className="p-3 sm:hidden" role="alert">')), [], 'className sm:hidden')
+  const beforeAlert = (text: string) => mutate(A3C, A3C_ALERT, `      ${text}\n${A3C_ALERT}`)
+  const samples: Array<[string, string, string]> = [
+    ['<style> aberto', beforeAlert("<style>{'[role=alert]{display:none}'}</style>"), '<style>'],
+    ['<style /> autofechado', beforeAlert('<style href="esconde" precedence="alta" />'), '<style>'],
+    ['<link /> autofechado', beforeAlert('<link rel="stylesheet" href="/esconde.css" />'), '<link>'],
+    ['<link> aberto', beforeAlert('<link rel="stylesheet" href="/esconde.css"></link>'), '<link>'],
+    ['dangerouslySetInnerHTML', beforeAlert("<div dangerouslySetInnerHTML={{ __html: '<style>[role=alert]{display:none}</style>' }} />"), 'dangerouslySetInnerHTML'],
+    ['<style> dentro do <p>', mutate(A3C, '<p>{error}</p>', "<p>{error}<style>{'p{display:none}'}</style></p>"), '<style>'],
+  ]
+  for (const [label, altered, name] of samples) {
+    const problems = styleInjectionProblems(altered)
+    assertCaughtName(problems, '(l)', name, label)
+    assertFindingShape(problems, ['(l)'], [COMPONENT], [altered], label)
+  }
+  const m = rf81Mutants(source)
+  const mutants: Array<[string, string, string]> = [
+    ['S01', m.S01, '<style>'],
+    ['S02', m.S02, 'dangerouslySetInnerHTML'],
+    ['S03', m.S03, '<style>'],
+    ['S04', m.S04, '<link>'],
+  ]
+  for (const [label, altered, name] of mutants) {
+    const problems = styleInjectionProblems(altered)
+    assertCaughtName(problems, '(l)', name, label)
+    assertFindingShape(problems, ['(l)'], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-081 AC3 (TEST-RF69-03): no disabled do botão só o nome disabled, ligado só como parâmetro do componente (D01 a D05, D08, C05)', () => {
+  // AC6: este verificador é mais estrito que disabledNameProblems (REL-FIX-069 AC3 e AC5 aceitam disabled || ocupado); diferença declarada.
+  const source = read(COMPONENT)
+  assert.deepEqual(disabledPropOnlyProblems(source, REVIEW_COMPONENT), [], 'fonte real')
+  assert.deepEqual(disabledPropOnlyProblems(A3C, 'Tela'), [], 'A3C')
+  const disabled = 'disabled={disabled}'
+  const signed = mutate(A3C, 'export function Tela() {', 'export function Tela({ disabled, file, draft, laudoId }) {')
+  const good: Array<[string, string]> = [
+    ['assinatura com disabled={disabled}', signed],
+    ['disabled={(disabled)}', mutate(A3C, disabled, 'disabled={(disabled)}')],
+    ['disabled={!!disabled}', mutate(A3C, disabled, 'disabled={!!disabled}')],
+  ]
+  for (const [label, altered] of good) assert.deepEqual(disabledPropOnlyProblems(altered, 'Tela'), [], label)
+  const shadowed = mutate(mutate(A3C, 'export function Tela() {', 'export function Tela({ disabled, file }) {'),
+    "  const [error, setError] = useState(null)\n", "  const [error, setError] = useState(null)\n  const disabled = !file\n")
+  const samples: Array<[string, string, string]> = [
+    ['disabled || !length', mutate(A3C, disabled, 'disabled={disabled || !length}'), 'length'],
+    ['disabled || !status', mutate(A3C, disabled, 'disabled={disabled || !status}'), 'status'],
+    ['disabled || ocupado', mutate(A3C, disabled, 'disabled={disabled || ocupado}'), 'ocupado'],
+    ['disabled || !window.length', mutate(A3C, disabled, 'disabled={disabled || !window.length}'), 'window'],
+    ['Tela({ disabled, file }) com const disabled = !file', shadowed, 'disabled = !file'],
+  ]
+  for (const [label, altered, name] of samples) {
+    const problems = disabledPropOnlyProblems(altered, 'Tela')
+    assertCaughtName(problems, '(k)', name, label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+  }
+  // Diferença declarada: o verificador antigo aceita disabled || ocupado; o novo reprova.
+  const busy = mutate(signed, disabled, 'disabled={disabled || ocupado}')
+  assert.deepEqual(disabledNameProblems(busy), [], 'disabledNameProblems aceita disabled || ocupado')
+  assertCaughtName(disabledPropOnlyProblems(busy, 'Tela'), '(k)', 'ocupado', 'disabledPropOnlyProblems reprova disabled || ocupado')
+
+  const m = rf81Mutants(source)
+  assert.deepEqual(rf69Problems(m.D01), [], 'D01: o verificador novo não entra em rf69Problems')
+  const mutants: Array<[string, string, string]> = [
+    ['D01', m.D01, 'length'],
+    ['D02', m.D02, 'status'],
+    ['D03', m.D03, 'closed'],
+    ['D04', m.D04, 'event'],
+    ['D05', m.D05, 'window'],
+    ['D08', m.D08, 'disabled = travarProp'],
+    ['C05', m.C05, 'disabled: boolean'],
+  ]
+  for (const [label, altered, name] of mutants) {
+    const problems = disabledPropOnlyProblems(altered, REVIEW_COMPONENT)
+    assertCaughtName(problems, '(k)', name, label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-081 AC4 (MNT-RF69-01): o conserto diz qual lista ampliar na mesma mudança, e o phase no alerta tem conserto próprio (M1 a M5)', () => {
+  // AC6: o texto do conserto não muda nenhuma condição; o teto de 300 caracteres segue em assertFindingShape.
+  const source = read(COMPONENT)
+  const at = rf69Points(source)
+  const points = rf81Points(source)
+  const atRf38 = rf38Points(source)
+  const variants: Array<[string, string, ReadonlyArray<string>]> = [
+    ['M1', insertAt(source, at.sectionTag, " aria-busy={phase === 'extracting'}", 'M1'), ['(l)', '(k)']],
+    ['M2', insertAt(source, at.sectionTag, ' data-phase={phase}', 'M2'), ['(l)']],
+    ['M3', retagElement(source, points.paragraph, 'span', 'span', 'M3'), ['(l)']],
+    ['M4', wrapNode(source, at.alertBlock, '<Card>\n      ', '\n      </Card>', 'M4'), ['(l)']],
+  ]
+  const cites: Record<string, ReadonlyArray<string>> = {
+    '(l)': ['PATH_ATTRIBUTES', 'ANCESTOR_TAGS'],
+    '(k)': ['BUTTON_ATTRIBUTES', 'PATH_ATTRIBUTES', 'ANCESTOR_TAGS'],
+    '(r)': ['PHASE_PLACES'],
+  }
+  const messages: string[] = []
+  const lists = [...cites['(k)'], ...cites['(r)']]
+  for (const [label, altered, tags] of variants) {
+    const problems = rf69PathProblems(altered)
+    assertTags(problems, [...tags], altered, label)
+    messages.push(...problems)
+    for (const problem of problems) {
+      const tag = problem.slice(0, 3)
+      const fix = fixOf(problem)
+      if (label === 'M2') {
+        // Conserto próprio do phase: cita phase e não manda ampliar lista de atributos.
+        assert.ok(fix.includes('phase'), `${label}: conserto do phase sem citar phase: ${problem}`)
+        for (const list of lists) assert.ok(!fix.includes(list), `${label}: conserto do phase cita ${list}: ${problem}`)
+        continue
+      }
+      for (const list of cites[tag] ?? []) assert.ok(fix.includes(list), `${label}: conserto de ${tag} sem citar ${list}: ${problem}`)
+      assert.ok(fix.includes('na mesma mudança'), `${label}: conserto sem "na mesma mudança": ${problem}`)
+    }
+  }
+  const outside = insertAt(source, atRf38.afterEffect, "\n  function limparFase() {\n    setPhase('idle')\n  }", 'M5')
+  const phaseProblems = phaseCallProblems(outside)
+  assertCaughtName(phaseProblems, '(r)', "setPhase('idle')", 'M5')
+  assertFindingShape(phaseProblems, ['(r)'], [COMPONENT], [outside], 'M5')
+  for (const problem of phaseProblems) {
+    assert.ok(fixOf(problem).includes('PHASE_PLACES') && fixOf(problem).includes('na mesma mudança'), `M5: conserto sem PHASE_PLACES: ${problem}`)
+  }
+  messages.push(...phaseProblems)
+
+  // Consertos dos verificadores novos: citam a constante que se amplia quando há uma.
+  const m = rf81Mutants(source)
+  const newChecks: Array<[string, string[], string]> = [
+    ['A03 (a)', componentReturnProblems(m.A03, REVIEW_COMPONENT), 'REVIEW_COMPONENT'],
+    ['A04 (d)', componentReturnProblems(m.A04, REVIEW_COMPONENT), 'COMPONENT_RETURNS'],
+    ['A08 (c)', componentReturnProblems(m.A08, REVIEW_COMPONENT), 'RETURN_PATH_KINDS'],
+    ['H03 (b)', componentReturnProblems(m.H03, REVIEW_COMPONENT), 'REVIEW_COMPONENT'],
+    ['S01', styleInjectionProblems(m.S01), 'STYLE_TAGS'],
+    ['D08', disabledPropOnlyProblems(m.D08, REVIEW_COMPONENT), 'REVIEW_COMPONENT'],
+  ]
+  for (const [label, problems, constant] of newChecks) {
+    assert.ok(problems.length > 0, `${label}: o verificador não acusou nada`)
+    assert.ok(problems.some((problem) => fixOf(problem).includes(constant) && fixOf(problem).includes('na mesma mudança')),
+      `${label}: conserto sem citar ${constant} na mesma mudança: ${problems.join(' ; ')}`)
+    messages.push(...problems)
+  }
+
+  // Todo nome em maiúsculas citado num conserto existe como const deste arquivo.
+  const own = parse('leitura-local-erros.test.ts', readFileSync(import.meta.filename, 'utf8'))
+  const constants = new Set(own.statements.filter(ts.isVariableStatement)
+    .filter((statement) => (statement.declarationList.flags & ts.NodeFlags.Const) !== 0)
+    .flatMap((statement) => statement.declarationList.declarations.flatMap((declaration) => bindingNames(declaration.name))))
+  const cited = new Set([...lists, 'REVIEW_COMPONENT', 'COMPONENT_RETURNS', 'RETURN_PATH_KINDS', 'STYLE_TAGS',
+    ...messages.flatMap((problem) => fixOf(problem).match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g) ?? [])])
+  for (const name of cited) assert.ok(constants.has(name), `conserto cita ${name}, que não é const deste arquivo`)
+})
+
+test('REL-FIX-081 AC5: refatorações legítimas do fonte real, pela AST, não reprovam nos três verificadores novos', () => {
+  // AC6: disabled || ocupado e if (!file) return null reprovam por desenho (custo declarado) e não entram aqui.
+  const source = read(COMPONENT)
+  assert.deepEqual(rf81Problems(source), [], 'fonte real')
+  const at = rf69Points(source)
+  const points = rf81Points(source)
+  const atRf38 = rf38Points(source)
+  assert.ok(atRf38.iconClass && points.alertRight, 'ícone ou bloco do alerta não achados pela AST; ajuste este autoteste')
+  const variants: Array<[string, string]> = [
+    ['<div className="space-y-2"> em volta do alerta', wrapNode(source, at.alertBlock, '<div className="space-y-2">\n      ', '\n      </div>', 'div no alerta')],
+    ['<div className="space-y-2"> em volta do botão', wrapNode(source, at.buttonBlock, '<div className="space-y-2">\n      ', '\n      </div>', 'div no botão')],
+    ['fragmento em volta do alerta', wrapNode(source, at.alertBlock, '<>\n      ', '\n      </>', 'fragmento no alerta')],
+    ['fragmento em volta do botão', wrapNode(source, at.buttonBlock, '<>\n      ', '\n      </>', 'fragmento no botão')],
+    ['alerta em ternário', replaceNode(source, at.alertBlock, `{error ? ${points.alertRight} : null}`, 'ternário')],
+    ['id no alerta', insertAt(source, atRf38.afterRole, ' id="erro-leitura-local"', 'id')],
+    ['data-testid no alerta', insertAt(source, atRf38.afterRole, ' data-testid="erro-leitura"', 'data-testid')],
+    ['aria-live="assertive" no alerta', insertAt(source, atRf38.afterRole, ' aria-live="assertive"', 'aria-live')],
+    ['aria-describedby no botão', insertAt(source, at.describedBy, '\n          aria-describedby="local-extraction-title"', 'aria-describedby')],
+    ['className com sm:hidden', replaceNode(source, atRf38.iconClass, atRf38.iconClass.getText().replace(/"$/, ' sm:hidden"'), 'sm:hidden')],
+    ['disabled={(disabled)}', replaceNode(source, atRf38.disabled, 'disabled={(disabled)}', 'parênteses')],
+    ['disabled={!!disabled}', replaceNode(source, atRf38.disabled, 'disabled={!!disabled}', '!!')],
+    ['onClick em bloco', withRetryClick(source, 'onClick={() => { void extract() }}', 'onClick em bloco')],
+  ]
+  for (const [label, altered] of variants) {
+    assert.notEqual(altered, source, label)
+    assert.deepEqual(rf81Problems(altered), [], label)
+  }
+})

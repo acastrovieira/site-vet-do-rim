@@ -1,0 +1,327 @@
+schema: 1
+storyId: REL-FIX-080
+story: 'REL-FIX-080'
+title: 'Autoteste do React simulado: render a mais quando setState e renderizarDeNovo() acontecem juntos; desmonte que roda só a primeira limpeza (item B-117), só teste'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante. AC1 a AC5 e AC7 a AC10 cumpridos e conferidos pelo @qa por execução; AC6 cumprido no
+  sentido ("o total só cresce") e excedido na letra: o @dev acrescentou um quarto caso, o reforço (9), em commit
+  separado (eff0dc3), e os totais ficam base + 4 (autoteste 5 → 9, quatro arquivos 35 → 39, npm test 2364 → 2368) em
+  vez de base + 3. O @qa recomenda manter o (9) (DOC-RF80-01, low), o que exige anotação do @po no AC6 antes do merge
+  (COND-RF80-02). Só teste: o diff contra 1ab2135 toca só o autoteste (91 linhas +, 0 -) e a story; stub react.mjs
+  byte a byte igual; nada em web/src, .github, package.json, supabase, .aiox-core, plano ou STATUS. Os três casos
+  (6), (7) e (8) são o texto da "Proposta" da story, sem ajuste (diff vazio). Vermelho/verde refeitos em cópias
+  próprias: Q1, Q24, Q27, PO1 e PO2 vivos na base (35/35) e mortos na cabeça, cada um só pelo caso certo, nos quatro
+  arquivos (38/39) e no npm test inteiro (2367/2368). Gate local na raiz do worktree: lint 0, typecheck 0, npm test
+  2368/2368 (base 2364 medida pelo @qa + 4), "Piso de cobertura: OK.", check:migrations PASS. Autoteste rodado 20
+  vezes seguidas: 20/20 verdes (9/9 em cada). Ataque com 21 mutantes próprios: 7 mortos (3 deles só pelos casos
+  novos), 3 equivalentes provados, 11 vivos fora do escopo da B-117 que viram 4 achados low (TEST-RF80-01 a 04, cada
+  um morto por uma sonda curta medida) e 2 info.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-12T23:59:00Z'
+base: 1ab2135
+head: a1e3e61
+main: dbbffd5
+branch: 'local/b117 (worktree wt-b117, sobre origin/main dbbffd5; sem push, sem PR)'
+commits_reviewed: >-
+  3285845 (casos (6), (7) e (8), @dev), eff0dc3 (reforço (9), @dev, desvio do AC6 registrado como AUTO-DECISION),
+  a1e3e61 (story do @dev). Base de comparação 1ab2135 (story validada pelo @po, GO 9/10); 1ab2135 e 10b2ebe só
+  mudam a story sobre dbbffd5.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review) → mantido (motivo: a missão limita o @qa ao gate e à seção
+  QA Results; o orquestrador põe Done depois do merge).
+
+environment:
+  worktree: 'lint, typecheck, npm test e check:migrations da raiz do worktree, na cabeça a1e3e61 (Node v22.23.5, web/node_modules por link).'
+  copias: >-
+    Três cópias git archive em /tmp/claude-0/s/720494000742/scratchpad/qa-b117/ (base = 1ab2135, tres = 3285845, head =
+    HEAD), cada uma com web/node_modules por link. Script próprio (qa-b117/tools/mut.mjs, fora das cópias) aplica um
+    mutante por vez por substituição de trecho com ocorrência única conferida, roda os quatro arquivos com node --test
+    (reporter tap, --test-timeout=15000, timeout do processo 120 s), restaura o stub; cmp contra o stub do worktree
+    no fim de cada rodada: igual. Outro script (qa-b117/tools/suite.mjs) roda o npm test inteiro por mutante. Sondas
+    s3 a s7 só no autoteste da cópia head, restaurado depois (cmp igual ao worktree). O worktree não recebeu mutante,
+    sonda nem protótipo.
+  nota_tempo_de_execucao: >-
+    A primeira rodada nas cópias tres e head travou no QA14 (efeito que não atualiza a lista; o caso (8) entra em
+    laço de renders): processos encerrados pelo @qa, stubs restaurados e conferidos, rodada refeita com timeout. QA14
+    morre de qualquer forma (14 testes vermelhos na base).
+
+diff_scope:
+  comando: 'git diff 1ab2135..HEAD --name-only'
+  arquivos:
+    - 'M web/tests/unit/support-componente-react-simulado.test.ts (3285845: +68; eff0dc3: +23; 0 linhas -)'
+    - 'M docs/stories/REL-FIX-080.autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.md'
+  protegidos: >-
+    git diff 1ab2135..HEAD --stat -- web/tests/unit/support web/src .github package.json web/package.json supabase
+    .aiox-core docs/plano-conclusao-2026-12.md docs/STATUS.md: vazio. stubs/react.mjs igual (cmp) na base, na cabeça e
+    no worktree.
+  arquivo_de_teste: >-
+    Um hunk (@@ -154,3 +154,94 @@), só linhas +: os 5 casos REL-FIX-067 AC2 (1) a (5) sem diff. Contagens (@qa):
+    base 156 linhas, 5 test(, 24 assert.; depois de 3285845 224, 8, 37; cabeça 247, 9, 41. Executados: autoteste
+    5 → 8 → 9; quatro arquivos 35 → 38 → 39; três que usam o stub 29 → 32 → 33; npm test 2364 → 2367 → 2368.
+  texto_dos_casos: 'Casos (6), (7) e (8) de 3285845 iguais ao bloco ts da "Proposta" da story (diff vazio).'
+  only_skip_console: 'Nenhum skip, todo, only, console. nem import novo nas linhas acrescentadas; npm test: skipped 0, todo 0, cancelled 0.'
+  caracteres: '0 caractere de categoria Cf, Co, Cs, Cc, Zl, Zp, Zs fora o espaço, nem tabulação, nas 91 linhas acrescentadas (varredura por script).'
+  consumidores_do_stub: >-
+    grep em web/tests, web/src e web/scripts: stubs/react.mjs é carregado pelo autoteste e, por componente.ts e
+    componente-hooks.mjs, por lab-export-download-links-comportamento.test.ts e use-accessible-dialog-foco-inicial.test.ts.
+    lab-export-download-links.test.ts usa support/render (React real); support/characterization tem stub próprio.
+    Confere com a divergência registrada na story (D2).
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: 2368 tests, 2368 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo. src/lib/** linhas 95.06% (piso 93%),
+    branches 94.40% (92%), funções 94.87% (92%); src/app/api/** linhas 93.95% (91%), branches 91.94% (84%), funções
+    95.12% (94%); "Piso de cobertura: OK.".
+  base: 'npm test na cópia de 1ab2135: 2364/2364, "Piso de cobertura: OK.", mesmas porcentagens.'
+  tres_casos: 'npm test na cópia de 3285845 (sem o reforço): 2367/2367, "Piso de cobertura: OK.".'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s)".'
+  repeticoes: >-
+    Autoteste isolado rodado 20 vezes seguidas na cabeça (node --test, com outras suítes rodando na máquina ao
+    mesmo tempo): 20/20 verdes, 9/9 em cada, nenhuma falha intermitente. Os casos (6), (8) e (9) esperam com
+    await setImmediate (proximaVolta), sem timer nem relógio: a ordem microtarefa, setImmediate é determinística no
+    laço de eventos do Node.
+
+mutations:
+  regra: 'Morto = pelo menos 1 teste vermelho nos quatro arquivos. Contagens do @qa. Colunas: base 1ab2135 (35), tres 3285845 (38), cabeça (39).'
+  obrigatorios_ac4:
+    - {id: Q1, aplicacao: 'microtarefa sem conferir a flag', base: 'vivo 35/35', tres: 'morto 37/38', cabeca: 'morto 38/39', cai: 'só o (6)', suite: 'npm test 2367/2368, só o (6)'}
+    - {id: Q24, aplicacao: 'desmonte: primeira limpeza e break', base: 'vivo 35/35', tres: 'morto 37/38', cabeca: 'morto 38/39', cai: 'só o (7)', suite: 'npm test 2367/2368, só o (7)'}
+    - {id: Q27, aplicacao: 'desmonte em ordem inversa (slice().reverse())', base: 'vivo 35/35', tres: 'morto 37/38', cabeca: 'morto 38/39', cai: 'só o (7)', suite: 'npm test 2367/2368, só o (7)'}
+    - {id: PO1, aplicacao: 'flag limpa no fim de renderizar(), depois dos efeitos', base: 'vivo 35/35', tres: 'morto 37/38', cabeca: 'morto 38/39', cai: 'só o (8)', suite: 'npm test 2367/2368, só o (8)'}
+    - {id: PO2, aplicacao: 'montado = false depois do laço das limpezas', base: 'vivo 35/35', tres: 'morto 37/38', cabeca: 'morto 38/39', cai: 'só o (8)', suite: 'npm test 2367/2368, só o (8)'}
+  do_dev_refeitos:
+    - {id: DEV2, aplicacao: 'setter depois do desmonte conta e não retorna', base: 'vivo', tres: 'vivo 38/38', cabeca: 'morto 38/39, só o (9)'}
+    - {id: DEV7, aplicacao: 'setter confere valor igual antes de conferir o desmonte', base: 'vivo', tres: 'vivo 38/38', cabeca: 'morto 38/39, só o (9)'}
+  proprios_do_qa:
+    - {id: QA01, natureza: agendamento, aplicacao: 'queueMicrotask trocado por setImmediate', base: vivo, tres: vivo, cabeca: 'vivo 39/39', julgamento: 'TEST-RF80-01; sonda s3 mata'}
+    - {id: QA02, natureza: agendamento, aplicacao: 'microtarefa dentro de microtarefa', base: vivo, tres: vivo, cabeca: 'vivo 39/39', julgamento: 'TEST-RF80-01; sonda s3 mata'}
+    - {id: QA03, natureza: agendamento, aplicacao: 'microtarefa chama renderizarDeNovo() em vez de renderizar()', base: vivo, tres: vivo, cabeca: vivo, julgamento: 'EQUIVALENTE: a microtarefa já sai se !montado (react.mjs:50) e renderizarDeNovo() só acrescenta a mesma conferência (:110) antes de renderizar(); tudo síncrono, sem await entre as duas'}
+    - {id: QA04, natureza: flag, aplicacao: 'flag limpa depois de chamar o componente, antes dos efeitos', base: vivo, tres: vivo, cabeca: vivo, julgamento: 'INFO-RF80-01: só muda setState feito no corpo do render, que o cabeçalho não promete'}
+    - {id: QA05, natureza: flag, aplicacao: 'agendarRender sai também se !montado', base: vivo, tres: vivo, cabeca: vivo, julgamento: 'EQUIVALENTE: agendarRender só é chamado pelo setter (:40), depois de sair se !montado (:33-36), no mesmo passo síncrono'}
+    - {id: QA06, natureza: 'limpezas do desmonte e lista de dependências', aplicacao: 'desmonte só roda a limpeza de efeito com lista (Array.isArray(hook.deps))', base: vivo, tres: vivo, cabeca: 'vivo 39/39', julgamento: 'TEST-RF80-02; sonda s4 mata'}
+    - {id: QA07, natureza: 'limpezas do desmonte', aplicacao: 'desmonte pula efeito com lista vazia', base: 'morto 34/35', tres: 'morto 35/38', cabeca: 'morto 36/39', julgamento: 'morto ((g) da LAB-FIX-016, (7), (8))'}
+    - {id: QA08, natureza: 'contagem depois do desmonte', aplicacao: 'desmontar() zera setStateDepoisDoDesmonte depois das limpezas', base: 'vivo 35/35', tres: 'morto 37/38', cabeca: 'morto 38/39', julgamento: 'morto só pelo (8)'}
+    - {id: QA09, natureza: 'limpezas do desmonte', aplicacao: 'desmonte apaga hook.limpeza depois de rodar', base: vivo, tres: vivo, cabeca: vivo, julgamento: 'INFO-RF80-02: só muda um segundo desmontar(), que nenhum consumidor faz'}
+    - {id: QA10, natureza: montado, aplicacao: 'montado = false só depois do primeiro hook do laço do desmonte', base: vivo, tres: vivo, cabeca: 'vivo 39/39', julgamento: 'TEST-RF80-04; sondas s6 e s7 matam'}
+    - {id: QA11, natureza: 'setState depois do desmonte', aplicacao: 'setter desmontado guarda o valor (não função) em hook.valor', base: vivo, tres: vivo, cabeca: vivo, julgamento: 'EQUIVALENTE: depois do desmonte hook.valor não é lido por ninguém (renderizarDeNovo lança em :110, a microtarefa sai em :50, o setter retorna em :35 antes de ler o valor em :37-38)'}
+    - {id: QA12, natureza: 'contagem depois do desmonte', aplicacao: 'só conta setState desmontado com valor diferente', base: vivo, tres: 'vivo 38/38', cabeca: 'morto 38/39', julgamento: 'morto só pelo (9)'}
+    - {id: QA13, natureza: 'lista de dependências', aplicacao: 'lista de tamanho diferente conta como igual', base: vivo, tres: vivo, cabeca: vivo, julgamento: 'INFO-RF80-01: comportamento não prometido (o React real avisa e compara o prefixo)'}
+    - {id: QA14, natureza: 'lista de dependências', aplicacao: 'useEffect não guarda a lista nova', base: 'morto 21/35', tres: 'morto (laço de renders no (8))', cabeca: 'morto 21/36 (3 sem desfecho)', julgamento: morto}
+    - {id: QA15, natureza: 'lista de dependências', aplicacao: 'compara só o primeiro item da lista', base: vivo, tres: vivo, cabeca: 'vivo 39/39', julgamento: 'TEST-RF80-03; sonda s5 mata'}
+    - {id: QA16, natureza: renderizarDeNovo, aplicacao: 'renderizarDeNovo() não renderiza se há render agendado', base: 'vivo 35/35', tres: 'morto 37/38', cabeca: 'morto 38/39', julgamento: 'morto só pelo (6)'}
+    - {id: QA17, natureza: renderizarDeNovo, aplicacao: 'renderizarDeNovo() sem conferir montado', base: vivo, tres: vivo, cabeca: 'vivo 39/39', julgamento: 'TEST-RF80-04; sonda s7 mata'}
+    - {id: QA18, natureza: renderizarDeNovo, aplicacao: 'renderizarDeNovo() agenda em vez de renderizar', base: 'morto 32/35', tres: 'morto 34/38', cabeca: 'morto 35/39', julgamento: morto}
+    - {id: QA19, natureza: 'ordem das limpezas no render', aplicacao: 'todas as limpezas antes de todos os efeitos', base: vivo, tres: vivo, cabeca: vivo, julgamento: 'INFO-RF80-01: ordem não prometida (é a do React real)'}
+    - {id: QA20, natureza: 'ordem dos efeitos', aplicacao: 'efeitos em ordem inversa', base: 'morto 34/35', tres: 'morto 37/38', cabeca: 'morto 38/39', julgamento: 'morto (caso 2 da REL-FIX-067)'}
+    - {id: QA21, natureza: 'número de limpezas', aplicacao: 'segundo desmontar() não roda nada', base: vivo, tres: vivo, cabeca: vivo, julgamento: 'INFO-RF80-02'}
+  sondas: >-
+    Cinco testes temporários só no autoteste da cópia head (restaurado): s3 setState e await Promise.resolve() dá
+    renders 2; s4 desmonte roda a limpeza de efeito sem lista; s5 efeito com lista ['fixo', b] roda de novo quando só
+    b muda; s6 setState na limpeza de um efeito declarado antes do useState é contado; s7 renderizarDeNovo() depois do
+    desmonte lança. Stub de hoje 44/44; QA01 e QA02 caem em s3, QA06 em s4, QA15 em s5, QA10 em s6 e s7, QA17 em s7;
+    QA04, QA09, QA13, QA19 e QA21 seguem vivos (info).
+  balanco: >-
+    Obrigatórios: 5 de 5 vivos na base e mortos na cabeça pelo caso certo. Próprios: 21 (agendamento, flag, ordem e
+    número de limpezas, montado, contagem depois do desmonte, lista de dependências, renderizarDeNovo): 7 mortos
+    (QA08, QA12 e QA16 só pelos casos novos), 3 equivalentes provados (QA03, QA05, QA11), 6 vivos com achado low
+    (QA01, QA02, QA06, QA10, QA15, QA17) e 5 vivos info (QA04, QA09, QA13, QA19, QA21).
+
+reforco_9:
+  julgamento: >-
+    O caso (9) testa o que o cabeçalho do stub promete em react.mjs:9-10 ("Depois do desmonte, o setState é ignorado
+    e contado em setStateDepoisDoDesmonte"): "ignorado" (a função de atualização não roda, nada renderiza) e "contado"
+    (toda chamada, também com valor igual). Mata de fato DEV2 e DEV7 (vivos com os três casos, 38/38; mortos na
+    cabeça, 38/39, só pelo (9)) e também o QA12 próprio do @qa (o contador só conta valor novo), achado de forma
+    independente. É a mesma região do PO2, que o @po já trouxe para o escopo: o contador é o que os testes de
+    componente usam para flagrar setState depois do desmonte, e DEV7 e QA12 o fazem subcontar. Não é, porém, "o que
+    sobra do gate da REL-FIX-067" (nem TEST-RF67-01 nem TEST-RF67-02): é aumento de escopo pequeno (23 linhas, um
+    commit separado e descartável), e o AC6 fixa base + 3.
+  recomendacao: >-
+    Manter eff0dc3. Os totais do AC6 ficam base + 4: autoteste 5 → 9, quatro arquivos 35 → 39, três que usam o stub
+    29 → 33, npm test 2364 → 2368 (ou a base do main + 4). Exige anotação do @po no AC6 (ou na seção de decisões),
+    sem editar o texto dos casos (COND-RF80-02). Se o @po preferir o escopo de três casos, descartar eff0dc3 não muda
+    os casos (6) a (8) (medido: 2367/2367 na cópia de 3285845) e DEV2, DEV7 e QA12 voltam a ficar vivos (vão para a
+    linha B-NN).
+  severidade: 'low (DOC-RF80-01).'
+
+seven_checks:
+  1_requisitos: 'PASS com ressalva. AC1 a AC10 rastreados abaixo; AC6 excedido (base + 4), pendente de anotação do @po.'
+  2_padroes: 'PASS. lint 0; node:test e node:assert/strict; esperados à mão; comparação por igualdade; só Setter e proximaVolta já declarados; nomes REL-FIX-080 ACn (n) da D3.'
+  3_testes: 'PASS. +4 testes; Q1, Q24, Q27, PO1 e PO2 mortos pelo caso certo; 21 mutantes próprios; 4 achados low fora do escopo (TEST-RF80-01 a 04).'
+  4_funcional_regressao: 'PASS. Nenhuma mudança de produto nem de suporte; stub igual; suíte inteira verde; 20/20 repetições.'
+  5_seguranca: 'PASS. Só teste; dados sintéticos (números e letras); sem log, rede, segredo nem PII.'
+  6_desempenho: 'PASS. Casos sem timer nem espera real; uma volta de setImmediate por await.'
+  7_documentacao: 'PASS com ressalva. Dev Agent Record completo, desvio do AC6 registrado como AUTO-DECISION e em commit separado; File List real certa; falta só a anotação do @po no AC6 (DOC-RF80-01).'
+
+ac_trace:
+  AC1: 'CUMPRIDO. Caso (6) igual ao texto da Proposta; Q1 derruba só ele (3 !== 2 nos renders, segundo o @dev; refeito pelo @qa: vermelho só no (6)).'
+  AC2: 'CUMPRIDO. Caso (7): três efeitos com [], efeito:b na montagem, limpeza:a e limpeza:c em ordem no desmonte (D1).'
+  AC3: 'CUMPRIDO. Caso (8) com os esperados do AC (renders 1/arvore 0; 2/1; 2/1 e setStateDepoisDoDesmonte 1).'
+  AC4: 'CUMPRIDO. Q1 (6), Q24 e Q27 (7), PO1 e PO2 (8): 37/38 nos quatro arquivos com os três casos, 38/39 na cabeça, 2367/2368 no npm test inteiro; stub de hoje 38/38 e 39/39.'
+  AC5: 'CUMPRIDO. Só linhas + (91); os 5 nomes REL-FIX-067 AC2 (1) a (5) iguais; os 29 testes dos três arquivos que usam o stub e os 6 do quarto passam sem edição.'
+  AC6: 'CUMPRIDO NO SENTIDO, EXCEDIDO NA LETRA. Com os três casos: 5 → 8, 35 → 38, 2364 → 2367 (medido nas cópias). Na cabeça, com o reforço (9): 5 → 9, 35 → 39, 2364 → 2368. DOC-RF80-01, COND-RF80-02.'
+  AC7: 'CUMPRIDO. lint 0, typecheck 0, npm test 2368/2368, skipped 0, "Piso de cobertura: OK.".'
+  AC8: 'CUMPRIDO. git diff --stat origin/main dos protegidos (web/src, web/tests/unit/support, .github, .aiox-core, supabase, plano, STATUS): vazio; react.mjs e componente.ts sem diff.'
+  AC9: 'CUMPRIDO. 0 caractere invisível; sem console.; sem import novo; dados sintéticos.'
+  AC10: 'CUMPRIDO. Dev Agent Record com base, vermelho e verde; este gate e a QA Results da story.'
+
+issues:
+  - id: DOC-RF80-01
+    severity: low
+    category: process
+    owner: '@po'
+    blocking: false
+    status: open
+    finding: >-
+      O reforço (9) (eff0dc3) está fora dos três casos pedidos pelos ACs e leva os totais do AC6 a base + 4 (autoteste
+      9, quatro arquivos 39, npm test 2368) em vez de base + 3. Registrado pelo @dev como AUTO-DECISION e em commit
+      separado. O caso testa promessa escrita do stub (react.mjs:9-10) e mata DEV2, DEV7 e QA12, vivos com os três casos.
+    recommendation: 'Manter eff0dc3; o @po anota no AC6 os totais base + 4 (COND-RF80-02). Alternativa: descartar eff0dc3 e mandar DEV2, DEV7 e QA12 para a linha B-NN.'
+  - id: TEST-RF80-01
+    severity: low
+    category: tests
+    owner: '@dev (linha B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      O cabeçalho promete o render do setState "numa microtarefa (queueMicrotask)" (react.mjs:4-7), mas nenhum teste
+      distingue microtarefa de tarefa: trocar por setImmediate (QA01) ou por microtarefa dentro de microtarefa (QA02)
+      passa nos quatro arquivos (39/39), porque todo consumidor espera com setImmediate (proximaVolta no autoteste,
+      componente.ts:86-88). Hoje sem efeito nos testes de componente; um teste futuro que espere só uma promessa
+      (await Promise.resolve()) veria o stub divergir da promessa escrita.
+    recommendation: 'Caso curto: setState e await Promise.resolve(); renders 2 (sonda s3, verde hoje, mata QA01 e QA02).'
+  - id: TEST-RF80-02
+    severity: low
+    category: tests
+    owner: '@dev (linha B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      O desmonte que só roda a limpeza de efeito com lista (QA06, Array.isArray(hook.deps)) passa nos quatro arquivos
+      (39/39): os casos com desmontar() só usam efeitos com lista; o caso 2 tem efeito sem lista e não desmonta. Mesma
+      região da TEST-RF67-02; o cabeçalho (:13-14) promete "no desmonte, roda as limpezas".
+    recommendation: 'Caso curto: efeito sem lista com limpeza, desmontar(), limpeza no registro (sonda s4, verde hoje, mata QA06).'
+  - id: TEST-RF80-03
+    severity: low
+    category: tests
+    owner: '@dev (linha B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      Comparar só o primeiro item da lista de dependências (QA15) passa nos quatro arquivos (39/39): o autoteste só usa
+      listas de um item ou vazias. Um consumidor real tem lista de dois itens (web/src/hooks/useAccessibleDialog.ts:37,
+      [closeDisabled, onClose]), e o cabeçalho (:13) promete rodar "quando deps muda".
+    recommendation: 'Caso curto: lista de dois itens, muda só o segundo, o efeito roda de novo (sonda s5, verde hoje, mata QA15).'
+  - id: TEST-RF80-04
+    severity: low
+    category: tests
+    owner: '@dev (linha B-NN)'
+    blocking: false
+    status: open
+    finding: >-
+      Duas garantias do desmonte sem teste: renderizarDeNovo() depois do desmonte lança (react.mjs:110), e tirar a
+      conferência (QA17) passa nos quatro arquivos (39/39), deixando um teste renderizar um componente desmontado sem
+      aviso; e montado = false antes da primeira limpeza vale em qualquer posição de hook: marcá-lo só depois do
+      primeiro hook do laço (QA10) passa, porque o caso (8) declara o useState antes do efeito.
+    recommendation: 'Dois casos curtos (sondas s6 e s7, verdes hoje): limpeza de efeito declarado antes do useState conta o setState; renderizarDeNovo() depois do desmonte lança.'
+  - id: INFO-RF80-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Vivos fora de qualquer promessa do cabeçalho: flag limpa entre o componente e os efeitos (QA04, só muda setState no
+      corpo do render); lista de tamanho diferente vista como igual (QA13); todas as limpezas antes de todos os efeitos
+      no render (QA19, é a ordem do React real, não conferida por execução).
+    recommendation: 'Nenhuma ação; só se uma story mudar o contrato do stub.'
+  - id: INFO-RF80-02
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: accepted
+    finding: >-
+      Um segundo desmontar() roda as limpezas de novo no stub de hoje; apagar a limpeza depois de rodar (QA09) ou sair
+      no segundo desmonte (QA21) passa. Nenhum consumidor desmonta duas vezes (use-accessible-dialog-foco-inicial.test.ts
+      guarda com desmontado; o React não desmonta duas vezes).
+    recommendation: 'Nenhuma ação.'
+
+conditions:
+  - id: COND-RF80-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total igual à base do main mais N (N = 4 com o reforço
+      (9); N = 3 se eff0dc3 for descartado) e "Piso de cobertura: OK."; os testes REL-FIX-080 ok; web/src, .github e o
+      stubs/react.mjs sem diff no PR.
+  - id: COND-RF80-02
+    owner: '@po'
+    blocking: true
+    status: open
+    condition: >-
+      Antes do merge, o @po anota na story a aceitação do reforço (9) e os totais do AC6 em base + 4 (autoteste 5 → 9,
+      quatro arquivos 35 → 39, três que usam o stub 29 → 33, npm test 2364 → 2368), ou decide descartar eff0dc3.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF80-01).'
+  - 'Mensagens de falha (3 !== 2, 1 !== 2, 0 !== 1) dos obrigatórios: o @qa conferiu o caso que cai, não o texto da mensagem (o @dev as registrou).'
+  - 'Mutantes da tabela da story fora dos obrigatórios (Q25, Q26, Q28, PO3 a PO7, Q2) e DEV1, DEV3 a DEV6, DEV8: não refeitos pelo @qa (medidos pelo @dev e pelo @po); QA07, QA14, QA18 e QA20 cobrem as mesmas regiões.'
+  - 'Mutantes próprios no npm test inteiro: só nos quatro arquivos (são todos os que carregam o stub; grep acima). Os cinco obrigatórios rodaram também no npm test inteiro.'
+  - 'React real: ordem das limpezas no desmonte e renders com setState junto de render externo não comparados por execução.'
+  - 'E2E, build e check:predeploy: não rodados (só teste, sem web/src).'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+producao: 'Nada em produção; só teste.'
+
+next_steps:
+  - '@po: COND-RF80-02 (anotar o AC6 em base + 4 ou descartar eff0dc3).'
+  - '@devops: abrir o PR da B-117 e conferir COND-RF80-01.'
+  - 'Orquestrador: linha B-117 com closure_proposals.linha_implementada; se quiser, linha nova com closure_proposals.linha_nova (TEST-RF80-01 a 04); colar closure_proposals.closure_rel_fix_080 no fim do gate da REL-FIX-067 depois do merge.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o gate da REL-FIX-067. Cada linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e exatamente 7 barras verticais, sem barra dentro de
+    célula (conferido por script). Responsáveis, dependência, estimativa e critério da B-117 são os da linha atual;
+    o critério alinhado da story ("Texto proposto para o plano") fica a critério do orquestrador. A linha nova usa o
+    marcador B-NN. Os totais supõem que eff0dc3 fica (COND-RF80-02); se for descartado, trocar 2368 por 2367 e "+ 4"
+    por "+ 3" e tirar o trecho do reforço (9).
+  linha_implementada: |-
+    | B-117 | **Implementada em 2026-12-12, aguardando CI do PR e merge** (story `REL-FIX-080`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, `docs/qa/gates/REL-FIX-080-autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.yml`: AC1 a AC10 cumpridos, AC6 excedido; só teste, só `web/tests/unit/support-componente-react-simulado.test.ts` e a story mudam, `stubs/react.mjs` sem diff, nada em `web/src`; casos (6), (7) e (8) no fim do autoteste e o reforço (9) do `@dev` (setState depois do desmonte contado mesmo com valor igual, sem chamar a função de atualização), aceito pelo `@po` com os totais do AC6 em base + 4; `npm test` 2368 de 2368 (base 2364 + 4), "Piso de cobertura: OK.", `lint` e `typecheck` verdes; refeitos em cópia, Q1, Q24, Q27, PO1 e PO2 vivos na base e mortos na cabeça, cada um pelo caso certo, nos quatro arquivos e na suíte inteira; autoteste 20 vezes seguidas sem falha; dos 21 mutantes próprios do `@qa`, 7 morrem, 3 são equivalentes e sobram quatro achados low fora do escopo, TEST-RF80-01 a TEST-RF80-04, que vão para a B-NN). React simulado dos testes de componente, o que sobra do gate da `REL-FIX-067` (B-90), só teste, em `web/tests/unit/support-componente-react-simulado.test.ts`: (1) TEST-RF67-01 (low): a microtarefa de `web/tests/unit/support/componente/stubs/react.mjs` sem conferir a flag de agendamento passa nos quatro arquivos que o gate da `REL-FIX-067` rodou (três usam o stub; `lab-export-download-links.test.ts` usa o React real) e dá um render a mais quando um `setState` e um `renderizarDeNovo()` acontecem no mesmo instante; (2) TEST-RF67-02 (low): o desmonte que roda só a primeira limpeza passa, porque o autoteste só tem um efeito com limpeza. Um caso curto no autoteste para cada; sem mudar `web/src`. Fica fora da B-93 (a `REL-FIX-069` não toca no stub nem neste autoteste). Na validação, o `@po` achou mais dois mutantes vivos na mesma região (flag limpa no fim do render, depois dos efeitos; `montado = false` depois das limpezas do desmonte); um terceiro caso curto mata os dois. Baixa prioridade | `@dev` `@qa` | B-90 | 0,05 d | Teste que falha com a microtarefa sem conferir a flag e com o desmonte que roda só a primeira limpeza e passa no stub de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_nova: |-
+    | B-NN | React simulado dos testes de componente, o que sobra do gate da `REL-FIX-080` (B-117), só teste, em `web/tests/unit/support-componente-react-simulado.test.ts`, sem mudar o `stubs/react.mjs` nem `web/src`: (1) TEST-RF80-01 (low): o cabeçalho promete o render do `setState` numa microtarefa, mas trocar `queueMicrotask` por `setImmediate` ou por microtarefa dentro de microtarefa passa nos quatro arquivos, porque todo teste espera com `setImmediate`; (2) TEST-RF80-02 (low): o desmonte que só roda a limpeza de efeito com lista passa, porque nenhum caso desmonta efeito sem lista; (3) TEST-RF80-03 (low): comparar só o primeiro item da lista de dependências passa, porque o autoteste só usa listas de um item, e `web/src/hooks/useAccessibleDialog.ts` usa lista de dois; (4) TEST-RF80-04 (low): `renderizarDeNovo()` depois do desmonte sem lançar passa, e `montado = false` marcado só depois do primeiro hook do laço do desmonte passa, porque o caso (8) declara o `useState` antes do efeito. Um caso curto para cada, já medido em sonda do `@qa` (verde no stub de hoje). Baixa prioridade | `@dev` `@qa` | B-117 | 0,05 d | Teste que falha com cada um dos seis mutantes do gate da `REL-FIX-080` (QA01, QA02, QA06, QA10, QA15, QA17) e passa no stub de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_080: |-
+    closure_rel_fix_080:
+      data: '2026-12-12'
+      story: 'REL-FIX-080 (B-117)'
+      gate: 'docs/qa/gates/REL-FIX-080-autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.yml (CONCERNS, não bloqueante)'
+      pr: <pr>
+      merge: '<sha>'
+      fecha:
+        - id: TEST-RF67-01
+          status: closed
+          como: >-
+            Caso REL-FIX-080 AC1 (6) no autoteste: setState e renderizarDeNovo() no mesmo instante, await, renders 2.
+            Q1 (microtarefa sem conferir a flag) vivo na base (35/35) e morto na cabeça só pelo (6), nos quatro
+            arquivos e no npm test inteiro.
+        - id: TEST-RF67-02
+          status: closed
+          como: >-
+            Caso REL-FIX-080 AC2 (7): três efeitos com [] (limpeza, sem limpeza, limpeza), as duas limpezas em ordem
+            no desmonte. Q24 (só a primeira limpeza) e Q27 (ordem inversa) vivos na base e mortos na cabeça só pelo (7).
+      acrescentado: >-
+        Caso (8) do @po (PO1, flag limpa no fim do render; PO2, montado = false depois das limpezas) e reforço (9) do
+        @dev (DEV2, DEV7, QA12: setState depois do desmonte ignorado e contado), aceito pelo @po com o AC6 em base + 4.
+      resta: >-
+        Nada da REL-FIX-067. Achados novos do gate da REL-FIX-080, todos low e fora do escopo da B-117: TEST-RF80-01
+        (microtarefa não distinguida de tarefa), TEST-RF80-02 (limpeza de efeito sem lista no desmonte), TEST-RF80-03
+        (lista de dependências com mais de um item) e TEST-RF80-04 (renderizarDeNovo depois do desmonte; montado antes
+        da primeira limpeza em qualquer posição de hook), propostos como linha nova do plano (B-NN).

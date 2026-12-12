@@ -446,7 +446,34 @@ Mortos com os três casos: Q1, Q24, Q25, Q26, Q27, Q28, PO1 a PO7, Q2, DEV1, DEV
 
 ## QA Results
 
-(A preencher pelo `@qa`.)
+Quinn (`@qa`), 2026-12-12, task `qa-gate` em modo YOLO. Gate: `docs/qa/gates/REL-FIX-080-autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.yml`.
+
+**Veredito: CONCERNS, não bloqueante.** AC1 a AC5 e AC7 a AC10 cumpridos; AC6 cumprido no sentido e excedido na letra (reforço (9): base + 4 em vez de base + 3), pendente de anotação do `@po` (COND-RF80-02).
+
+Medido pelo `@qa` em cópias próprias `git archive` (`1ab2135`, `3285845` e a cabeça), `web/node_modules` por link; a árvore não recebeu mutante nem sonda.
+
+| Conferência | Resultado |
+|---|---|
+| Escopo (`git diff 1ab2135..HEAD`) | Só o autoteste (91 linhas `+`, 0 `-`, um hunk) e a story; `stubs/react.mjs` igual (`cmp`); nada em `web/src`, `.github`, `package.json`, `supabase`, `.aiox-core`, plano, `STATUS.md` |
+| Texto dos casos (6) a (8) | Igual ao bloco da "Proposta" (`diff` vazio) |
+| Contagens do autoteste | 156 → 224 → 247 linhas; `test(` 5 → 8 → 9; `assert.` 24 → 37 → 41; executados 5 → 8 → 9 |
+| Quatro arquivos / três que usam o stub | 35 → 38 → 39 / 29 → 32 → 33 |
+| `npm test` | base 2364/2364; com os três casos 2367/2367; cabeça (worktree) **2368/2368**, `skipped 0`; `src/lib/**` linhas 95.06%, `src/app/api/**` linhas 93.95%; "Piso de cobertura: OK." |
+| `lint`, `typecheck`, `check:migrations` | exit 0, exit 0, PASS (45 arquivos) |
+| Q1, Q24, Q27, PO1, PO2 | vivos na base (35/35); mortos na cabeça (38/39), cada um só pelo caso certo ((6); (7); (7); (8); (8)); no `npm test` inteiro 2367/2368 |
+| 20 repetições do autoteste | 20/20 verdes (9/9), nenhuma falha intermitente; os casos esperam com `setImmediate`, sem timer |
+| Mutantes próprios (21) | 7 mortos (QA08, QA12, QA16 só pelos casos novos), 3 equivalentes provados, 6 vivos com achado low, 5 vivos info |
+
+**Reforço (9):** testa a promessa escrita do stub (`react.mjs:9-10`, "ignorado e contado"); mata DEV2 e DEV7 de fato (vivos com os três casos, mortos só pelo (9)) e também o QA12 do `@qa`, achado de forma independente. É aumento de escopo pequeno (não é TEST-RF67-01 nem TEST-RF67-02), na mesma região do PO2. **Recomendação: manter `eff0dc3`**; os totais do AC6 ficam base + 4 (autoteste 9, quatro arquivos 39, três 33, `npm test` 2368) e isso exige anotação do `@po` (DOC-RF80-01, low; COND-RF80-02).
+
+**Achados:** DOC-RF80-01 (low, reforço e AC6); TEST-RF80-01 (low, microtarefa não distinguida de tarefa: QA01, QA02); TEST-RF80-02 (low, limpeza de efeito sem lista no desmonte: QA06); TEST-RF80-03 (low, lista de dependências com mais de um item: QA15; `useAccessibleDialog.ts:37` usa dois); TEST-RF80-04 (low, `renderizarDeNovo()` depois do desmonte e `montado` antes da primeira limpeza em qualquer posição: QA17, QA10); INFO-RF80-01 e INFO-RF80-02. Os quatro TEST são fora do escopo da B-117, cada um morto por uma sonda curta medida (verde no stub de hoje); proposta de linha nova B-NN no gate.
+
+**Condições:** COND-RF80-01 (CI do PR verde na cabeça mesclada, total do "Quality Gates" = base do `main` + 4, ou + 3 se `eff0dc3` sair, e "Piso de cobertura: OK."); COND-RF80-02 (anotação do `@po` no AC6 ou descarte de `eff0dc3`).
+
+**Não executado:** CI do PR; texto das mensagens de falha dos obrigatórios; Q25, Q26, Q28, PO3 a PO7, Q2, DEV1, DEV3 a DEV6 e DEV8 (do `@dev` e do `@po`); mutantes próprios no `npm test` inteiro (só nos quatro arquivos, que são todos os que carregam o stub); React real; E2E, build, `check:predeploy`; CodeRabbit (CLI só no WSL do dono).
+
+`[AUTO-DECISION]` Status mantido em Ready for Review (motivo: o `@qa` só edita QA Results; Done é do orquestrador depois do merge).
+`[AUTO-DECISION]` Veredito CONCERNS em vez de PASS (motivo: AC6 excedido na letra até a anotação do `@po`; quatro achados low novos, nenhum bloqueante).
 
 ## Change Log
 

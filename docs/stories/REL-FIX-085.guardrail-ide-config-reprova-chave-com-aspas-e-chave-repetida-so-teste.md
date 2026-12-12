@@ -1,6 +1,6 @@
 # REL-FIX-085 — Guardrail do `core-config.yaml`: o leitor por texto passa a reprovar chave com aspas, chave repetida e as formas irmãs (só teste)
 
-**Status:** Ready (iteração 2) (2026-12-12; gate do `@qa` CONCERNS na iteração 1; o `@po` pediu iteração 2 mínima ao `@dev`, ver "Decisão do `@po` pós-gate", que prevalece sobre as seções anteriores no que conflitar; validada pelo `@po`, GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o desenho e as propostas do `@sm`)
+**Status:** Ready for Review (iteração 2 implementada pelo `@dev` em 2026-12-12, aguardando novo gate do `@qa`; ver "Dev Agent Record", subseção "Iteração 2") (2026-12-12; gate do `@qa` CONCERNS na iteração 1; o `@po` pediu iteração 2 mínima ao `@dev`, ver "Decisão do `@po` pós-gate", que prevalece sobre as seções anteriores no que conflitar; validada pelo `@po`, GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o desenho e as propostas do `@sm`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **D-07** de `docs/plano-conclusao-2026-12.md:200` (o que sobra do gate da `REL-FIX-078`, D-05): achados `RF78-01` e `RF78-02` (ambos low) de `docs/qa/gates/REL-FIX-078-coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.yml` (`issues:` em `:128-153`; mutantes do `@qa` Q5b, Q8 e Q9 em `:87`, `:90` e `:91`; linha proposta em `closure_proposals.linha_nova`, `:227-228`). Story de origem: `docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md` (Done, no `main`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,2 d** (decisão 6 do `@po`; a linha do plano diz 0,1 d; palpite, não medido). Baixa prioridade.
@@ -343,7 +343,7 @@ Template e executor: formato da casa (como `REL-FIX-078`); executor `@dev`, gate
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | 108 → 322 linhas (`git diff --numstat 1d4348e`: +231 −17). Comentário de método, limites e custo no cabeçalho (AC6); `isIgnorable`, `indentOf` e a partição de linhas como o YAML (AC4b); `show` (escape do que não é ASCII visível na mensagem); `directChildren` com nome do bloco, regra de forma, de recuo, de repetição e de comentário; `ideConfigs` e `ideSyncTargets` com parâmetro de texto (padrão: o arquivo real) e a regra na raiz, em `ide` e em `ideSync` (AC4a); auxiliares `variant`, `section`, `rejection`, `unrejected`; 5 testes novos `REL-FIX-085 AC1` a `AC5`. Os 2 testes de hoje sem edição |
+| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | Iteração 2: 322 → 422 linhas (`git diff --numstat dfbb4bd`: +119 −19); regra de U+000D sozinho (`rejectLoneCr`, chamada nos dois leitores); recorte embutido `CORE_CONFIG_RECORTE` como base de `variant` e `section`; AC5 com as contagens sobre o recorte e o arquivo real aprovado, com `claude-code` nos dois mapas; amostras novas para TEST-RF85-01 e TEST-RF85-03; cabeçalho corrigido (TEST-RF85-02). Iteração 1: 108 → 322 linhas (`git diff --numstat 1d4348e`: +231 −17). Comentário de método, limites e custo no cabeçalho (AC6); `isIgnorable`, `indentOf` e a partição de linhas como o YAML (AC4b); `show` (escape do que não é ASCII visível na mensagem); `directChildren` com nome do bloco, regra de forma, de recuo, de repetição e de comentário; `ideConfigs` e `ideSyncTargets` com parâmetro de texto (padrão: o arquivo real) e a regra na raiz, em `ide` e em `ideSync` (AC4a); auxiliares `variant`, `section`, `rejection`, `unrejected`; 5 testes novos `REL-FIX-085 AC1` a `AC5`. Os 2 testes de hoje sem edição |
 | `docs/stories/REL-FIX-085.guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.md` | status, caixas, File List, Dev Agent Record, Change Log |
 
 Nada em `.aiox-core/` (nem `core-config.yaml`), `web/src`, `.github/`, `supabase/` nem em outro teste.
@@ -380,7 +380,7 @@ Nada em `.aiox-core/` (nem `core-config.yaml`), `web/src`, `.github/`, `supabase
 
 ### Linhas trocadas (AC7)
 
-`git diff -U0 1d4348e` do arquivo: 17 linhas `-`, todas na lista do AC7 (números da base): `:21` `isIgnorable` e `:22` `indentOf` (AC4b, estritos); `:41`, `:44` a `:47` `directChildren` (assinatura com nome do bloco e `deeper`; o `continue` de recuo diferente e o `if (match)` que pulava a linha viram reprovação); `:57` `configLines` vira `yamlLines` (`\r\n`, `\r` ou `\n`); `:59`, `:60`, `:62`, `:65` (`ideConfigs`) e `:71`, `:72`, `:74`, `:76`, `:81` (`ideSyncTargets`): parâmetro de texto e nome do bloco nas chamadas. Nenhuma troca afrouxa: toda linha que a leitura de hoje aceitava e o novo leitor também aceita dá o mesmo valor (AC5); as demais reprovam. Os 2 testes de hoje (`:87-108` da base) não aparecem no diff.
+`git diff -U0 1d4348e` do arquivo: 17 linhas `-`, todas na lista do AC7 (números da base): `:21` `isIgnorable` e `:22` `indentOf` (AC4b, estritos); `:41`, `:44` a `:47` `directChildren` (assinatura com nome do bloco e `deeper`; o `continue` de recuo diferente e o `if (match)` que pulava a linha viram reprovação); `:57` `configLines` vira `yamlLines` (`\r\n`, `\r` ou `\n`); `:59`, `:60`, `:62`, `:65` (`ideConfigs`) e `:71`, `:72`, `:74`, `:76`, `:81` (`ideSyncTargets`): parâmetro de texto e nome do bloco nas chamadas. **Corrigido na iteração 2:** na iteração 1, a frase "nenhuma troca afrouxa" era falsa. A troca de `:57` (partição em U+000D sozinho) fez o novo leitor aprovar 51 textos que o antigo reprovava por acaso (a comparação em massa do `@qa`, TEST-RF85-03; todos com U+000D sozinho, 18 deles com o `js-yaml` lançando). Com a regra de U+000D sozinho da iteração 2 (U+000D não seguido de U+000A reprova antes da partição, nos dois leitores), os 51 textos reconstruídos a partir de `qa-d07/mass-looser-*.txt` reprovam todos, 51 de 51, com `U+000D sozinho na linha N` (0 aprovados; ver "Iteração 2"). Daí em diante, nenhuma troca afrouxa: toda linha que a leitura de hoje aceitava e que o novo leitor também aceita dá o mesmo valor (AC5); as demais reprovam. Os 2 testes de hoje (`:87-108` da base) não aparecem no diff.
 
 ### Mutantes (cada um sozinho, cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; cópia conferida igual ao `HEAD` depois de cada rodada)
 
@@ -472,6 +472,102 @@ Todas as amostras também estão nos testes `REL-FIX-085 AC1` a `AC4` (sobre o a
 - Tempos: máquina compartilhada, não valem como medida.
 - O rebase sobre o `main` atual fica com o orquestrador; o total de 2443 vale para a base `1d4348e`.
 
+### Iteração 2 (decisão do `@po` pós-gate)
+
+**Agente:** `@dev` (Dex), Claude Opus 5.5, 2026-12-12, modo YOLO. Worktree `wt-d07`, branch `local/d07`, cabeça de partida `ad0c204` (código igual a `dfbb4bd`), sobre o `main` `7db5ecb`; sem rebase e sem push. Node v22.23.5. Evidências fora da árvore: `/tmp/claude-0/s/720494000742/scratchpad/dev-d07/it2/` (vermelho, verde, mutantes, controles, fidelidade do recorte, sondas, gate e os scripts em `scripts/`).
+
+| Hash | Mensagem |
+|---|---|
+| `0a22d48` | `test(ide): amostras da iteração 2 do guardrail do core-config.yaml sobre recorte embutido, U+000D sozinho em vermelho [D-07]` |
+| `89d02ce` | `test(ide): guardrail do core-config.yaml reprova U+000D sozinho; cabeçalho corrigido [D-07]` |
+| (este) | `docs(story): REL-FIX-085 iteração 2 implementada, aguardando gate do @qa [D-07]` |
+
+**O que mudou (itens 1 a 4 da instrução do `@po`):**
+
+1. **U+000D sozinho reprova (TEST-RF85-03).** A função nova `rejectLoneCr` procura U+000D não seguido de U+000A e reprova com `U+000D sozinho na linha N (o js-yaml parte a linha nele, o pacote yaml não)`. N é 1-based e contado como o YAML conta: as linhas do trecho antes do U+000D, partidas por `yamlLines`. Ela é chamada na primeira linha de `ideConfigs` e de `ideSyncTargets`, antes de `yamlLines`, que fica como estava. No `REL-FIX-085 AC4`, P5 espera `U+000D sozinho na linha 36` e P5b, `U+000D sozinho na linha 34`. Há quatro amostras novas com o comentário TEST-RF85-03: U+000D sozinho no recuo de `    codex:` (linha 28); o mesmo no `gemini` com `enabled: true` (linha 32); U+000D sozinho no fim de `format:` do `claude-code`, no lugar do U+000A antes de `    codex:` (linha 27); e o recorte inteiro com U+000D no lugar de cada U+000A (linha 1).
+2. **Amostras sobre texto embutido (TEST-RF85-04).** A constante `CORE_CONFIG_RECORTE` é um array de linhas unido por U+000A, com um elemento vazio no fim para reproduzir o U+000A final do arquivo. Traz as linhas 1, 45 a 61 (`ide:` inteiro, mais `mcp:` e `  enabled: true`), 309 a 347 (`ideSync:` inteiro até o fim de `validation`, com o comentário `# REL-FIX-078`) e 396 (`squadsLocation: squads`) do `core-config.yaml` de hoje. `variant` e `section` usam o recorte como base. A mensagem de `variant` cita o trecho da amostra e diz para atualizar "essa amostra ou o recorte". Todas as amostras do AC1 ao AC5 têm o mesmo trecho de origem e de destino de antes. No `REL-FIX-085 AC5`, as contagens (9 chaves, 7 alvos, só `claude-code` ligado) e o mapa de referência dos legítimos passam a ser medidos sobre o recorte; sobre o arquivo real, o AC5 afirma que os dois leitores o aprovam (sem lançar) e que `claude-code` está nos dois mapas. O nome dos 5 testes não mudou.
+3. **Três amostras (TEST-RF85-01).** No `AC1`, `    ? gemini: false` em `ide.configs` (Q10), que espera `bloco ide.configs: fora de "chave: valor" sem aspas:` e `? gemini: false`. No `AC4`, `  targets: x` (Q18), que espera `core-config.yaml sem ideSync.targets`; `  configs: {}` (Q18), que espera `core-config.yaml sem ide.configs`; e a linha ` x: 1`, com um espaço de recuo, antes de `markdownExploder: true` (Q28), que espera `bloco (raiz): recuo fora do nível:` e `markdownExploder: true`. As três passavam no leitor de `dfbb4bd`: elas matam mutantes, não mudam a regra.
+4. **Cabeçalho (TEST-RF85-02).** (a) A frase da partição diz agora que CRLF e LF partem a linha e que U+000D sozinho reprova antes, em qualquer ponto. (b) O item de âncora ou alias em "Segue sem ver" diz: em `enabled` do corpo e nos valores de `ide.configs`, reprovam por `readBoolean`; nos demais valores lidos, passam, como passam aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor (D-08). (c) "Custo" acrescenta `? chave`, âncora ou tag antes da chave e U+000D sozinho em qualquer ponto. (d) Uma frase diz que as amostras partem do recorte embutido e que o arquivo real segue lido pelos testes da `REL-FIX-078` e pelo AC5. Medi por sonda as frases novas, num teste temporário só na cópia (`it2/header-probe.txt`). Âncora `&a` e tag `!!str` antes da chave em `ide.configs` reprovam pela forma, e `? gemini:` no nível do alvo também. Alias sem âncora reprova por `readBoolean` em `enabled` e em `ide.configs`. Passam: alias sem âncora em `format`, `zz: "a` antes de `ideSync:`, `? x` em `path`, U+0085 e U+3000 depois de `{}` em `redirects`, e o recorte em CRLF.
+
+**Fidelidade do recorte (conferida por script, `it2/scripts/fidelity.mjs`, em 2026-12-12 contra o `core-config.yaml` do worktree, cujo último commit é `244d0d1`):** 58 linhas mais o elemento vazio final; 0 diferença linha a linha contra as linhas 1, 45 a 61, 309 a 347 e 396 do arquivo real, que tem 396 linhas e termina em U+000A. `js-yaml` 4.3.2 sobre o recorte: `ide` e `ideSync` iguais aos do arquivo real. Pacote `yaml` 2.9.0 sobre o recorte: 0 erro.
+
+**Vermelho e verde:** em `0a22d48`, o arquivo fica em **6/7**: só o `AC4` cai, pelo motivo certo. P5 e P5b vêm com a mensagem antiga (`vscode: ideSync true x ide.configs false` e `bloco ideSync.targets.gemini: chave enabled repetida`), sem `U+000D sozinho`, e as quatro amostras novas de U+000D sozinho dão "passou". O recorte e as amostras de Q10, Q18 e Q28 já nascem verdes (`it2/red.txt`). Em `89d02ce`, o arquivo fica em **7/7** (`it2/green.txt`), com os números de linha 36, 34, 28, 32, 27 e 1 conferidos pelas mensagens.
+
+**Linhas `-` da iteração 2** (`git diff -U0 dfbb4bd HEAD` do arquivo de teste: +119 −19; números de `dfbb4bd`):
+
+| Linha(s) `-` | O que era | O que a substitui |
+|---|---|---|
+| `:14` | comentário da partição (`\r` sozinho parte a linha) | comentário: CRLF e LF partem; U+000D sozinho reprova antes (item 4a) |
+| `:18-19` | comentário "âncora ou alias em valor (reprovam por `readBoolean`...)" | comentário corrigido (item 4b) |
+| `:21-22` | comentário de custo | o mesmo custo mais `? chave`, âncora ou tag antes da chave, U+000D sozinho e a frase do recorte (itens 4c e 4d) |
+| `:145` | comentário "amostras = o core-config.yaml real" | comentário "amostras = o recorte embutido" |
+| `:148` | `variant(..., base = coreConfig)` | `base = CORE_CONFIG_RECORTE` |
+| `:150` | `assert.equal(count, 1, ...)` com mensagem sobre o `core-config.yaml` | o mesmo `assert.equal(count, 1, ...)`, com mensagem que cita o recorte e manda atualizar a amostra |
+| `:154`, `:156-157` | `section` sobre `coreConfig` (e o comentário) | `section` sobre `CORE_CONFIG_RECORTE` |
+| `:266`, `:268` | trecho esperado de P5 e P5b | `U+000D sozinho na linha 36` / `34` (as duas amostras seguem na lista e seguem reprovando) |
+| `:282-285` | leitura do arquivo real e `assert.equal` de 9 chaves e 7 alvos | os mesmos dois `assert.equal`, sobre o recorte; mais dois `assert.ok` no arquivo real (os dois leitores aprovam, `claude-code` nos dois mapas) |
+| `:288` | `today = read(coreConfig)` | `today = read(CORE_CONFIG_RECORTE)` |
+| `:295` | F30 sobre o arquivo real em CRLF | F30 sobre o recorte em CRLF |
+
+Nenhuma asserção saiu sem equivalente: `grep -c 'assert\.'` foi de 26 para 29, e cada `assert` trocado continua com a mesma verificação, sobre o recorte. Os dois `assert.deepEqual` de "só `claude-code`" (`:286-287`) não mudaram de texto; mudou o que medem, agora o recorte, por decisão do `@po` (o estado do arquivo real não é objeto do guardrail). Nenhuma das trocas afrouxa. O leitor é o mesmo código, com uma reprovação a mais (`rejectLoneCr`). O arquivo real continua passando pelos dois leitores e por todas as regras de forma no teste `(a)`, no `(b)` e no AC5. Medi isso aplicando ao `core-config.yaml` **real** da cópia, uma por vez, as 35 formas da família A (RF78, F, P) e as quatro de U+000D sozinho: **todas** deixam vermelhos o teste `(a)` da `REL-FIX-078` e o AC5 (2/7 ou 3/7; `it2/real-file-family-a.txt`). Nas formas de U+000D sozinho, a mensagem traz a linha do arquivo real (`codex` na 318). Os 2 testes da `REL-FIX-078` estão iguais byte a byte (`:122-143` de `dfbb4bd` contra `:138-159`). Imports: só `node:assert/strict`, `node:fs`, `node:path` e `node:test`. Sem `.skip(`, `.todo(` nem `.only(`. Os 51 textos do `@qa` (`qa-d07/mass-looser-*.txt`, reconstruídos sobre o arquivo real, com 0 linha de origem que não casasse) reprovam todos no leitor da iteração 2 (0 aprovados; 18 com o `js-yaml` lançando e 33 com o `js-yaml` lendo o mesmo mapa: estes 33 entram no custo declarado de U+000D sozinho; `it2/qa-looser-recheck.txt`).
+
+**Contagens:** `grep -c '^test('` dá **7**. Arquivo isolado: **7/7**. Pasta `web/tests/unit/guardrails/*.test.ts`: **920/920**. `npm test` da raiz: **2445/2445**, 0 skipped, 0 todo, "**Piso de cobertura: OK.**". `npm run lint` exit 0, `npm run typecheck` exit 0, `npm run check:migrations` PASS (45 arquivos ativos). Varredura de caractere de controle ou invisível literal no arquivo de teste depois de cada gravação (padrão do AC11, mais os controles de U+0000 a U+001F, U+007F, U+0085 e TAB): 0 achado.
+
+**Mutantes** (cada um sozinho, em cópia `git archive HEAD` fora da árvore, com `web/node_modules` por link; cópia conferida com `cmp` igual ao worktree depois da rodada; `it2/mutants.txt`):
+
+| Mutante | Falhou | Cai | Primeira falha |
+|---|---|---|---|
+| G1 sem forma em `ide.configs` | 2/7 | AC1, AC4 | `F13a: passou` |
+| G2 sem forma em `ideSync.targets` | 2/7 | AC1, AC2 | `RF78-01a: passou` |
+| G3 sem forma no corpo | 1/7 | AC1 | `F19: mensagem sem bloco ideSync.targets.gemini: ...` |
+| G4 sem repetição no corpo | 1/7 | AC2 | `RF78-02a: passou` |
+| G5 sem repetição em `ide.configs` | 1/7 | AC2 | `F14a: mensagem sem bloco ide.configs: chave gemini repetida` |
+| G6 sem repetição de alvo | 1/7 | AC2 | `F12: mensagem sem bloco ideSync.targets: chave gemini repetida` |
+| G7 `:\s*` de volta | 2/7 | AC1, AC4 | `F19: passou` |
+| G8 corte em qualquer `#` | 1/7 | AC3 | `F20: passou` |
+| G9 aspas aceitas na chave | 3/7 | AC1, AC2, AC4 | `RF78-01a: ... ideSync.targets.gemini sem corpo` |
+| G10a mensagem sem a chave | 2/7 | AC2, AC4 | `RF78-02a: mensagem sem ...` |
+| G10b mensagem sem o bloco | 2/7 | AC2, AC4 | idem |
+| G11 texto padrão `''` | 2/7 | os 2 da `REL-FIX-078` | `core-config.yaml sem o bloco ide:` |
+| G12 sem a regra na raiz | 2/7 | AC1, AC4 | `F26: mensagem sem bloco (raiz): ...` |
+| G13 sem a regra em `ide` e `ideSync` | 1/7 | AC4 | `P1: passou` (G13a `P1c: passou`; G13b `P1: passou`) |
+| G14 `/\r?\n/` de volta | **0/7** | - | **equivalente** (prova abaixo) |
+| G15 `isIgnorable` com `\s` | 1/7 | AC4 | `P6: passou` |
+| **G16** sem a regra de U+000D sozinho | 1/7 | AC4 | `P5: mensagem sem U+000D sozinho na linha 36` |
+| X2 linha mais funda aceita em todo nível | 1/7 | AC1 | `R2 ...: passou` |
+| X3 sem a checagem de recuo | 2/7 | AC1, AC4 | `R1 ...: mensagem sem ... recuo fora do nível` |
+| X4 sem checar valor na linha do nome do alvo | 1/7 | AC1 | `R3 ...: passou` |
+| X5 valor com `trim()` | 1/7 | AC3 | `R4 ...: passou` |
+| **Q10** prefixo `? ` aceito | 1/7 | AC1 | `Q10 ? gemini: false em ide.configs: passou` |
+| **Q18** cabeçalho do `childBlock` aceita qualquer coisa depois do `:` | 1/7 | AC4 | `Q18 targets: x: passou` |
+| **Q28** raiz só no recuo 0 | 1/7 | AC4 | `Q28 x: 1 recuado antes da primeira linha: passou` |
+| M1 `gemini` ligado só no `ideSync` | 1/7 | `REL-FIX-078 (a)` | `gemini: ideSync true x ide.configs false` |
+| M2 `github-copilot` ligado só no `ideSync` | 1/7 | `REL-FIX-078 (a)` | `github-copilot: ideSync true x ide.configs false` |
+| M3 `.codex/skills` em `AGENTS.md:52` | 1/7 | `REL-FIX-078 (b)` | `AGENTS.md:52: - Skills: \`.codex/skills\`` |
+| M4 sem `ide.configs` | 2/7 | `REL-FIX-078 (a)`, AC5 | `core-config.yaml sem ide.configs` |
+
+Mutantes próprios a mais, além dos que o `@po` pediu: G16d (a linha do U+000D fixa em 1) morre em 1/7 no AC4 (`P5: ... linha 36`). G16b (regra só em `ideConfigs`) e G16c (regra só em `ideSyncTargets`) ficam em 0/7, e são **equivalentes no veredito**. Todo texto passa pelos dois leitores, em sequência: no `rejection` das amostras e no teste `(a)` do arquivo real. Então basta a regra em um deles para o texto reprovar. G16c só pode trocar a mensagem, se `ideConfigs` reprovar antes por outro motivo.
+
+**G14 equivalente (prova).** `yamlLines` é chamada em três lugares, e em todos o texto não tem U+000D sozinho. Em `ideConfigs` e `ideSyncTargets` ela vem logo depois de `rejectLoneCr(text)`, que reprova todo texto com U+000D não seguido de U+000A. Em `rejectLoneCr`, ela recebe o trecho antes do **primeiro** U+000D sozinho, que por construção não tem nenhum. Num texto sem U+000D sozinho, todo U+000D faz parte de um par U+000D U+000A. Aí `/\r\n|\r|\n/` e `/\r?\n/` partem nos mesmos pontos: os dois consomem o par inteiro como um separador, e o U+000A solto como outro. Logo as duas partições dão o mesmo array em todo texto que chega a elas. Medido: 0/7.
+
+**Controles de aceite do item 2** (o `core-config.yaml` da cópia editado, um por vez, com o arquivo de teste da iteração 2 e, para comparar, com o de `ad0c204`; `it2/controls.txt`):
+
+| Controle | Iteração 2 | Antes (`ad0c204`) |
+|---|---|---|
+| `gemini` ligado nos dois lados (`ide.configs` e `ideSync.targets`) | **7/7** | 2/7 (caem AC1 a AC5) |
+| alvo novo `zed` desligado (o `ide.configs` já tem `zed: false`) | **7/7** | 6/7 (cai AC5) |
+| comentário `# REL-FIX-078` removido | **7/7** | 5/7 (caem AC4, AC5) |
+| `squadsLocation: squads` trocado por `squadsLocation: packs` | **7/7** | 6/7 (cai AC4) |
+
+**Desvios da iteração 2:**
+
+1. **A mensagem de `variant` diz qual amostra atualizar pelo trecho que ela troca, não pelo id.** `variant` não recebe o id da amostra, e passá-lo mudaria todas as linhas de amostra (muitas linhas `-` a mais). O trecho, escapado por `show`, identifica a amostra sem ambiguidade.
+2. **Primeira medição do controle `squadsLocation` não valia como controle.** Com `squads-novo`, o trecho antigo `squadsLocation: squads` continuava contido uma vez no texto, e o teste de `ad0c204` também dava 7/7. Refiz o controle com `packs`: 7/7 na iteração 2 e 6/7 antes. Só a medição refeita ficou registrada.
+3. **As mensagens dos leitores seguem dizendo `core-config.yaml`** (por exemplo, `core-config.yaml sem ideSync.targets` nas amostras Q18), mesmo quando o texto é o recorte. Os leitores não mudaram de mensagem: as mesmas strings valem para o arquivo real.
+4. **Achado fora do escopo da instrução, não corrigido:** o comentário antes da amostra P7b (`:369` de `89d02ce`, `:273` de `dfbb4bd`) diz "`S` aqui são os seis caracteres do escape de YAML". Pela story (tabela "Ataque do `@po`", P7b), ali deveria estar o escape de seis caracteres, barra invertida, `u0053`, que a ferramenta de edição converteu no caractere `S` na iteração 1. O código da amostra está certo (usa `\\u0053`); só o comentário ficou errado. Não estava nos seis itens do `@po`, por isso não mexi. Fica para o `@qa`/`@po` decidir.
+
+**Não conferido (iteração 2):** CodeRabbit (o CLI só existe no WSL do dono); CI do GitHub; Node 22.18.0; `ide-sync` de verdade. A comparação em massa completa do `@qa` (123279 textos) não foi refeita: conferi só os 51 textos em que o leitor antigo reprovava e o novo aprovava. Também não rodei `lint` nem `typecheck` por mutante, e as sondas do cabeçalho rodaram só no arquivo isolado, na cópia.
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -480,6 +576,7 @@ Todas as amostras também estão nos testes `REL-FIX-085 AC1` a `AC4` (sobre o a
 | 2026-12-12 | `@po` (Pax) | Validada: **GO 8/10**, Draft → Ready. Ataque por execução em cópia (24 formas novas, P1 a P20): 15 burlas do desenho A + B' (níveis raiz, `ide`, `ideSync` não avaliados; `\r` sozinho, NBSP e BOM). AC4 obrigatório e reescrito (regra nos níveis do caminho e partição como o YAML); AC5 com legítimos medidos; AC6 com o limite e o custo; AC7 com totais exatos (arquivo 2 → 7, pasta 913 → 918, `npm test` 2438 → 2443); AC8 inclui AC4; mutantes G12 a G15; estimativa 0,2 d; 7 decisões; linha nova D-08 proposta |
 | 2026-12-12 | `@dev` (Dex) | Implementada em TDD (`e668637` vermelho, `a7bba30` verde, `4338f38` reforço): regra de forma, recuo, repetição e comentário nos seis níveis, partição como o YAML, comentário de limites; arquivo 2 → 7 testes, pasta 913 → 918, `npm test` 2438 → 2443, piso OK, lint e typecheck verdes; mutantes A, B e D vermelhos, 4 próprios vivos reforçados; Ready → Ready for Review |
 | 2026-12-12 | `@po` (Pax) | Decisão pós-gate (CONCERNS): **iteração 2** mínima do `@dev`. Medido em rascunho: o pacote `yaml` 2.9.0 dá 0 erro em U+000D sozinho no recuo de um alvo, então a D-08 não fecha o TEST-RF85-03; U+000D sozinho passa a reprovar. Amostras dos testes novos sobre texto embutido (TEST-RF85-04), três amostras para Q10, Q18 e Q28 (TEST-RF85-01) e cabeçalho corrigido (TEST-RF85-02, frase sobre alias; custo e limites). G14 passa a equivalente; G16 novo. Totais iguais (7, 920, 2445). Linhas D-07 e D-08 do plano reescritas; sem D-09. Ready for Review → Ready (iteração 2) |
+| 2026-12-12 | `@dev` (Dex) | Iteração 2 em TDD: `0a22d48` (vermelho, 6/7, só o AC4 pelo motivo certo) e `89d02ce` (verde, 7/7). U+000D sozinho reprova nos dois leitores, com o número da linha; as amostras partem do recorte embutido `CORE_CONFIG_RECORTE`, conferido por script contra o arquivo real (0 diferença); o AC5 afirma 9, 7 e só `claude-code` sobre o recorte, e no arquivo real que os dois leitores aprovam e que `claude-code` está nos dois mapas; amostras para Q10, Q18 e Q28; cabeçalho corrigido. Diff +119 −19, sem asserção removida sem equivalente (26 → 29); os 2 testes da `REL-FIX-078` iguais byte a byte. Mutantes G1 a G13, G15, G16, X2 a X5, Q10, Q18 e Q28 mortos; G14 equivalente (provado); M1 a M4 vermelhos. Quatro controles de aceite em 7/7; os 51 textos do `@qa` reprovam. Arquivo 7, pasta 920/920, `npm test` 2445/2445 com piso OK; lint, typecheck e `check:migrations` verdes. Ready (iteração 2) → Ready for Review |
 
 ## QA Results
 

@@ -154,3 +154,71 @@ test('REL-FIX-067 AC2 (5): useRef é o mesmo objeto entre renders e hook trocado
   trocar = true
   assert.throws(() => m.renderizarDeNovo(), { message: 'hook 0 mudou de useRef para useState' })
 })
+
+test('REL-FIX-080 AC1 (6): setState e renderizarDeNovo() no mesmo instante fazem um render só; a microtarefa agendada não renderiza de novo', async () => {
+  let mudar: Setter<number> = () => {}
+  function Componente() {
+    const [valor, setValor] = stub.useState(0)
+    mudar = setValor
+    return valor
+  }
+
+  const m = stub.montar(Componente)
+  mudar(1)
+  m.renderizarDeNovo()
+  assert.equal(m.renders, 2)
+  assert.equal(m.arvore, 1)
+
+  await proximaVolta()
+  assert.equal(m.renders, 2)
+  assert.equal(m.arvore, 1)
+})
+
+test('REL-FIX-080 AC2 (7): o desmonte roda a limpeza de todos os efeitos, na ordem, e pula o efeito sem limpeza', () => {
+  const registro: string[] = []
+  function Componente() {
+    stub.useEffect(() => () => {
+      registro.push('limpeza:a')
+    }, [])
+    stub.useEffect(() => {
+      registro.push('efeito:b')
+    }, [])
+    stub.useEffect(() => () => {
+      registro.push('limpeza:c')
+    }, [])
+    return null
+  }
+
+  const m = stub.montar(Componente)
+  assert.deepEqual(registro, ['efeito:b'])
+
+  m.desmontar()
+  assert.deepEqual(registro, ['efeito:b', 'limpeza:a', 'limpeza:c'])
+})
+
+test('REL-FIX-080 AC3 (8): setState num efeito da montagem renderiza depois da microtarefa; setState na limpeza do desmonte é contado e não renderiza', async () => {
+  function Componente() {
+    const [valor, setValor] = stub.useState(0)
+    stub.useEffect(() => {
+      setValor(1)
+      return () => {
+        setValor(2)
+      }
+    }, [])
+    return valor
+  }
+
+  const m = stub.montar(Componente)
+  assert.equal(m.renders, 1)
+  assert.equal(m.arvore, 0)
+
+  await proximaVolta()
+  assert.equal(m.renders, 2)
+  assert.equal(m.arvore, 1)
+
+  m.desmontar()
+  await proximaVolta()
+  assert.equal(m.renders, 2)
+  assert.equal(m.arvore, 1)
+  assert.equal(m.setStateDepoisDoDesmonte, 1)
+})

@@ -64,9 +64,24 @@ const globMatchesAnyCase = (pattern: string, name: string) => globMatches(patter
 
 // Itens de `updates` (chave `  - ` com 2 espaços), com o `- ` trocado por espaços: chaves ficam com 4.
 // O corpo de `updates` termina na próxima linha de coluna 0, depois de tirar os comentários (REL-FIX-029 AC16).
+// Posição (REL-FIX-082): os mesmos regex de antes, lidos por deslocamento; cada item vem com `rawAt(k)`, o índice no
+// texto cru (linhas por `\n`) da linha k do item (`item.split('\n')[k]`). O `^` multilinha também começa linha depois
+// de CR, U+2028 e U+2029, então um item pode começar no meio de uma linha crua: o número sai desta leitura, não de uma segunda.
 function updateItems(text: string) {
-  const body = (withoutComments(text).split(/^updates:\s*$/m)[1] ?? '').split(/^\S/m)[0]
-  return body.split(/^ {2}- /m).slice(1).map((item) => `    ${item}`)
+  const flat = withoutComments(text)
+  const kept = text.split('\n').flatMap((line, at) => (/^\s*#/.test(line) ? [] : [at]))
+  const tops = [...flat.matchAll(/^updates:\s*$/gm)]
+  if (tops.length === 0) return []
+  const from = tops[0].index + tops[0][0].length
+  const piece = flat.slice(from, tops[1]?.index ?? flat.length)
+  const cut = piece.search(/^\S/m)
+  const body = cut < 0 ? piece : piece.slice(0, cut)
+  const starts = [...body.matchAll(/^ {2}- /gm)]
+  return starts.map((start, k) => {
+    const at = start.index + start[0].length
+    const firstLine = flat.slice(0, from + at).split('\n').length - 1
+    return { item: `    ${body.slice(at, starts[k + 1]?.index)}`, rawAt: (line: number) => kept[firstLine + line] }
+  })
 }
 
 const scalar = (lines: string, key: string, indent: number) =>
@@ -91,20 +106,24 @@ function listValue(body: string[], key: string): string[] {
 const GROUP_NAME = /^ {6}(["']?)([\w.|-]+)\1:\s*$/
 
 // Grupos de um item de `updates`: `groups:` com 4 espaços, nomes com 6, chaves com 8. Linha de
-// 6 espaços que não é nome reconhecido vai para `unrecognized` (nem corpo do grupo anterior, nem descarte).
-function groupsOf(item: string): { groups: Group[]; unrecognized: string[] } {
+// 6 espaços que não é nome reconhecido vai para `unrecognized` (nem corpo do grupo anterior, nem descarte);
+// `unrecognizedAt` tem, na mesma ordem, a posição de cada uma no item (`item.split('\n')`; REL-FIX-082).
+function groupsOf(item: string): { groups: Group[]; unrecognized: string[]; unrecognizedAt: number[] } {
   const lines = item.split('\n')
   const start = lines.findIndex((line) => /^ {4}groups:\s*$/.test(line))
-  if (start < 0) return { groups: [], unrecognized: [] }
+  if (start < 0) return { groups: [], unrecognized: [], unrecognizedAt: [] }
   const raw: { name: string; body: string[] }[] = []
   const unrecognized: string[] = []
-  for (const line of lines.slice(start + 1)) {
+  const unrecognizedAt: number[] = []
+  for (const [offset, line] of lines.slice(start + 1).entries()) {
     if (line.trim() === '') continue
     if (!/^ {5}/.test(line)) break
     const name = line.match(GROUP_NAME)
     if (name) raw.push({ name: name[2], body: [] })
-    else if (/^ {6}\S/.test(line)) unrecognized.push(line.trim())
-    else raw.at(-1)?.body.push(line)
+    else if (/^ {6}\S/.test(line)) {
+      unrecognized.push(line.trim())
+      unrecognizedAt.push(start + 1 + offset)
+    } else raw.at(-1)?.body.push(line)
   }
   const groups = raw.map(({ name, body }) => {
     const dependencyType = scalar(body.join('\n'), 'dependency-type', 8)
@@ -115,7 +134,7 @@ function groupsOf(item: string): { groups: Group[]; unrecognized: string[] } {
       excludes: listValue(body, 'exclude-patterns'),
     }
   })
-  return { groups, unrecognized }
+  return { groups, unrecognized, unrecognizedAt }
 }
 
 // Forma do arquivo inteiro (REL-FIX-029). Três passos, nesta ordem, sobre o texto cru (sem tirar
@@ -290,62 +309,25 @@ function fileShapeProblems(text: string): string[] {
   return shownLines.filter((line, position) => shownLines.indexOf(line) === position)
 }
 
-// Região da junção (REL-FIX-072): índices, no texto cru, das linhas que `groupsOf` lê no bloco `groups:` do item npm
-// de /web. Refaz `updateItems` linha a linha (sem as linhas de comentário, que `withoutComments` tira: um comentário
-// dentro do bloco não o fecha) e, no item, o laço de `groupsOf`: depois de `    groups:`, até a primeira linha não
-// vazia sem 5 espaços. Chamada só quando `updateItems` acha exatamente um item /web.
-function webGroupsRegion(text: string): number[] {
-  const rawLines = text.split('\n')
-  const kept = rawLines.flatMap((line, at) => (/^\s*#/.test(line) ? [] : [at]))
-  const bare = kept.map((at) => rawLines[at])
-  const top = bare.findIndex((line) => /^updates:\s*$/.test(line))
-  if (top < 0) return []
-  const bottom = bare.findIndex((line, at) => at > top && /^\S/.test(line))
-  const end = bottom < 0 ? bare.length : bottom
-  const starts = bare.flatMap((line, at) => (at > top && at < end && /^ {2}- /.test(line) ? [at] : []))
-  for (const [k, start] of starts.entries()) {
-    const span = bare.map((_, at) => at).slice(start, starts[k + 1] ?? end)
-    const lines = span.map((at) => (at === start ? `    ${bare[at].slice(4)}` : bare[at]))
-    const item = lines.join('\n')
-    if (unquote(scalar(item, 'package-ecosystem', 4) ?? '') !== 'npm' || unquote(scalar(item, 'directory', 4) ?? '') !== '/web') continue
-    const groupsAt = lines.findIndex((line) => /^ {4}groups:\s*$/.test(line))
-    if (groupsAt < 0) return []
-    const region: number[] = []
-    for (const position of span.keys()) {
-      if (position <= groupsAt || lines[position].trim() === '') continue
-      if (!/^ {5}/.test(lines[position])) break
-      region.push(kept[span[position]])
-    }
-    return region
-  }
-  return []
-}
-
 // Detector: analisa o texto do dependabot.yml e devolve o bloco npm de /web e o que ele captura.
 function analyze(text: string) {
-  const webItems = updateItems(text).filter(
-    (item) => unquote(scalar(item, 'package-ecosystem', 4) ?? '') === 'npm' && unquote(scalar(item, 'directory', 4) ?? '') === '/web',
+  const webSpans = updateItems(text).filter(
+    ({ item }) => unquote(scalar(item, 'package-ecosystem', 4) ?? '') === 'npm' && unquote(scalar(item, 'directory', 4) ?? '') === '/web',
   )
-  const { groups, unrecognized: nameLines } = webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [] }
+  const webItems = webSpans.map(({ item }) => item)
+  const { groups, unrecognized: nameLines, unrecognizedAt } =
+    webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [], unrecognizedAt: [] }
   // Uma lista só: a forma do arquivo (REL-FIX-029) e, sem repetir linha, a regra do nome (REL-FIX-017).
   const unrecognized = fileShapeProblems(text)
   // Detalhes (REL-FIX-044): os da forma do arquivo e, com número e motivo, cada linha que só a regra do nome recusa
-  // (J1, J2). O leitor do nome perde o índice: o número é o da próxima linha de 6 espaços com o mesmo texto aparado
-  // que a junção ainda não usou, procurada só nas linhas que `groupsOf` leu (o bloco `groups:` do item /web, sem os
-  // comentários; REL-FIX-072). Se a região não a tem (não deveria: as linhas são as mesmas), cai no arquivo inteiro.
+  // (J1, J2). O número (REL-FIX-082) é a posição da linha no item /web que `groupsOf` leu (`unrecognizedAt`), levada
+  // à linha crua por `rawAt` do mesmo item de `updateItems`: uma só divisão de linhas, sem busca por texto.
   const details = fileShapeDetails(text)
   const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
   const shapeAt = new Map(details.map(({ number, line }) => [number - 1, line]))
-  const rawLines = text.split('\n')
-  const region = new Set(webItems.length === 1 ? webGroupsRegion(text) : [])
-  const used = new Set<number>()
-  for (const line of nameLines.map(shown)) {
+  for (const [k, line] of nameLines.map(shown).entries()) {
     if (!unrecognized.some((seen) => sameLine(seen, line))) unrecognized.push(line)
-    const find = (inside: (at: number) => boolean) =>
-      rawLines.findIndex((raw, at) => inside(at) && !used.has(at) && /^ {6}\S/.test(raw) && shown(raw.trim()) === line)
-    const inRegion = find((at) => region.has(at))
-    const index = inRegion >= 0 ? inRegion : find(() => true)
-    used.add(index)
+    const index = webSpans[0].rawAt(unrecognizedAt[k])
     const fromShape = shapeAt.get(index)
     if (fromShape === undefined || !sameLine(fromShape, line)) details.push({ number: index + 1, line, reason: REASON.nameRule })
   }
@@ -1221,8 +1203,28 @@ const CHAR_REASON = 'caractere proibido (CR, tabulação, controle ou espaço fo
 // Entrada da lista como a mensagem a escreve, montada aqui de número, linha e motivo literais.
 const listEntry = ([number, line, reason]: [number, string, string]) => `linha ${number}: "${line}" (${reason})`
 const splitEntries = (list: string) => list.split(/, (?=linha \d+: ")/)
-// Mensagem do G1 sem o que o Node acrescenta depois de uma quebra (`0 !== 1` no assert.equal): as do G1 não têm `\n` cru.
-const ownMessage = (message: string) => message.split('\n')[0]
+// Mensagem própria de uma falha do G1 (REL-FIX-082): tira só o sufixo que o Node acrescenta (`0 !== 1` no assert.equal,
+// o diff no deepEqual), regerado pela mesma classe com os mesmos actual, expected e operator e uma marca no lugar da
+// mensagem; o resto tem de ser uma linha só (as do G1 são), então texto depois de uma quebra reprova em vez de passar.
+const NODE_MARK = 'MARCA-REL-FIX-082'
+function ownMessage(error: assert.AssertionError): string {
+  const rebuilt = new assert.AssertionError({ message: NODE_MARK, actual: error.actual, expected: error.expected, operator: error.operator })
+  const suffix = rebuilt.message.slice(NODE_MARK.length)
+  assert.ok(error.message.endsWith(suffix), `a mensagem termina com o sufixo que o Node gera (ownMessage): ${JSON.stringify(error.message.slice(-200))}`)
+  const own = error.message.slice(0, error.message.length - suffix.length)
+  assert.ok(!own.includes('\n'), `a mensagem própria tem quebra de linha (ownMessage; onde ampliar: a mensagem em g1): ${JSON.stringify(own.slice(0, 300))}`)
+  return own
+}
+// Falha do G1 pela mensagem própria (`ownMessage`); cadeia vazia quando `g1` passa.
+function g1Own(text: string) {
+  try {
+    g1(text)
+  } catch (error) {
+    assert.ok(error instanceof assert.AssertionError, `g1 reprova por asserção, não por erro de código: ${String(error)}`)
+    return ownMessage(error)
+  }
+  return ''
+}
 // Texto em CRLF: cada linha (menos a última, vazia) ganha CR e é recusada pelo passo 1, número a número.
 const crlfEntries = (text: string): [number, string, string][] => {
   const lines = text.split('\n')
@@ -1258,7 +1260,7 @@ test('REL-FIX-072 AC1, AC2: a mensagem traz a lista inteira de linhas recusadas,
     ['R4 em CRLF', r4crlf, 0, crlfEntries(variants.R4)],
   ]
   for (const [id, text, found, entries] of cases) {
-    const message = ownMessage(g1Failure(text))
+    const message = g1Own(text)
     assert.ok(
       message.startsWith(`${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${found}. Conserto: `),
       `${id}: a falha esperada é a de (i) com achados ${found} (g1, asserção 1): ${message.slice(0, 300)}`,
@@ -1292,7 +1294,7 @@ test('REL-FIX-072 AC3: o número da linha que só a regra do nome recusa vem do 
   const web = 'directory: /web\\u00a0'
   const flow = 'patterns: ["*"]'
   // Sintéticas; U+00A0 só por escape. [caso, texto, unrecognized, details]. Onde ampliar: mais uma linha nesta tabela;
-  // a busca do número é a da junção em `analyze` (webGroupsRegion).
+  // o número é a posição da linha que `groupsOf` leu no item /web, levada à linha crua por `updateItems` (analyze, junção).
   const samples: [string, string, string[], [number, string, string][]][] = [
     [
       'O12 (- x sob ignore: do mesmo item, antes de groups:)',
@@ -1353,7 +1355,7 @@ test('REL-FIX-072 AC4, AC5: g1 com texto ruim reprova nas asserções 3 e 4 com 
     return real.replace(from, to)
   }
   // AC4 (a): grupo renomeado; a falha é a da asserção 3 (não a 1 nem a 2), com a mensagem inteira. Onde ampliar: g1.
-  const renamed = ownMessage(g1Failure(swapOnce('      development-minor-patch:\n', '      dev-minor-patch:\n')))
+  const renamed = g1Own(swapOnce('      development-minor-patch:\n', '      dev-minor-patch:\n'))
   assert.equal(
     renamed,
     '.github/dependabot.yml: o analisador não leu o grupo development-minor-patch do bloco npm de /web ' +
@@ -1364,9 +1366,7 @@ test('REL-FIX-072 AC4, AC5: g1 com texto ruim reprova nas asserções 3 e 4 com 
     'grupo renomeado para dev-minor-patch: g1 reprova na asserção 3 (grupo development-minor-patch lido)',
   )
   // AC4 (b): multi-ecosystem-group no item /web; a falha é a da asserção 4. Onde ampliar: g1.
-  const multi = ownMessage(
-    g1Failure(swapOnce('    open-pull-requests-limit: 5\n    groups:\n', '    open-pull-requests-limit: 5\n    multi-ecosystem-group: infra\n    groups:\n')),
-  )
+  const multi = g1Own(swapOnce('    open-pull-requests-limit: 5\n    groups:\n', '    open-pull-requests-limit: 5\n    multi-ecosystem-group: infra\n    groups:\n'))
   assert.equal(
     multi,
     '.github/dependabot.yml: o bloco npm de /web não pode ter multi-ecosystem-group (fora do escopo da REL-FIX-010)',

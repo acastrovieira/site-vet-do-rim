@@ -570,3 +570,24 @@ iteracao_1:
         elas derrubam (viva sem a chave, lint e typecheck 0 na base); includes é peso morto medido (a entrada 'x' já derruba
         a guarda). Custo zero em testes; a regra do critério é mais simples de manter que a necessidade chave a chave.
       recommendation: Nenhuma ação.
+
+post_merge:
+  data: '2026-12-13'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 157
+  merge: '39552e2'
+  ci_do_pr: >-
+    run `49045497854` (`pull_request`, cabeça `8787759`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2455 testes, "Piso de cobertura: OK."; "E2E Public" 226 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `49046369859` (`push`, `39552e2`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2455 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped; Vercel: deployment de Production `8504577173` success (00:34 UTC) no commit.
+  achados: >-
+    Gate CONCERNS, não bloqueante. COND-RF84-01 cumprida: CI do PR verde na cabeça mesclada com a base do main
+    mais 6 (2455) e "Piso de cobertura: OK."; CI do main verde em 39552e2. COND-RF84-02 cumprida: branch
+    rebaseada sobre a5bd60c antes do PR e gate local refeito (lint 0, typecheck 0, npm test 2455 de 2455,
+    "Piso de cobertura: OK.", check:migrations PASS). TEST-RF84-01 fechado na iteração 2 e TEST-RF84-02 na
+    iteração 3; TEST-RF84-03 (low) aberto na B-131 (linha nova do plano), por decisão do @po, sem iteração 4;
+    a B-129 vem da validação do @po.
+  closure: 'Bloco closure_rel_fix_084 colado no gate da REL-FIX-071, com o residual apontando para a B-129 e a B-131.'
+  nota: >-
+    Os hashes citados neste gate são os da branch local e mudaram no rebase e no transporte para a branch do PR,
+    com o mesmo conteúdo.

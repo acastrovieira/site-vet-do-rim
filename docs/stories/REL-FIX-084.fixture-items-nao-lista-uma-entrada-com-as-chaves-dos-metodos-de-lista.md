@@ -1,6 +1,6 @@
 # REL-FIX-084 — Testes da leitura de `extracao_local.items`: a fixture ganha uma entrada com as chaves dos métodos de lista (`forEach`, `some`, `reduce`, `flatMap`, `every`, `findLast`, `findIndex` e outros) (só testes)
 
-**Status:** Ready for Review (iteração 3 do `@dev` concluída; aguarda o gate 3 do `@qa`)
+**Status:** Ready for Review (gate 3 CONCERNS, não bloqueante; decisão do `@po` de 2026-12-13: mesclar; Done pelo orquestrador depois do merge)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-12
 **Origem:** item **B-122** de `docs/plano-conclusao-2026-12.md:172` (linha que começa com `| B-122 |`): achado `TEST-RF71-01` (low) de `docs/qa/gates/REL-FIX-071-formatos-map-e-filter-na-fixture-items-nao-lista.yml` (`issues:`; mutantes próprios do `@qa` QA3 e QA5 em `mutations.proprias_do_qa`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: um arquivo, uma entrada, dois testes novos medidos). Baixa prioridade.
@@ -538,6 +538,7 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 | 2026-12-12 | 0.5 | Iteração 2 implementada (`7edcab7`): entrada `items com chaves de métodos que alteram a lista` (9 chaves, AC11) e comentários do AC12; base de hoje 2451 (`main` 2449 + 2) → 2453, "Piso de cobertura: OK."; as oito reescritas do TEST-RF84-01 vivas antes (suíte, `lint` 0, `typecheck` 0) e mortas depois (4 ou 1 falhas, suíte); remoção de `push`, `sort`, `reverse` e `splice` devolve cada uma à vida; AC14 verde (12 mutantes do AC3, M1 a M3, Q2, Q4, E1 morrem; L1 a L3 e as 8 equivalentes para JSON verdes). InProgress → Ready for Review | `@dev` (Dex) |
 | 2026-12-12 | 0.6 | Decisão do `@po` pós-gate, iteração 2 (CONCERNS): **iteração 3 do `@dev`**. TEST-RF84-02 deixa falsas a frase do comentário do topo da fixture e a do "Valor"; entrada única com as 36 chaves (AC15) e comentário do topo reescrito com afirmação que a entrada garante por construção (AC16); AC17 e AC18 novos; AC2 e AC6 para base + 6; "Valor" delimitado pelo `@po`; regra de parada para o gate 3; sem B-131. Ready for Review → InProgress | `@po` (Pax) |
 | 2026-12-12 | 0.7 | Iteração 3 implementada (`658db9c`): entrada `items com todas as chaves de métodos de lista` (36 chaves, AC15) e comentários do AC16; base 2453 → 2455 (`main` 2449 + 6), "Piso de cobertura: OK."; as três reescritas do TEST-RF84-02 vivas antes (suíte, `lint` 0, `typecheck` 0) e mortas depois (4, 4 e 1 falhas, suíte); as duas com `&&` seguem reprovadas pelo `typecheck` (TS2774); AC18 verde na suíte (mutantes antigos e as oito da iteração 2 morrem; L1 a L3, equivalentes para JSON e B-129 verdes com `lint` 0 e `typecheck` 0). InProgress → Ready for Review | `@dev` (Dex) |
+| 2026-12-13 | 0.8 | Decisão do `@po` pós-gate, iteração 3 (CONCERNS): **mesclar como está**. Frase do topo lida como "método lido de `items`" (empréstimo de `Array.prototype` fora dela; try/catch equivalente); TEST-RF84-03 na B-131 com a troca de redação obrigatória; B-129 sem mudança; `impl.txt` com a data da implementação corrigida (2026-12-12). Status mantido em Ready for Review | `@po` (Pax) |
 
 ## QA Results
 
@@ -785,5 +786,52 @@ Script próprio (`po-b122/pos2.py`): cópia nova `git archive HEAD` (`188eaab`) 
 | B-129 | sem mudança (`po-b122/b129.txt` como escrito) |
 | Linha B-122 (`po-b122/impl.txt`) | **não aplicar** o texto de hoje (cita "pendência low na B-131", 2453 e "duas entradas"); o `@qa` reescreve no gate 3 |
 | COND-RF84-01 e COND-RF84-02 | seguem para o gate 3, com base + 6 |
+
+Este registro não tem autoridade do dono; nada vai a produção.
+
+## Decisão do `@po` pós-gate, iteração 3
+
+**2026-12-13, Pax (`@po`). Decisão: (a) mesclar como está** (cabeça `e81fe52`), com a B-129 sem mudança e o TEST-RF84-03 na **B-131**, que passa a incluir a troca de redação do comentário do topo (obrigatória na linha, não opcional). Sem iteração 4.
+
+### A leitura da frase (INFO-RF84-03)
+
+Frase do topo (`laudo-items-nao-lista.ts:11-14`): "Reescritas que, no lugar de `Array.isArray`, chamam um desses métodos em `items` (`items.find(…)`, `items?.forEach?.(…)`, `items?.sort?.()`), com ou sem guarda pela presença de um ou mais deles (…), lançam para essas entradas e não passam em silêncio."
+
+**Leitura que vale (fixada aqui pelo `@po`, autor do texto do AC16): o método é lido de `items`.** Motivos:
+1. Os três exemplos entre parênteses são de método lido de `items` (`items.find`, `items?.forEach`, `items?.sort`); nenhum é empréstimo.
+2. A justificativa que escrevi para a frase (iteração 2, "Por que converge", item 1) é "toda chamada que ela deixa passar encontra `'x'`": só faz sentido se o método é procurado em `items`. `Array.prototype.find.call(items, …)` nunca toca as chaves `'x'`.
+3. O empréstimo não é família nova desta story: é a do Q4 da `REL-FIX-043` (`Array.prototype.find.call`), que a entrada `items parecido com lista` derruba e que esta story nunca disse cobrir.
+
+Admito a ressalva: a minha própria regra de parada (iteração 2) escreveu "chame método de `Array.prototype` em `items`", que ao pé da letra alcança o empréstimo. Leio-a com o mesmo critério e pelos mesmos três motivos. Não é frase falsa, é frase que admite uma segunda leitura. Por isso a palavra "lido" entra na B-131 (que já mexe na fixture, junto com a entrada que derruba o empréstimo) e não abre uma iteração 4 só de redação.
+
+**try/catch na exportação** (`try { new Map(items?.map?.(…) ?? []) } catch { new Map() }`): a chamada lança, como a frase diz, e a reescrita absorve. Tem o mesmo comportamento do código para todo dado que chega à rota (o `isStoredResultadoIA` descarta item malformado antes). "Passar em silêncio", nesta story desde a seção "Problema", é uma reescrita **errada** passando nos testes; uma reescrita equivalente não pode ser derrubada por teste nenhum. Fica como INFO-RF84-03, sem ação.
+
+**`Object.hasOwn` (guarda por ausência):** fora da frase pelo item 2 da regra de parada; equivalente para JSON.
+
+**Conclusão:** nenhuma frase que vai para o `main` é falsa na leitura acima, que agora está escrita na story que vai junto. Pela regra de parada, o TEST-RF84-03 é cobertura e vai para linha nova.
+
+### O que conferi, por execução
+
+Script próprio (`po-b122/pos3.py`): uma cópia nova `git archive HEAD` (`e81fe52`) do repositório inteiro por cenário, com `web/node_modules` por link temporário removido ao fim. A troca precisava casar exatamente uma vez (casou em todos) e a cópia foi apagada; o worktree ficou limpo. Node v22.23.5.
+
+| Cenário | Fixture | Resultado | `lint` / `typecheck` |
+|---|---|---|---|
+| `return items?.find ? Array.prototype.find.call(items, …) as … : undefined` (tabela, `X3Tprotocall` do `@qa`) | 17 (cabeça) | **suíte 0/2455, viva**, "Piso de cobertura: OK." | 0 / 0 |
+| Sem mutante, com a entrada de sonda da B-131 (`{ find: 'x', map: 'x', push: 'x', length: 1, 0: <a creatinina de items parecido com lista> }`) | 18 | consumidores 0/103 | não executado |
+| Empréstimo na tabela, com a sonda | 18 | consumidores **2/103**: `AC1/AC2 [sonda emprestimo]`, `AC6` | não executado |
+
+**Não conferido pelo `@po`:** as outras duas reescritas de empréstimo; o try/catch e o `Object.hasOwn` (medidos pelo `@qa`); a sonda na suíte, com `lint` e `typecheck`; Node 22.18.0.
+
+### Destino de cada achado
+
+| Achado | Destino |
+|---|---|
+| TEST-RF84-01, TEST-RF84-02 | fechados (iterações 2 e 3, conferidos pelo `@qa`) |
+| TEST-RF84-03 (low, cobertura) | **B-131** (`po-b122/b131.txt`), com a troca "em `items`" para "lido de `items`" no comentário do topo, obrigatória na linha |
+| INFO-RF84-01, INFO-RF84-02 | aceitos, nenhuma ação |
+| INFO-RF84-03 | resolvido por esta leitura; redação na B-131; try/catch equivalente, sem ação |
+| B-129 | sem mudança (`po-b122/b129.txt`) |
+| Linha B-122 (`po-b122/impl.txt`) | texto do `@qa`, com a data da implementação corrigida para 2026-12-12 (estava 2026-12-13) e a decisão de mesclar |
+| COND-RF84-01 e COND-RF84-02 | abertas, com o orquestrador e o `@devops` (base + 6) |
 
 Este registro não tem autoridade do dono; nada vai a produção.

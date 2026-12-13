@@ -541,6 +541,29 @@ Resultado: **GO para o `@po`**, com D1 a D5 abertas. Olhar primeiro: D1 (o desen
 
 ## QA Results
 
+### Iteração 3
+
+**Revisão de 2026-12-13, Quinn (`@qa`). Veredito: CONCERNS, não bloqueante; nenhum achado da categoria "volta para a story" (regra de parada do `@po`).** Gate: `docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml` (`iteration: 3`; iterações 1 e 2 preservadas no arquivo). Cabeça `47bceac`, base `bbe792c` (suíte do `main` 2449). Status mantido em Ready for Review.
+
+**Como foi conferido:** o harness próprio do `@qa` (`qa-b122/scripts/qa.py`), "antes" = `188eaab` (16 entradas), "depois" = `47bceac` (17). Node v22.23.5. Nada plantado no worktree; o link de `node_modules` do gate local foi removido.
+
+| Ponto | Resultado |
+|---|---|
+| AC15 | linha igual, caractere a caractere, à do `@po`; 36 chaves únicas = as 27 seguidas das 9, na mesma ordem; 17 entradas, as 16 anteriores intactas e na ordem |
+| AC16 | os dois textos do `@po` no arquivo, caractere a caractere; nenhuma outra linha de comentário muda (diff da fixture entre iterações +10 −5, só essas passagens) |
+| AC17 | as três do TEST-RF84-02: antes suíte 0/2453, `lint` 0, `typecheck` 0 (vivas); depois 4, 4 e 1 de 2455. As duas com `&&` seguem TS2774 |
+| AC18 | mortos na suíte: QA3 1, T4r 6, ATpush 6, AEspl 1, M1 1, Q2 8, E1 1 (T4r, ATpush e Q2 sobem porque a entrada de 36 tem `toReversed`, `push` e `find`). Verdes: L1 a L3, `typeof … === 'function'` e `find?.call?.` (suíte, `lint` 0, `typecheck` 0); `Symbol.iterator` e os dois da B-129 (suíte); as outras equivalentes nos consumidores |
+| Gate local | `lint` 0, `typecheck` 0, `npm test` **2455/2455** (2449 + 6), "Piso de cobertura: OK.", `check:migrations` PASS; fixture +18 −0 contra o `main`; `web/src`, consumidores, `.github` e `supabase` sem diff; 0 caractere invisível |
+
+**Ataque à frase do topo e ao "Valor", com a categoria de cada caso:**
+
+- **Volta para a story:** nenhuma. Toda reescrita medida que lê o método de `items` e o chama, com ou sem guarda por presença, cai com a entrada de 36. Também caem a guarda por ausência `!items?.push ? undefined : items.find(…)` (6), `items?.find !== undefined ?` (8) e o `try/catch` na tabela (AC7).
+- **Cobertura (TEST-RF84-03, low, linha nova B-131):** a guarda por presença com o método emprestado de `Array.prototype`: `items?.find ? Array.prototype.find.call(items, …) : undefined`, a mesma com `'push' in items` e `items?.map ? new Map(Array.prototype.map.call(items, …)) : new Map()`. Passam a suíte (0/2455), `lint` e `typecheck`. Não lançam, mas leem como lista um objeto com chave de método, `length` e índices (o vazamento do Q4). Ficam fora da frase porque o método não é lido de `items`. Uma entrada `{ find: 'x', map: 'x', push: 'x', length: 1, 0: item }`, posta só na cópia, mata as três.
+- **Equivalentes (inofensivas):** o `try/catch` em volta de `items?.map?.(…)` na exportação (a guarda `isStoredResultadoIA` já descarta item malformado, então o resultado é sempre o do código) e a guarda por ausência com `Object.hasOwn`. Ao pé da letra, o `try/catch` e o empréstimo tocam a palavra "chamam … em `items`". Registrado como INFO-RF84-03, para o `@po` decidir a leitura: sem mudança de texto, o `@qa` considera a frase verdadeira.
+- **B-129:** segue viva, como a linha diz.
+
+**Condições:** COND-RF84-01 (CI do PR com a base do `main` + 6 e piso OK) e COND-RF84-02 (rebase e gate local refeito). **Não executado:** CI e Node 22.18.0; parte do AC18 só nos consumidores; a sonda só nos consumidores; remoção de chave na entrada de 36; E2E; CodeRabbit.
+
 ### Iteração 2
 
 **Revisão de 2026-12-12, Quinn (`@qa`). Veredito: CONCERNS, não bloqueante.** Gate: `docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml` (`iteration: 2`). Cabeça `275ada1`, base `bbe792c` (o `main` em `a5bd60c` só mudou documentação; suíte 2449 nos dois). Status mantido em Ready for Review.

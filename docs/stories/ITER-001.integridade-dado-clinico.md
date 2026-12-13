@@ -84,7 +84,7 @@ Respostas dadas pelo dono (acastrovieira) na sessão de desenvolvimento de 2026-
 ## Definição de pronto
 
 - AC1 a AC9 atendidos; cada defeito com teste que falhou antes e passa depois (evidência no Dev Agent Record).
-- Golden cases dos AC4 e AC5 assinados na seção "Golden cases" (nome e data do dono).
+- Golden cases dos AC4 e AC5 assinados na seção "Golden cases" (data e identificação do dono: nome, se o dono autorizar gravá-lo no repositório público, ou "dono" quando não autorizar), conforme a "Decisão do `@po` sobre o registro da assinatura (B-03, F-09)".
 - `@qa *qa-gate` com veredito registrado.
 - Se D1, D2 ou D4 não forem respondidas, os ACs correspondentes ficam abertos, a story fica em `InProgress` e os demais itens seguem.
 
@@ -356,6 +356,57 @@ Checks na rodada 7: code review CONCERNS; testes CONCERNS; ACs PASS (ressalva no
 
 **Estado:** gate CONCERNS. A story fica em `InReview` e só vai a `Done` quando o dono assinar os golden cases dos ACs 4 e 5, como exige a Definição de Pronto. Se o dono preferir aprovar sem assinar, o veredito passa a WAIVED, com a dispensa registrada aqui.
 
+## Decisão do `@po` sobre o registro da assinatura (B-03, F-09)
+
+**Agente:** @po (Pax). **Data:** 2026-12-13. **Origem:** achado F-09 do gate do pacote `docs/clinical/iter-001-golden-cases-pacote-de-assinatura.md` (seção 6: "a definir pelo `@po`"); `docs/relatorios/handoff-2026-12-13-orquestrador.md`, seção 2.2, item 1. Esta decisão não assina, não aprova mérito clínico e não preenche campo do dono.
+
+### 1. Quem registra e com que fonte
+
+- **Fonte única:** as respostas literais do dono no chat da sessão do orquestrador (handoff, seção 2.3, último parágrafo). Relatório de agente não assina, não aprova e não completa célula em branco.
+- **Quem registra:** o orquestrador da sessão em que o dono responder. Ele transcreve, sem reescrever, as respostas no pacote (colunas do dono e seção 6) e, nesta story, substitui a linha "**Assinatura do dono:** _pendente_" da seção "Golden cases" pelo registro do item 2 e acrescenta a linha do Change Log com autor "orquestrador (transcrição das respostas do dono no chat)". Marca o checkbox "Assinar os golden cases dos AC4 e AC5" (seção Dono) só nos desfechos A e B do item 3.
+- **Status:** o orquestrador não muda o Status no registro da assinatura, salvo no desfecho C do item 3 (`InReview` → `InProgress`).
+
+### 2. Formato do registro na seção "Golden cases"
+
+Antes de gravar, o orquestrador pergunta ao dono se nome e CRMV podem ir para o repositório público (handoff, seção 2.2, item 2). E-mail nunca é gravado.
+
+- (i) Dono autoriza: `**Assinatura do dono:** <nome>, CRMV <UF> <número>, em <AAAA-MM-DD>, no chat da sessão do orquestrador. Decisão: "<aprova | aprova com ressalvas | não aprova>". AC5 "por espécie": "<resposta literal>". Linhas "não confere": <IDs ou "nenhuma">. Linhas com observação: <IDs ou "nenhuma">. Respostas linha a linha no pacote, seção 6; código conferido: `1097db7`.`
+- (ii) Dono não autoriza: `**Assinatura do dono:** dono (médico veterinário responsável), em <AAAA-MM-DD>, no chat da sessão do orquestrador; nome e CRMV não gravados por decisão do dono (repositório público).` seguido das mesmas frases de Decisão, AC5, linhas e código do caso (i). No pacote, os campos Nome e CRMV ficam "não gravado por decisão do dono".
+- O caso (ii) satisfaz a Definição de Pronto: a frase foi ajustada nesta versão de "nome e data do dono" para "data e identificação do dono: nome, se o dono autorizar gravá-lo no repositório público, ou "dono" quando não autorizar".
+
+### 3. Efeito das respostas: regra de parada
+
+As 34 linhas assináveis do pacote (seções 2.1, 2.2, 2.3, 3.1 e 3.3) se dividem assim:
+
+| Grupo | Linhas | "Não confere" nesta linha |
+|---|---|---|
+| AC4 (D2) | AC4-01 a AC4-09, T-03, Δ-01, Δ-02, Δ-03, Δ-05, Δ-06, Δ-07 | bloqueia o Done |
+| AC5 (D1, D4) | AC5-01 a AC5-06, T-01, T-02, T-04, T-05, T-06, T-07, R-01 | bloqueia o Done |
+| Regras de segurança do software, sem fonte clínica no repositório, fora dos ACs | R-02, R-03, R-04, Δ-04, Δ-08 | não bloqueia, salvo se o dono escrever que bloqueia; vira linha nova do plano |
+
+Δ-06 fica no grupo AC4 porque é o que faz o AC4-03 qualificar.
+
+**Regra de parada.** Antes de colher a assinatura: se `git diff 1097db7 origin/main -- web/src/lib/aki-grading.ts web/src/lib/lab/canonical-observation.ts web/tests/unit/aki-delta-golden.test.ts web/tests/unit/clinical-reference-single-source.test.ts` não for vazio, parar (o `@analyst` atualiza o pacote e o `@qa` confere antes). Depois das respostas, aplicar na ordem e parar no primeiro desfecho que casar; vale sempre o mais restritivo entre a decisão geral, as marcas por linha e a escolha do AC5:
+
+1. **Desfecho D (pendente).** Alguma das 34 linhas sem marca, com as duas marcas, ou a decisão geral ou a escolha do AC5 em branco: não há assinatura completa. Status continua `InReview`; registrar a conferência parcial e as linhas pendentes; perguntar ao dono só essas linhas. Nenhum agente completa.
+2. **Desfecho C (Done bloqueado).** Qualquer um: decisão geral "não aprova"; "não confere" em linha dos grupos AC4 ou AC5; "não confere" em linha do terceiro grupo que o dono disse bloquear; AC5 "exijo golden cases por espécie". Status `InReview` → `InProgress` (como na Definição de Pronto, AC aberto deixa a story em `InProgress`). A correção é trabalho desta story, não linha nova: o `@po` acrescenta a tarefa (T11 em diante) a partir da saída esperada escrita pelo dono; se a expectativa do dono contradiz D1, D2 ou D4, primeiro se registra decisão nova (D5 em diante) em "Decisões do dono". No caso da espécie, a tarefa é ter os casos do AC5 por espécie (cão e gato) no teste citado. Toda mudança em `aki-grading.ts`, `canonical-observation.ts` ou nos testes citados exige nova conferência do dono das seções afetadas (pacote, seção 6). A B-03 continua aberta. "Não aprova" sem motivo: o orquestrador pede o motivo ao dono e grava o texto literal.
+3. **Desfecho B (Done liberado com ressalvas).** Nada de D ou C, e pelo menos um: decisão geral "aprova com ressalvas"; linha com observação; "não confere" em linha do terceiro grupo sem pedido de bloqueio; item da seção 4 que o dono quer como story. Cada observação que pede ação, cada "não confere" do terceiro grupo e cada item da seção 4 escolhido vira uma linha nova do plano (B-132 em diante), com o texto literal do dono. Observação que só comenta (não pede ação) fica registrada no pacote e não vira linha. Segue para o passo 4 abaixo ("O que falta para o Done").
+4. **Desfecho A (Done liberado).** Decisão geral "aprova", as 34 linhas "confere" sem observação, AC5 "aceito que está atendido". Segue para o passo 4 abaixo ("O que falta para o Done").
+
+"Confere com observação" conta como "confere". A marca governa: o orquestrador não reclassifica uma linha pela leitura da observação; se a observação parecer contradizer a marca, pergunta ao dono uma vez qual marca vale e grava a resposta.
+
+### 4. O que falta para o Done além da assinatura, e em que ordem
+
+1. Orquestrador: grava pacote, seção "Golden cases", Change Log, linha B-03 do plano e linha da `ITER-001` no STATUS (textos no relatório do `@po` ao orquestrador).
+2. `@qa`: refaz o gate (rodada 8) e marca os três checkboxes da seção @qa: confere a evidência de teste vermelho; roda `npm run lint`, `npm run typecheck`, `npm test` e o comando da seção 5 do pacote (9 testes, 9 passando); confere que o registro na story bate com o pacote; tenta `graphify update .`. Pelo AC9, se a ferramenta não estiver disponível, isso fica em QA Results como pendência e **não bloqueia**.
+3. Com veredito PASS, CONCERNS sem bloqueio ou WAIVED: PR só de documentação (handoff, seção 5). O Status passa a `Done` no pós-merge, com linha no Change Log; antes do merge continua `InReview`.
+
+**QA-9, decidido:** o AC5 pede "fonte, quem aprovou e data por faixa" para as faixas que a biblioteca passar a fornecer. Com D1 nenhuma faixa foi aprovada, então não há faixa a registrar e a exigência está atendida. A biblioteca ficar inalterada é o correto (Restrições explícitas: nenhum valor de referência muda sem decisão do dono), e a trava T-05 falha se alguém mudar o status de rascunho sem passar por decisão. O registro de fonte, aprovador e data passa a valer na story que um dia aprovar uma faixa (reserva de D4). Não gera linha nova nem bloqueia o Done.
+
+### 5. WAIVED
+
+Só se aplica se o dono declarar no chat que aprova sem conferir, por inteiro ou em linhas que ele nomear (QA Results, "Estado"; pacote, seção 1). Nesse caso o `@qa` registra o veredito WAIVED com a lista do que foi dispensado. Se o dono marcar as 34 linhas, não há WAIVED: o veredito é o do gate refeito pelo `@qa`. Linha em branco não é dispensa (desfecho D).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -366,3 +417,4 @@ Checks na rodada 7: code review CONCERNS; testes CONCERNS; ACs PASS (ressalva no
 | 2026-12-01 | 0.4.0 | Status: InProgress → InReview. AC1–AC8 implementados com TDD; AC5 cumprido na forma da decisão D1 (nenhuma faixa fixa: faixas legadas removidas do TypeScript, biblioteca segue rascunho sem consumidor); documento de proveniência entregue (AC6). Pendente: assinatura dos golden cases e `graphify update .` | @dev (Dex) |
 | 2026-12-01 | 0.5.0 | QA gate FAIL em 5 rodadas (limite do loop). Status: InReview → InProgress. Detecção de faixa impressa reescrita (parser 1.2.2); número com milhar malformado recusado; mensagens de reescrita corrigidas; `LocalExtractionReview` usa o parser único. Mudança de comportamento: linhas indecidíveis (`N até M` sozinho, três números encadeados pelo mesmo traço) passam a ir para conferência manual em vez de serem lidas | @qa (Quinn) / @dev (Dex) |
 | 2026-12-01 | 0.6.0 | QA gate CONCERNS na rodada 7. Status: InProgress → InReview, aguardando assinatura dos golden cases pelo dono. Parser 1.2.3; escopo do parser de texto congelado | @qa (Quinn) |
+| 2026-12-13 | 0.6.1 | Decisão do `@po` sobre o F-09 do gate do pacote de assinatura (B-03): quem registra a assinatura e com que fonte, formato com e sem nome, regra de parada por desfecho, QA-9 decidido (atendido à luz de D1), ordem até o Done e alcance do WAIVED. Definição de Pronto: "nome e data do dono" passa a "data e identificação do dono" (nome só com autorização do dono). Status sem mudança: `InReview` | @po (Pax) |

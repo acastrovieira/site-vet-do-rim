@@ -536,7 +536,42 @@ O link `web/node_modules` foi removido antes do commit (`git status --short` mos
 
 ## QA Results
 
-_(do `@qa`)_
+### Review Date: 2026-12-14
+
+### Reviewed By: Quinn (`@qa`)
+
+**Decisão: FAIL (devolvido pela regra de parada, item 1 (a), frase falsa como escrita).** Base `63ff7ef`, cabeça `3e1a5f5`. Cópias `git archive` fora da árvore em `/tmp/claude-0/s/033409223554/scratchpad/qa-d09/` (`web/node_modules` por link só nelas), Node v22.23.5, `js-yaml` 4.3.2, `yaml` 2.9.0.
+
+**Achado que devolve (TEST-RF95-01, medium, texto do T1):** duas frases da frase de custo são falsas como escritas.
+
+- "`ide`, `ide.configs`, `ideSync` ou `ideSync.targets` lido em fluxo, só o bloco que falta": em várias linhas com o `}` final no recuo da chave, a mensagem traz o bloco de cima e a linha do `}`. Exemplos: `ide.configs` dá `bloco ide: fora de "chave: valor" sem aspas:   }` e `ide` dá `bloco (raiz): …: }`. Com o `}` mais fundo, sai só o bloco que falta.
+- "alvo em fluxo na linha do nome, com o bloco e o nome do alvo, sem a linha": `codex: {` … `}` no recuo do nome dá `bloco ideSync.targets: …:     }`, sem o nome do alvo e com a linha.
+- O `js-yaml` 4.3.2 e o `yaml` 2.9.0 leem as duas formas. No arquivo real, `ide.configs` assim passa no teste da D-08 (3/3).
+- Comando: o `reproduce` do gate (sonda `scripts/probe-tail.ts` e `probe-tail2.ts`, formas F2 a F5 e G1).
+- Conserto: T1-it2 do `@po` com as duas frases qualificadas pela posição do `}`, medido contra F2 a F5, G1 e G2. O `@dev` aplica.
+
+**O que confere (execução do `@qa`):**
+
+- Diff: só o guardrail (`71 17`) e a story (`547 0`). O T1 extraído da story e aplicado à base dá o sha256 `5f631f95…cf2`, igual ao da cabeça.
+- Nada mudou em `.aiox-core/`, `web/src`, `.github/`, `supabase/`. Sem `skip`, `todo` nem `only`.
+- Os 2 testes da `REL-FIX-078` têm texto igual (1121 caracteres). Nenhuma amostra nem asserção da base sumiu.
+- Isolado: 8/8 (base 7/7). Com o teste da D-08: 11/11 (base 10/10).
+- `npm test`: 2556/2556 na cabeça e 2555/2555 na base, "Piso de cobertura: OK." nas duas.
+- `lint` 0, `typecheck` 0, `check:migrations` PASS (45).
+- Mutantes da tabela: Q23, Q23b, R1, R2, R3, R5, R8 e R11, 8 de 8 mortos com receitas minhas. R2 dá 6/8 com a minha receita (a tabela diz 7/8). Q23 está vivo na base (7/7).
+- Frases do RF78-04, de estado, P7b, `unpairedEnabled`, `rejection`, "pendência D-08" trocada e AC8: verdadeiras.
+- Custos D4 conferem no arquivo real: E9 7/8, E10 5/8, E14 5/8, E15 7/8.
+- Falso positivo não declarado: nenhum no arquivo real nem em 9 edições plausíveis minhas.
+
+**Sobra sem frase falsa (não devolve):** QA-RF95-R1 (low). O mutante QA6 fica vivo porque nenhuma amostra tem divergência e alvo sem chave juntos. Proposta: `linha_d_13` no gate.
+
+`[AUTO-DECISION]` Status mantido em InReview → motivo: a missão autoriza só QA Results e Change Log (precedente do gate da `REL-FIX-093`). O `@dev` põe InProgress ao retomar.
+
+**Não conferido:** CI, Node 22.18.0, `npm test` sobre o `main`, `ide-sync`/`loadConfig`, CodeRabbit, diagnóstico SYNAPSE e `checklist-runner`.
+
+### Gate Status
+
+Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml
 
 ## Change Log
 
@@ -545,3 +580,4 @@ _(do `@qa`)_
 | 2026-12-14 | Draft redigido pelo `@sm` sobre `63ff7ef` (`local/d09`). |
 | 2026-12-14 | Validada pelo `@po`: GO 9/10, Status Draft → Ready. D1: RF78-04 reaberto. ACs da saída "reaberto"; AC9 por texto (números de linha mudam); T1 (diff, SHA-256 `5f631f95...`), T2, mutantes medidos, ataque no arquivo real (22 formas), regra de parada, texto da linha D-09, ordem de merge depois da D-08. |
 | 2026-12-14 | Implementada pelo `@dev`: T1 aplicado por `git apply` (sha256 `5f631f95...` conferido), commit `7504213`; medidas no Dev Agent Record; Status Ready → InReview. |
+| 2026-12-14 | QA Gate FAIL (`@qa`, iteração 1): devolvida por TEST-RF95-01 (duas frases da frase de custo falsas para fluxo de várias linhas com `}` no recuo da chave); o resto confere (sha256 do T1, 8/8 mutantes, 2556/2556, lint, typecheck, check:migrations). Status não alterado pelo `@qa` (ver QA Results). |

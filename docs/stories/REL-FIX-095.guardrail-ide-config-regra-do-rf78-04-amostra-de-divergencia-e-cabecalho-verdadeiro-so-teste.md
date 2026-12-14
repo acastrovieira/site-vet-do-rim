@@ -1,6 +1,6 @@
 # REL-FIX-095 — Guardrail do `core-config.yaml`: o RF78-04 decidido (alvo ligado só no `ideSync` reprova no arquivo real), uma amostra só de divergência e o cabeçalho com frases verdadeiras (só teste)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **D-09** de `docs/plano-conclusao-2026-12.md:219` (nesta árvore) e o texto **vigente** da mesma linha em `closure_proposals.linha_d_09` do gate `docs/qa/gates/REL-FIX-093-core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.yml` (`:155`). **O texto do gate substitui o do plano quando a D-08 for integrada** (o gate diz: "a linha atual do `main` com o acréscimo da iteração 2 (item (4) e critério)"). Esta story segue o texto do gate: ele é a linha D-09 vigente. Achados de origem: `TEST-RF85-05`, `TEST-RF85-06` e `TEST-RF85-07` (todos `low`) do gate `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml` (`:362`, `:377`, `:394`), mais o item (4) novo da D-08 (menções "pendência D-08" no cabeçalho).
 **Executor:** `@dev` · **Gate:** `@qa` · **Decisão prévia:** `@po` (RF78-04) · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -176,12 +176,12 @@ Fora da tabela (declarados, não são mutantes a matar por teste):
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story (sobretudo "Decisões do `@po`" e "Textos exatos e regra de parada do gate") e o cabeçalho do guardrail e de `core-config-yaml-valido.test.ts`.
-- [ ] Base: `npm test` (total do momento), `lint`, `typecheck`, guardrail isolado (7/7), em cópia `git archive HEAD` fora da árvore, `web/node_modules` por link só nela.
-- [ ] Conferir D1 registrada (AC1: reaberto) antes de qualquer edição.
-- [ ] Vermelho: amostra DIV (AC4) sob o mutante Q23; teste `REL-FIX-095` com A, B e A2 no arquivo real em cópia.
-- [ ] Verde: aplicar o diff do T1 e conferir o SHA-256 (`5f631f95...`) e `od -c` da P7b (AC2 a AC8); mutantes da tabela mortos.
-- [ ] AC9, AC10, AC12, AC13; marcar caixas, File List real, Dev Agent Record e Change Log.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story (sobretudo "Decisões do `@po`" e "Textos exatos e regra de parada do gate") e o cabeçalho do guardrail e de `core-config-yaml-valido.test.ts`.
+- [x] Base: `npm test` (total do momento), `lint`, `typecheck`, guardrail isolado (7/7), em cópia `git archive HEAD` fora da árvore, `web/node_modules` por link só nela.
+- [x] Conferir D1 registrada (AC1: reaberto) antes de qualquer edição.
+- [x] Vermelho: amostra DIV (AC4) sob o mutante Q23; teste `REL-FIX-095` com A, B e A2 no arquivo real em cópia.
+- [x] Verde: aplicar o diff do T1 e conferir o SHA-256 (`5f631f95...`) e `od -c` da P7b (AC2 a AC8); mutantes da tabela mortos.
+- [x] AC9, AC10, AC12, AC13; marcar caixas, File List real, Dev Agent Record e Change Log.
 
 ## Riscos
 
@@ -470,12 +470,14 @@ Achados: nenhum falso positivo nas edições que ligam um alvo **com** a chave (
 
 Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma tocada; (2) **tenancy**: sem dado clínico, rota nem banco; (3) **service role**: não usada; (4) **cron**: não tocado; (5) **calculadoras não homologadas**: não tocadas; (6) **produção**: sem runbook nem produção; nenhum push (branch local); (7) **sem PII**: o arquivo lido é configuração de ferramenta, as amostras são texto sintético e nenhum nome, e-mail, path de storage ou conteúdo clínico entra na story ou na mensagem dos testes.
 
-## File List (prevista)
+## File List
 
 | Arquivo | Mudança |
 |---|---|
 | `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | igual ao T1 (`unpairedEnabled`, `rejection`, amostra DIV no `AC4`, teste `REL-FIX-095`, comentário da P7b, cabeçalho) |
-| `docs/stories/REL-FIX-095.guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.md` | esta story |
+| `docs/stories/REL-FIX-095.guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.md` | esta story (Status, caixas, File List, Dev Agent Record, Change Log) |
+
+File List real (`@dev`, `git diff --numstat 97b611e..7504213`): só o guardrail, `71	17`. A story entra no commit seguinte.
 
 Nada em `.aiox-core/`, `.claude/CLAUDE.md`, `web/src`, `.github/`, `supabase/`, `web/package.json` nem lockfile.
 
@@ -502,7 +504,35 @@ Nada em `.aiox-core/`, `.claude/CLAUDE.md`, `web/src`, `.github/`, `supabase/`, 
 
 ## Dev Agent Record
 
-_(do `@dev`)_
+**Agente:** `@dev` (Dex). **Árvore:** worktree `wt-d09`, branch `local/d09`, cabeça de partida `97b611e` (base `local/d08` em `63ff7ef`). Sem rebase, sem push. Node v22.23.5 (`node -v`).
+
+**Como o T1 foi aplicado:** o bloco ```diff da seção T1 foi extraído da story por `awk` (sem redigitar) e comparado com `po-d09/t1.diff`: `cmp` igual (122 linhas, sha256 do diff `f70d617c…` nos dois). `git apply --check` e `git apply` no worktree. Arquivo resultante: sha256 `5f631f95024f1a7873737d3ad05b4812733881b61845625cd06d9ae69fa66cf2` (igual ao T1), 476 linhas, 8 `^test(`, `git diff --numstat` `71	17`, `grep -c "pendência D-08"` = 0, `od -c` do comentário da P7b mostra `\   u   0   0   5   3`. Story e material do `@po` não divergem.
+
+**Medidas (só de saída de comando; scripts e saídas em `/tmp/claude-0/s/033409223554/scratchpad/dev-d09/`):**
+
+| Medida | Base | Resultado |
+|---|---|---|
+| Guardrail isolado | cópia `git archive` de `97b611e` (guardrail = base `7ce68c…`) | 7/7 |
+| Vermelho Q23 (`rejection` devolve `''` quando os leitores não lançam) | idem | 7/7 (vivo) |
+| Vermelho A, B, A2 no `core-config.yaml` real | idem | 7/7 cada (passam); controle M1 6/7 (`REL-FIX-078 AC7 (a)`) |
+| Guardrail isolado | cópia de `97b611e` + T1 | 8/8 |
+| Guardrail + teste da D-08 isolados | idem | 11/11 |
+| A, B, A2 no arquivo real | idem | 7/8 cada, cai só `REL-FIX-095` |
+| C, D no arquivo real | idem | 8/8; M1 7/8 (`REL-FIX-078 AC7 (a)`) |
+| Mutantes Q23 / Q23b / R1 / R2 / R3 / R5 / R8 / R11 | idem | 7/8 (`AC4`) / 6/8 (`AC3`, `REL-FIX-095`) / 6/8 (`AC3`, `REL-FIX-095`) / 7/8 / 7/8 / 7/8 / 7/8 / 7/8 (`REL-FIX-095`): todos mortos, iguais à tabela |
+| AC9: texto dos 2 testes da `REL-FIX-078` | base × T1 | igual, 1121 caracteres; agora em `:151` e `:163` |
+| AC10: linhas de amostra ou asserção da base ausentes no T1 | base × T1 | 0 |
+| AC12: `Cf`, `Zs` fora de U+0020, `Zl`, `Zp`, CR | guardrail e story | 0 e 0 |
+| `npm test` da raiz | worktree `97b611e` + T1 (link temporário `web/node_modules`) | `tests 2556`, `pass 2556`, `fail 0`, "Piso de cobertura: OK.", exit 0 |
+| `npm run lint` / `npm run typecheck` / `npm run check:migrations` | idem | exit 0 / exit 0 / exit 0 ("Migration integrity PASS: 45 active file(s)") |
+
+O link `web/node_modules` foi removido antes do commit (`git status --short` mostrou só o guardrail).
+
+**Commits:** `7504213` (guardrail igual ao T1) e o commit desta story, ambos com `[D-09]`.
+
+**Não conferido pelo `@dev`:** CI, Node 22.18.0, CodeRabbit (CLI só no WSL do dono) e E2E não executados; `ide-sync` e `loadConfig` não executados; mutantes fora da tabela (R6, R7, R9, R12, R13, S-DIV) não refeitos; `npm test` sobre o `main` com a D-08 mesclada não rodado (a D-08 ainda não está no `main`); diagnóstico SYNAPSE e `checklist-runner` anexados à missão não executados (fora do escopo da story).
+
+`[AUTO-DECISION]` Q23 na base: forma do mutante → `rejection` passa a devolver `''` depois de chamar os dois leitores (mantém os erros deles) (motivo: é a descrição da story, "devolve `''` quando os leitores não lançam").
 
 ## QA Results
 
@@ -514,3 +544,4 @@ _(do `@qa`)_
 |---|---|
 | 2026-12-14 | Draft redigido pelo `@sm` sobre `63ff7ef` (`local/d09`). |
 | 2026-12-14 | Validada pelo `@po`: GO 9/10, Status Draft → Ready. D1: RF78-04 reaberto. ACs da saída "reaberto"; AC9 por texto (números de linha mudam); T1 (diff, SHA-256 `5f631f95...`), T2, mutantes medidos, ataque no arquivo real (22 formas), regra de parada, texto da linha D-09, ordem de merge depois da D-08. |
+| 2026-12-14 | Implementada pelo `@dev`: T1 aplicado por `git apply` (sha256 `5f631f95...` conferido), commit `7504213`; medidas no Dev Agent Record; Status Ready → InReview. |

@@ -5,192 +5,344 @@ title: 'Guardrails de workflow: a continuação de valor em - project: e shell: 
 verdict: CONCERNS
 gate: CONCERNS
 decision_for_orchestrator: >-
-  NEEDS_WORK, ESCALADA ao orquestrador (iteração 2 era a última; a regra de parada da story não prevê iteração 3).
-  Não libera a mescla: há burla da mesma classe aberta e quatro frases falsas no main. Cabe ao orquestrador decidir
-  (conserto fora do ciclo, aceitar como limite com frases reescritas e linha do plano, ou outra story).
+  APPROVED com ressalva: CONCERNS sem retorno. Libera a mescla depois do CI do PR. Nenhum item da regra de parada
+  da iteração 3 foi acionado. A ressalva é de cobertura (TEST-RF92-03, low, para a B-144), sem frase falsa.
 scope: technical
-iteration: 2
+iteration: 3
 status_reason: >-
-  Burla nova da mesma classe, aberta na base e na cabeça: um passo do job e2e-public escrito como lista aninhada,
-  "      - - shell: bash" e, embaixo, "            -e {0}" (12 espaços). Arquivo 737/737 na cabeça e 624/624 na base.
-  O G5 lê o valor (a mesma linha com "sh" reprova pelo G5: 623/624 e 736/737); PyYAML 6.0.3, libyaml e yaml 2.9.0
-  leem o passo como a lista [{shell: "bash -e {0}"}], sem erro. Também passam "-   - shell: bash" com continuação,
-  continuação na coluna 11, e "- - shell: bash" com U+2028 e "# c" (o yaml 2.9.0 lê "bash", U+2028, "# c", 0 erro;
-  PyYAML e libyaml leem "bash"). CONTINUATION_KEY aceita um só "-" antes da chave. Com isso voltam a ficar falsas as
-  frases "reprova também a continuação ... de shell: (G5 por passo ...) escritos como chave: valor", "Antes do # da
-  linha shell:, CR, U+2028 e U+2029 reprovam", o parêntese do item (x) (REL-FIX-086) e o comentário da shellValue
-  ("os reprova na linha shell: de bloco"). O resto do re-gate está certo e foi refeito por execução: SEC-RF92-01 e
-  SEC-RF92-02 fechados (as 13 burlas reprovam), 21 formas reais reprovam, limite declarado confirmado, texto letra a
-  letra, 38 de 38 mutantes, 0 regressão, 0 falso positivo, lint 0, typecheck 0, npm test 2652/2652 e 2663/2663 sobre
-  d471b5f, check:migrations PASS. Ressalva: um passo em forma de lista provavelmente não é aceito pelo GitHub Actions
-  (o runner não foi conferido), mas a regra da story define a classe pelos leitores e pelo G5, não pelo runner.
+  SEC-RF92-03 e DOC-RF92-02 fechados. As formas de lista aninhada reprovam na posição real do ci.yml: - - shell: bash
+  com continuação (coluna 12 ou 11, linha em branco, com - run: embaixo), -   - shell:, - - - shell:, - - "shell" :,
+  - - shell: bash com U+2028 ou CR e # c, e run: echo ok, U+2028, - - shell:. Todas ficam em 600/745, com o
+  REL-FIX-079 (AC4) real entre os vermelhos, e passam na base (624/624). Também reprovam os achados Q1 (-, TAB, shell
+  sem continuação) e Q6 (-, TAB, ?). As frases reescritas são verdadeiras como escritas. As de "o que a regra faz"
+  conferem com o código e ficam presas pelos 42 mutantes. As 85 formas enumeradas em "o que foi medido" têm, cada uma,
+  uma fonte B verde no TAP. As frases de leitura (três leitores e G5) foram refeitas por execução. O limite declarado
+  (TAB no recuo da linha de continuação) foi confirmado. Regressão 0, falso positivo 0, texto letra a letra igual ao
+  da story. Lint 0, typecheck 0, npm test 2660/2660 (+121) e 2673/2673 sobre a347f49, check:migrations PASS. Única
+  ressalva: o mutante próprio R5 (no máximo dois - antes da chave) fica vivo. Nenhuma fonte tem - - - shell:, embora a
+  forma reprove na cabeça e não esteja enumerada, então vai para a B-144.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-14T21:00:00Z'
+updated: '2026-12-14T23:30:00Z'
 base: 5d7b0cc
-head: b644900
+head: a73fe18
 branch: 'local/b123 (worktree wt-b123, sobre 5d7b0cc); sem push, sem PR'
-commits_reviewed: '23a959c (decisão do @po da iteração 2), 3cef6d9 (teste da iteração 2) e b644900 (story InReview). A iteração 1 está em iteracao_1, abaixo, sem mudança.'
-story_status_transition: '[AUTO-DECISION] Status não alterado (InReview); o @qa só preenche QA Results e Change Log (motivo: instrução da missão).'
+commits_reviewed: '0e63443 (story, @po, iteração 3), 2d15cf5 (teste, @dev) e a73fe18 (story, @dev; arquivo de teste igual ao de 2d15cf5). Iterações 1 e 2 em iteracao_1 e iteracao_2, abaixo, sem mudança.'
+story_status_transition: '[AUTO-DECISION] Status não alterado (InReview); o @qa só preenche QA Results e Change Log (motivo: instrução da missão). Próximo passo: orquestrador (plano) e @devops (PR).'
 attribution_note: '[AUTO-DECISION] Anexos de outras skills (SYNAPSE, CodeRabbit, checklist-runner) não executados (motivo: fora da missão; CodeRabbit só no WSL do dono).'
-
-escalation:
-  forma_exata: |-
-          - - shell: bash
-                -e {0}
-  posicao: 'passo novo no fim do job e2e-public do ci.yml (antes da linha em branco que precede e2e-cross-browser); recuo 6 para o primeiro "-", 12 espaços na continuação.'
-  leitores: >-
-    PyYAML 6.0.3 (SafeLoader) e libyaml (CSafeLoader): último passo = [{"shell": "bash -e {0}"}]; yaml 2.9.0
-    (parseDocument, toJS): [{"shell": "bash -e {0}"}], 0 erro. Com "        - run: echo ok" embaixo:
-    [{"shell": "bash -e {0}"}, {"run": "echo ok"}] nos três.
-  g4_g5: >-
-    G5 (REL-FIX-004, TEST-RF2-12) divide os passos por "\n {6}- " e lê "shell" precedido de espaço: lê "bash" (com
-    "- - shell: sh" a base reprova pelo G5, 623/624, e a cabeça 736/737). G4 não se aplica (só - project: exato no
-    include). defaults.run (REL-FIX-002) não se aplica (o defaults segue "        shell: bash").
-  variantes: >-
-    "-   - shell: bash" e continuação (737/737); continuação na coluna 11 (737/737); "- - shell: bash", U+2028 e "# c"
-    na mesma linha (737/737; yaml 2.9.0 lê "bash<U+2028># c" sem erro, PyYAML e libyaml leem "bash"). "- - name:" e
-    "shell: bash" na linha de baixo com continuação já reprova (599/737, REL-FIX-079 (AC4)). "- - ? shell" reprova pelo
-    REL-FIX-092 (AC12).
-  conserto_candidato_medido: >-
-    Só em cópia: CONTINUATION_KEY com "((?:-[ \t]+)*)" no lugar de "(-[ \t]+)?" (como EXPLICIT_KEY). Arquivo 737/737
-    (0 falso positivo); as 5 formas da burla, as 13 da iteração 1 e as 21 reais reprovam. lint, typecheck, npm test e
-    mutantes não rodados no candidato.
 
 environment:
   node: 'v22.23.5'
-  leitores: 'PyYAML 6.0.3 (SafeLoader e CSafeLoader) e yaml 2.9.0 de web/node_modules, só em sondas fora da árvore; python3 -I carrega o 6.0.1 sem libyaml, por isso só o script de leitura roda sem -I.'
-  copias: 'git archive de b644900 (gate, sondas, mutantes, candidato), de 5d7b0cc (base), de ed9082b (iteração 1) e de d471b5f (origin/main, com e sem o arquivo da cabeça), fora da árvore, web/node_modules por link só nas cópias; ci.yml e arquivo de teste restaurados e conferidos a cada caso.'
+  leitores: 'PyYAML 6.0.3 (SafeLoader e CSafeLoader) e yaml 2.9.0 de web/node_modules, só em sondas fora da árvore (o script de leitura roda sem -I porque o python3 -I carrega o 6.0.1 sem libyaml).'
+  copias: 'git archive de a73fe18 (gate, sondas, mutantes; cópias separadas), 5d7b0cc, ed9082b, b644900 e a347f49 (origin/main, com e sem o arquivo da cabeça), fora da árvore; web/node_modules por link só nas cópias; ci.yml e arquivo de teste restaurados e conferidos a cada caso. Nenhum link na árvore.'
 
 gates_run_by_qa:
-  lint: 'exit 0 (npm run lint da raiz da cópia de b644900).'
+  lint: 'exit 0 (npm run lint da raiz da cópia de a73fe18).'
   typecheck: 'exit 0.'
-  test: '2652/2652 (fail 0), "Piso de cobertura: OK." (base 5d7b0cc 2539, +113).'
-  main_no_momento: 'origin/main d471b5f: 2550/2550; com o arquivo da cabeça, 2663/2663 (2550 + 113), "Piso de cobertura: OK.", lint 0, typecheck 0. O ci-workflows.test.ts e o .github/ de d471b5f são iguais aos de 5d7b0cc. A B-131 (+2) não estava no origin/main: o esperado no PR é "base do main no momento + 113".'
+  test: '2660/2660 (fail 0), "Piso de cobertura: OK." (base 5d7b0cc 2539, +121).'
+  main_no_momento: 'origin/main a347f49 (com B-130, B-124 e B-131; ci-workflows.test.ts e .github/ iguais aos de 5d7b0cc): npm test 2552/2552, pasta 1012/1012; com o arquivo da cabeça, 2673/2673 (2552 + 121), pasta 1133/1133, "Piso de cobertura: OK.", lint 0, typecheck 0.'
   check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s)".'
-  arquivo_isolado: '737/737 (0 skipped, 0 todo).'
-  pasta_guardrails: '1121/1121; guardrails-sem-import 3/3.'
+  arquivo_isolado: '745/745 (0 skipped, 0 todo).'
+  pasta_guardrails: '1129/1129; guardrails-sem-import 3/3.'
 
 diff_scope: >-
-  numstat do arquivo de teste: 254 + e 15 - contra 5d7b0cc; 114 + e 18 - contra f1be0af. O git diff -U0 f1be0af..b644900
-  é igual, byte a byte (146 linhas), ao bloco "Diff exato da iteração 2" da story (script). Nada em .github/, web/src,
-  supabase/, .aiox-core/, .claude/, plano ou STATUS. 737 nomes, 737 distintos; os 624 da base e os 708 da iteração 1
-  presentes, na mesma ordem; os 29 novos iguais, na ordem, à lista da story; 0 skip, todo ou only; 0 TAB literal; 0
-  caractere invisível (Cf, Zs fora de U+0020, Zl, Zp, CR) no teste, na story e no gate; sem PII.
+  numstat do arquivo de teste: 273 + e 15 - contra 5d7b0cc (as 15 linhas - idênticas às da iteração 2); 54 + e 35 -
+  contra 3cef6d9, e o git diff -U0 3cef6d9..a73fe18 é igual byte a byte (96 linhas) ao bloco "Diff exato da
+  iteração 3" da story (script). Nada em .github/, web/src, supabase/, .aiox-core/, .claude/, plano ou STATUS. 745
+  nomes, 745 distintos; os 624 da base, os 708 da iteração 1 e os 737 da iteração 2 presentes, na mesma ordem; os 8
+  novos iguais, na ordem, à lista da story; 0 skip, todo ou only; 0 TAB literal; 0 caractere invisível no teste, na
+  story e no gate; sem PII nas linhas +.
 
 ataques:
-  formas_reais_21: 'base 624/624 em todas; cabeça 599/737 nas 14 de shell, - project: e A2 (REL-FIX-079 (AC4) real entre os vermelhos) e 702/737 nas 7 da B-140 (REL-FIX-086 (AC7) real).'
-  burlas_da_iteracao_1_13: 'todas reprovam: as 10 de chave explícita em 718/737 (REL-FIX-092 (AC12) real) e as 3 de TAB no recuo da chave em 599/737 (REL-FIX-079 (AC4) real). SEC-RF92-01 e SEC-RF92-02 fechados.'
-  pedidas_pelo_orquestrador: >-
-    TAB e "? shell" (8 espaços, TAB, "? shell", ": bash", continuação): reprova (718/737, AC12); PyYAML e libyaml
-    recusam (ScannerError), yaml 2.9.0 lê "bash -e {0}" com 1 erro. "- - ? shell", ": bash", continuação: reprova
-    (718/737); os três leem o passo como [{"shell": "bash -e {0}"}], 0 erro. Chave explícita em fluxo: "{ name: ...,
-    run: echo ok, ? shell : bash }" numa linha passa (737/737), mas não há continuação e os três leem "bash"; com
-    continuação, fechando na linha de baixo ou com U+2028 e "# c" já reprova na base e na cabeça pelo REL-FIX-073
-    (AC1) (575/624 e 688/737).
+  formas_reais_21: 'base 624/624 em todas; cabeça 600/745 nas 14 de shell, - project: e A2 e 710/745 nas 7 da B-140 (os testes reais entre os vermelhos).'
+  burlas_iteracao_1_13: 'todas reprovam: 10 de chave explícita em 725/745 (REL-FIX-092 (AC12) real), 3 de TAB no recuo da chave em 600/745.'
+  lista_aninhada_e_Q1_Q6: >-
+    Reprovam em 600/745 (REL-FIX-079 (AC4) real) e passavam na base: - - shell: bash e -e {0} na coluna 12 (também com
+    - run: embaixo, na coluna 11 e depois de linha em branco), -   - shell:, - - - shell:, - - "shell" :, - - shell:
+    bash com U+2028 ou CR e # c, run: echo ok com U+2028 e - - shell: na mesma linha, -, TAB e shell sem continuação
+    (Q1). -, TAB e ? shell (Q6) e - - ? shell reprovam em 725/745 (AC12). Leitores: - - shell: bash e -e {0} lido
+    [{"shell": "bash -e {0}"}] e - - - shell: lido [[{"shell": "bash -e {0}"}]] pelos três, 0 erro.
   limite_declarado: >-
-    Confirmado por execução: TAB no recuo da linha de continuação passa (737/737) e nenhum leitor junta o valor. TAB
-    na coluna 0, 2 espaços e TAB, 7 espaços e TAB: PyYAML e libyaml recusam; o yaml 2.9.0 dá 1 a 5 erros e perde a
-    estrutura do job (não lê o passo). 8 espaços e TAB (shell por passo e defaults.run): PyYAML e libyaml recusam; o
-    yaml lê "bash" com 2 erros. - project: com 10 ou 12 espaços e TAB e "x": PyYAML e libyaml recusam; o yaml lê
-    "chromium-tablet-smoke" com erros. Continuação no mesmo recuo da chave (coluna 8 do shell, 12 do project): passa,
-    PyYAML e libyaml recusam, o yaml lê sem juntar.
-  outras_fechadas: 'shell:, TAB e bash com continuação; 8 espaços, TAB e "shell" : bash; ? sozinho, shell embaixo e : bash (reprovam).'
-  falso_positivo: '0 nos 7 workflows reais (737/737 sem editar workflow).'
+    Confirmado de novo: TAB no recuo da linha de continuação passa (745/745), com shell: (coluna 0, 2, 7 ou 8 espaços e
+    TAB), - project: (10 ou 12 espaços e TAB) e - - shell: (coluna 0 ou 10 espaços e TAB). Em nenhuma um leitor junta o
+    valor: PyYAML e libyaml recusam (ScannerError), e o yaml 2.9.0 dá de 1 a 5 erros e lê "bash" ou perde a estrutura do
+    job. Continuação no mesmo recuo da chave: passa, e nenhum leitor junta.
+  controles_e_fora_da_classe: >-
+    "- -shell: bash" e "x" embaixo passa (745/745): os três leem a chave "-shell" (não shell), com valor "bash x", e o
+    G5 não lê ("- -shell: sh" deixa a base 624/624). Chave explícita em fluxo "{ ..., ? shell : bash }" numa linha passa,
+    sem continuação (os três leem "bash"); com continuação ou separador reprova pelo REL-FIX-073 (AC1). Já reprovam por
+    outros testes: U+FEFF antes de shell (REL-FIX-073), âncora em - - &a shell, lista em fluxo, - - shell: com o valor na
+    linha de baixo.
+  falso_positivo: '0 nos 7 workflows reais (745/745 sem editar workflow).'
 
-regressao_base_x_cabeca: >-
-  Corpus de 91.630 fontes (o mesmo da iteração 1), continuationProblems e caseKeyProblems de b644900 contra 5d7b0cc e
-  contra ed9082b (arquivo de teste igual ao de f1be0af): 0 linha e chave acusada perdida em cada comparação; a cabeça
-  acusa 22.764 (continuação) e 19.992 (caixa).
+frases_que_vao_para_o_main:
+  resultado: 'Nenhuma frase falsa.'
+  o_que_a_regra_faz: >-
+    Comparadas com o código de a73fe18. O começo é o grupo único ([ \t]*(?:-[ \t]+)*), as aspas são opcionais e iguais
+    (\2), aceita espaço ou TAB antes dos dois-pontos, a chave é procurada em cada pedaço depois de CR, U+0085, U+2028 ou
+    U+2029, keyIndent = lead.length, TAB no lead força a linha da chave (broken = 0) e a janela é contada por LF. O
+    EXPLICIT_KEY e o teste REL-FIX-092 (AC12) batem com a frase. Tudo preso pelos 42 mutantes da tabela.
+  o_que_foi_medido: >-
+    As 85 fontes citadas ou implicadas (as 13 variantes nas três chaves, aspas, espaço e TAB antes de :, abrindo o
+    passo, staging.yml, depois de separador, TAB no recuo e depois do -, lista aninhada, - project: com aspas, espaços e
+    TAB, as 18 explícitas e as 9 de caixa) têm, cada uma, um teste "(burla, …) reprova" verde no TAP de a73fe18
+    (script, 85 de 85). Frases de leitura refeitas por execução: "? shell", ": bash" e continuação lidos "bash -e {0}"
+    pelos três, sem erro; G5 lê "? shell" e ": sh"; com TAB no recuo da chave o PyYAML recusa, o yaml lê o valor
+    juntado com erro e o G5 lê "bash"; "- - shell: bash" e "-e {0}" lidos "bash -e {0}" pelos três, com o G5 lendo
+    "sh" na mesma posição.
+  item_x_REL_FIX_086_e_shellValue: 'Remetem às formas medidas do parágrafo REL-FIX-092 e declaram a B-144 para as que não têm fonte: verdadeiras.'
+  cabecalho_do_bloco: 'Descreve o que cada função faz e remete ao item (x): verdadeiro.'
+  nome_do_teste_real_079: 'Como nas iterações 1 e 2: estreito, mas verdadeiro.'
+
+regressao_base_x_cabeca: 'Corpus de 91.630 fontes: 0 linha e chave perdida em continuationProblems e caseKeyProblems de a73fe18 contra 5d7b0cc, ed9082b (= f1be0af) e b644900 (= 3cef6d9); a cabeça acusa 22.764 e 19.992.'
 
 mutations:
   da_tabela: >-
-    38 de 38 mortos com receitas próprias, contagens iguais às da story: M1 17, M2 44, M3 138, M4 4, M5 3, M6 3, M7 140,
-    M8 9, M9 5, M10 3, M10b 1, M11 1, M12 2, M13 2, M14 63, M15 1, M16 20, M17 4, M18 3, M19 1, M20 4, M21 4, M22 3,
-    M23 3, M24 1, M25 1, M26 1, M27 2, M28 2, M29 1, M30 1, M31 5, M32 4, M37 5, M33 2, M34 1, M35 1, M36 1. O2 e O3
-    da iteração 1 (M24, M25) agora mortos.
+    42 de 42 mortos com receitas próprias, contagens iguais às da story: M1 17, M2 49, M3 145, M4 6, M5 3, M6 3, M7 147,
+    M8 9, M9 5, M10 3, M10b 1, M11 1, M12 2, M13 2, M14 68, M15 1, M16 20, M17 4, M18 3, M19 1, M20 4, M21 4, M22 4, M23
+    4, M24 1, M25 1, M26 1, M27 3, M28 2, M29 1, M30 1, M31 5, M32 4, M37 5, M33 2, M34 1, M35 1, M36 1, M38 4, M39 1,
+    M40 1, M41 1 (de 745).
   proprios_do_qa:
-    Q1_TAB_so_no_recuo_nao_depois_do_hifen: 'VIVO (0). Nenhuma fonte com "-" e TAB sem continuação; com continuação a forma reprova pelo recuo. Sem frase falsa (cobertura; B-144).'
-    Q2_TAB_marca_a_linha_seguinte: 'morto (2).'
-    Q3_explicita_sem_ancora: 'morto (2).'
-    Q4_every_em_vez_de_some: 'morto (5).'
-    Q5_keyIndent_menos_1: 'morto (140).'
-    Q6_EXPLICIT_KEY_hifen_so_com_espaco: 'VIVO (0). Nenhuma fonte com "-", TAB e "?". Sem frase falsa (cobertura; B-144).'
-    Q7_chave_acusada_vazia: 'morto (15).'
-    Q8_TAB_so_no_inicio: 'morto (3).'
-
-frases_que_vao_para_o_main:
-  falsas_de_novo:
-    - 'Parágrafo REL-FIX-092 do item (x): "reprova também a continuação ... de shell: (G5 por passo e defaults.run.shell) escritos como chave: valor": "- - shell: bash" com continuação passa.'
-    - 'Mesmo parágrafo: "Antes do # da linha shell:, CR, U+2028 e U+2029 reprovam como nas outras chaves": "- - shell: bash", U+2028 e "# c" passa.'
-    - 'Item (x), parágrafo REL-FIX-086: "... também na de - project: e de shell: (inclusive antes do # da linha shell: por passo ...)": mesma forma.'
-    - 'Comentário da shellValue: "o teste REL-FIX-079 (AC4) os reprova na linha shell: de bloco": "- - shell: bash", U+2028 e "# c" é linha de bloco e passa.'
-  verdadeiras_conferidas: >-
-    TAB no recuo da chave ou depois do "-" reprova sem olhar a janela (fontes e formas Q04, Q07, Q08; PyYAML recusa,
-    yaml lê o valor juntado com erro, G5 lê "bash"); o REL-FIX-092 (AC12) e a regra da chave explícita (13 burlas,
-    N10, N11, separadores); o G5 lê "shell" e ":" com quebra de linha ("? shell" e ": sh" reprova pelo G5); "? shell",
-    ": bash" e continuação lidos como "bash -e {0}" pelos três sem erro; o limite "NÃO é lido: TAB no recuo da linha
-    de continuação" (acima); os falsos positivos aceitos (fontes FP); as mensagens CONTINUATION_FIX e EXPLICIT_KEY_FIX
-    (AC13, M33, M34, M35); os 29 nomes novos (verdes, AC certo).
-  nome_do_teste_real_079: 'Como na iteração 1: estreito, mas verdadeiro; não pede retorno.'
+    R1_TAB_so_depois_do_ultimo_hifen: 'morto (3).'
+    R2_keyIndent_sem_o_recuo: 'morto (147).'
+    R3_keyIndent_mais_1: 'morto (4).'
+    R4_hifen_com_um_so_espaco: 'morto (3).'
+    R5_no_maximo_dois_hifens: 'VIVO (0 de 745). Nenhuma fonte com - - - shell:; a forma reprova na cabeça (600/745) e não está enumerada. TEST-RF92-03, B-144.'
 
 stop_rule_application:
-  burla_da_mesma_classe: 'SIM: "- - shell: bash" com continuação (SEC-RF92-03).'
-  frase_falsa: 'SIM: DOC-RF92-02 (as quatro frases acima).'
   regressao: 'NÃO.'
-  teste_afrouxado: 'NÃO (18 linhas - fora de teste e asserção; nomes de antes intactos).'
-  iteracao: '2 de 2: escala ao orquestrador, sem iteração 3.'
+  teste_afrouxado: 'NÃO (as 35 linhas - são as do diff fixado; 0 fonte B virou C; 0 skip/todo/only).'
+  texto_diferente: 'NÃO (byte a byte).'
+  mutante_da_tabela_vivo: 'NÃO (42 de 42).'
+  frase_falsa_como_escrita: 'NÃO.'
+  variante_fora_da_enumeracao: 'Nenhuma que passe e seja lida junta; R5 é cobertura (B-144).'
 
 issues:
+  - id: TEST-RF92-03
+    severity: low
+    finding: 'Mutante R5 vivo: CONTINUATION_KEY com no máximo dois - antes da chave deixa o arquivo verde (sem fonte - - - shell:).'
+    action: 'B-144 (item 7). Não retorna.'
   - id: SEC-RF92-03
     severity: low
-    finding: 'Passo como lista aninhada ("- - shell: bash", "-   - shell: bash") com continuação ou com separador antes do #: arquivo verde na base e na cabeça; G5 lê; os três leitores leem o valor juntado ("bash -e {0}") sem erro.'
-    action: 'Escalada ao orquestrador. Conserto candidato medido: vários "- " em CONTINUATION_KEY.'
+    finding: 'Fechado na iteração 3.'
+    action: 'Nenhuma.'
   - id: DOC-RF92-02
     severity: low
-    finding: 'As quatro frases corrigidas da DOC-RF92-01 voltam a ficar falsas por causa da SEC-RF92-03.'
-    action: 'Some com o conserto, ou reescrever declarando o limite.'
-  - id: TEST-RF92-02
-    severity: low
-    finding: 'Mutantes Q1 e Q6 vivos (fontes que faltam: "-" e TAB sem continuação; "-", TAB e "?").'
-    action: 'Linha B-144 (item 6), ou duas fontes no conserto.'
-  - id: SEC-RF92-01
-    severity: low
-    finding: 'Fechado na iteração 2.'
-    action: 'Nenhuma.'
-  - id: SEC-RF92-02
-    severity: low
-    finding: 'Fechado na iteração 2.'
-    action: 'Nenhuma.'
-  - id: TEST-RF92-01
-    severity: low
-    finding: 'Fechado na iteração 2 (O2 e O3 = M24 e M25, mortos).'
+    finding: 'Fechado na iteração 3 (frases por enumeração, todas com fonte).'
     action: 'Nenhuma.'
 
 not_executed:
-  - 'Como o runner do GitHub Actions lê as formas, inclusive se aceita um passo em forma de lista (provável que não).'
-  - 'CI do PR, E2E, build, check:predeploy, CodeRabbit e checklist-runner por ferramenta.'
-  - 'lint, typecheck, npm test e mutantes sobre o conserto candidato.'
-  - 'O total com a B-131 (fora do origin/main d471b5f).'
-  - 'Outras versões dos leitores; chave em fluxo além das formas medidas; os outros 6 workflows só pelas fontes e pelos testes reais.'
+  - 'Como o runner do GitHub Actions lê as formas (inclusive passo em forma de lista e chave explícita).'
+  - 'CI do PR, E2E, build, check:predeploy, CodeRabbit (CLI só no WSL do dono) e checklist-runner por ferramenta.'
+  - 'Outras versões dos leitores; lista aninhada em defaults.run e no include da matriz; os outros 6 workflows só pelas fontes e pelos testes reais.'
 
 next_steps:
-  - 'Orquestrador: decidir a SEC-RF92-03 (conserto fora do ciclo com re-gate, aceitar como limite com as quatro frases reescritas e linha do plano, ou outra story).'
-  - 'Não aplicar as linhas B-123 e B-140 com a marca "Implementada"; as de closure_proposals registram a escalada. A B-144 pode entrar.'
+  - 'Orquestrador: aplicar as linhas de closure_proposals no plano; @devops: PR. No CI, o total do "Quality Gates" deve ser o da base do main no momento + 121, com "Piso de cobertura: OK.".'
 
 closure_proposals:
   nota: >-
-    [AUTO-DECISION] Re-gate não libera: as linhas B-123 e B-140 não levam a marca "Implementada em 2026-12-14,
-    aguardando CI do PR e merge"; levam a marca da escalada, o resumo das duas iterações e o texto da story
-    (B-123 com os totais da iteração 2). A B-144 é o texto do @po da iteração 2 mais o item (6) do @qa. Cada
-    linha: 6 colunas, 7 barras, uma linha física (script); base: docs/plano-conclusao-2026-12.md de d471b5f
-    (linhas B-123 e B-140 iguais às de 0e92097). Não editei o plano nem o STATUS.
+    Linhas finais, prontas para o plano: 6 colunas, 7 barras e uma linha física cada (conferido por script); base:
+    docs/plano-conclusao-2026-12.md de a347f49 (B-123 e B-140 iguais às de d471b5f e 0e92097); números só de
+    execução do @qa. A B-123 traz o texto da story com os totais da iteração 3 e a frase da iteração 3; a B-144 é o
+    texto do @po da iteração 3 mais o item (7) do @qa. Não editei o plano nem o STATUS.
   linha_b_123: |-
-    | B-123 | Guardrails de texto dos workflows, continuação de valor em outras chaves que os testes leem só na linha (achado do `@po` na validação da `REL-FIX-079`, B-121, D6), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@po` em cópia de `79157ae` (PyYAML 6.0.3; arquivo 529/529 com o protótipo do `@sm`): o item `- project: chromium-tablet-smoke` do include de `e2e-cross-browser` no `ci.yml`, seguido de uma linha mais recuada com `x`, é lido como `chromium-tablet-smoke x` e o G4 da `REL-FIX-004` passa; `shell: bash` de `defaults.run` do job `e2e-public`, seguido de uma linha mais recuada com `-e {0}`, é lido como `bash -e {0}` e o teste da `REL-FIX-002` (`defaults.run.shell: bash`) passa. O `shell:` por passo (G5) não foi medido; como o GitHub Actions lê esses valores não foi conferido. Conserto candidato: estender a regra da `REL-FIX-079` (janela até a primeira linha seguinte que não seja em branco nem comentário; separador CR, U+0085, U+2028 ou U+2029 reprova; recuo maior que o da chave reprova) a `project:` depois de `- ` e a `shell:`, com fontes e mutantes próprios, sem afrouxar os testes de hoje. Medido pelo `@po` na validação da `REL-FIX-086` (cópia de `8d94e53`): `shell: bash` seguido, na mesma linha, de CR, U+2028 ou U+2029 e `# c`, num passo do job `e2e-public` e em `defaults.run`, passa nos testes de hoje (544/544) e com a `REL-FIX-086` (617/617 na iteração 1; 624/624 no texto da iteração 2); o `yaml` 2.9.0 lê o valor com o separador e o comentário (com CR, com 1 erro), e o PyYAML 6.0.3 e o libyaml leem `bash`; a regra estendida deve reprovar essas formas (na `REL-FIX-079` o separador na linha da chave já entra na janela) e atualizar o comentário da `shellValue` (D4 da `REL-FIX-086`). Depois da B-126, com rebase, herdando `scanWorkflows`, `YAML_NOT_SPACE` e `SOURCES_086`. **Re-gate da `REL-FIX-092` (iteração 2, 2026-12-14): escalada ao orquestrador; não há iteração 3** Gate do `@qa` (iteração 1, `ed9082b`): CONCERNS com retorno (chave explícita `? shell` e TAB no recuo da chave). Re-gate (iteração 2, `b644900`): as 13 burlas da iteração 1 e as 21 formas reais reprovam; o limite declarado (TAB no recuo da linha de continuação) confirmado, nenhum dos três leitores junta o valor. Burla nova da mesma classe, aberta na base e na cabeça: um passo de `e2e-public` escrito como lista aninhada, `- - shell: bash` e `-e {0}` mais recuado embaixo (também `-   - shell:`, e `- - shell: bash` com U+2028 e `# c`), deixa o arquivo 737/737 (624/624 na base); o G5 lê o valor (`- - shell: sh` reprova pelo G5) e o PyYAML 6.0.3, o libyaml e o `yaml` 2.9.0 leem `bash -e {0}` sem erro; quatro frases da DOC-RF92-01 corrigidas voltam a ficar falsas. Conserto candidato medido em cópia: `CONTINUATION_KEY` aceitar vários `- ` antes da chave (arquivo 737/737; as 5 formas da burla, as 13 da iteração 1 e as 21 reais reprovam). Gate local: lint 0, typecheck 0, `npm test` 2652/2652 sobre `5d7b0cc` (+113) e 2663/2663 sobre `d471b5f` (2550 + 113), "Piso de cobertura: OK.", check:migrations PASS; 38 de 38 mutantes da tabela; 0 regressão; 0 falso positivo nos 7 workflows. Story `REL-FIX-092` (Ready em 2026-12-14, validada pelo `@po` com nota 9/10; junta a B-140): protótipo final medido em cópia de `5d7b0cc`: arquivo 624 → 737, pasta 1008 → 1121, `npm test` 2539 → 2652 (base do `main` + 113; iteração 2); 254 linhas `+` e 15 `-` em código e comentário, nenhuma dentro de teste; 22 mutantes mortos; 60 de 708 vermelhos antes do conserto. Medido pelo `@sm` na base: a continuação de `- project:` (`x` embaixo), do `shell:` do `defaults.run` e do `shell:` por passo (G5, antes "não medido") passa nos testes de hoje (624/624) e os três leitores leem `chromium-tablet-smoke x` e `bash -e {0}`; CR, U+2028 e U+2029 antes do `#` do `shell:` passam; U+0085 e todo separador na linha de `- project:` já reprovam; o recuo da chave de `- project:` é o da letra depois do `- `. Ataque do `@po`: `shell: bash` depois de CR, U+0085, U+2028 ou U+2029 no meio da linha física, com `-e {0}` embaixo, passava na base e no protótipo do `@sm` (624/624 e 703/703; o G5 lê `bash`, o PyYAML e o libyaml leem `bash -e {0}`, o `yaml` 2.9.0 dá 1 erro); fechado na story (a chave também abre a janela num pedaço da linha depois do separador). O resto vai para a B-144. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-121, B-126 (mesclada) | 0,15 d (palpite, não medido) | a continuação de `- project:` e de `shell:`, e CR, U+2028 ou U+2029 antes do `#` do `shell:`, reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes; no CI do PR, o total do "Quality Gates" é o da base do main mais 113 e "Piso de cobertura: OK." |
+    | B-123 | Guardrails de texto dos workflows, continuação de valor em outras chaves que os testes leem só na linha (achado do `@po` na validação da `REL-FIX-079`, B-121, D6), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@po` em cópia de `79157ae` (PyYAML 6.0.3; arquivo 529/529 com o protótipo do `@sm`): o item `- project: chromium-tablet-smoke` do include de `e2e-cross-browser` no `ci.yml`, seguido de uma linha mais recuada com `x`, é lido como `chromium-tablet-smoke x` e o G4 da `REL-FIX-004` passa; `shell: bash` de `defaults.run` do job `e2e-public`, seguido de uma linha mais recuada com `-e {0}`, é lido como `bash -e {0}` e o teste da `REL-FIX-002` (`defaults.run.shell: bash`) passa. O `shell:` por passo (G5) não foi medido; como o GitHub Actions lê esses valores não foi conferido. Conserto candidato: estender a regra da `REL-FIX-079` (janela até a primeira linha seguinte que não seja em branco nem comentário; separador CR, U+0085, U+2028 ou U+2029 reprova; recuo maior que o da chave reprova) a `project:` depois de `- ` e a `shell:`, com fontes e mutantes próprios, sem afrouxar os testes de hoje. Medido pelo `@po` na validação da `REL-FIX-086` (cópia de `8d94e53`): `shell: bash` seguido, na mesma linha, de CR, U+2028 ou U+2029 e `# c`, num passo do job `e2e-public` e em `defaults.run`, passa nos testes de hoje (544/544) e com a `REL-FIX-086` (617/617 na iteração 1; 624/624 no texto da iteração 2); o `yaml` 2.9.0 lê o valor com o separador e o comentário (com CR, com 1 erro), e o PyYAML 6.0.3 e o libyaml leem `bash`; a regra estendida deve reprovar essas formas (na `REL-FIX-079` o separador na linha da chave já entra na janela) e atualizar o comentário da `shellValue` (D4 da `REL-FIX-086`). Depois da B-126, com rebase, herdando `scanWorkflows`, `YAML_NOT_SPACE` e `SOURCES_086`. **Implementada em 2026-12-14, aguardando CI do PR e merge** Gate do `@qa` (3 iterações; final em `a73fe18`): CONCERNS sem retorno, libera a mescla depois do CI do PR. Iteração 1: chave explícita `? shell` e TAB no recuo da chave passavam; iteração 2: passo em lista aninhada (`- - shell: bash` e `-e {0}` embaixo) passava; iteração 3 fecha os três (as 13 burlas da iteração 1, 12 formas de lista aninhada e TAB do `@qa` e as 21 formas reais reprovam na posição real do `ci.yml`; as 2 de lista aninhada com TAB no recuo da linha de continuação passam, como o limite declarado), e cada forma enumerada no comentário tem fonte B verde (85 de 85). Medido pelo `@qa`: lint 0, typecheck 0, `npm test` 2660/2660 sobre `5d7b0cc` e 2673/2673 sobre `a347f49` (2552 + 121), "Piso de cobertura: OK.", check:migrations PASS; 42 de 42 mutantes da tabela com as contagens da story; 0 regressão contra `5d7b0cc`, `f1be0af` e `3cef6d9` (91.630 fontes); 0 falso positivo nos 7 workflows; limite declarado (TAB no recuo da linha de continuação) confirmado: nenhum dos três leitores junta o valor. Story `REL-FIX-092` (Ready em 2026-12-14, validada pelo `@po` com nota 9/10; junta a B-140): texto final (iteração 3) medido pelo `@qa` em cópia de `a73fe18`: arquivo 624 → 745, pasta 1008 → 1129, `npm test` 2539 → 2660 (base do `main` + 121); 273 linhas `+` e 15 `-` em código e comentário, nenhuma dentro de teste; 42 mutantes da tabela mortos; 60 de 708 vermelhos antes do conserto na iteração 1. Medido pelo `@sm` na base: a continuação de `- project:` (`x` embaixo), do `shell:` do `defaults.run` e do `shell:` por passo (G5, antes "não medido") passa nos testes de hoje (624/624) e os três leitores leem `chromium-tablet-smoke x` e `bash -e {0}`; CR, U+2028 e U+2029 antes do `#` do `shell:` passam; U+0085 e todo separador na linha de `- project:` já reprovam; o recuo da chave de `- project:` é o da letra depois do `- `. Ataque do `@po`: `shell: bash` depois de CR, U+0085, U+2028 ou U+2029 no meio da linha física, com `-e {0}` embaixo, passava na base e no protótipo do `@sm` (624/624 e 703/703; o G5 lê `bash`, o PyYAML e o libyaml leem `bash -e {0}`, o `yaml` 2.9.0 dá 1 erro); fechado na story (a chave também abre a janela num pedaço da linha depois do separador). O resto vai para a B-144. Iteração 3 (decisão do orquestrador na escalada): lista aninhada (`- - shell:`) fechada; as frases de cobertura passaram a enumerar as formas com fonte, e outra forma sem fonte vai para a B-144. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-121, B-126 (mesclada) | 0,15 d (palpite, não medido) | a continuação de `- project:` e de `shell:`, e CR, U+2028 ou U+2029 antes do `#` do `shell:`, reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes; no CI do PR, o total do "Quality Gates" é o da base do main mais 121 e "Piso de cobertura: OK." |
   linha_b_140: |-
-    | B-140 | Guardrails de texto dos workflows: a chave `persist-credentials` ou `node-version` em outra grafia depois de um separador de linha no meio da linha física (achado do `@qa` no re-gate da `REL-FIX-086`, B-126, iteração 2), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@qa` em cópias de `8619607` e de `39552e2`: a linha `cache-dependency-path: web/package-lock.json` do primeiro `setup-node` do `ci.yml` seguida, na mesma linha física, de CR, U+0085, U+2028 ou U+2029, 10 espaços e `NODE-VERSION: '18.0.0'` (ou, com CR, `node-ver`, U+017F, `ion: '18.0.0'`), e, no `with:` do primeiro checkout, uma linha acrescentada fora da janela da `REL-FIX-079` com CR e `PERSIST-CREDENTIALS: true` ou com U+2028 e `Persist-Credentials: true` depois do separador, deixam o arquivo 624/624 na cabeça e 544/544 na base; o PyYAML 6.0.3 e o libyaml leem duas chaves sem erro e o `yaml` 2.9.0 dá 1 erro e não lê as duas; a chave minúscula repetida na mesma forma já reprova (REL-FIX-039, que divide a linha nesses separadores), e `caseKeyProblems` divide só por LF. Fica fora da classe que a `REL-FIX-086` declara (o AC2 lê a linha física por LF), por isso não pediu iteração. Junto: a regra acusa a chave em outra grafia também fora do `with:` (`NODE-VERSION: 22` em `env:`) e a linha de continuação de escalar simples que abra com ela (`name:` em duas linhas), com a mensagem que fala em "chave de input" (custo coberto pelo "em todo workflow" do comentário do item (x), sem nome próprio); e dois mutantes do `@qa` vivos sem frase falsa (`?` seguido só de espaço, sem TAB, e `trimStart` no texto de `caseKeyProblems`). Como o runner do GitHub Actions lê essas formas não foi conferido; 0 desses separadores nos 7 workflows de hoje. Conserto candidato: `caseKeyProblems` dividir a linha física também em CR, U+0085, U+2028 e U+2029 (medido: 0 de 624 vermelho, e as sete formas passam a reprovar), com fontes e mutante, mais as fontes com TAB depois do `?` e com espaço no fim da linha da chave; ou uma regra que reprove esses separadores no meio de qualquer linha de workflow (cobriria também o `shell:` da B-123); decidir junto com a B-123, que mexe no mesmo arquivo. **Re-gate da `REL-FIX-092` (iteração 2, 2026-12-14): escalada ao orquestrador; não há iteração 3** Re-gate do `@qa` (iteração 2): a parte da B-140 está certa (as 7 formas reais reprovam na cabeça, 35 vermelhos cada com o `REL-FIX-086 (AC7)` real entre eles, e passam na base; 0 regressão em `caseKeyProblems`); a story está escalada ao orquestrador pela parte da B-123. Incluída na story `REL-FIX-092` (D1 e D2 do `@po`, 2026-12-14): `caseKeyProblems` divide a linha física em CR, U+0085, U+2028 e U+2029 e lê cada pedaço; as sete formas reprovam (refeito pelo `@po` no protótipo final: 35 vermelhos em cada, o `REL-FIX-086 (AC7)` real entre eles), mais as fontes com TAB depois do `?` e com espaço no fim da linha (QB1 e QB3 mortos; o mutante sem U+0085 também). Posição importa: `PERSIST-CREDENTIALS: true` depois de CR na linha `fetch-depth: 0` (antes da chave) o G2 de hoje já reprova (80 vermelhos, medido pelo `@sm`). A regra larga (separador em toda linha) não foi prototipada e foi para a B-144; a mensagem "chave de input" fica (D7). Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-126 (mesclada) | 0,1 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+    | B-140 | Guardrails de texto dos workflows: a chave `persist-credentials` ou `node-version` em outra grafia depois de um separador de linha no meio da linha física (achado do `@qa` no re-gate da `REL-FIX-086`, B-126, iteração 2), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@qa` em cópias de `8619607` e de `39552e2`: a linha `cache-dependency-path: web/package-lock.json` do primeiro `setup-node` do `ci.yml` seguida, na mesma linha física, de CR, U+0085, U+2028 ou U+2029, 10 espaços e `NODE-VERSION: '18.0.0'` (ou, com CR, `node-ver`, U+017F, `ion: '18.0.0'`), e, no `with:` do primeiro checkout, uma linha acrescentada fora da janela da `REL-FIX-079` com CR e `PERSIST-CREDENTIALS: true` ou com U+2028 e `Persist-Credentials: true` depois do separador, deixam o arquivo 624/624 na cabeça e 544/544 na base; o PyYAML 6.0.3 e o libyaml leem duas chaves sem erro e o `yaml` 2.9.0 dá 1 erro e não lê as duas; a chave minúscula repetida na mesma forma já reprova (REL-FIX-039, que divide a linha nesses separadores), e `caseKeyProblems` divide só por LF. Fica fora da classe que a `REL-FIX-086` declara (o AC2 lê a linha física por LF), por isso não pediu iteração. Junto: a regra acusa a chave em outra grafia também fora do `with:` (`NODE-VERSION: 22` em `env:`) e a linha de continuação de escalar simples que abra com ela (`name:` em duas linhas), com a mensagem que fala em "chave de input" (custo coberto pelo "em todo workflow" do comentário do item (x), sem nome próprio); e dois mutantes do `@qa` vivos sem frase falsa (`?` seguido só de espaço, sem TAB, e `trimStart` no texto de `caseKeyProblems`). Como o runner do GitHub Actions lê essas formas não foi conferido; 0 desses separadores nos 7 workflows de hoje. Conserto candidato: `caseKeyProblems` dividir a linha física também em CR, U+0085, U+2028 e U+2029 (medido: 0 de 624 vermelho, e as sete formas passam a reprovar), com fontes e mutante, mais as fontes com TAB depois do `?` e com espaço no fim da linha da chave; ou uma regra que reprove esses separadores no meio de qualquer linha de workflow (cobriria também o `shell:` da B-123); decidir junto com a B-123, que mexe no mesmo arquivo. **Implementada em 2026-12-14, aguardando CI do PR e merge** Gate do `@qa` (final, `a73fe18`): a parte da B-140 está certa (as 7 formas reais reprovam na posição real, 35 vermelhos de 745 cada com o `REL-FIX-086 (AC7)` real entre eles, e passam na base; 0 regressão em `caseKeyProblems`). Incluída na story `REL-FIX-092` (D1 e D2 do `@po`, 2026-12-14): `caseKeyProblems` divide a linha física em CR, U+0085, U+2028 e U+2029 e lê cada pedaço; as sete formas reprovam (refeito pelo `@po` no protótipo final: 35 vermelhos em cada, o `REL-FIX-086 (AC7)` real entre eles), mais as fontes com TAB depois do `?` e com espaço no fim da linha (QB1 e QB3 mortos; o mutante sem U+0085 também). Posição importa: `PERSIST-CREDENTIALS: true` depois de CR na linha `fetch-depth: 0` (antes da chave) o G2 de hoje já reprova (80 vermelhos, medido pelo `@sm`). A regra larga (separador em toda linha) não foi prototipada e foi para a B-144; a mensagem "chave de input" fica (D7). Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-126 (mesclada) | 0,1 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
   linha_b_144: |-
-    | B-144 | Guardrails de texto dos workflows depois da `REL-FIX-092` (B-123 e B-140), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. (1) Continuação de valor em outras chaves que os guardrails leem só na linha: `options: --user 1001` do `container:` de `e2e-public` seguido de linha mais recuada com `x` passa (medido pelo `@po` em cópias de `5d7b0cc`: 624/624 na base, 703/703 com o protótipo do `@sm` e 708/708 com a iteração 1; o PyYAML 6.0.3 lê `--user 1001 x`, medido pelo `@sm`); `image:`, `uses:` e `working-directory:` não medidos. (2) A chave em fluxo (`{ shell: sh }`) não é lida pela regra da `REL-FIX-079`; as formas em fluxo medidas pelo `@po` já reprovam na base pelo `REL-FIX-073 (AC1)` (575/624); falta procurar forma em fluxo que passe. (3) Alternativa W da B-140: reprovar CR, U+0085, U+2028 e U+2029 em toda linha de workflow (0 nos 7 workflows de hoje; não prototipada). (4) TAB no recuo da linha de continuação (`shell: bash` e `-e {0}` com TAB na coluna 0, ou dois espaços e TAB) passa na iteração 2 da `REL-FIX-092` (737/737); o PyYAML 6.0.3 recusa e o `yaml` 2.9.0 acusa erro e não lê `bash -e {0}` (limite declarado no comentário). (5) Mutantes equivalentes do gate do `@qa` da `REL-FIX-092` (último pedaço em vez do primeiro; aspas de fechamento independentes), sem frase que os negue. (6) Mutantes do re-gate do `@qa` vivos sem frase falsa: TAB só no recuo, e não depois do `-`, forçando a linha da chave (nenhuma fonte com `-` e TAB sem continuação; com continuação a forma reprova pelo recuo) e `EXPLICIT_KEY` com `- ` só de espaços (nenhuma fonte com `-`, TAB e `?`; a forma reprova na cabeça). Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-123 (REL-FIX-092) | 0,15 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+    | B-144 | Guardrails de texto dos workflows depois da `REL-FIX-092` (B-123 e B-140), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. (1) Continuação de valor em outras chaves que os guardrails leem só na linha: `options: --user 1001` do `container:` de `e2e-public` seguido de linha mais recuada com `x` passa (medido pelo `@po` em cópias de `5d7b0cc`: 624/624 na base, 703/703 com o protótipo do `@sm`, 708/708 e 737/737 nas iterações 1 e 2; o PyYAML 6.0.3 lê `--user 1001 x`, medido pelo `@sm`); `image:`, `uses:` e `working-directory:` não medidos. (2) A chave em fluxo (`{ shell: sh }`) não é lida pela regra da `REL-FIX-079`; as formas em fluxo medidas já reprovam pelo `REL-FIX-073 (AC1)` (575/624 na base); falta procurar forma em fluxo que passe. (3) Alternativa W da B-140: reprovar CR, U+0085, U+2028 e U+2029 em toda linha de workflow (0 nos 7 de hoje; não prototipada). (4) TAB no recuo da linha de continuação (`shell: bash` ou `- - shell: bash` e `-e {0}` com TAB na coluna 0, ou dois espaços e TAB) passa na iteração 3 da `REL-FIX-092` (745/745); o PyYAML 6.0.3 recusa e o `yaml` 2.9.0 acusa erro e não lê `bash -e {0}` (limite declarado). (5) Outras formas de escrever `shell:`, `- project:`, `persist-credentials` ou `node-version` sem fonte de teste: a `REL-FIX-092` enumera no comentário as formas medidas e declara que outra forma sem fonte é pendência daqui (cada gate da `REL-FIX-092` achou uma variante: separador no meio da linha, chave explícita, TAB no recuo, lista aninhada). (6) Mutantes equivalentes do gate do `@qa` da `REL-FIX-092` (último pedaço em vez do primeiro; aspas de fechamento independentes). (7) Mutante do gate final do `@qa` vivo sem frase falsa: `CONTINUATION_KEY` com no máximo dois `-` antes da chave (`(?:-[ \t]+){0,2}`) deixa o arquivo 745/745 (nenhuma fonte com `- - - shell:`; a forma reprova na cabeça na posição real, 600/745, e os três leitores leem `bash -e {0}`). Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-123 (REL-FIX-092) | 0,15 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
 
+iteracao_2:
+  storyId: REL-FIX-092
+  story: 'REL-FIX-092'
+  title: 'Guardrails de workflow: a continuação de valor em - project: e shell: reprova, e a chave em outra grafia depois de separador de linha no meio da linha física também (só teste, itens B-123 e B-140)'
+  verdict: CONCERNS
+  gate: CONCERNS
+  decision_for_orchestrator: >-
+    NEEDS_WORK, ESCALADA ao orquestrador (iteração 2 era a última; a regra de parada da story não prevê iteração 3).
+    Não libera a mescla: há burla da mesma classe aberta e quatro frases falsas no main. Cabe ao orquestrador decidir
+    (conserto fora do ciclo, aceitar como limite com frases reescritas e linha do plano, ou outra story).
+  scope: technical
+  iteration: 2
+  status_reason: >-
+    Burla nova da mesma classe, aberta na base e na cabeça: um passo do job e2e-public escrito como lista aninhada,
+    "      - - shell: bash" e, embaixo, "            -e {0}" (12 espaços). Arquivo 737/737 na cabeça e 624/624 na base.
+    O G5 lê o valor (a mesma linha com "sh" reprova pelo G5: 623/624 e 736/737); PyYAML 6.0.3, libyaml e yaml 2.9.0
+    leem o passo como a lista [{shell: "bash -e {0}"}], sem erro. Também passam "-   - shell: bash" com continuação,
+    continuação na coluna 11, e "- - shell: bash" com U+2028 e "# c" (o yaml 2.9.0 lê "bash", U+2028, "# c", 0 erro;
+    PyYAML e libyaml leem "bash"). CONTINUATION_KEY aceita um só "-" antes da chave. Com isso voltam a ficar falsas as
+    frases "reprova também a continuação ... de shell: (G5 por passo ...) escritos como chave: valor", "Antes do # da
+    linha shell:, CR, U+2028 e U+2029 reprovam", o parêntese do item (x) (REL-FIX-086) e o comentário da shellValue
+    ("os reprova na linha shell: de bloco"). O resto do re-gate está certo e foi refeito por execução: SEC-RF92-01 e
+    SEC-RF92-02 fechados (as 13 burlas reprovam), 21 formas reais reprovam, limite declarado confirmado, texto letra a
+    letra, 38 de 38 mutantes, 0 regressão, 0 falso positivo, lint 0, typecheck 0, npm test 2652/2652 e 2663/2663 sobre
+    d471b5f, check:migrations PASS. Ressalva: um passo em forma de lista provavelmente não é aceito pelo GitHub Actions
+    (o runner não foi conferido), mas a regra da story define a classe pelos leitores e pelo G5, não pelo runner.
+  reviewer: 'Quinn (@qa)'
+  updated: '2026-12-14T21:00:00Z'
+  base: 5d7b0cc
+  head: b644900
+  branch: 'local/b123 (worktree wt-b123, sobre 5d7b0cc); sem push, sem PR'
+  commits_reviewed: '23a959c (decisão do @po da iteração 2), 3cef6d9 (teste da iteração 2) e b644900 (story InReview). A iteração 1 está em iteracao_1, abaixo, sem mudança.'
+  story_status_transition: '[AUTO-DECISION] Status não alterado (InReview); o @qa só preenche QA Results e Change Log (motivo: instrução da missão).'
+  attribution_note: '[AUTO-DECISION] Anexos de outras skills (SYNAPSE, CodeRabbit, checklist-runner) não executados (motivo: fora da missão; CodeRabbit só no WSL do dono).'
+
+  escalation:
+    forma_exata: |-
+            - - shell: bash
+                  -e {0}
+    posicao: 'passo novo no fim do job e2e-public do ci.yml (antes da linha em branco que precede e2e-cross-browser); recuo 6 para o primeiro "-", 12 espaços na continuação.'
+    leitores: >-
+      PyYAML 6.0.3 (SafeLoader) e libyaml (CSafeLoader): último passo = [{"shell": "bash -e {0}"}]; yaml 2.9.0
+      (parseDocument, toJS): [{"shell": "bash -e {0}"}], 0 erro. Com "        - run: echo ok" embaixo:
+      [{"shell": "bash -e {0}"}, {"run": "echo ok"}] nos três.
+    g4_g5: >-
+      G5 (REL-FIX-004, TEST-RF2-12) divide os passos por "\n {6}- " e lê "shell" precedido de espaço: lê "bash" (com
+      "- - shell: sh" a base reprova pelo G5, 623/624, e a cabeça 736/737). G4 não se aplica (só - project: exato no
+      include). defaults.run (REL-FIX-002) não se aplica (o defaults segue "        shell: bash").
+    variantes: >-
+      "-   - shell: bash" e continuação (737/737); continuação na coluna 11 (737/737); "- - shell: bash", U+2028 e "# c"
+      na mesma linha (737/737; yaml 2.9.0 lê "bash<U+2028># c" sem erro, PyYAML e libyaml leem "bash"). "- - name:" e
+      "shell: bash" na linha de baixo com continuação já reprova (599/737, REL-FIX-079 (AC4)). "- - ? shell" reprova pelo
+      REL-FIX-092 (AC12).
+    conserto_candidato_medido: >-
+      Só em cópia: CONTINUATION_KEY com "((?:-[ \t]+)*)" no lugar de "(-[ \t]+)?" (como EXPLICIT_KEY). Arquivo 737/737
+      (0 falso positivo); as 5 formas da burla, as 13 da iteração 1 e as 21 reais reprovam. lint, typecheck, npm test e
+      mutantes não rodados no candidato.
+
+  environment:
+    node: 'v22.23.5'
+    leitores: 'PyYAML 6.0.3 (SafeLoader e CSafeLoader) e yaml 2.9.0 de web/node_modules, só em sondas fora da árvore; python3 -I carrega o 6.0.1 sem libyaml, por isso só o script de leitura roda sem -I.'
+    copias: 'git archive de b644900 (gate, sondas, mutantes, candidato), de 5d7b0cc (base), de ed9082b (iteração 1) e de d471b5f (origin/main, com e sem o arquivo da cabeça), fora da árvore, web/node_modules por link só nas cópias; ci.yml e arquivo de teste restaurados e conferidos a cada caso.'
+
+  gates_run_by_qa:
+    lint: 'exit 0 (npm run lint da raiz da cópia de b644900).'
+    typecheck: 'exit 0.'
+    test: '2652/2652 (fail 0), "Piso de cobertura: OK." (base 5d7b0cc 2539, +113).'
+    main_no_momento: 'origin/main d471b5f: 2550/2550; com o arquivo da cabeça, 2663/2663 (2550 + 113), "Piso de cobertura: OK.", lint 0, typecheck 0. O ci-workflows.test.ts e o .github/ de d471b5f são iguais aos de 5d7b0cc. A B-131 (+2) não estava no origin/main: o esperado no PR é "base do main no momento + 113".'
+    check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s)".'
+    arquivo_isolado: '737/737 (0 skipped, 0 todo).'
+    pasta_guardrails: '1121/1121; guardrails-sem-import 3/3.'
+
+  diff_scope: >-
+    numstat do arquivo de teste: 254 + e 15 - contra 5d7b0cc; 114 + e 18 - contra f1be0af. O git diff -U0 f1be0af..b644900
+    é igual, byte a byte (146 linhas), ao bloco "Diff exato da iteração 2" da story (script). Nada em .github/, web/src,
+    supabase/, .aiox-core/, .claude/, plano ou STATUS. 737 nomes, 737 distintos; os 624 da base e os 708 da iteração 1
+    presentes, na mesma ordem; os 29 novos iguais, na ordem, à lista da story; 0 skip, todo ou only; 0 TAB literal; 0
+    caractere invisível (Cf, Zs fora de U+0020, Zl, Zp, CR) no teste, na story e no gate; sem PII.
+
+  ataques:
+    formas_reais_21: 'base 624/624 em todas; cabeça 599/737 nas 14 de shell, - project: e A2 (REL-FIX-079 (AC4) real entre os vermelhos) e 702/737 nas 7 da B-140 (REL-FIX-086 (AC7) real).'
+    burlas_da_iteracao_1_13: 'todas reprovam: as 10 de chave explícita em 718/737 (REL-FIX-092 (AC12) real) e as 3 de TAB no recuo da chave em 599/737 (REL-FIX-079 (AC4) real). SEC-RF92-01 e SEC-RF92-02 fechados.'
+    pedidas_pelo_orquestrador: >-
+      TAB e "? shell" (8 espaços, TAB, "? shell", ": bash", continuação): reprova (718/737, AC12); PyYAML e libyaml
+      recusam (ScannerError), yaml 2.9.0 lê "bash -e {0}" com 1 erro. "- - ? shell", ": bash", continuação: reprova
+      (718/737); os três leem o passo como [{"shell": "bash -e {0}"}], 0 erro. Chave explícita em fluxo: "{ name: ...,
+      run: echo ok, ? shell : bash }" numa linha passa (737/737), mas não há continuação e os três leem "bash"; com
+      continuação, fechando na linha de baixo ou com U+2028 e "# c" já reprova na base e na cabeça pelo REL-FIX-073
+      (AC1) (575/624 e 688/737).
+    limite_declarado: >-
+      Confirmado por execução: TAB no recuo da linha de continuação passa (737/737) e nenhum leitor junta o valor. TAB
+      na coluna 0, 2 espaços e TAB, 7 espaços e TAB: PyYAML e libyaml recusam; o yaml 2.9.0 dá 1 a 5 erros e perde a
+      estrutura do job (não lê o passo). 8 espaços e TAB (shell por passo e defaults.run): PyYAML e libyaml recusam; o
+      yaml lê "bash" com 2 erros. - project: com 10 ou 12 espaços e TAB e "x": PyYAML e libyaml recusam; o yaml lê
+      "chromium-tablet-smoke" com erros. Continuação no mesmo recuo da chave (coluna 8 do shell, 12 do project): passa,
+      PyYAML e libyaml recusam, o yaml lê sem juntar.
+    outras_fechadas: 'shell:, TAB e bash com continuação; 8 espaços, TAB e "shell" : bash; ? sozinho, shell embaixo e : bash (reprovam).'
+    falso_positivo: '0 nos 7 workflows reais (737/737 sem editar workflow).'
+
+  regressao_base_x_cabeca: >-
+    Corpus de 91.630 fontes (o mesmo da iteração 1), continuationProblems e caseKeyProblems de b644900 contra 5d7b0cc e
+    contra ed9082b (arquivo de teste igual ao de f1be0af): 0 linha e chave acusada perdida em cada comparação; a cabeça
+    acusa 22.764 (continuação) e 19.992 (caixa).
+
+  mutations:
+    da_tabela: >-
+      38 de 38 mortos com receitas próprias, contagens iguais às da story: M1 17, M2 44, M3 138, M4 4, M5 3, M6 3, M7 140,
+      M8 9, M9 5, M10 3, M10b 1, M11 1, M12 2, M13 2, M14 63, M15 1, M16 20, M17 4, M18 3, M19 1, M20 4, M21 4, M22 3,
+      M23 3, M24 1, M25 1, M26 1, M27 2, M28 2, M29 1, M30 1, M31 5, M32 4, M37 5, M33 2, M34 1, M35 1, M36 1. O2 e O3
+      da iteração 1 (M24, M25) agora mortos.
+    proprios_do_qa:
+      Q1_TAB_so_no_recuo_nao_depois_do_hifen: 'VIVO (0). Nenhuma fonte com "-" e TAB sem continuação; com continuação a forma reprova pelo recuo. Sem frase falsa (cobertura; B-144).'
+      Q2_TAB_marca_a_linha_seguinte: 'morto (2).'
+      Q3_explicita_sem_ancora: 'morto (2).'
+      Q4_every_em_vez_de_some: 'morto (5).'
+      Q5_keyIndent_menos_1: 'morto (140).'
+      Q6_EXPLICIT_KEY_hifen_so_com_espaco: 'VIVO (0). Nenhuma fonte com "-", TAB e "?". Sem frase falsa (cobertura; B-144).'
+      Q7_chave_acusada_vazia: 'morto (15).'
+      Q8_TAB_so_no_inicio: 'morto (3).'
+
+  frases_que_vao_para_o_main:
+    falsas_de_novo:
+      - 'Parágrafo REL-FIX-092 do item (x): "reprova também a continuação ... de shell: (G5 por passo e defaults.run.shell) escritos como chave: valor": "- - shell: bash" com continuação passa.'
+      - 'Mesmo parágrafo: "Antes do # da linha shell:, CR, U+2028 e U+2029 reprovam como nas outras chaves": "- - shell: bash", U+2028 e "# c" passa.'
+      - 'Item (x), parágrafo REL-FIX-086: "... também na de - project: e de shell: (inclusive antes do # da linha shell: por passo ...)": mesma forma.'
+      - 'Comentário da shellValue: "o teste REL-FIX-079 (AC4) os reprova na linha shell: de bloco": "- - shell: bash", U+2028 e "# c" é linha de bloco e passa.'
+    verdadeiras_conferidas: >-
+      TAB no recuo da chave ou depois do "-" reprova sem olhar a janela (fontes e formas Q04, Q07, Q08; PyYAML recusa,
+      yaml lê o valor juntado com erro, G5 lê "bash"); o REL-FIX-092 (AC12) e a regra da chave explícita (13 burlas,
+      N10, N11, separadores); o G5 lê "shell" e ":" com quebra de linha ("? shell" e ": sh" reprova pelo G5); "? shell",
+      ": bash" e continuação lidos como "bash -e {0}" pelos três sem erro; o limite "NÃO é lido: TAB no recuo da linha
+      de continuação" (acima); os falsos positivos aceitos (fontes FP); as mensagens CONTINUATION_FIX e EXPLICIT_KEY_FIX
+      (AC13, M33, M34, M35); os 29 nomes novos (verdes, AC certo).
+    nome_do_teste_real_079: 'Como na iteração 1: estreito, mas verdadeiro; não pede retorno.'
+
+  stop_rule_application:
+    burla_da_mesma_classe: 'SIM: "- - shell: bash" com continuação (SEC-RF92-03).'
+    frase_falsa: 'SIM: DOC-RF92-02 (as quatro frases acima).'
+    regressao: 'NÃO.'
+    teste_afrouxado: 'NÃO (18 linhas - fora de teste e asserção; nomes de antes intactos).'
+    iteracao: '2 de 2: escala ao orquestrador, sem iteração 3.'
+
+  issues:
+    - id: SEC-RF92-03
+      severity: low
+      finding: 'Passo como lista aninhada ("- - shell: bash", "-   - shell: bash") com continuação ou com separador antes do #: arquivo verde na base e na cabeça; G5 lê; os três leitores leem o valor juntado ("bash -e {0}") sem erro.'
+      action: 'Escalada ao orquestrador. Conserto candidato medido: vários "- " em CONTINUATION_KEY.'
+    - id: DOC-RF92-02
+      severity: low
+      finding: 'As quatro frases corrigidas da DOC-RF92-01 voltam a ficar falsas por causa da SEC-RF92-03.'
+      action: 'Some com o conserto, ou reescrever declarando o limite.'
+    - id: TEST-RF92-02
+      severity: low
+      finding: 'Mutantes Q1 e Q6 vivos (fontes que faltam: "-" e TAB sem continuação; "-", TAB e "?").'
+      action: 'Linha B-144 (item 6), ou duas fontes no conserto.'
+    - id: SEC-RF92-01
+      severity: low
+      finding: 'Fechado na iteração 2.'
+      action: 'Nenhuma.'
+    - id: SEC-RF92-02
+      severity: low
+      finding: 'Fechado na iteração 2.'
+      action: 'Nenhuma.'
+    - id: TEST-RF92-01
+      severity: low
+      finding: 'Fechado na iteração 2 (O2 e O3 = M24 e M25, mortos).'
+      action: 'Nenhuma.'
+
+  not_executed:
+    - 'Como o runner do GitHub Actions lê as formas, inclusive se aceita um passo em forma de lista (provável que não).'
+    - 'CI do PR, E2E, build, check:predeploy, CodeRabbit e checklist-runner por ferramenta.'
+    - 'lint, typecheck, npm test e mutantes sobre o conserto candidato.'
+    - 'O total com a B-131 (fora do origin/main d471b5f).'
+    - 'Outras versões dos leitores; chave em fluxo além das formas medidas; os outros 6 workflows só pelas fontes e pelos testes reais.'
+
+  next_steps:
+    - 'Orquestrador: decidir a SEC-RF92-03 (conserto fora do ciclo com re-gate, aceitar como limite com as quatro frases reescritas e linha do plano, ou outra story).'
+    - 'Não aplicar as linhas B-123 e B-140 com a marca "Implementada"; as de closure_proposals registram a escalada. A B-144 pode entrar.'
+
+  closure_proposals:
+    nota: >-
+      [AUTO-DECISION] Re-gate não libera: as linhas B-123 e B-140 não levam a marca "Implementada em 2026-12-14,
+      aguardando CI do PR e merge"; levam a marca da escalada, o resumo das duas iterações e o texto da story
+      (B-123 com os totais da iteração 2). A B-144 é o texto do @po da iteração 2 mais o item (6) do @qa. Cada
+      linha: 6 colunas, 7 barras, uma linha física (script); base: docs/plano-conclusao-2026-12.md de d471b5f
+      (linhas B-123 e B-140 iguais às de 0e92097). Não editei o plano nem o STATUS.
+    linha_b_123: |-
+      | B-123 | Guardrails de texto dos workflows, continuação de valor em outras chaves que os testes leem só na linha (achado do `@po` na validação da `REL-FIX-079`, B-121, D6), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@po` em cópia de `79157ae` (PyYAML 6.0.3; arquivo 529/529 com o protótipo do `@sm`): o item `- project: chromium-tablet-smoke` do include de `e2e-cross-browser` no `ci.yml`, seguido de uma linha mais recuada com `x`, é lido como `chromium-tablet-smoke x` e o G4 da `REL-FIX-004` passa; `shell: bash` de `defaults.run` do job `e2e-public`, seguido de uma linha mais recuada com `-e {0}`, é lido como `bash -e {0}` e o teste da `REL-FIX-002` (`defaults.run.shell: bash`) passa. O `shell:` por passo (G5) não foi medido; como o GitHub Actions lê esses valores não foi conferido. Conserto candidato: estender a regra da `REL-FIX-079` (janela até a primeira linha seguinte que não seja em branco nem comentário; separador CR, U+0085, U+2028 ou U+2029 reprova; recuo maior que o da chave reprova) a `project:` depois de `- ` e a `shell:`, com fontes e mutantes próprios, sem afrouxar os testes de hoje. Medido pelo `@po` na validação da `REL-FIX-086` (cópia de `8d94e53`): `shell: bash` seguido, na mesma linha, de CR, U+2028 ou U+2029 e `# c`, num passo do job `e2e-public` e em `defaults.run`, passa nos testes de hoje (544/544) e com a `REL-FIX-086` (617/617 na iteração 1; 624/624 no texto da iteração 2); o `yaml` 2.9.0 lê o valor com o separador e o comentário (com CR, com 1 erro), e o PyYAML 6.0.3 e o libyaml leem `bash`; a regra estendida deve reprovar essas formas (na `REL-FIX-079` o separador na linha da chave já entra na janela) e atualizar o comentário da `shellValue` (D4 da `REL-FIX-086`). Depois da B-126, com rebase, herdando `scanWorkflows`, `YAML_NOT_SPACE` e `SOURCES_086`. **Re-gate da `REL-FIX-092` (iteração 2, 2026-12-14): escalada ao orquestrador; não há iteração 3** Gate do `@qa` (iteração 1, `ed9082b`): CONCERNS com retorno (chave explícita `? shell` e TAB no recuo da chave). Re-gate (iteração 2, `b644900`): as 13 burlas da iteração 1 e as 21 formas reais reprovam; o limite declarado (TAB no recuo da linha de continuação) confirmado, nenhum dos três leitores junta o valor. Burla nova da mesma classe, aberta na base e na cabeça: um passo de `e2e-public` escrito como lista aninhada, `- - shell: bash` e `-e {0}` mais recuado embaixo (também `-   - shell:`, e `- - shell: bash` com U+2028 e `# c`), deixa o arquivo 737/737 (624/624 na base); o G5 lê o valor (`- - shell: sh` reprova pelo G5) e o PyYAML 6.0.3, o libyaml e o `yaml` 2.9.0 leem `bash -e {0}` sem erro; quatro frases da DOC-RF92-01 corrigidas voltam a ficar falsas. Conserto candidato medido em cópia: `CONTINUATION_KEY` aceitar vários `- ` antes da chave (arquivo 737/737; as 5 formas da burla, as 13 da iteração 1 e as 21 reais reprovam). Gate local: lint 0, typecheck 0, `npm test` 2652/2652 sobre `5d7b0cc` (+113) e 2663/2663 sobre `d471b5f` (2550 + 113), "Piso de cobertura: OK.", check:migrations PASS; 38 de 38 mutantes da tabela; 0 regressão; 0 falso positivo nos 7 workflows. Story `REL-FIX-092` (Ready em 2026-12-14, validada pelo `@po` com nota 9/10; junta a B-140): protótipo final medido em cópia de `5d7b0cc`: arquivo 624 → 737, pasta 1008 → 1121, `npm test` 2539 → 2652 (base do `main` + 113; iteração 2); 254 linhas `+` e 15 `-` em código e comentário, nenhuma dentro de teste; 22 mutantes mortos; 60 de 708 vermelhos antes do conserto. Medido pelo `@sm` na base: a continuação de `- project:` (`x` embaixo), do `shell:` do `defaults.run` e do `shell:` por passo (G5, antes "não medido") passa nos testes de hoje (624/624) e os três leitores leem `chromium-tablet-smoke x` e `bash -e {0}`; CR, U+2028 e U+2029 antes do `#` do `shell:` passam; U+0085 e todo separador na linha de `- project:` já reprovam; o recuo da chave de `- project:` é o da letra depois do `- `. Ataque do `@po`: `shell: bash` depois de CR, U+0085, U+2028 ou U+2029 no meio da linha física, com `-e {0}` embaixo, passava na base e no protótipo do `@sm` (624/624 e 703/703; o G5 lê `bash`, o PyYAML e o libyaml leem `bash -e {0}`, o `yaml` 2.9.0 dá 1 erro); fechado na story (a chave também abre a janela num pedaço da linha depois do separador). O resto vai para a B-144. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-121, B-126 (mesclada) | 0,15 d (palpite, não medido) | a continuação de `- project:` e de `shell:`, e CR, U+2028 ou U+2029 antes do `#` do `shell:`, reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes; no CI do PR, o total do "Quality Gates" é o da base do main mais 113 e "Piso de cobertura: OK." |
+    linha_b_140: |-
+      | B-140 | Guardrails de texto dos workflows: a chave `persist-credentials` ou `node-version` em outra grafia depois de um separador de linha no meio da linha física (achado do `@qa` no re-gate da `REL-FIX-086`, B-126, iteração 2), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@qa` em cópias de `8619607` e de `39552e2`: a linha `cache-dependency-path: web/package-lock.json` do primeiro `setup-node` do `ci.yml` seguida, na mesma linha física, de CR, U+0085, U+2028 ou U+2029, 10 espaços e `NODE-VERSION: '18.0.0'` (ou, com CR, `node-ver`, U+017F, `ion: '18.0.0'`), e, no `with:` do primeiro checkout, uma linha acrescentada fora da janela da `REL-FIX-079` com CR e `PERSIST-CREDENTIALS: true` ou com U+2028 e `Persist-Credentials: true` depois do separador, deixam o arquivo 624/624 na cabeça e 544/544 na base; o PyYAML 6.0.3 e o libyaml leem duas chaves sem erro e o `yaml` 2.9.0 dá 1 erro e não lê as duas; a chave minúscula repetida na mesma forma já reprova (REL-FIX-039, que divide a linha nesses separadores), e `caseKeyProblems` divide só por LF. Fica fora da classe que a `REL-FIX-086` declara (o AC2 lê a linha física por LF), por isso não pediu iteração. Junto: a regra acusa a chave em outra grafia também fora do `with:` (`NODE-VERSION: 22` em `env:`) e a linha de continuação de escalar simples que abra com ela (`name:` em duas linhas), com a mensagem que fala em "chave de input" (custo coberto pelo "em todo workflow" do comentário do item (x), sem nome próprio); e dois mutantes do `@qa` vivos sem frase falsa (`?` seguido só de espaço, sem TAB, e `trimStart` no texto de `caseKeyProblems`). Como o runner do GitHub Actions lê essas formas não foi conferido; 0 desses separadores nos 7 workflows de hoje. Conserto candidato: `caseKeyProblems` dividir a linha física também em CR, U+0085, U+2028 e U+2029 (medido: 0 de 624 vermelho, e as sete formas passam a reprovar), com fontes e mutante, mais as fontes com TAB depois do `?` e com espaço no fim da linha da chave; ou uma regra que reprove esses separadores no meio de qualquer linha de workflow (cobriria também o `shell:` da B-123); decidir junto com a B-123, que mexe no mesmo arquivo. **Re-gate da `REL-FIX-092` (iteração 2, 2026-12-14): escalada ao orquestrador; não há iteração 3** Re-gate do `@qa` (iteração 2): a parte da B-140 está certa (as 7 formas reais reprovam na cabeça, 35 vermelhos cada com o `REL-FIX-086 (AC7)` real entre eles, e passam na base; 0 regressão em `caseKeyProblems`); a story está escalada ao orquestrador pela parte da B-123. Incluída na story `REL-FIX-092` (D1 e D2 do `@po`, 2026-12-14): `caseKeyProblems` divide a linha física em CR, U+0085, U+2028 e U+2029 e lê cada pedaço; as sete formas reprovam (refeito pelo `@po` no protótipo final: 35 vermelhos em cada, o `REL-FIX-086 (AC7)` real entre eles), mais as fontes com TAB depois do `?` e com espaço no fim da linha (QB1 e QB3 mortos; o mutante sem U+0085 também). Posição importa: `PERSIST-CREDENTIALS: true` depois de CR na linha `fetch-depth: 0` (antes da chave) o G2 de hoje já reprova (80 vermelhos, medido pelo `@sm`). A regra larga (separador em toda linha) não foi prototipada e foi para a B-144; a mensagem "chave de input" fica (D7). Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-126 (mesclada) | 0,1 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+    linha_b_144: |-
+      | B-144 | Guardrails de texto dos workflows depois da `REL-FIX-092` (B-123 e B-140), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. (1) Continuação de valor em outras chaves que os guardrails leem só na linha: `options: --user 1001` do `container:` de `e2e-public` seguido de linha mais recuada com `x` passa (medido pelo `@po` em cópias de `5d7b0cc`: 624/624 na base, 703/703 com o protótipo do `@sm` e 708/708 com a iteração 1; o PyYAML 6.0.3 lê `--user 1001 x`, medido pelo `@sm`); `image:`, `uses:` e `working-directory:` não medidos. (2) A chave em fluxo (`{ shell: sh }`) não é lida pela regra da `REL-FIX-079`; as formas em fluxo medidas pelo `@po` já reprovam na base pelo `REL-FIX-073 (AC1)` (575/624); falta procurar forma em fluxo que passe. (3) Alternativa W da B-140: reprovar CR, U+0085, U+2028 e U+2029 em toda linha de workflow (0 nos 7 workflows de hoje; não prototipada). (4) TAB no recuo da linha de continuação (`shell: bash` e `-e {0}` com TAB na coluna 0, ou dois espaços e TAB) passa na iteração 2 da `REL-FIX-092` (737/737); o PyYAML 6.0.3 recusa e o `yaml` 2.9.0 acusa erro e não lê `bash -e {0}` (limite declarado no comentário). (5) Mutantes equivalentes do gate do `@qa` da `REL-FIX-092` (último pedaço em vez do primeiro; aspas de fechamento independentes), sem frase que os negue. (6) Mutantes do re-gate do `@qa` vivos sem frase falsa: TAB só no recuo, e não depois do `-`, forçando a linha da chave (nenhuma fonte com `-` e TAB sem continuação; com continuação a forma reprova pelo recuo) e `EXPLICIT_KEY` com `- ` só de espaços (nenhuma fonte com `-`, TAB e `?`; a forma reprova na cabeça). Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-123 (REL-FIX-092) | 0,15 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
 iteracao_1:
   storyId: REL-FIX-092
   story: 'REL-FIX-092'

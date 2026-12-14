@@ -1364,6 +1364,25 @@ Por causa dela, as quatro frases corrigidas da DOC-RF92-01 voltam a ficar falsas
 
 **Não conferido:** runner do GitHub Actions, CI do PR, E2E, build, `check:predeploy`, CodeRabbit, o conserto candidato fora do arquivo isolado e o total com a B-131.
 
+### Gate final (iteração 3, `@qa`, 2026-12-14, cabeça `a73fe18`)
+
+**Decisão: CONCERNS sem retorno.** Libera a mescla depois do CI do PR. Nenhum item da regra de parada da iteração 3 foi acionado. Status mantido em InReview.
+
+| Item | Medido |
+|---|---|
+| SEC-RF92-03 | fechado: as formas de lista aninhada reprovam na posição real (600/745; base 624/624). Os três leitores leem `- - shell: bash` e `-e {0}` como `[{"shell": "bash -e {0}"}]`. Q1 e Q6 reprovam |
+| DOC-RF92-01/02 | sem frase falsa: "o que a regra faz" bate com o código; as 85 formas enumeradas têm cada uma uma fonte B verde (script sobre o TAP); frases de leitura refeitas por execução |
+| Limite declarado | confirmado: TAB no recuo da linha de continuação passa (745/745), e nenhum leitor junta o valor |
+| Formas anteriores | as 21 reais e as 13 da iteração 1 reprovam |
+| Texto e nomes | diff igual byte a byte ao bloco fixado; 745 nomes distintos; 624, 708 e 737 presentes; 0 `skip`/`todo`/`only` |
+| Mutantes | 42 de 42 com as contagens da story; próprios: R1 a R4 mortos, R5 vivo (no máximo dois `-`; TEST-RF92-03, B-144) |
+| Regressão e falso positivo | 0 contra `5d7b0cc`, `f1be0af` e `3cef6d9` (91.630 fontes); 0 nos 7 workflows |
+| Gate local | `lint` 0, `typecheck` 0, `npm test` 2660/2660 (+121) com "Piso de cobertura: OK.", `check:migrations` PASS; arquivo 745/745; pasta 1129/1129 |
+| `main` | `a347f49`: 2552; com o arquivo da cabeça, 2673/2673 (2552 + 121) |
+| numstat contra `5d7b0cc` | 273 `+` e 15 `-` |
+
+**Não conferido:** runner do GitHub Actions, CI do PR, E2E, build, `check:predeploy`, CodeRabbit e outras versões dos leitores.
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -1377,3 +1396,4 @@ Por causa dela, as quatro frases corrigidas da DOC-RF92-01 voltam a ficar falsas
 | 2026-12-14 | `@qa` (Quinn) | Re-gate da iteração 2: CONCERNS, escalada ao orquestrador (SEC-RF92-03: passo como lista aninhada, `- - shell: bash` com continuação, verde na base e na cabeça, lido como `bash -e {0}` pelos três leitores; DOC-RF92-02). SEC-RF92-01, SEC-RF92-02 e TEST-RF92-01 fechados; 38/38 mutantes; 2652/2652 (2663/2663 sobre `d471b5f`); `lint` e `typecheck` 0; `check:migrations` PASS; 0 regressão; 0 falso positivo. Status mantido em InReview. |
 | 2026-12-14 | `@po` (Pax) | Iteração 3, decisão do orquestrador na escalada do re-gate (CONCERNS, `40fa034`): única, final e estreita; não haverá iteração 4. Código: `CONTINUATION_KEY` aceita zero ou mais `-` seguidos de espaço ou TAB num grupo só com o recuo (fecha SEC-RF92-03, lista aninhada `- - shell:`); 8 fontes novas (6 B, 2 C) matam Q1 e Q6. Frases (DOC-RF92-01/02): o item (x), o parágrafo REL-FIX-086, a `shellValue` e o cabeçalho do bloco passam a enumerar as formas medidas, cada uma com fonte, e declaram que outra forma sem fonte é pendência da B-144. Medido no candidato: 745/745, 1129/1129, 2660/2660, `lint` e `typecheck` 0, 42/42 mutantes, 4/745 vermelhos com o código de `3cef6d9`, 0 perdida no corpus de 91.630 fontes contra `5d7b0cc`, `f1be0af` e `3cef6d9`, numstat 273/15 contra `5d7b0cc` e 54/35 contra `3cef6d9`. Subseção "Iteração 3" fixada com a regra de parada ditada pelo orquestrador; linha B-144 e trocas de B-123 e B-140 propostas. Status: InReview → InProgress. |
 | 2026-12-14 | `@dev` (Dex) | Iteração 3: diff exato aplicado por script sobre `3cef6d9` (arquivo idêntico ao candidato do `@po`). Vermelho 4/745 com o código de `3cef6d9`; verde 745/745, pasta 1129/1129; `npm test` 2660/2660 com "Piso de cobertura: OK." (base `5d7b0cc`); `lint` e `typecheck` 0; `check:migrations` PASS; numstat 273/15 contra `5d7b0cc` e 54/35 contra `3cef6d9`; 42/42 mutantes mortos (M38 a M41 inclusos); 0 falso positivo; 0 invisível literal. Status: InReview. |
+| 2026-12-14 | `@qa` (Quinn) | Gate final (iteração 3): CONCERNS sem retorno, libera a mescla depois do CI. SEC-RF92-03 e DOC-RF92-02 fechados; 85/85 formas enumeradas com fonte verde; 42/42 mutantes; 2660/2660 (2673/2673 sobre `a347f49`); `lint` e `typecheck` 0; `check:migrations` PASS; 0 regressão; 0 falso positivo; R5 vivo para a B-144. Status mantido em InReview. |

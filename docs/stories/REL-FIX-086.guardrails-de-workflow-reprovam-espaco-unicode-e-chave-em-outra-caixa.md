@@ -1,6 +1,6 @@
 # REL-FIX-086 — Guardrails de workflow: espaço Unicode que o YAML não lê como espaço, chave em outra caixa e as lacunas de teste da `REL-FIX-079` (só teste)
 
-**Status:** InProgress
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-14
 **Base da medição:** worktree `wt-b126`, branch `local/b126`, base `39552e2` (`origin/main`, PR #157 mesclado). Node v22.23.5; `web/node_modules` do repositório principal por link (removido no fim). Medido por mim na base: `ci-workflows.test.ts` isolado **544/544**; pasta `web/tests/unit/guardrails/*.test.ts` **924/924**; `npm test` do `web/` **2455/2455** com "Piso de cobertura: OK." (a raiz só delega: `package.json:11-13`). Com o protótipo desta story aplicado na cópia: arquivo **612/612**, pasta **992/992**, `npm test` **2523/2523** com "Piso de cobertura: OK.", `eslint` do `web/` e `tsc --noEmit` com saída 0, `guardrails-sem-import.test.ts` 3/3 (544 + 68; 924 + 68; 2455 + 68). `git diff -U0` do arquivo de teste contra a base: **229 linhas `+` e 4 `-`** (as 4 estão no AC10 e na D2).
 **Medição do `@po` (prevalece; D5 e textos exatos):** o texto desta story depois das decisões do `@po`, aplicado por script a partir dos blocos `ts` numa cópia `git archive HEAD` de `8d94e53`: arquivo **617/617**, pasta **997/997**, `npm test` do `web/` **2528/2528** com "Piso de cobertura: OK.", `npm run lint` e `npm run typecheck` **da raiz** com saída 0, `guardrails-sem-import.test.ts` 3/3; `git diff -U0` do arquivo **243 linhas `+` e 4 `-`** (544 + 73; 924 + 73; 2455 + 73). Base refeita: 544/544, 924/924, 2455/2455. Os números do `@sm` abaixo (612, 992, 2523, 229 `+`) são do protótipo anterior à D5.
@@ -572,9 +572,9 @@ Os mutantes `MQ9`, `MQ13`, `MQ13b`, `MQ17` e `MQ17b` são os `Q09`, `Q13`, `Q13b
 - [x] **T5 (comentários).** C1 e C2 (AC9); registrar as linhas `+` e `-` (AC10).
 - [x] **T6 (mutantes).** Aplicar os 40 mutantes da tabela (um por vez, em cópia do repositório inteiro, contagem 1 por script); registrar `falhou/total` e o nome; `MC13` fica vivo e equivalente; apagar a cópia (AC1 a AC8).
 - [x] **T7.** Conferir AC10 a AC13 (`git diff -U0`, contagens, workflows sem diff, varredura de invisíveis, `lint`, `typecheck` e `test` da raiz); marcar caixas, File List, Dev Agent Record e Change Log.
-- [ ] **T8 (iteração 2, vermelho).** Aplicar, por script a partir dos blocos da subseção "Iteração 2", as fontes (3) e (4) e o teste (5), com a `CASE_KEY` de `73dd077`; ver **5 vermelhos de 624** (as quatro fontes B com comentário ou texto depois do nome e a FP `nome-colado-no-comentario`).
-- [ ] **T9 (iteração 2, verde).** Trocar a `CASE_KEY` (2) e as 5 linhas do C1 (1); ver **624/624**, pasta **1004/1004**, `npm test` da raiz **2535/2535** com "Piso de cobertura: OK.", `lint` e `typecheck` da raiz com saída 0; os 7 workflows com 0 achado.
-- [ ] **T10 (iteração 2, mutantes e higiene).** Os 45 mutantes da tabela da iteração 2 (44 mortos, MC13 vivo e declarado); `git diff --numstat` do arquivo **260/4** contra `39552e2` e **23/6** contra `73dd077`, as 6 `-` só as autorizadas; varredura de invisíveis no teste e na story (0); Dev Agent Record (iteração 2), File List, Change Log; status InReview.
+- [x] **T8 (iteração 2, vermelho).** Aplicar, por script a partir dos blocos da subseção "Iteração 2", as fontes (3) e (4) e o teste (5), com a `CASE_KEY` de `73dd077`; ver **5 vermelhos de 624** (as quatro fontes B com comentário ou texto depois do nome e a FP `nome-colado-no-comentario`).
+- [x] **T9 (iteração 2, verde).** Trocar a `CASE_KEY` (2) e as 5 linhas do C1 (1); ver **624/624**, pasta **1004/1004**, `npm test` da raiz **2535/2535** com "Piso de cobertura: OK.", `lint` e `typecheck` da raiz com saída 0; os 7 workflows com 0 achado.
+- [x] **T10 (iteração 2, mutantes e higiene).** Os 45 mutantes da tabela da iteração 2 (44 mortos, MC13 vivo e declarado); `git diff --numstat` do arquivo **260/4** contra `39552e2` e **23/6** contra `73dd077`, as 6 `-` só as autorizadas; varredura de invisíveis no teste e na story (0); Dev Agent Record (iteração 2), File List, Change Log; status InReview.
 
 ## Riscos
 
@@ -1293,12 +1293,57 @@ Primeiro teste vermelho de cada um: o nome da coluna "Morre por" da tabela da st
 
 As leituras de YAML (PyYAML, libyaml, `yaml` 2.9.0) e as sondas no `ci.yml` que sustentam o C1, o C2 e as tabelas (1) e (2): não refeitas, são do `@sm` e do `@po`. `npm run check:predeploy`, CI do PR, E2E, build e CodeRabbit (CLI só no WSL do dono): não rodados. Como o runner do GitHub Actions lê as formas: não conferido (como na story).
 
+### Iteração 2 (T8 a T10)
+
+**Base:** `local/b126` em `e2a653b` (o arquivo de teste igual ao de `73dd077`). Node v22.23.5; `web/node_modules` do repositório principal por link temporário, removido antes de cada commit e no fim.
+
+**Como o texto entrou:** por script Python (fora da árvore) que lê os 8 blocos `text` da subseção "Texto exato, letra a letra" desta story, sem redigitar. Vermelho: fontes (3) depois de `nv-s-longo`, fonte (4) depois de `corpo-de-run-Node-Version`, teste (5) logo antes da linha do K7 (5 linhas, a última vazia). Verde: troca (2) e troca (1), cada "antes" com contagem 1 conferida pelo script. O TAB de `pc-recuo-tabulacao` ficou como o escape `\t` (dois caracteres). O arquivo resultante é byte a byte igual ao protótipo do `@po` (`diff` vazio). **Nenhum desvio dos textos exatos**, nem de quebra de linha (o `lint` não pediu mudança).
+
+| Medição | Vermelho (T8) | Verde (T9, `b26060e`) |
+|---|---|---|
+| `ci-workflows.test.ts` isolado | **619 de 624 passam, 5 falham** | **624/624**, 0 `skipped`, 0 `todo` |
+| pasta `web/tests/unit/guardrails/*.test.ts` | não rodada | **1004/1004** |
+| `npm test` da raiz | não rodado | **2535/2535**, 0 falha, 0 `skipped`, 0 `todo`, "Piso de cobertura: OK." |
+| `npm run lint` / `npm run typecheck` da raiz | — | saída 0 / saída 0 |
+| `npm run check:migrations` da raiz | — | saída 0 ("Migration integrity PASS: 45 active file(s)") |
+
+**Vermelho antes do verde (T8):** os 5 vermelhos são `pc-chave-explicita-comentario`, `nv-chave-explicita-comentario`, `nv-aspa-colada-no-comentario`, `nv-aspa-e-texto` (AC3) e `nome-colado-no-comentario` (AC5), iguais aos do `@po`; `pc-recuo-tabulacao` e o teste do QA5 passaram já no vermelho (como previsto). O vermelho não foi commitado. Os 7 workflows reais: os dois testes do AC7 verdes no verde (0 achado); `.github/` sem diff.
+
+**AC10:** `git diff --numstat` do arquivo: contra `39552e2` **260 `+` e 4 `-`** (as quatro `-` da D2, inalteradas); contra `73dd077` **23 `+` e 6 `-`**, as 6 `-` exatamente as 5 linhas do C1 "antes" e a `CASE_KEY` de `73dd077`.
+
+**Mutantes (T10):** cópia `git archive` de `b26060e` fora da árvore, `web/node_modules` por link; os 45 trechos de `mut.json` do `@po` (conferi os 9 reescritos ou novos, MC4, MC6, MC13 a MC19, contra os trechos desta story), um por vez, contagem 1 conferida pelo script, arquivo rodado inteiro e restaurado (SHA-256 igual ao do commit no fim). **44 mortos, 1 vivo (MC13, fora da classe, como declarado).** Cada contagem e os dois primeiros nomes vermelhos são iguais aos da tabela da iteração 2.
+
+| Mutante | Vermelhos | Mutante | Vermelhos | Mutante | Vermelhos |
+|---|---|---|---|---|---|
+| MU1 | 4/624 | MC1 | 10/624 | MQ17 | 1/624 |
+| MU2 | 10/624 | MC2 | 10/624 | MQ17b | 1/624 |
+| MU3 | 2/624 | MC4 | 3/624 | MQ17c | 1/624 |
+| MU4 | 2/624 | MC5 | 6/624 | MU15 | 3/624 |
+| MU5 | 2/624 | MC6 | 5/624 | MU16 | 1/624 |
+| MU6 | 4/624 | MC7 | 1/624 | MS1 | 2/624 |
+| MU7 | 2/624 | MC9 | 1/624 | MS2 | 60/624 |
+| MU8 | 3/624 | MC10 | 2/624 | MC3 | 23/624 |
+| MU9 | 1/624 | MC12 | 1/624 | MC8 | 3/624 |
+| MU10 | 1/624 | **MC13** | **0/624 (vivo, fora da classe)** | MC14 | 3/624 |
+| MU11 | 1/624 | MM1 | 1/624 | MC15 | 3/624 |
+| MU12 | 1/624 | MQ9 | 1/624 | MC16 | 1/624 |
+| MU13 | 1/624 | MQ13 | 1/624 | MC17 | 2/624 |
+| MU14 | 1/624 | MQ13b | 1/624 | MC18 | 1/624 |
+| MU18 | 1/624 | MU19 | 1/624 | MC19 | 1/624 |
+
+**Higiene:** varredura por Python (Cf, Zs fora do U+0020, Zl, Zp, CR) no arquivo de teste e nesta story: 0 e 0. `git diff --stat 39552e2` só com o arquivo de teste, esta story e o gate do `@qa`.
+
+- `[AUTO-DECISION]` Aplicar o texto lendo os blocos da própria story por script, em vez de copiar o arquivo do protótipo → motivo: a story pede o texto "letra a letra" dela; o protótipo serviu só de conferência (`diff` vazio).
+- `[AUTO-DECISION]` Usar os trechos de `mut.json` do `@po` → motivo: a tabela da iteração 2 é a referência; conferi os trechos que mudaram contra a story antes de rodar.
+
+**Não conferido pelo `@dev` (iteração 2):** as leituras de YAML (PyYAML, libyaml, `yaml` 2.9.0) e as sondas que sustentam o C1 novo e a tabela do ataque (são do `@po`); o falso positivo nos 7 workflows por sonda de linha (só os dois testes do AC7); `check:predeploy`, CI do PR, E2E, build e CodeRabbit (CLI só no WSL do dono); como o runner do GitHub Actions lê as formas.
+
 ### File List
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/ci-workflows.test.ts` | Trocas 1 a 4 (`:13`, `:840`, `:2450`, `:2475`), parágrafo C1 no item (x) e bloco do fim (detectores, mensagens, 64 fontes, 9 testes soltos): 243 `+`, 4 `-` |
-| `docs/stories/REL-FIX-086.guardrails-de-workflow-reprovam-espaco-unicode-e-chave-em-outra-caixa.md` | Status InReview, tarefas T1 a T7, Dev Agent Record, Change Log |
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | Trocas 1 a 4 (`:13`, `:840`, `:2450`, `:2475`), parágrafo C1 no item (x) e bloco do fim (detectores, mensagens, 64 fontes, 9 testes soltos): 243 `+`, 4 `-`. **Iteração 2:** `CASE_KEY` sem terminação, C1 (5 linhas → 11), 5 fontes B, 1 FP e o teste do QA5: contra `39552e2` 260 `+`, 4 `-`; contra `73dd077` 23 `+`, 6 `-` |
+| `docs/stories/REL-FIX-086.guardrails-de-workflow-reprovam-espaco-unicode-e-chave-em-outra-caixa.md` | Status InReview, tarefas T1 a T10, Dev Agent Record (com a iteração 2), Change Log |
 
 ## QA Results
 
@@ -1327,3 +1372,4 @@ Refeito por execução em cópias `git archive` fora da árvore (`web/node_modul
 | 2026-12-14 | `@dev` (Dex) | Implementada em TDD, Ready → InReview. Base 544/544, 924/924, 2455/2455; vermelho 59 de 617 (detectores devolvendo `[]`); verde 617/617, pasta 997/997, `npm test` da raiz 2528/2528 com "Piso de cobertura: OK."; `lint`, `typecheck` e `check:migrations` da raiz com saída 0. Texto aplicado por script a partir dos blocos da story (sem desvio dos textos exatos); `git diff -U0` 243 `+` e 4 `-` (as da D2). 40 mutantes: 39 mortos, MC13 vivo equivalente. Varredura de invisíveis: 0. Commit do teste `5386c81`. |
 | 2026-12-14 | `@qa` (Quinn) | Gate CONCERNS com retorno (iteração 2 pedida pelo SEC-RF86-01: chave explícita em outra caixa com comentário de fim de linha passa e o C1 diz que reprova). Gate local refeito: 2528/2528 (base 2455), lint, typecheck e `check:migrations` 0; 243 `+` e 4 `-` da D2; vermelho 59/617; 19 mutantes da tabela e 8 próprios; linhas B-126 e B-123 propostas no gate. Status mantido em InReview. |
 | 2026-12-14 | `@po` (Pax) | Iteração 2 decidida, InReview → InProgress. SEC-RF86-01 reproduzido (base 544/544, cabeça 617/617, três leitores com duas chaves). Ataque à expressão do `@qa`: deixa aberto o `#` colado na aspa (PyYAML e libyaml: duas chaves, sem erro) e a aspa seguida de texto (`yaml` 2.9.0: duas chaves, sem erro). Decisão D10: opção A com a `CASE_KEY` sem terminação (o nome é lido até o primeiro caractere que não é letra nem hífen); C1 reescrito em 5 linhas → 11; 5 fontes B, 1 FP e o teste do QA5 (TEST-RF86-01 entra, QA5 e QA7). Protótipo por script: 624/624, 1004/1004, `npm test` 2535/2535 com "Piso de cobertura: OK.", `lint` e `typecheck` 0; vermelho antes do verde 5/624; diff 260/4 contra `39552e2` e 23/6 contra `73dd077`; 45 mutantes, 44 mortos, MC13 vivo fora da classe; 0 achado nos 7 workflows. ACs 2, 3, 5, 6, 10 e 13, regra de parada 4 (ii), tarefas T8 a T10 e texto para o plano atualizados. Última iteração antes de escalar. |
+| 2026-12-14 | `@dev` (Dex) | Iteração 2 em TDD, InProgress → InReview. Texto aplicado por script a partir dos blocos da subseção "Iteração 2" (sem desvio; igual ao protótipo do `@po`). Vermelho 5 de 624 (as quatro fontes B com comentário ou texto depois do nome e a FP `nome-colado-no-comentario`); verde 624/624, pasta 1004/1004, `npm test` da raiz 2535/2535 com "Piso de cobertura: OK."; `lint`, `typecheck` e `check:migrations` da raiz com saída 0. Diff do arquivo 260/4 contra `39552e2` e 23/6 contra `73dd077`. 45 mutantes: 44 mortos, MC13 vivo fora da classe. Invisíveis: 0. Commit do teste `b26060e`. |

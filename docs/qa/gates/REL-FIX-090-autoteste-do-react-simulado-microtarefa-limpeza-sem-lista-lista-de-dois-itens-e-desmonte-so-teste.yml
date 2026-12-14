@@ -1,0 +1,243 @@
+schema: 1
+storyId: REL-FIX-090
+story: 'REL-FIX-090'
+title: 'Autoteste do React simulado: microtarefa, limpeza sem lista, lista de dois itens e desmonte (só teste, item B-124)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante, sem iteração do @dev (nenhum achado cai na regra de parada da story). AC1 a AC15
+  cumpridos, conferidos por execução em cópias fora da árvore. Gate local na cabeça 548381a: lint 0, typecheck 0,
+  npm test 2464/2464 duas vezes (0 fail, 0 cancelled, 0 skipped, 0 todo) com "Piso de cobertura: OK.",
+  check:migrations PASS (45); base e3b035d medida: 2459/2459 (+5). Sobre o main de hoje (c4a1944, 2541 medidos), o
+  arquivo de teste da cabeça dá 2546/2546, piso OK (+5). Diff contra a base: só o arquivo de teste (+101 -0) e a
+  story; os 9 testes antigos com os mesmos nomes, na mesma ordem e com as 247 primeiras linhas iguais byte a byte;
+  0 skip, todo ou only. Bloco novo igual, por script, ao T1 da story com o comentário T2 do @po. Os seis mutantes da
+  tabela D3 (receitas do @qa) vivos na base (0/39) e mortos depois, cada um pelo caso da tabela, sem derrubar teste
+  antigo (1/44 e 1/2464 cada). 28 mutantes próprios do stub nas mesmas cinco classes (inclui duas leituras a mais do QA10): 23 mortos e 5 vivos, todos
+  equivalentes ou já declarados pela story; 0 burla da classe. Sondas negativas refeitas: os dois comentários se
+  sustentam. React 19.2.4 real medido pelo @qa: "Contrato do stub, não do React" verdadeiro. Estabilidade: 30 de 30
+  rodadas isoladas com 14 verdes. Dois achados low, para o plano (B-142): TEST-RF90-01 (a última frase do comentário
+  do (10) é verdadeira na leitura em sequência, mas uma volta de setImmediate logo depois do setState não basta no
+  React real) e TEST-RF90-02 (P1 a P4 reconfirmados vivos na cabeça).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-14T16:54:28Z'
+base: e3b035d
+head: 548381a
+branch: 'local/b124 (worktree wt-b124; sem push, sem PR)'
+commits_reviewed: >-
+  4100f1d (Draft), a024941 (validação do @po), 24626a6 (teste, +101 -0), 548381a (story InReview). Cadeia linear
+  sobre e3b035d. origin/main andou para c4a1944 (git diff --name-only e3b035d c4a1944: docs/, web/tests/unit/guardrails/ci-workflows.test.ts
+  e web/tests/unit/support/laudo-items-nao-lista.ts; nada no autoteste, no stub nem em web/src).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Leitura e git no worktree; nenhum comando de build ou teste rodou dentro dele; nenhum link deixado nele.'
+  copias: >-
+    Cópias git archive fora da árvore em /tmp/claude-0/s/033409223554/scratchpad/qa-b124/: head (548381a, gate e
+    estabilidade), base (e3b035d), mut e mutb (mutantes, um por vez, stub restaurado e conferido por assert e por cmp
+    no fim de cada lote), neg10 e neg13 (sondas negativas), main e main2 (5d7b0cc e c4a1944), sobre-main e sobre-main2
+    (o main com o arquivo de teste da cabeça), react-real (sonda própria). web/node_modules por link só nas cópias.
+    Node v22.23.5. Scripts em tools/ (mutantes.py, rodar.py, textos.py).
+
+diff_scope: >-
+  git diff --numstat e3b035d HEAD: a story (+675 -0) e web/tests/unit/support-componente-react-simulado.test.ts
+  (+101 -0, 247 para 348 linhas). Nada em stubs/react.mjs, componente.ts, web/src, .github/, supabase/, .aiox-core/,
+  .claude/CLAUDE.md, plano nem STATUS (git diff --name-only nesses caminhos: 0). Imports seguem node:assert/strict,
+  node:timers/promises e node:test; cabeçalho :1-4 intacto (as 247 primeiras linhas iguais às da base, cmp).
+
+nada_afrouxou:
+  linhas_removidas: '0 linhas "-" no git diff -U0 do arquivo de teste.'
+  testes: >-
+    grep -c '^test(' 9 → 14; os 9 nomes antigos iguais e na mesma ordem (diff dos nomes: só 5 linhas acrescentadas
+    no fim). Nenhum .skip, .todo, .only nem opção skip/todo/only no arquivo.
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/), sem mensagem.'
+  typecheck: 'exit 0 (tsc --noEmit), sem mensagem.'
+  test: '2464 tests, 2464 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK."; exit 0. Duas rodadas da suíte inteira, iguais.'
+  test_base_e3b035d: '2459 tests, 2459 pass, 0 fail; "Piso de cobertura: OK." (+5 na cabeça).'
+  test_sobre_main: >-
+    main c4a1944 sozinho: 2541/2541, piso OK; c4a1944 com o arquivo de teste da cabeça: 2546/2546, 0 fail, piso OK
+    (+5). Antes, em 5d7b0cc: 2539 e 2544. Esperado no CI: base do main no momento + 5 (a B-130, +4, ainda entra antes).
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  estabilidade: '30 de 30 rodadas do autoteste isolado (node --test) com 14 testes, 14 pass, 0 fail. Nenhuma rodada vermelha.'
+
+textos:
+  metodo: >-
+    Script (tools/textos.py): o bloco acrescentado ao arquivo é igual, caractere a caractere, ao código do T1 do @sm
+    com o comentário do (10) trocado pelo T2 do @po (cinco linhas); o comentário do (13) (duas linhas) está no lugar;
+    os cinco nomes da tabela T1 do @po aparecem como test('…'; nenhuma frase do T4 ("igual ao React", "como o
+    React", "fecha todo defeito") no bloco novo.
+  resultado: 'Igual. Nenhum desvio de texto.'
+
+frase_a_frase:
+  nome_10: >-
+    "vem numa microtarefa": QA01, QA02, nextTick, três ticks e microtarefa depois de um await caem pelo (10);
+    "uma espera de Promise.resolve() já o vê": verde 30 de 30; "sem esperar a volta seguinte": com await proximaVolta()
+    no lugar (neg10) QA01, QA02, nextTick, três ticks e microtarefa depois de await ficam vivos (0/14). Confere.
+  comentario_10_linhas_1_2: >-
+    "esperar a volta seguinte (setImmediate) esconderia um render que viesse num setImmediate ou numa microtarefa de
+    dentro de outra microtarefa": neg10, QA01 e QA02 vivos (0/14). Confere.
+  comentario_10_linhas_3_5: >-
+    "Contrato do stub, não do React": sonda própria do @qa (react e react-dom 19.2.4, DOM falso mínimo com nós de
+    texto, componente que devolve null e que devolve o valor, builds de desenvolvimento e de produção, 3 rodadas
+    cada, 0 erro): depois de setState fora de evento, 0 render a mais depois de 1, 3 e 20 esperas de Promise.resolve();
+    o render a mais aparece na volta de setImmediate dada depois delas. Confere. Ressalva (TEST-RF90-01): uma volta de
+    setImmediate logo depois do setState, sem espera antes, ainda não mostra o render (aparece na segunda); com uma
+    espera de Promise.resolve() antes, uma volta basta. A frase lida em sequência ("não aparece depois de três esperas
+    … e aparece depois de uma volta") é a medida e é verdadeira.
+  nome_11: '"o desmonte roda a limpeza de um efeito sem lista": QA06, deps truthy, deps !== undefined e "só com mais de um render" caem pelo (11). Confere.'
+  nome_12: '"só o primeiro ou só o segundo item": QA15 (só o 1º), V2 (só o último), pula o 1º, índices pares e ordem inversa caem pelo (12). Confere.'
+  nome_13_e_comentario: >-
+    QA10 (marca depois do 1º hook e de novo no fim), QA10c (só depois do 1º hook), QA10d (marca ao entrar no 2º hook),
+    "depois da primeira limpeza", "só ao passar por useState" e V8 caem pelo (13). Comentário: com o useState antes
+    (neg13) QA10, QA10d e "só ao passar por useState" ficam vivos (0/14) e QA10c só cai pelo (14). Confere.
+  nome_14: '"falha alto": QA17, sai calado, só com hooks e remonta caem; mensagem: outra mensagem cai; "não renderiza": renderiza e lança cai. Confere.'
+  resultado: 'Nenhuma frase falsa que vá para o main.'
+
+mutations:
+  receitas: >-
+    Do @qa (tools/mutantes.py), troca de trecho com ocorrência única conferida por assert, um mutante por vez, no
+    stub da cópia; stub restaurado e conferido. Contagem "falhou/total" do relatório tap (cancelled 0 em todas).
+  tabela_d3:
+    base_4_arquivos: 'QA01, QA02, QA06, QA10, QA10c, QA10d, QA15, QA17: 0/39 cada (vivos, vermelho antes do verde).'
+    cabeca_4_arquivos: >-
+      QA01 1/44 (10); QA02 1/44 (10); QA06 1/44 (11); QA10 1/44 (13); QA10d 1/44 (13); QA10c 2/44 ((13) e (14),
+      previsto em D10); QA15 1/44 (12); QA17 1/44 (14). Nenhum dos 9 testes antigos cai.
+    cabeca_npm_test: 'QA01, QA02, QA06, QA10, QA15, QA17: exit 1, 1/2464 cada, piso OK, vermelho só o caso da tabela.'
+  proprios_do_qa:
+    mortos:
+      - 'microtarefa: process.nextTick (10); setTimeout 0 (12/44, consumidores, (8) e (10); 9/39 já na base); render síncrono no setter (5/44: (3), (4), (6), (8), (10)); três ticks de promessa (10); microtarefa depois de await null (10).'
+      - 'limpeza no desmonte: deps truthy (11); deps !== undefined (11); sem o último hook (6/44, inclusive (11)); só com mais de um render (4/44: (7), (11), (13), foco (e)).'
+      - 'lista: só o último item, V2 (12); pula o 1º item ((1) e (12)); só índices pares (12); ordem inversa (12, pela asserção de controle do renderizarDeNovo() com o mesmo estado).'
+      - 'renderizarDeNovo depois do desmonte: sai calado (14); outra mensagem (14); renderiza e lança (14); lança só com hooks (14); remonta (14).'
+      - 'montado: QA10c, QA10d, depois da primeira limpeza ((8) e (13)), só ao passar por useState (13), depois do laço V8 ((8) e (13)).'
+    vivos:
+      - 'Promise.resolve().then no lugar de queueMicrotask: 0/44, equivalente (mesma fila, mesma ordem; V4 da story).'
+      - 'montado = false logo antes da primeira limpeza: 0/44, equivalente (V20 da story).'
+      - 'lista comparada só até o 2º item: 0/44 (V15 da story, não prometido, declarado).'
+      - '!= no lugar de Object.is na lista: 0/44 (V16 da story, declarado).'
+      - 'TypeError no lugar de Error com a mesma mensagem: 0/44; equivalente para a promessa ("falha alto"), o stub não promete o tipo do erro.'
+    burlas_da_classe: '0.'
+  promessas_fora_da_tabela: >-
+    P1 (valor aplicado só no render seguinte), P2 (efeito rodado no corpo, na chamada de useEffect), P3 (ordem dos
+    hooks conferida só no índice 0) e P4 (ordem não conferida quando um dos dois é useEffect), receitas do @qa:
+    0/44 cada na cabeça (TEST-RF90-02, B-142).
+
+sondas_negativas:
+  neg10: '(10) com await proximaVolta(): 14/14 no stub de hoje; QA01, QA02, nextTick, três ticks e microtarefa depois de await vivos (0/14); setTimeout 0 cai (2/14).'
+  neg13: '(13) com o useState antes do efeito: 14/14; QA10, QA10d e "só ao passar por useState" vivos (0/14); QA10c cai só pelo (14); "depois da primeira limpeza" e V8 caem pelo (8) e pelo (13).'
+
+caracteres_invisiveis: >-
+  Varredura por Python (categorias Cf, Zs fora de U+0020, Zl, Zp, e CR) no arquivo de teste, na story e neste gate,
+  depois das edições do @qa: 0 nos três.
+pii: 'Nenhuma: componentes sintéticos com number e string; nenhum nome, e-mail, CPF, telefone nem conteúdo clínico no diff, na story nem neste gate.'
+
+regra_de_parada:
+  pede_iteracao: >-
+    Nenhum achado. (1) frase falsa: nenhuma (texto igual ao T1/T2; cada frase conferida por execução); (2) regressão:
+    nenhuma; (3) teste removido, pulado ou afrouxado: nenhum; (4) mutante da tabela vivo ou caso fora dos vermelhos:
+    nenhum (1/44 e 1/2464 cada; QA10c derruba também o (14), previsto); (5) caso intermitente: 0 vermelho em 30
+    rodadas isoladas, 2 suítes inteiras e a rodada sem mutante de cada lote na cabeça (14/14 e 44/44).
+  vai_para_o_plano:
+    - 'TEST-RF90-01: frase verdadeira na leitura em sequência, ambígua lida sozinha ("frase larga mas verdadeira" → plano, B-142 item (3)).'
+    - 'TEST-RF90-02: P1 a P4 vivos (mutante vivo de promessa fora da tabela → B-142).'
+  fica_no_gate: 'Os 5 vivos próprios (equivalentes ou declarados); CI, Node 22 do CI e CodeRabbit não executados.'
+
+ac_trace:
+  AC1: 'OK. Verde; vermelho com QA01 e QA02 (1/44, 1/2464).'
+  AC2: 'OK. Vermelho com QA06.'
+  AC3: 'OK. Vermelho com QA15 e com V2.'
+  AC4: 'OK. Vermelho com QA10, QA10c (com o (14)) e QA10d (leituras do @qa); efeito antes do useState.'
+  AC5: 'OK. Vermelho com QA17; mensagem exata e renders === 1 (outra mensagem e renderiza-e-lança caem).'
+  AC6: 'OK. 9 → 14; 39 → 44; 2459 → 2464; piso OK. Sobre c4a1944: 2541 → 2546.'
+  AC7: 'OK. +101 -0, 247 → 348; nomes e ordem iguais; casos novos depois do (9).'
+  AC8: 'OK. stub sem diff; cmp igual nas cópias depois de todos os lotes.'
+  AC9: 'OK. Seis vivos na base (0/39), mortos pelo caso da tabela (1/14, 1/44, 1/2464), nenhum teste antigo cai.'
+  AC10: 'OK. Texto letra a letra (script); frases conferidas por execução, com a ressalva de leitura de TEST-RF90-01.'
+  AC11: 'OK. 30 de 30 rodadas isoladas, 14 verdes.'
+  AC12: 'OK. Imports e cabeçalho intactos; vizinhos vivos só na story.'
+  AC13: 'OK. Só o teste e a story (e este gate).'
+  AC14: 'OK. 0 invisíveis.'
+  AC15: 'OK. lint, typecheck e npm test verdes com piso OK; git status limpo antes e depois do commit do @qa.'
+
+seven_checks:
+  1_codigo: 'OK. Só acréscimo no fim do arquivo de teste; stub e web/src intocados.'
+  2_testes: 'OK. Tabela morta pelo caso certo; 23 de 28 mutantes próprios mortos, 5 vivos equivalentes ou declarados.'
+  3_acs: 'OK. AC1 a AC15.'
+  4_regressao: 'OK. Nada afrouxou; base 2459 → 2464; sobre o main 2541 → 2546.'
+  5_desempenho: 'Não medido (máquina compartilhada).'
+  6_seguranca: 'N/A. Só teste, sem dado, rota nem segredo.'
+  7_documentacao: 'OK com ressalva: comentário do (10) verdadeiro, com leitura ambígua (TEST-RF90-01).'
+
+issues:
+  - id: TEST-RF90-01
+    severity: low
+    category: docs
+    owner: 'orquestrador (plano, linha B-142, item (3))'
+    blocking: false
+    finding: >-
+      A última frase do comentário do (10) ("no React 19.2 real, o mesmo setState chamado fora de um evento não
+      aparece depois de três esperas de Promise.resolve() e aparece depois de uma volta de setImmediate") é verdadeira
+      lida em sequência (medido: 0 render a mais depois de 1, 3 e 20 esperas; 1 na volta de setImmediate dada depois
+      delas). Lida sozinha, sugere que uma volta de setImmediate logo depois do setState basta, e não basta: sem
+      espera antes, o render só aparece na segunda volta (sonda do @qa, dev e prod, 3 rodadas cada). Quem decidir na
+      B-142 fazer o stub seguir o React pode copiar a espera errada.
+    recommendation: 'Na B-142, se o comentário mudar: "… e aparece na volta de setImmediate seguinte a elas (uma volta logo depois do setState ainda não mostra)".'
+  - id: TEST-RF90-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha B-142, item (1))'
+    blocking: false
+    finding: >-
+      Promessas do cabeçalho do stub sem teste, reconfirmadas pelo @qa na cabeça 548381a com receitas próprias: P1,
+      P2, P3 e P4 passam nos 44 testes dos quatro arquivos (0/44 cada). Já declaradas pelo @po (D11), fora da linha B-124.
+    recommendation: 'Um caso curto para cada, na B-142.'
+
+conditions:
+  - id: COND-RF90-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total da base do main no momento mais 5 (hoje c4a1944:
+      2541 + 5 = 2546; com a B-130, +4, antes: 2545 + 5 = 2550, se nada mais entrar) e "Piso de cobertura: OK.";
+      REL-FIX-090 AC1 a AC5 ok; web/src, stub, .github/ e supabase/ sem diff no PR.
+  - id: COND-RF90-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      O main andou (c4a1944): rebasear a branch e refazer o gate local na cabeça rebaseada (lint, typecheck, npm test
+      com piso OK e a base mais 5, check:migrations). Nenhum conflito esperado no arquivo de teste (o main não o tocou
+      desde e3b035d).
+
+not_executed:
+  - 'CI do PR e Node do CI: sem push nem PR; só v22.23.5.'
+  - 'Mutantes próprios e P1 a P4 no npm test inteiro: só nos quatro arquivos (os seis da tabela rodaram no npm test inteiro da cabeça).'
+  - 'Os seis da tabela no npm test inteiro da base: não (só nos quatro arquivos, 0/39); medido pelo @sm.'
+  - 'React real em navegador (lá o Scheduler usa MessageChannel, não setImmediate), com act() ou dentro de evento do React: não medido.'
+  - 'Gate local depois da B-130 no main: não (a B-130 ainda não está no main).'
+  - 'check:predeploy: não rodado (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main (COND-RF90-02), refazer o gate local e abrir o PR (COND-RF90-01).'
+  - 'Orquestrador: no fechamento, linha B-124 com closure_proposals.linha_b_124; criar a B-142 com closure_proposals.linha_b_142.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano. Cada linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério), exatamente 7 barras verticais e uma linha física (conferido por script). A
+    B-124 parte do texto atual da linha (docs/plano-conclusao-2026-12.md:174, igual em 5d7b0cc e c4a1944), com o
+    estado e o gate na frente e as três trocas da seção "Texto proposto para o plano" da story. A B-142 é o texto
+    do @po com a reconferência do @qa e o item (3) do TEST-RF90-01; B-141 e B-142 não existem no plano em c4a1944
+    (o maior é B-140); o número B-142 é o indicado pelo orquestrador.
+  linha_b_124: |-
+    | B-124 | **Implementada em 2026-12-14, aguardando CI do PR e merge** (story `REL-FIX-090`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, sem iteração do `@dev`, `docs/qa/gates/REL-FIX-090-autoteste-do-react-simulado-microtarefa-limpeza-sem-lista-lista-de-dois-itens-e-desmonte-so-teste.yml`: AC1 a AC15 cumpridos; só `web/tests/unit/support-componente-react-simulado.test.ts` (+101 -0) e a story mudam, o stub e `web/src` sem diff; cinco casos (10) a (14) no fim do autoteste, texto igual ao da story (script); os seis mutantes vivos na base (0/39) e mortos depois, cada um pelo caso da tabela (1/44 e 1/2464), sem derrubar teste antigo; 28 mutantes próprios do `@qa` nas mesmas classes, 23 mortos e 5 vivos equivalentes ou declarados, 0 burla; sondas negativas e React 19.2.4 real refeitos pelo `@qa`: os comentários se sustentam; 30 de 30 rodadas isoladas verdes; `npm test` 2464/2464 (base `e3b035d` medida: 2459, +5; sobre o `main` `c4a1944`: 2546, +5), "Piso de cobertura: OK."; pendências low na B-142: TEST-RF90-01 e TEST-RF90-02). React simulado dos testes de componente, o que sobra do gate da `REL-FIX-080` (B-117), só teste, em `web/tests/unit/support-componente-react-simulado.test.ts`, sem mudar o `stubs/react.mjs` nem `web/src`: (1) TEST-RF80-01 (low): o cabeçalho do stub (`react.mjs:4-8`; e `componente.ts:5-7`) promete o render do `setState` numa microtarefa, mas trocar `queueMicrotask` por `setImmediate` ou por microtarefa dentro de microtarefa passa nos quatro arquivos do gate (três usam o stub), porque todo teste espera com `setImmediate`; (2) TEST-RF80-02 (low): o desmonte que só roda a limpeza de efeito com lista passa, porque nenhum caso desmonta efeito sem lista; (3) TEST-RF80-03 (low): comparar só o primeiro item da lista de dependências passa, porque o autoteste só usa listas de um item, e `web/src/hooks/useAccessibleDialog.ts` usa lista de dois; (4) TEST-RF80-04 (low): `renderizarDeNovo()` depois do desmonte sem lançar passa, e `montado = false` marcado só depois do primeiro hook do laço do desmonte passa, porque o caso (8) declara o `useState` antes do efeito. Cinco casos curtos (um para cada achado, dois para o (4)), das sondas do `@qa` (s3 a s7, que não existem mais), reproduzidos como casos pela `REL-FIX-090` (verdes no stub de hoje; o caso do (1) prende um contrato do stub que o React 19.2 real não tem, declarado no comentário dele; B-142). Baixa prioridade | `@dev` `@qa` | B-117 | 0,05 d | Teste que falha com cada um dos seis mutantes do gate da `REL-FIX-080` (QA01, QA02, QA06, QA10, QA15, QA17) e passa no stub de hoje (o caso da tabela entre os vermelhos; nenhum teste antigo cai); nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_142: |-
+    | B-142 | React simulado dos testes de componente, depois da `REL-FIX-090` (B-124), só teste e uma decisão: (1) promessas escritas no cabeçalho de `web/tests/unit/support/componente/stubs/react.mjs` que nenhum teste prende (medido pelo `@po` da B-124 em cópia de `4100f1d` com os cinco casos da `REL-FIX-090` e reconferido pelo `@qa` com receitas próprias em cópia de `548381a`: cada mutante passa nos 44 testes dos quatro arquivos do gate; TEST-RF90-02): (a) "atualiza o valor na hora" (`:4-5`): guardar o valor novo e só aplicá-lo no render seguinte passa (duas funções de atualização no mesmo instante dariam 1; o React 19.2 real dá 2); (b) o `useEffect` "roda depois do render" (`:13`): rodar o efeito dentro do corpo do componente, na chamada de `useEffect`, passa; (c) "A ordem dos hooks é conferida a cada render" (`:15`): conferir só o índice 0, ou não conferir quando um dos dois hooks é `useEffect`, passa (o caso (5) só troca `useRef` por `useState` no índice 0). Um caso curto para cada, no fim de `web/tests/unit/support-componente-react-simulado.test.ts`, sem mudar `web/src`. (2) Decisão: o stub renderiza o `setState` numa microtarefa (promessa do cabeçalho, presa pelo caso (10) da `REL-FIX-090`), e o React 19.2 real, com um `setState` chamado fora de um evento, não renderiza depois de 1, 3 ou 20 esperas de `Promise.resolve()` e renderiza na volta de `setImmediate` seguinte a elas (sondas do `@po` e do `@qa` da B-124 com `react-dom/client` em Node e contêiner falso, builds de desenvolvimento e de produção); manter o stub (e dizer no cabeçalho dele que o render vem antes do do React) ou seguir o React (muda o stub, o caso (10) e o comentário dele). (3) TEST-RF90-01 do gate do `@qa` da `REL-FIX-090` (`docs/qa/gates/REL-FIX-090-autoteste-do-react-simulado-microtarefa-limpeza-sem-lista-lista-de-dois-itens-e-desmonte-so-teste.yml`): a última frase do comentário do (10) ("… não aparece depois de três esperas de Promise.resolve() e aparece depois de uma volta de setImmediate") é verdadeira lida em sequência, mas lida sozinha sugere que uma volta de `setImmediate` logo depois do `setState` basta, e não basta (medido pelo `@qa`: sem espera antes, o render só aparece na segunda volta; com uma espera de `Promise.resolve()` antes, uma volta basta). Conserto candidato: se o comentário mudar por (2), escrever "e aparece na volta de setImmediate seguinte a elas (uma volta logo depois do setState ainda não mostra)". Baixa prioridade | `@po` `@dev` `@qa` | B-124 | 0,05 d (palpite, não medido) | três testes que falham com os mutantes de (a), (b) e (c) e passam no stub de hoje; decisão de (2) registrada na story e, se o stub mudar, o caso (10) e o comentário mudam junto, com a espera de (3) medida no React real; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

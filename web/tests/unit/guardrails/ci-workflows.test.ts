@@ -806,11 +806,17 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     (`caseKeyProblems`) reprova, em todo workflow, a chave `persist-credentials` ou `node-version` escrita de outro
 //     jeito que, em maiúsculas (`toUpperCase`), dá o mesmo nome: outra caixa (`PERSIST-CREDENTIALS: true`,
 //     `Node-Version: '18.0.0'`) ou U+0131 no lugar de `i`, U+017F no lugar de `s`, U+FB05 ou U+FB06 no lugar de
-//     `st`; com ou sem aspas e como `? chave`. O PyYAML 6.0.3 e o `yaml` 2.9.0 leem duas chaves, G2 e G3 leem só a minúscula ASCII e a chave
-//     repetida compara o texto. Qual valor o runner entrega ao `actions/checkout` e ao `actions/setup-node` com as duas
-//     chaves NÃO foi conferido, e a regra reprova a forma de qualquer modo. NÃO é lido: outro input (`Cache:`), grafia
-//     que em maiúsculas não dá o nome (hífen U+2010, U+0130), `- Node-Version:` em item de lista e
-//     o valor. Falso positivo aceito: linha de corpo de `run: |` que abra com uma dessas grafias e `:`. Desde a
+//     `st`; com ou sem aspas, como `? chave` e com recuo de espaços ou tabulação. A linha é lida só até o fim do nome
+//     (recuo, `? ` e aspa opcionais, letras e hífens) e o que vem depois não conta: `:`, fim de linha, comentário
+//     (`? NODE-VERSION # c`), `#` colado na aspa (`? 'NODE-VERSION'# c`) ou outro texto (`? 'NODE-VERSION' x`).
+//     Nas formas medidas na story o `yaml` 2.9.0 lê duas chaves (com erro de sintaxe no `#` colado na aspa e no recuo
+//     com tabulação) e o PyYAML 6.0.3 também, menos na aspa seguida de outro texto e no recuo com tabulação, que ele
+//     recusa; G2 e G3 leem só a minúscula ASCII e a chave repetida compara o texto. Qual valor o runner entrega ao
+//     `actions/checkout` e ao `actions/setup-node` com as duas chaves NÃO foi conferido, e a regra reprova a forma de
+//     qualquer modo. NÃO é lido: outro input (`Cache:`), grafia que em maiúsculas não dá o nome (hífen U+2010,
+//     U+0130), `- Node-Version:` em item de lista e o valor. Falso positivo aceito: linha que abra com uma dessas
+//     grafias seguida de texto que o YAML não lê como a chave (corpo de `run: |`; `? NODE-VERSION#c`, em que o `#`
+//     sem espaço antes é parte do nome). Desde a
 //     REL-FIX-086 a linha acusada pela REL-FIX-079 mostra os 18 caracteres como `<U+XXXX>`, e a frase acima sobre recuo
 //     que começa por U+00A0, U+3000, U+000B ou U+000C passou a ter dono: essas formas reprovam no teste REL-FIX-086
 //     (AC7), e só a tabulação no recuo segue sem leitura.
@@ -2657,7 +2663,7 @@ function unicodeSpaceProblems(file: string, source: string): UnicodeSpaceProblem
 }
 
 const CASE_KEY_NAMES = ['persist-credentials', 'node-version']
-const CASE_KEY = /^[ \t]*(?:\?[ \t]+)?["']?([\p{L}-]+)["']?[ \t]*(?::|$)/u
+const CASE_KEY = /^[ \t]*(?:\?[ \t]+)?["']?([\p{L}-]+)/u
 type CaseKeyProblem = { file: string, line: number, key: string, text: string }
 
 function caseKeyProblems(file: string, source: string): CaseKeyProblem[] {
@@ -2736,12 +2742,18 @@ const SOURCES_086: Source086[] = [
   { id: 'pc-i-sem-ponto', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          pers\u{0131}st-credentials: true'], guards: ['G2', 'DUP'] },
   { id: 'pc-ligadura-st', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          persi\u{FB06}-credentials: true'], guards: ['G2', 'DUP'] },
   { id: 'nv-s-longo', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          node-ver\u{017F}ion: '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'pc-chave-explicita-comentario', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          ? PERSIST-CREDENTIALS # c', '          : true'], guards: ['G2', 'DUP'] },
+  { id: 'nv-chave-explicita-comentario', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", '          ? NODE-VERSION # c', "          : '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'nv-aspa-colada-no-comentario', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          ? 'NODE-VERSION'# c", "          : '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'nv-aspa-e-texto', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          ? 'NODE-VERSION' x", "          : '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'pc-recuo-tabulacao', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          \tPERSIST-CREDENTIALS: true'], guards: ['G2', 'DUP'] },
   { id: 'minuscula-exata', group: 'C', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          cache: 'npm'"], guards: [] },
   { id: 'NODE_VERSION-env', group: 'C', detector: 'case', lines: ['      - name: Env extra', '        env:', '          NODE_VERSION: 22', '        run: echo ok'], guards: [] },
   { id: 'chave-parecida-caixa', group: 'C', detector: 'case', lines: [...FOLDED_NODE, '          Node-Version-File: .nvmrc'], guards: [] },
   { id: 'hifen-U+2010', group: 'C', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          persist\u{2010}credentials: true'], guards: [] },
   { id: 'comentario-com-a-chave', group: 'C', detector: 'case', lines: [...FOLDED_NODE, '          # Node-Version: 18'], guards: [] },
   { id: 'corpo-de-run-Node-Version', group: 'FP', detector: 'case', lines: ['      - name: Run extra', '        run: |', '          Node-Version: x'], guards: [] },
+  { id: 'nome-colado-no-comentario', group: 'FP', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", '          ? NODE-VERSION#c', "          : '18.0.0'"], guards: [] },
 ]
 
 const sourceProblems086 = ({ file, lines, detector }: Source086) => {
@@ -2811,6 +2823,11 @@ test('REL-FIX-086 (AC6): a falha da chave em outra caixa lista arquivo, linha, t
       return true
     },
   )
+})
+
+// TEST-RF86-01 (QA5): a linha acusada da chave em outra caixa é aparada antes do corte a 120.
+test('REL-FIX-086 (AC6): a linha acusada da chave em outra caixa é aparada antes do corte a 120', () => {
+  assert.deepEqual(caseKeyProblems('ci.yml', `          PERSIST-CREDENTIALS: ${'z'.repeat(120)}`).map(({ text }) => text), [`PERSIST-CREDENTIALS: ${'z'.repeat(99)}`])
 })
 
 // TEST-RF79-02 e TEST-RF79-01 (Q09): a linha acusada pela REL-FIX-079 só com espaços e U+00A0 sai com o caractere

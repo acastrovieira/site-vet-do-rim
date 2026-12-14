@@ -1,6 +1,6 @@
 # REL-FIX-095 — Guardrail do `core-config.yaml`: o RF78-04 decidido (alvo ligado só no `ideSync` reprova no arquivo real), uma amostra só de divergência e o cabeçalho com frases verdadeiras (só teste)
 
-**Status:** InProgress
+**Status:** InReview
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **D-09** de `docs/plano-conclusao-2026-12.md:219` (nesta árvore) e o texto **vigente** da mesma linha em `closure_proposals.linha_d_09` do gate `docs/qa/gates/REL-FIX-093-core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.yml` (`:155`). **O texto do gate substitui o do plano quando a D-08 for integrada** (o gate diz: "a linha atual do `main` com o acréscimo da iteração 2 (item (4) e critério)"). Esta story segue o texto do gate: ele é a linha D-09 vigente. Achados de origem: `TEST-RF85-05`, `TEST-RF85-06` e `TEST-RF85-07` (todos `low`) do gate `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml` (`:362`, `:377`, `:394`), mais o item (4) novo da D-08 (menções "pendência D-08" no cabeçalho).
 **Executor:** `@dev` · **Gate:** `@qa` · **Decisão prévia:** `@po` (RF78-04) · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -813,7 +813,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | igual ao T1-it3 (sha256 `f5e46c6f...`; só comentário sobre o T1-it2); T1-it2 (sha256 `6ab6038b...`; amostras F3 e G1 no `AC4` e "DIV e A2 juntos" no `REL-FIX-095`, frases de fluxo qualificadas pelo fecho; antes, T1: `unpairedEnabled`, `rejection`, amostra DIV no `AC4`, teste `REL-FIX-095`, comentário da P7b, cabeçalho) |
+| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | igual ao T1-it4 (sha256 `fed15dd6...`; só comentário sobre o T1-it3); T1-it3 (sha256 `f5e46c6f...`; só comentário sobre o T1-it2); T1-it2 (sha256 `6ab6038b...`; amostras F3 e G1 no `AC4` e "DIV e A2 juntos" no `REL-FIX-095`, frases de fluxo qualificadas pelo fecho; antes, T1: `unpairedEnabled`, `rejection`, amostra DIV no `AC4`, teste `REL-FIX-095`, comentário da P7b, cabeçalho) |
 | `docs/stories/REL-FIX-095.guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.md` | esta story (Status, caixas, File List, Dev Agent Record, Change Log) |
 
 File List real (`@dev`, `git diff --numstat 97b611e..7504213`): só o guardrail, `71	17`. A story entra no commit seguinte.
@@ -821,6 +821,8 @@ File List real (`@dev`, `git diff --numstat 97b611e..7504213`): só o guardrail,
 Iteração 2 (`@dev`, `git diff --numstat`): contra `7504213`, só o guardrail com `25	4` (commit `80a507f`); contra `63ff7ef`, o guardrail com `92	17`. A story entra no commit seguinte.
 
 Iteração 3 (`@dev`, `git diff --numstat`): contra `80a507f`, só o guardrail com `31	21` (commit `2206cad`); contra `63ff7ef`, o guardrail com `104	19`. A story entra no commit seguinte.
+
+Iteração 4 (`@dev`, rodada extra autorizada pelo dono, `git diff --numstat`): contra `2206cad`, só o guardrail com `13	5` (commit `6884287`); contra `63ff7ef`, o guardrail com `112	19`. A story entra no commit seguinte.
 
 Nada em `.aiox-core/`, `.claude/CLAUDE.md`, `web/src`, `.github/`, `supabase/`, `web/package.json` nem lockfile.
 
@@ -910,6 +912,21 @@ Link removido antes do commit. QA6 medido com a forma de `po-d09/scripts/mutants
 | `npm run lint` / `npm run typecheck` | idem | exit 0 / exit 0 |
 
 Link removido antes do commit. Como só o comentário muda (código igual, conferido acima), os mutantes não foram refeitos nesta iteração; também não refiz a sonda de 766 formas nem as do `@po`. `check:migrations`, CI, Node 22.18.0, CodeRabbit e E2E não executados nesta iteração.
+
+### Iteração 4 (`@dev`, rodada extra autorizada pelo dono, T1-it4)
+
+**Partida:** cabeça `78727ae`, guardrail igual ao de `2206cad` (sha256 `f5e46c6f...`). O bloco ```diff da subseção "Diff exato contra `2206cad`" foi extraído da story por `awk` e comparado com `po-d09/t1it4.diff`: `cmp` igual (31 linhas). Story e material do `@po` não divergem. `git apply --check` e `git apply` no worktree; commit `6884287`.
+
+| Medida | Base | Resultado |
+|---|---|---|
+| SHA-256 do guardrail | worktree depois do `git apply` | `fed15dd6328f148db509a79b6194fcfc0aab6adcfbffc331ecd761c098ebc81b` (igual ao T1-it4); 515 linhas; 8 `^test(` |
+| `git diff --numstat` | contra `2206cad` / contra `63ff7ef` | `13	5` / `112	19` |
+| Código sem as linhas de comentário (linhas que não começam por `//` depois do recuo) | `80a507f` × T1-it4, por script | iguais (414 e 414 linhas) |
+| Guardrail isolado | worktree `78727ae` + T1-it4 | 8/8 |
+| `npm test` da raiz | idem, link temporário `web/node_modules` | `tests 2556`, `pass 2556`, `fail 0`, `skipped 0`, `todo 0`, "Piso de cobertura: OK.", exit 0 |
+| `npm run lint` / `npm run typecheck` | idem | exit 0 / exit 0 |
+
+Link removido antes do commit. Só o comentário muda (código igual ao de `80a507f`), por isso não refiz os mutantes; também não refiz as sondas do `@po` e do `@qa` (Y1 a Y4, 546 e 334 formas). `check:migrations`, CI, Node 22.18.0, CodeRabbit e E2E não executados nesta iteração.
 
 ## QA Results
 
@@ -1023,3 +1040,4 @@ Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-a
 | 2026-12-14 | `@dev`, iteração 2 de 2: T1-it3 aplicado por `git apply` (sha256 `f5e46c6f...` conferido), commit `2206cad`; numstat `31 21` contra `80a507f` e `104 19` contra `63ff7ef`; código sem comentário igual ao de `80a507f`; 8/8; 2556/2556 "Piso de cobertura: OK."; lint e typecheck 0. Status InProgress → InReview. |
 | 2026-12-14 | Re-gate final do `@qa` (iteração 3): FAIL na leitura estrita por TEST-RF95-03 (coleção em fluxo na linha de baixo de `ide:`, `configs:`, `ideSync:` ou `targets:` dá o bloco do nível e a linha, e a frase não fixa o `{` na linha da chave); o resto confere (sha256 `f5e46c6f...`, 334/334 no domínio, 336 formas do cabeçalho, 9/9 mutantes, 2556/2556, lint, typecheck, check:migrations); TEST-RF95-02 fechado. Sem iteração do `@dev`: escala ao orquestrador e ao dono. Status não alterado pelo `@qa`. |
 | 2026-12-14 | `@po`, rodada extra **autorizada pelo dono no chat** (fora do limite de 2 iterações), só para o TEST-RF95-03: T1-it4 fixado (subseção "Iteração 4 do texto (T1-it4)"), só comentário; abertura do fluxo na linha da chave (6 separadores) e fluxo numa linha na linha de baixo, mais fundo que a chave, descrito; 546 formas do `@po` e as sondas do `@qa` (766 e X/Y) conferidas no domínio; sha256 `fed15dd6...`, +112 -19 contra `63ff7ef`; 8/8, 2556/2556 com piso, lint e typecheck 0; 9 mutantes mortos; textos das linhas D-09 e D-13. Status InReview → InProgress. |
+| 2026-12-14 | `@dev`, rodada extra autorizada pelo dono: T1-it4 aplicado por `git apply` (sha256 `fed15dd6...` conferido), commit `6884287`; numstat `13 5` contra `2206cad` e `112 19` contra `63ff7ef`; código sem comentário igual ao de `80a507f`; 8/8; 2556/2556 "Piso de cobertura: OK."; lint e typecheck 0. Status InProgress → InReview. |

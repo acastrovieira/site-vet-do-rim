@@ -799,8 +799,8 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     reprovado aqui: a tabulação (o `yaml` 2.9.0 e o libyaml a leem como separador do comentário e o PyYAML em Python
 //     puro recusa; os testes de hoje aceitam); U+FEFF (R4 da REL-FIX-073); U+0085, CR, U+2028 e U+2029, que a
 //     REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:` e, desde a REL-FIX-092, também na de
-//     `- project:` e de `shell:` (inclusive antes do `#` da linha `shell:` por passo ou em `defaults.run`, onde o `yaml`
-//     2.9.0 lê o valor com eles; na chave explícita, `? shell` e `: bash`, reprova o teste REL-FIX-092 (AC12)); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
+//     `project:` e de `shell:` nas formas medidas listadas no parágrafo REL-FIX-092 abaixo (outra forma sem fonte é
+//     pendência da B-144); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
 //     Falso positivo aceito (falha alto; conserto: trocar por espaço comum ou apagar): um desses caracteres em
 //     comentário, em `name:` ou em corpo de `run:` (hoje 0 nos 7 workflows). O teste REL-FIX-086 (AC7)
 //     (`caseKeyProblems`) reprova, em todo workflow, a chave `persist-credentials` ou `node-version` escrita de outro
@@ -820,29 +820,40 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     REL-FIX-086 a linha acusada pela REL-FIX-079 mostra os 18 caracteres como `<U+XXXX>`, e a frase acima sobre recuo
 //     que começa por U+00A0, U+3000, U+000B ou U+000C passou a ter dono: essas formas reprovam no teste REL-FIX-086
 //     (AC7), e só a tabulação no recuo segue sem leitura.
-//     REL-FIX-092 (B-123 e B-140; SEC-RF86-02 do gate da REL-FIX-086): o teste REL-FIX-079 (AC4) reprova também a
-//     continuação de `- project:` (G4) e de `shell:` (G5 por passo e `defaults.run.shell`) escritos como `chave: valor`,
-//     com a mesma janela e a mesma regra de recuo; o recuo da chave de `- project:` é o da letra depois do `- `, e a
-//     chave pode vir entre aspas (simples ou duplas) e com espaço ou TAB antes dos dois-pontos. Antes do `#` da linha
-//     `shell:`, CR, U+2028 e U+2029 reprovam como nas outras chaves. Iteração 2 (SEC-RF92-01 e SEC-RF92-02 do gate do
-//     @qa): TAB no recuo da linha de uma das quatro chaves, ou depois do `-`, reprova a linha da chave sem olhar a
-//     janela (o PyYAML 6.0.3 recusa, o `yaml` 2.9.0 lê o valor juntado, com erro, e o G5 lê `bash`); e o teste
-//     REL-FIX-092 (AC12) reprova, em todo workflow, a linha que abre chave explícita (`?` seguido de espaço, TAB ou fim do pedaço, depois
-//     do recuo e de `- `), com qualquer chave: o G5 lê `shell` e `:` mesmo com quebra de linha no meio (`\s*`), e
-//     `? shell`, `: bash` e `-e {0}` mais recuado embaixo são lidos como `bash -e {0}` pelo PyYAML 6.0.3, pelo libyaml e pelo
-//     `yaml` 2.9.0, sem erro. NÃO é lido: TAB no recuo da linha de continuação, no começo ou depois de espaços
-//     (medido com `shell:`: o PyYAML recusa e o `yaml` 2.9.0 acusa erro e não lê `bash -e {0}`).
-//     A chave abre a janela também quando começa um pedaço da linha física depois de CR, U+0085, U+2028 ou U+2029
-//     (`- name: Shell extra`, U+2028 e `shell: bash` na mesma linha e `-e {0}` embaixo: o G5 lê `bash` e o PyYAML 6.0.3
-//     lê `bash -e {0}`); a janela segue contada por LF e a linha reprova pelo separador.
-//     `caseKeyProblems` (REL-FIX-086 (AC7)) lê cada pedaço da linha física dividida em CR, U+0085, U+2028 e U+2029 (a
-//     linha acusada é a física, contada por LF): a chave em outra grafia depois de um desses separadores no meio da
-//     linha reprova. NÃO é lido: a chave em fluxo (`{ shell: sh }`) e as outras chaves que os guardrails leem só na
-//     linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:`; pendência B-144). Falsos positivos
-//     aceitos (falha alto; conserto: reescrever): linha de corpo de `run: |` que comece por `shell:`, `project:` ou
-//     `- project:` e seja seguida de linha mais recuada, ou que comece por `?` seguido de espaço, TAB ou fim; TAB no
-//     recuo antes de uma das quatro chaves em corpo de `run: |`. Como o runner do GitHub Actions lê a continuação,
-//     o separador, a chave explícita e o TAB no recuo NÃO foi conferido, e a regra reprova a forma de qualquer modo.
+//     REL-FIX-092 (B-123 e B-140; SEC-RF86-02 do gate da REL-FIX-086; iterações 2 e 3 pelos gates do @qa). O que a
+//     regra faz (código): o teste REL-FIX-079 (AC4) abre a janela também em `project:` e `shell:` (G4, G5 por passo e
+//     `defaults.run.shell`) quando a linha, ou um pedaço dela depois de CR, U+0085, U+2028 ou U+2029, começa por recuo
+//     de espaço ou TAB, zero ou mais `-` seguidos de espaço ou TAB, aspa simples ou dupla opcional e a chave, com espaço
+//     ou TAB opcional antes dos dois-pontos; o recuo da chave é o comprimento desse começo, TAB nele reprova a linha da
+//     chave sem olhar a janela, e a janela segue contada por LF. O teste REL-FIX-092 (AC12) reprova, em todo workflow, a
+//     linha (ou o pedaço) que, depois do recuo e de zero ou mais `-` seguidos de espaço ou TAB, abre com `?` seguido de
+//     espaço, TAB ou fim, com qualquer chave. O que foi medido (uma fonte de `SOURCES_092` por forma; as formas reais
+//     estão na story): reprovam a continuação (`-e {0}` ou `x` mais recuado embaixo; com linha em branco, comentário
+//     no meio ou no fim da linha, TAB ou CR, U+0085, U+2028 ou U+2029 antes dela) de `shell:` por passo, de
+//     `defaults.run.shell` e de `- project:`; CR, U+0085, U+2028 e U+2029 antes do `#` na linha dessas três; a
+//     continuação de `shell:` entre aspas duplas ou simples, com espaço ou TAB antes dos dois-pontos, abrindo o passo
+//     (`- shell:`), em `staging.yml`, depois de CR, U+0085, U+2028 ou U+2029 no meio da linha, com TAB no recuo ou
+//     depois do `-` (com e sem continuação) e em lista aninhada (`- - shell:`, `-   - shell:`, continuação na coluna 11,
+//     e U+2028 antes do `#`); a de `- project:` entre aspas, com vários espaços depois do `-` e com TAB depois do `-`; e
+//     a chave explícita nas formas das fontes `explicita-*` (`? shell` e `: bash` embaixo, entre aspas, abrindo o
+//     passo, com TAB depois do `?` ou no recuo, `?` sozinho, com comentário, depois de separador, em lista aninhada,
+//     `-` e TAB antes do `?`, e `? node-version`). Medido também: `? shell`, `: bash` e `-e {0}` mais recuado são lidos
+//     como `bash -e {0}` pelo PyYAML 6.0.3, pelo libyaml e pelo `yaml` 2.9.0, sem erro, e o G5 lê `shell` e `:` com
+//     quebra de linha no meio (`\s*`); com TAB no recuo da chave o PyYAML 6.0.3 recusa, o `yaml` 2.9.0 lê o valor
+//     juntado, com erro, e o G5 lê `bash`; `- - shell: bash` e `-e {0}` embaixo é lido `bash -e {0}` pelos três e o G5
+//     lê `bash`. Outra forma de escrever uma dessas chaves pode existir sem fonte e passar: é pendência da B-144, não
+//     promessa deste teste. `caseKeyProblems` (REL-FIX-086 (AC7)) lê cada pedaço da linha física dividida em CR,
+//     U+0085, U+2028 e U+2029 (a linha acusada é a física, contada por LF); medido nas fontes `nv-*-no-meio-da-linha`,
+//     `nv-CR-s-longo`, `pc-CR-MAIUSCULA-no-meio`, `pc-U+2028-Capitalizada-no-meio`, `nv-dois-separadores` e
+//     `nv-chave-explicita-com-TAB-depois-do-?`; outra grafia depois de separador sem fonte é pendência da B-144. NÃO é
+//     lido: TAB no recuo da linha de continuação, no começo ou depois de espaços (medido com `shell:`: o PyYAML recusa
+//     e o `yaml` 2.9.0 acusa erro e não lê `bash -e {0}`); a chave em fluxo (`{ shell: sh }`); e as outras chaves que
+//     os guardrails leem só na linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:`; pendência
+//     B-144). Falsos positivos aceitos (falha alto; conserto: reescrever): linha de corpo de `run: |` que comece por
+//     `shell:`, `project:` ou `- project:` e seja seguida de linha mais recuada, ou que comece por `?` seguido de
+//     espaço, TAB ou fim; TAB no recuo antes de uma das quatro chaves em corpo de `run: |`. Como o runner do GitHub
+//     Actions lê a continuação, o separador, a chave explícita e o TAB no recuo NÃO foi conferido, e a regra reprova a
+//     forma de qualquer modo.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -897,8 +908,8 @@ function nodeVersionFloor() {
 
 // Valor de `shell:` numa linha de bloco ou num item em fluxo, lido por texto (não é um leitor de YAML). O `\s` daqui trata
 // como espaço os 18 caracteres de `YAML_NOT_SPACE` (o teste REL-FIX-086 (AC7) os reprova nos workflows) e CR, U+2028 e
-// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; desde a REL-FIX-092 o teste REL-FIX-079 (AC4) os reprova na linha
-// `shell:` de bloco e o teste REL-FIX-092 (AC12) reprova a chave explícita, `? shell` e `: bash`, em que o G5 também lê o valor).
+// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; desde a REL-FIX-092 os testes REL-FIX-079 (AC4) e REL-FIX-092
+// (AC12) os reprovam nas formas de `shell:` medidas listadas no item (x); outra forma sem fonte é pendência da B-144).
 function shellValue(raw: string) {
   const text = raw.replace(/\s+#.*$/, '').trim()
   const quoted = text.match(/^(['"])(.*?)\1/)
@@ -2507,7 +2518,7 @@ test('REL-FIX-075 (AC3): a falha lista arquivo, linha, texto aparado e conserto,
 // janela, se o recuo dela for MAIOR que o da chave. Limites no item (x) acima.
 type ContinuationProblem = { file: string, line: number, key: string, text: string }
 
-const CONTINUATION_KEY = /^([ \t]*)(-[ \t]+)?(["']?)(persist-credentials|node-version|project|shell)\3[ \t]*:/
+const CONTINUATION_KEY = /^([ \t]*(?:-[ \t]+)*)(["']?)(persist-credentials|node-version|project|shell)\2[ \t]*:/
 const CONTINUATION_SKIP = /^[ \t]*(?:#.*)?$/
 // REL-FIX-086 (B-126, SEC-RF79-01): os espaços que o `\s` do JavaScript casa e o YAML não lê como espaço. É o `\s`
 // menos espaço, tabulação e LF (o YAML os lê como espaço ou quebra de linha), menos CR, U+2028 e U+2029 (a REL-FIX-079
@@ -2524,8 +2535,8 @@ function continuationProblems(file: string, source: string): ContinuationProblem
   return lines.flatMap((text, index) => {
     const match = text.split(DUP_KEY_BREAK).map((piece) => CONTINUATION_KEY.exec(piece)).find((found) => found !== null)
     if (!match) return []
-    const key = match[4]
-    const lead = match[1] + (match[2] ?? '')
+    const key = match[3]
+    const lead = match[1]
     const keyIndent = lead.length
     const end = lines.findIndex((line, at) => at > index && !CONTINUATION_SKIP.test(line))
     const broken = lead.includes('\t') ? 0 : lines.slice(index, end < 0 ? lines.length : end + 1).findIndex((line) => DUP_KEY_BREAK.test(line))
@@ -2887,11 +2898,10 @@ test('REL-FIX-086 (AC8): a lista de arquivos de workflow aceita .yml e .yaml, or
   assert.deepEqual(workflowFilesOf(['b.yaml', 'a.yml', 'c.txt', 'a.yml.bak', 'node.js.yml']), ['a.yml', 'b.yaml', 'node.js.yml'])
 })
 
-// REL-FIX-092 (B-123 e B-140; SEC-RF86-02 do gate da REL-FIX-086). (1) A continuação de valor da REL-FIX-079 passa a valer
-// também para `- project:` (G4, matriz de `e2e-cross-browser`) e `shell:` (G5 por passo e `defaults.run.shell`): a
-// chave abre a janela de `continuationProblems` como `persist-credentials:` e `node-version:` (também depois de
-// separador no meio da linha física), e o recuo da chave de `- project:` é o da letra depois do `- `. (2) `caseKeyProblems` lê cada pedaço da linha física dividida em CR, U+0085,
-// U+2028 e U+2029 (a linha acusada segue a física, contada por LF). Limites no item (x) acima.
+// REL-FIX-092 (B-123 e B-140; SEC-RF86-02 do gate da REL-FIX-086). (1) `continuationProblems` abre a janela também em
+// `project:` (G4, matriz de `e2e-cross-browser`) e `shell:` (G5 por passo e `defaults.run.shell`). (2) `caseKeyProblems`
+// lê cada pedaço da linha física dividida em CR, U+0085, U+2028 e U+2029 (a linha acusada segue a física, contada por
+// LF). O que cada regra lê, o que foi medido (por fonte) e os limites estão no item (x) acima.
 type Source092 = { id: string, group: 'B' | 'C' | 'FP', detector: 'continuation' | 'case' | 'explicit', file?: string, lines: string[], key?: string }
 const P8 = '        '
 const P10 = '          '
@@ -2956,6 +2966,15 @@ const SOURCES_092: Source092[] = [
   { id: 'explicita-com-comentario', group: 'B', detector: 'explicit', key: '?', lines: ['      - name: Shell extra', `${P8}? shell # k`, `${P8}: bash`] },
   { id: 'explicita-TAB-no-recuo', group: 'B', detector: 'explicit', key: '?', lines: ['      - name: Shell extra', `${P8}\t? shell`, `${P8}: bash`] },
   { id: 'explicita-em-lista-aninhada', group: 'B', detector: 'explicit', key: '?', lines: ['      - - ? shell', `${P10}: bash`] },
+  // Iteração 3 (re-gate do @qa): lista aninhada (SEC-RF92-03) e `-` e TAB sem continuação e antes do `?` (Q1 e Q6).
+  { id: 'shell-lista-aninhada', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - shell: bash', `${P10}  -e {0}`] },
+  { id: 'shell-lista-aninhada-varios-espacos', group: 'B', detector: 'continuation', key: 'shell', lines: ['      -   - shell: bash', `${P14}-e {0}`] },
+  { id: 'shell-lista-aninhada-coluna-11', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - shell: bash', `${P10} -e {0}`] },
+  { id: 'shell-lista-aninhada-U+2028-antes-do-comentario', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - shell: bash\u{2028}# c'] },
+  { id: 'shell-hifen-e-TAB-sem-continuacao', group: 'B', detector: 'continuation', key: 'shell', lines: ['      -\tshell: bash', `${P8}run: echo ok`] },
+  { id: 'explicita-hifen-e-TAB', group: 'B', detector: 'explicit', key: '?', lines: ['      -\t? shell', `${P8}: bash`] },
+  { id: 'lista-aninhada-e-irma', group: 'C', detector: 'continuation', lines: ['      - - shell: bash', `${P10}run: echo ok`] },
+  { id: 'hifen-colado-na-chave', group: 'C', detector: 'continuation', lines: ['      - -shell: bash', `${P10}x`] },
   { id: 'explicita-node-version', group: 'B', detector: 'explicit', key: '?', lines: [...FOLDED_NODE, `${P10}? node-version`, `${P10}: '22.18.0'`] },
   ...SEPARATORS_092.map(([name, char]): Source092 => ({ id: `explicita-depois-de-${name}`, group: 'B', detector: 'explicit', key: '?', lines: [`      - name: Shell extra${char}${P8}? shell`, `${P8}: bash`] })),
   { id: 'corpo-de-run-interrogacao', group: 'FP', detector: 'explicit', key: '?', lines: ['      - name: Run extra', '        run: |', `${P10}? x`] },

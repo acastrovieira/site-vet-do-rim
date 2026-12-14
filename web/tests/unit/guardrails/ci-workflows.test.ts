@@ -773,7 +773,7 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     (o PyYAML 6.0.3 quebra a linha nelas e o `yaml` 2.9.0 não: dividir como em `dupKeyProblems` deixava passar
 //     `false` seguido de CR e `c'`, lido pelo `yaml` 2.9.0 como "false\rc'") e, sem elas, a última linha da janela
 //     se o recuo dela for MAIOR que o da chave. NÃO é lido: o valor; outras chaves que os guardrails leem só na
-//     linha (`shell:` do G5 e do `defaults.run`, `- project:` do G4; pendência B-123); linha cujo recuo começa por
+//     linha (além de `persist-credentials:`, `node-version:`, `- project:` e `shell:`); linha cujo recuo começa por
 //     tabulação, U+00A0, U+3000, U+000B ou U+000C, com o resto mais recuado (YAML inválido no PyYAML; o `yaml`
 //     2.9.0 acusa erro e mantém o valor da linha da chave). Falsos positivos aceitos (falha alto; conserto:
 //     reescrever): linha de corpo de `run: |` que comece pela chave e seja seguida de linha mais recuada; a chave
@@ -798,9 +798,9 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     teste, e ele vale para todo guardrail deste arquivo que leia workflow por `\s`, sem medir um a um. NÃO é
 //     reprovado aqui: a tabulação (o `yaml` 2.9.0 e o libyaml a leem como separador do comentário e o PyYAML em Python
 //     puro recusa; os testes de hoje aceitam); U+FEFF (R4 da REL-FIX-073); U+0085, CR, U+2028 e U+2029, que a
-//     REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:`, mas que, antes do `#` de um `shell:` (por
-//     passo ou em `defaults.run`), CR, U+2028 e U+2029 ainda passam e o `yaml` 2.9.0 lê o valor com eles (pendência
-//     B-123); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
+//     REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:` e, desde a REL-FIX-092, também na de
+//     `- project:` e de `shell:` (inclusive antes do `#` de um `shell:` por passo ou em `defaults.run`, onde o `yaml`
+//     2.9.0 lê o valor com eles); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
 //     Falso positivo aceito (falha alto; conserto: trocar por espaço comum ou apagar): um desses caracteres em
 //     comentário, em `name:` ou em corpo de `run:` (hoje 0 nos 7 workflows). O teste REL-FIX-086 (AC7)
 //     (`caseKeyProblems`) reprova, em todo workflow, a chave `persist-credentials` ou `node-version` escrita de outro
@@ -820,6 +820,20 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     REL-FIX-086 a linha acusada pela REL-FIX-079 mostra os 18 caracteres como `<U+XXXX>`, e a frase acima sobre recuo
 //     que começa por U+00A0, U+3000, U+000B ou U+000C passou a ter dono: essas formas reprovam no teste REL-FIX-086
 //     (AC7), e só a tabulação no recuo segue sem leitura.
+//     REL-FIX-092 (B-123 e B-140; SEC-RF86-02 do gate da REL-FIX-086): o teste REL-FIX-079 (AC4) reprova também a
+//     continuação de `- project:` (G4) e de `shell:` (G5 por passo e `defaults.run.shell`), com a mesma janela e a mesma
+//     regra de recuo; o recuo da chave de `- project:` é o da letra depois do `- `, e a chave pode vir entre aspas e com
+//     espaço antes dos dois-pontos. Antes do `#` de `shell:`, CR, U+2028 e U+2029 reprovam como nas outras chaves.
+//     A chave abre a janela também quando começa um pedaço da linha física depois de CR, U+0085, U+2028 ou U+2029
+//     (`- name: Shell extra`, U+2028 e `shell: bash` na mesma linha e `-e {0}` embaixo: o G5 lê `bash` e o PyYAML 6.0.3
+//     lê `bash -e {0}`); a janela segue contada por LF e a linha reprova pelo separador.
+//     `caseKeyProblems` (REL-FIX-086 (AC7)) lê cada pedaço da linha física dividida em CR, U+0085, U+2028 e U+2029 (a
+//     linha acusada é a física, contada por LF): a chave em outra grafia depois de um desses separadores no meio da
+//     linha reprova. NÃO é lido: a chave em fluxo (`{ shell: sh }`) e as outras chaves que os guardrails leem só na
+//     linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:`; pendência B-144). Falso positivo
+//     aceito (falha alto; conserto: reescrever): linha de corpo de `run: |` que comece por `shell:`, `project:` ou
+//     `- project:` e seja seguida de linha mais recuada. Como o runner do GitHub Actions lê a continuação e
+//     o separador NÃO foi conferido, e a regra reprova a forma de qualquer modo.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -874,7 +888,7 @@ function nodeVersionFloor() {
 
 // Valor de `shell:` numa linha de bloco ou num item em fluxo, lido por texto (não é um leitor de YAML). O `\s` daqui trata
 // como espaço os 18 caracteres de `YAML_NOT_SPACE` (o teste REL-FIX-086 (AC7) os reprova nos workflows) e CR, U+2028 e
-// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; pendência B-123).
+// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; o teste REL-FIX-079 (AC4) os reprova na linha de bloco desde a REL-FIX-092).
 function shellValue(raw: string) {
   const text = raw.replace(/\s+#.*$/, '').trim()
   const quoted = text.match(/^(['"])(.*?)\1/)
@@ -2476,17 +2490,18 @@ test('REL-FIX-075 (AC3): a falha lista arquivo, linha, texto aparado e conserto,
 // ao valor: `node-version: 22.18.0` e `|| <19` na linha seguinte é lido pelo PyYAML 6.0.3 e pelo `yaml` 2.9.0 como o
 // intervalo "22.18.0 || <19", e `persist-credentials: false` com `c'` embaixo vira "false c'" ou some; os guardrails
 // de hoje aceitam as duas. Detector por acréscimo que REPROVA a continuação, sem ler o valor e sem dividir a linha física
-// (por LF): janela = a linha cuja chave é `persist-credentials:` ou `node-version:` (qualquer recuo) e as seguintes até a
+// (por LF) para a janela: janela = a linha cuja chave é `persist-credentials:`, `node-version:`, `project:` ou `shell:` (qualquer
+// recuo, no começo da linha ou, desde a REL-FIX-092, no começo de um pedaço dela depois de CR, U+0085, U+2028 ou U+2029) e as seguintes até a
 // primeira que não seja em branco nem comentário de linha inteira, inclusive. Acusada: a primeira linha da janela com CR,
 // U+0085, U+2028 ou U+2029 (um leitor quebra a linha nelas e o outro não; decisão D1 do @po); sem elas, a última da
 // janela, se o recuo dela for MAIOR que o da chave. Limites no item (x) acima.
 type ContinuationProblem = { file: string, line: number, key: string, text: string }
 
-const CONTINUATION_KEY = /^(persist-credentials|node-version):/
+const CONTINUATION_KEY = /^(- +)?(["']?)(persist-credentials|node-version|project|shell)\2[ \t]*:/
 const CONTINUATION_SKIP = /^[ \t]*(?:#.*)?$/
 // REL-FIX-086 (B-126, SEC-RF79-01): os espaços que o `\s` do JavaScript casa e o YAML não lê como espaço. É o `\s`
 // menos espaço, tabulação e LF (o YAML os lê como espaço ou quebra de linha), menos CR, U+2028 e U+2029 (a REL-FIX-079
-// os reprova na janela de `persist-credentials:` e `node-version:`; no `shell:`, pendência B-123) e menos U+FEFF (R4 da
+// os reprova na janela de `persist-credentials:`, `node-version:`, `- project:` e `shell:`) e menos U+FEFF (R4 da
 // REL-FIX-073). `CONTINUATION_BREAKS` passa a mostrar esses caracteres como `<U+XXXX>` na mensagem da REL-FIX-079
 // (TEST-RF79-02).
 const YAML_NOT_SPACE = /[\u{000B}\u{000C}\u{00A0}\u{1680}\u{2000}-\u{200A}\u{202F}\u{205F}\u{3000}]/u
@@ -2497,11 +2512,13 @@ const continuationIndent = (text: string) => /^ */.exec(text)?.[0].length ?? 0
 function continuationProblems(file: string, source: string): ContinuationProblem[] {
   const lines = source.split('\n')
   return lines.flatMap((text, index) => {
-    const key = CONTINUATION_KEY.exec(text.slice(continuationIndent(text)))?.[1]
-    if (key === undefined) return []
+    const match = text.split(DUP_KEY_BREAK).map((piece) => CONTINUATION_KEY.exec(piece.slice(continuationIndent(piece)))).find((found) => found !== null)
+    if (!match) return []
+    const key = match[3]
+    const keyIndent = continuationIndent(text) + (match[1]?.length ?? 0)
     const end = lines.findIndex((line, at) => at > index && !CONTINUATION_SKIP.test(line))
     const broken = lines.slice(index, end < 0 ? lines.length : end + 1).findIndex((line) => DUP_KEY_BREAK.test(line))
-    if (broken < 0 && (end < 0 || continuationIndent(lines[end]) <= continuationIndent(text))) return []
+    if (broken < 0 && (end < 0 || continuationIndent(lines[end]) <= keyIndent)) return []
     const at = broken < 0 ? end : index + broken
     const shown = lines[at].replace(CONTINUATION_BREAKS, (char) => `<U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}>`)
     return [{ file, line: at + 1, key, text: shown.trim().slice(0, 120) }]
@@ -2509,7 +2526,7 @@ function continuationProblems(file: string, source: string): ContinuationProblem
 }
 
 const CONTINUATION_FIX = 'continuação de valor em chave que um guardrail de texto lê só na linha da chave (REL-FIX-079, B-121): '
-  + 'G2 lê "persist-credentials: false" e G3 lê "node-version"; uma linha de baixo mais recuada junta-se ao valor '
+  + 'G2 lê "persist-credentials: false", G3 lê "node-version", G4 lê "- project: <nome>" e G5 e o defaults.run leem "shell:"; uma linha de baixo mais recuada junta-se ao valor '
   + '("node-version: 22.18.0" mais "|| <19" é lido pelo YAML como o intervalo "22.18.0 || <19"), e CR, U+0085, U+2028 '
   + 'ou U+2029 na linha da chave ou antes da linha seguinte quebram a linha para um leitor de YAML e não para outro. '
   + 'Conserto: apague a linha de continuação (ou o caractere, mostrado como <U+XXXX>) e deixe o valor inteiro na linha da chave; '
@@ -2667,11 +2684,11 @@ const CASE_KEY = /^[ \t]*(?:\?[ \t]+)?["']?([\p{L}-]+)/u
 type CaseKeyProblem = { file: string, line: number, key: string, text: string }
 
 function caseKeyProblems(file: string, source: string): CaseKeyProblem[] {
-  return source.split('\n').flatMap((text, index) => {
+  return source.split('\n').flatMap((physical, index) => physical.split(DUP_KEY_BREAK).flatMap((text) => {
     const key = CASE_KEY.exec(text)?.[1]
     if (key === undefined || CASE_KEY_NAMES.includes(key) || !CASE_KEY_NAMES.some((name) => name.toUpperCase() === key.toUpperCase())) return []
     return [{ file, line: index + 1, key, text: text.trim().slice(0, 120) }]
-  })
+  }))
 }
 
 const scanWorkflows = <P>(detector: (file: string, source: string) => P[], readFile: (file: string) => string, files: string[] = workflowFiles) => files.flatMap((file) => detector(file, readFile(file)))
@@ -2856,4 +2873,130 @@ test('REL-FIX-086 (AC8): o varredor da REL-FIX-079 acusa a continuação num arq
 
 test('REL-FIX-086 (AC8): a lista de arquivos de workflow aceita .yml e .yaml, ordenada, e nada mais', () => {
   assert.deepEqual(workflowFilesOf(['b.yaml', 'a.yml', 'c.txt', 'a.yml.bak', 'node.js.yml']), ['a.yml', 'b.yaml', 'node.js.yml'])
+})
+
+// REL-FIX-092 (B-123 e B-140; SEC-RF86-02 do gate da REL-FIX-086). (1) A continuação de valor da REL-FIX-079 passa a valer
+// também para `- project:` (G4, matriz de `e2e-cross-browser`) e `shell:` (G5 por passo e `defaults.run.shell`): a
+// chave abre a janela de `continuationProblems` como `persist-credentials:` e `node-version:` (também depois de
+// separador no meio da linha física), e o recuo da chave de `- project:` é o da letra depois do `- `. (2) `caseKeyProblems` lê cada pedaço da linha física dividida em CR, U+0085,
+// U+2028 e U+2029 (a linha acusada segue a física, contada por LF). Limites no item (x) acima.
+type Source092 = { id: string, group: 'B' | 'C' | 'FP', detector: 'continuation' | 'case', file?: string, lines: string[], key?: string }
+const P8 = '        '
+const P10 = '          '
+const P14 = '              '
+const SEPARATORS_092: Array<[name: string, char: string]> = [['CR', '\r'], ['U+0085', '\u{0085}'], ['U+2028', '\u{2028}'], ['U+2029', '\u{2029}']]
+const CONT_092_KEYS = {
+  'shell-passo': { name: 'shell', head: ['      - name: Shell extra', '        run: echo ok'], key: `${P8}shell: bash`, pad: P10, tail: '-e {0}', sibling: `${P8}timeout-minutes: 5` },
+  'shell-defaults': { name: 'shell', head: ['    defaults:', '      run:', '        working-directory: web'], key: `${P8}shell: bash`, pad: P10, tail: '-e {0}', sibling: '    steps:' },
+  project: { name: 'project', head: ['    strategy:', '      matrix:', '        include:'], key: `${P10}- project: chromium-tablet-smoke`, pad: P14, tail: 'x', sibling: `${P10}  browser: chromium` },
+} as const
+const CONT_092_VARIANTS: Array<[id: string, build: (key: string, tail: string, pad: string) => string[]]> = [
+  ['simples', (key, tail, pad) => [key, `${pad}${tail}`]],
+  ['branco', (key, tail, pad) => [key, '', `${pad}${tail}`]],
+  ['comentario-no-meio', (key, tail, pad) => [key, `${pad}# nota`, `${pad}${tail}`]],
+  ['comentario-de-fim', (key, tail, pad) => [`${key} # nota`, `${pad}${tail}`]],
+  ['tabulacao', (key, tail, pad) => [key, `${pad}\t${tail}`]],
+  ...SEPARATORS_092.map(([name, char]): [string, (key: string, tail: string, pad: string) => string[]] => [`${name}-antes-do-comentario`, (key) => [`${key}${char}# c`]]),
+  ...SEPARATORS_092.map(([name, char]): [string, (key: string, tail: string, pad: string) => string[]] => [`${name}-com-continuacao`, (key, tail, pad) => [`${key}${char}${pad}${tail}`]]),
+]
+const CONT_092_CONTROLS: Array<[id: string, build: (key: string, sibling: string) => string[]]> = [
+  ['irma', (key, sibling) => [key, sibling]],
+  ['comentario-recuado-e-irma', (key, sibling) => [key, '            # nota', sibling]],
+  ['branco-e-irma', (key, sibling) => [key, '', sibling]],
+  ['fim-do-arquivo', (key) => [key]],
+  ['comentario-de-fim-e-irma', (key, sibling) => [`${key} # nota`, sibling]],
+]
+const SOURCES_092: Source092[] = [
+  ...Object.entries(CONT_092_KEYS).flatMap(([name, { head, key, pad, tail, sibling, name: chave }]): Source092[] => [
+    ...CONT_092_VARIANTS.map(([variant, build]): Source092 => ({ id: `${variant}-${name}`, group: 'B', detector: 'continuation', key: chave, lines: [...head, ...build(key, tail, pad)] })),
+    ...CONT_092_CONTROLS.map(([variant, build]): Source092 => ({ id: `${variant}-${name}`, group: 'C', detector: 'continuation', lines: [...head, ...build(key, sibling)] })),
+  ]),
+  { id: 'shell-chave-entre-aspas', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - name: Shell extra', '        "shell": bash', `${P10}-e {0}`] },
+  { id: 'shell-espaco-antes-dos-dois-pontos', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - name: Shell extra', '        shell : bash', `${P10}-e {0}`] },
+  { id: 'shell-abre-o-passo', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - shell: bash', `${P10}-e {0}`, '        run: echo ok'] },
+  { id: 'project-varios-espacos-depois-do-hifen', group: 'B', detector: 'continuation', key: 'project', lines: [...CONT_092_KEYS.project.head, '          -   project: chromium-tablet-smoke', `${P14}  x`] },
+  { id: 'project-entre-aspas', group: 'B', detector: 'continuation', key: 'project', lines: [...CONT_092_KEYS.project.head, '          - "project": chromium-tablet-smoke', `${P14}x`] },
+  { id: 'staging-shell', group: 'B', detector: 'continuation', file: 'staging.yml', key: 'shell', lines: ['      - name: Shell extra', '        run: echo ok', `${P8}shell: bash`, `${P10}-e {0}`] },
+  { id: 'chave-parecida-shell', group: 'C', detector: 'continuation', lines: ['      - name: Shell extra', '        shell-extra: bash', `${P10}x`, '        project-id: a', `${P10}x`] },
+  { id: 'chave-em-comentario-shell', group: 'C', detector: 'continuation', lines: ['      - name: Shell extra', '        # shell: bash', `${P10}x`] },
+  { id: 'corpo-de-run-shell', group: 'FP', detector: 'continuation', key: 'shell', lines: ['      - name: Run extra', '        run: |', `${P10}shell: bash`, `${P14}x`] },
+  { id: 'project-em-fluxo', group: 'C', detector: 'continuation', lines: [...CONT_092_KEYS.project.head, `${P10}- { project: chromium-tablet-smoke }`, `${P14}x`] },
+  // A chave depois de separador no meio da linha física (o G5 lê o `shell:` ali; ataque do @po).
+  ...SEPARATORS_092.map(([name, char]): Source092 => ({ id: `shell-depois-de-${name}-no-meio-da-linha`, group: 'B', detector: 'continuation', key: 'shell', lines: [`      - name: Shell extra${char}${P8}shell: bash`, `${P10}-e {0}`] })),
+  { id: 'separador-sem-chave-shell', group: 'C', detector: 'continuation', lines: ['      - name: Shell extra', `${P8}timeout-minutes: 5\u{2028}${P8}shell-extra: bash`, `${P10}x`] },
+  // B-140: a chave em outra grafia depois de separador de linha no meio da linha física.
+  ...SEPARATORS_092.map(([name, char]): Source092 => ({ id: `nv-${name}-no-meio-da-linha`, group: 'B', detector: 'case', key: 'NODE-VERSION', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", `          cache: 'npm'${char}${P10}NODE-VERSION: '18.0.0'`] })),
+  { id: 'nv-CR-s-longo', group: 'B', detector: 'case', key: 'node-ver\u{017F}ion', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", `          cache: 'npm'\r${P10}node-ver\u{017F}ion: '18.0.0'`] },
+  { id: 'pc-CR-MAIUSCULA-no-meio', group: 'B', detector: 'case', key: 'PERSIST-CREDENTIALS', lines: [...FOLDED_CO, DUP_PC, `${P10}a: b`, `${P10}c: d\r${P10}PERSIST-CREDENTIALS: true`] },
+  { id: 'pc-U+2028-Capitalizada-no-meio', group: 'B', detector: 'case', key: 'Persist-Credentials', lines: [...FOLDED_CO, DUP_PC, `${P10}a: b`, `${P10}c: d\u{2028}${P10}Persist-Credentials: true`] },
+  { id: 'nv-dois-separadores', group: 'B', detector: 'case', key: 'Node-Version', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", `          cache: 'npm'\r${P10}cache-x: y\u{2029}${P10}Node-Version: '18.0.0'`] },
+  { id: 'nv-chave-explicita-com-TAB-depois-do-?', group: 'B', detector: 'case', key: 'NODE-VERSION', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          ? \tNODE-VERSION", "          : '18.0.0'"] },
+  { id: 'nv-separador-e-minuscula', group: 'C', detector: 'case', lines: [...FOLDED_NODE, `          cache: 'npm'\u{2028}${P10}node-version: '22.18.0'`] },
+  { id: 'separador-sem-chave', group: 'C', detector: 'case', lines: [...FOLDED_NODE, `          cache: 'npm'\r${P10}cache-dependency-path: a\u{2029}${P10}Cache-X: y`] },
+  { id: 'CRLF-no-fim-da-linha', group: 'C', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'\r", "          cache: 'npm'\r"] },
+]
+
+const sourceProblems092 = ({ file, lines, detector }: Source092) => {
+  const read = withWorkflowSource(file ?? 'ci.yml', lines)
+  return detector === 'continuation' ? workflowContinuationProblems(read) : scanWorkflows(caseKeyProblems, read)
+}
+
+for (const source of SOURCES_092) {
+  const { id, group, detector, lines, key } = source
+  const file = source.file ?? 'ci.yml'
+  const ac = detector === 'case' ? 5 : group === 'B' ? 1 : group === 'C' ? 2 : 3
+  test(`REL-FIX-092 (AC${ac}): ${detector} ${id} (${group === 'B' ? 'burla' : group === 'C' ? 'controle' : 'falso positivo fixado'}, ${file}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = sourceProblems092(source)
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    const start = workflowLineCount(file)
+    for (const problem of problems) {
+      assert.equal(problem.file, file, `${id}: problema acusado em ${problem.file}, fora do arquivo da fonte`)
+      assert.ok(problem.line > start && problem.line <= start + lines.length, `${id}: linha ${problem.line} acusada fora da fonte (linhas ${start + 1} a ${start + lines.length})`)
+      assert.equal(problem.key, key, `${id}: chave acusada`)
+    }
+  })
+}
+
+test('REL-FIX-092 (AC4): a falha da continuação de shell e de project lista arquivo, linha física, texto e a chave, e o conserto uma vez', () => {
+  const read = withWorkflowSource('ci.yml', ['      - name: Shell extra', `${P8}shell: bash`, `${P10}-e {0}`, ...CONT_092_KEYS.project.head, `${P10}- project: chromium-tablet-smoke\u{2028}x`])
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoContinuations(workflowContinuationProblems(read)),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const message = error.message
+      const first = `.github/workflows/ci.yml:${start + 3}: -e {0} (continuação de "shell")\n`
+      const second = `.github/workflows/ci.yml:${start + 7}: - project: chromium-tablet-smoke<U+2028>x (continuação de "project")\n`
+      assert.ok(message.includes(first), `mensagem sem a primeira linha: ${message}`)
+      assert.ok(message.includes(second), `mensagem sem a segunda linha: ${message}`)
+      assert.ok(message.indexOf(first) < message.indexOf(second) && message.indexOf(second) < message.indexOf('Conserto: apague'), `linhas fora de ordem ou conserto antes delas: ${message}`)
+      assert.ok(message.includes('G4 lê "- project: <nome>"'), `mensagem sem a frase de G4 e G5: ${message}`)
+      assert.equal(message.split('Conserto: apague').length, 2, `conserto repetido: ${message}`)
+      return true
+    },
+  )
+})
+
+test('REL-FIX-092 (AC4): a falha da chave em outra grafia depois de separador mostra a linha física e o pedaço da chave', () => {
+  const read = withWorkflowSource('ci.yml', [...FOLDED_NODE, "          node-version: '22.18.0'", `          cache: 'npm'\r${P10}NODE-VERSION: '18.0.0'`])
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoCaseKeys(scanWorkflows(caseKeyProblems, read)),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      assert.ok(error.message.includes(`.github/workflows/ci.yml:${start + 5}: NODE-VERSION: '18.0.0' (chave "NODE-VERSION")\n`), `mensagem sem a linha física e o pedaço: ${error.message}`)
+      return true
+    },
+  )
+})
+
+// TEST-RF86-02 (QB3): o texto da chave em outra grafia é aparado dos dois lados; (QB1): `?` seguido só de espaço.
+test('REL-FIX-092 (AC6): o texto acusado da chave em outra grafia é aparado dos dois lados e "? " com espaço só também é lido', () => {
+  assert.deepEqual(caseKeyProblems('ci.yml', '          PERSIST-CREDENTIALS: true   ').map(({ text }) => text), ['PERSIST-CREDENTIALS: true'])
+  assert.deepEqual(caseKeyProblems('ci.yml', '          ? NODE-VERSION').map(({ line, key }) => [line, key]), [[1, 'NODE-VERSION']])
+  assert.deepEqual(caseKeyProblems('ci.yml', '          ?\tNODE-VERSION').map(({ line, key }) => [line, key]), [[1, 'NODE-VERSION']])
 })

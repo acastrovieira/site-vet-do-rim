@@ -1,6 +1,6 @@
 # REL-FIX-090 — Autoteste do React simulado: cinco casos que faltam (o render do `setState` numa microtarefa, a limpeza de efeito sem lista no desmonte, a lista de dois itens, o desmonte antes do primeiro hook e o `renderizarDeNovo()` depois do desmonte), só teste
 
-**Status:** Draft (2026-12-14; rascunho do `@sm`, aguarda a validação do `@po`)
+**Status:** Ready (2026-12-14; GO 8/10 do `@po`; "Decisões do `@po`" e "Textos exatos e regra de parada do gate" prevalecem sobre o Desenho)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-124** de `docs/plano-conclusao-2026-12.md:174` (o que sobra do gate da `REL-FIX-080`, B-117). Achados **TEST-RF80-01 a TEST-RF80-04** (todos `low`) do gate `docs/qa/gates/REL-FIX-080-autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.yml` (mutantes `QA01`, `QA02`, `QA06`, `QA10`, `QA15`, `QA17`; sondas `s3` a `s7`). Story de origem: `docs/stories/REL-FIX-080.autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.md` (Done, mesclada pelo PR #148, `8edb32e`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -77,7 +77,7 @@ O gate dá as sondas por texto (`s3` a `s7`, "verdes no stub de hoje", 44/44). E
 
 ## Valor
 
-Fecha o que o `@qa` deixou aberto na `REL-FIX-080`: o autoteste do React simulado passa a **pegar** os seis defeitos que hoje passam, sem custo para o site (nada em `web/src`) e sem mexer no imitador. Custo: cinco testes curtos (96 linhas mais 2 de comentário, nenhuma linha existente alterada) e **+5** no total do `npm test` (2459 para 2464). Falso positivo é impossível por construção: os cinco casos rodam contra o stub de hoje e só descrevem o que ele já faz.
+Fecha o que o `@qa` deixou aberto na `REL-FIX-080`: o autoteste do React simulado passa a **pegar** os seis defeitos que hoje passam, sem custo para o site (nada em `web/src`) e sem mexer no imitador. Custo: cinco testes curtos (`+101 -0` no protótipo do `@po`, nenhuma linha existente alterada) e **+5** no total do `npm test` (2459 para 2464). Os cinco casos passam no stub de hoje (medido: 14/14, 25 rodadas seguidas pelo `@po`). Um deles, o `(10)`, fixa um contrato **do stub** que o React real não tem (ver "Decisões do `@po`", D2).
 
 ## Desenho (proposta do `@sm`; "Decisões do `@po`", quando houver, prevalecem)
 
@@ -108,8 +108,8 @@ O `(12)` tem uma asserção de controle (depois de `renderizarDeNovo()` com o me
 | Quatro arquivos do gate | 39/39 | **44/44** |
 | `npm test` da raiz | 2459/2459 | **2464/2464**, "Piso de cobertura: OK." |
 | `lint`, `typecheck` | 0, 0 | **0, 0** |
-| Linhas do arquivo | 247 | **345** |
-| `git diff --numstat` | | **`98 0`** (98 linhas `+`, **0 linhas `-`**: nenhuma linha existente muda) |
+| Linhas do arquivo | 247 | **345** (protótipo do `@sm`); **348** (protótipo do `@po`, com o comentário do `(10)` de cinco linhas) |
+| `git diff --numstat` | | **`98 0`** (`@sm`); **`101 0`** (`@po`); **0 linhas `-`**: nenhuma linha existente muda |
 | `stubs/react.mjs` | | **`cmp` igual** (sem diff) |
 
 Se o `main` andar antes, medir de novo a base: "base mais 5" (e o arquivo de 247 linhas pode mudar de número).
@@ -175,25 +175,25 @@ A linha B-124 diz "o cabeçalho promete o render do `setState` numa microtarefa"
 
 Todos em `web/tests/unit/support-componente-react-simulado.test.ts` (e na story). Nenhuma amostra tem PII (componentes sintéticos de função com `number` e `string`).
 
-1. **AC1 (microtarefa).** O teste `REL-FIX-090 AC1 (10)` (nome exato em T1) passa no stub de hoje e **fica vermelho** com `QA01` e com `QA02`, e só ele.
-2. **AC2 (limpeza sem lista).** O teste `REL-FIX-090 AC2 (11)` passa hoje e fica vermelho com `QA06`, e só ele.
-3. **AC3 (lista de dois itens).** O teste `REL-FIX-090 AC3 (12)` passa hoje e fica vermelho com `QA15` e com `V2` (último item), e só ele.
-4. **AC4 (desmonte antes do primeiro hook).** O teste `REL-FIX-090 AC4 (13)` passa hoje e fica vermelho com `QA10`, e só ele. O efeito vem **antes** do `useState` na ordem dos hooks.
-5. **AC5 (`renderizarDeNovo()` depois do desmonte).** O teste `REL-FIX-090 AC5 (14)` passa hoje e fica vermelho com `QA17`, e só ele; confere a mensagem exata `renderizarDeNovo depois do desmonte` e `renders === 1`.
+1. **AC1 (microtarefa).** O teste `REL-FIX-090 AC1 (10)` (nome exato em "Textos exatos e regra de parada do gate", T1 do `@po`) passa no stub de hoje e **fica vermelho** com `QA01` e com `QA02`. (Decisão do `@po` D10: "e só ele" sai dos AC1 a AC5; vale "o caso da tabela está entre os vermelhos e nenhum dos 9 testes de hoje cai".)
+2. **AC2 (limpeza sem lista).** O teste `REL-FIX-090 AC2 (11)` passa hoje e fica vermelho com `QA06`.
+3. **AC3 (lista de dois itens).** O teste `REL-FIX-090 AC3 (12)` passa hoje e fica vermelho com `QA15` e com `V2` (último item).
+4. **AC4 (desmonte antes do primeiro hook).** O teste `REL-FIX-090 AC4 (13)` passa hoje e fica vermelho com `QA10` nas três leituras medidas pelo `@po` (`QA10`, `QA10b`, `QA10c` em "Validação do `@po`"; na `QA10c` o `(14)` também cai). O efeito vem **antes** do `useState` na ordem dos hooks.
+5. **AC5 (`renderizarDeNovo()` depois do desmonte).** O teste `REL-FIX-090 AC5 (14)` passa hoje e fica vermelho com `QA17`; confere a mensagem exata `renderizarDeNovo depois do desmonte` e `renders === 1`.
 6. **AC6 (totais só crescendo).** `grep -c '^test('` do autoteste de **9** para **14**; quatro arquivos do gate de **39** para **44**; `npm test` da raiz de **2459** para **2464** ("base mais 5"); "Piso de cobertura: OK." na saída. Se o `main` andar antes, medir de novo a base.
-7. **AC7 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main -- web/tests/unit/support-componente-react-simulado.test.ts` mostra **só linhas `+`** (hoje `98 0` no `--numstat`; **0 linhas `-`**); nenhum `skip`, `todo` ou `only`; os 9 testes de hoje seguem, mesmos nomes, mesma ordem e mesmas asserções; os cinco novos vêm **depois** do `(9)`, no fim do arquivo.
+7. **AC7 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main -- web/tests/unit/support-componente-react-simulado.test.ts` mostra **só linhas `+`** (protótipo do `@po`: `101 0` no `--numstat`, 247 para 348 linhas; **0 linhas `-`**); nenhum `skip`, `todo` ou `only`; os 9 testes de hoje seguem, mesmos nomes, mesma ordem e mesmas asserções; os cinco novos vêm **depois** do `(9)`, no fim do arquivo.
 8. **AC8 (stub intocado).** `git diff origin/main -- web/tests/unit/support/componente/stubs/react.mjs` vazio (e `cmp` igual).
-9. **AC9 (cada mutante cai pelo caso certo, medido).** Cada um dos seis mutantes (tabela D3), aplicado **um por vez** em cópia `git archive HEAD` do repositório inteiro, deixa **exatamente um** teste vermelho no autoteste (o da tabela) e **um** nos quatro arquivos (44), e no `npm test` (2464) um só; o `@dev` registra `falhou/total` por mutante. Os seis passam na base (0/39 e 0/2459), o que o `@dev` reconfirma antes do código (vermelho antes do verde).
-10. **AC10 (os comentários e nomes são os da story).** Os cinco nomes (T1) e os dois comentários (T2) letra a letra; nenhuma frase que uma execução desminta (a sustentação de cada frase está em T1 e T2).
-11. **AC11 (estável).** O autoteste passa **20 de 20** rodadas seguidas (`node --test`, isolado) com 14 testes verdes em cada.
+9. **AC9 (cada mutante cai pelo caso certo, medido).** Cada um dos seis mutantes (tabela D3), aplicado **um por vez** em cópia `git archive HEAD` do repositório inteiro, deixa vermelho o caso da tabela no autoteste, nos quatro arquivos (44) e no `npm test` (2464), e **nenhum** dos 9 testes de hoje; o `@dev` registra `falhou/total` e o nome de cada teste vermelho por mutante (nas formas do `@sm` e do `@po`, hoje: 1/14, 1/44 e 1/2464 cada). Os seis passam na base (0/39), o que o `@dev` reconfirma antes do código (vermelho antes do verde).
+10. **AC10 (os comentários e nomes são os da story).** Os cinco nomes (T1 do `@po`) e os dois comentários (T2 do `@po`; o do `(10)` tem cinco linhas) letra a letra; nenhuma frase que uma execução desminta (a sustentação de cada frase está nas tabelas de T1 e T2).
+11. **AC11 (estável).** O autoteste passa **20 de 20** rodadas seguidas (`node --test`, isolado) com 14 testes verdes em cada. **Uma** rodada vermelha (de qualquer caso, a qualquer tempo, no `@dev`, no `@qa` ou no CI) reprova: não se repete teste para ficar verde.
 12. **AC12 (regra da casa).** O arquivo continua importando só `node:assert/strict`, `node:timers/promises` e `node:test` (e o stub por `import()`); o cabeçalho (`:1-4`) intacto; a lista dos vizinhos vivos (D4) fica na story, **não** em comentário do arquivo.
 13. **AC13 (nada fora do arquivo de teste).** `git diff --stat origin/main` mostra só o arquivo de teste e a story (e, no fim, o gate do `@qa` e o plano, do orquestrador). Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/`, outro teste nem no stub.
 14. **AC14 (sem caractere invisível literal).** Nenhum dos dois arquivos tocados tem caractere Unicode de categoria `Cf`, `Zs` fora de U+0020, `Zl`, `Zp` nem CR (varredura por script Python).
 15. **AC15 (gate de saída).** Da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." na saída; `git status --porcelain` limpo ao fim.
 
-## Textos exatos e regra de parada do gate
+## Textos exatos e regra de parada (proposta do `@sm`, substituída)
 
-Proposta do `@sm`; o `@po` fixa (ou troca) esta seção. Todo trecho abaixo foi medido na cópia `final` (14/14, `evid-diff-final.patch`). O `@dev` escreve **letra a letra**; se a estrutura mudar, a frase muda junto e o `@po` é consultado antes do gate.
+Proposta do `@sm`; **substituída** pela seção "Textos exatos e regra de parada do gate" do `@po`, mais abaixo (o comentário do `(10)` e a regra de parada mudam; o resto fica igual). Todo trecho abaixo foi medido na cópia `final` (14/14, `evid-diff-final.patch`). O `@dev` escreve **letra a letra**; se a estrutura mudar, a frase muda junto e o `@po` é consultado antes do gate.
 
 **T1. Os cinco casos** (acrescentados no fim do arquivo, depois do `(9)`, uma linha em branco entre eles; Setter, `stub` e `proximaVolta` já existem no arquivo):
 
@@ -333,7 +333,7 @@ No `(13)`, dentro de `Componente`, logo antes de `stub.useEffect(`:
 
 **T4. Frases a não escrever.** Os cinco casos descrevem o stub, não o React real: nenhum nome nem comentário deve dizer que o stub "é igual ao React" nem "fecha todo defeito do stub" (D4 lista o que fica vivo).
 
-### Regra de parada do gate (proposta)
+### Regra de parada do gate (proposta do `@sm`, substituída)
 
 Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (só estes):
 1. **Frase falsa no arquivo:** nome de teste ou comentário (T1, T2) que uma execução desminta (por exemplo, `QA01` vivo com o `(10)` aplicado).
@@ -353,8 +353,8 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 - [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-080` (story e gate: TEST-RF80-01 a 04, QA01 a QA06, sondas s3 a s7), o autoteste e o stub.
 - [ ] Base: contagens (`grep -c '^test('` 9; autoteste 9/9; quatro arquivos 39/39; `npm test` 2459/2459) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link só na cópia.
 - [ ] **Vermelho (AC9):** na cópia, os seis mutantes um por vez **sem** os casos: os seis passam (0 vermelho). Registrar.
-- [ ] **Verde:** os cinco casos (T1) no fim do arquivo, com os dois comentários (T2); autoteste 14/14; cada mutante cai só pelo caso da tabela D3.
-- [ ] Sondas negativas (AC10): `(10)` com `await proximaVolta()` deixa `QA01` e `QA02` vivos; `(13)` com o `useState` antes do efeito deixa `QA10` vivo (confirmam a frase dos comentários).
+- [ ] **Verde:** os cinco casos (T1 do `@po`) no fim do arquivo, com os dois comentários (T2 do `@po`); autoteste 14/14; cada mutante deixa vermelho o caso da tabela D3 e nenhum dos 9 testes de hoje.
+- [ ] Sondas negativas (AC10): `(10)` com `await proximaVolta()` deixa `QA01` e `QA02` vivos; `(13)` com o `useState` antes do efeito deixa `QA10` vivo (confirmam a frase dos comentários). A frase do React real no comentário do `(10)` fica como medida pelo `@po` (sonda em "Validação do `@po`"); o `@dev` não precisa refazê-la.
 - [ ] Conferir AC6 (contagens), AC7 (`git diff -U0`: só `+`), AC8, AC11 (20 rodadas), AC12, AC13, AC14.
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
 - [ ] Mutantes (AC9) no `npm test` inteiro: um por vez; restaurar o stub e conferir por `cmp`.
@@ -398,7 +398,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/support-componente-react-simulado.test.ts` | por acréscimo (protótipo `final`: `+98 -0`, 247 para 345 linhas): os cinco casos `(10)` a `(14)` no fim, com os dois comentários de T2 |
+| `web/tests/unit/support-componente-react-simulado.test.ts` | por acréscimo (protótipo do `@po`: `+101 -0`, 247 para 348 linhas): os cinco casos `(10)` a `(14)` no fim, com os dois comentários de T2 do `@po` |
 | `docs/stories/REL-FIX-090.autoteste-do-react-simulado-microtarefa-limpeza-sem-lista-lista-de-dois-itens-e-desmonte-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
 Nenhum arquivo de `web/src`, `stubs/react.mjs`, `.github/`, `supabase/` nem `.aiox-core/`.
@@ -453,8 +453,177 @@ Nenhum arquivo de `web/src`, `stubs/react.mjs`, `.github/`, `supabase/` nem `.ai
 `[AUTO-DECISION]` Nome do `(12)` sem "e não quando nenhum muda" → motivo: a asserção de controle não mata mutante próprio (medido); o nome só diz o que se sustenta.
 `[AUTO-DECISION]` Vizinhos vivos declarados e não fechados (`V15`, `V16`, `V12`, `V13`) → motivo: a linha pede cinco casos; os quatro não são promessa escrita do stub.
 
+## Validação do `@po`
+
+**Veredito: GO 8/10.** Pax (`@po`), 2026-12-14, tarefa `validate-next-story` em modo autônomo, sobre `4100f1d` (story Draft em cima de `e3b035d`).
+
+**Como foi conferido.** Cópias `git archive HEAD` do repositório inteiro fora da árvore, em `/tmp/claude-0/s/033409223554/scratchpad/po-b124/` (`base`; `proto` com o T1 do `@sm`, igual byte a byte ao `final` do `@sm`; `final` com o texto do `@po`; `neg10` e `neg13` para as sondas negativas; `estab` para as rodadas repetidas), `web/node_modules` por link só nas cópias, Node v22.23.5. Mutantes refeitos por script próprio (`tools/mut.py`: troca de trecho com ocorrência única conferida, um mutante por vez, stub restaurado e conferido por `assert` e por `cmp` no fim). React real: sonda `react-real/sonda.mjs` com `react` e `react-dom/client` 19.2.4 do `node_modules` e um contêiner falso mínimo, em build de desenvolvimento e de produção. Nada aplicado na árvore além desta story.
+
+**Afirmações centrais do `@sm`, conferidas por execução:**
+
+| Afirmação | Resultado do `@po` |
+|---|---|
+| Base: `npm test` 2459/2459, piso OK, `lint` 0, `typecheck` 0 | **Confirmado** (`base-npm-test.txt`: `ℹ tests 2459`, `ℹ pass 2459`, `ℹ fail 0`, "Piso de cobertura: OK."; `lint` exit 0; `typecheck` exit 0) |
+| Os seis mutantes da linha vivos hoje (0/39 nos quatro arquivos) | **Confirmado**: `QA01`, `QA02`, `QA06`, `QA10`, `QA15`, `QA17` falham 0/39 na base (`evid-mutantes-base-4arq.txt`) |
+| Protótipo: 14/14, 44/44, `npm test` 2464/2464 com piso OK, `lint` 0, `typecheck` 0 | **Confirmado** no protótipo do `@sm` e no do `@po` (`proto-npm-test.txt`, `final-npm-test.txt`: 2464/2464, "Piso de cobertura: OK."; `lint` e `typecheck` exit 0 nos dois) |
+| Cada mutante morre pelo seu caso | **Confirmado**: 1/44 cada, pelo caso da tabela D3 (`evid-mutantes-final-4arq.txt`); no `npm test` inteiro 1/2464 cada, piso OK, pelo caso certo (`evid-mutantes-proto-npmtest.txt`) |
+| `stubs/react.mjs` sem diff; diff do teste só `+` | **Confirmado**: `cmp` igual nas cópias depois de todas as rodadas; `+98 -0` (`@sm`), `+101 -0` (`@po`) |
+| Sondas negativas | **Confirmado**: `(10)` com `await proximaVolta()` deixa `QA01`, `QA02` e `V3` vivos (0/14); `(13)` com o `useState` antes do efeito deixa `QA10` e `QA10b` vivos (0/14) (`evid-negativa-10.txt`, `evid-negativa-13.txt`) |
+| Estabilidade 20 de 20 | **Confirmado e ampliado**: protótipo do `@sm` 30 de 30 rodadas isoladas com 14 verdes (com a máquina carregada por um `npm test` em paralelo); protótipo do `@po` 25 de 25; os seis mutantes mais o `V3`, 10 rodadas cada, sempre 1/14 pelo mesmo caso (`evid-estabilidade-30.txt`, `evid-final-estabilidade-25.txt`, `evid-estabilidade-mutantes-10x.txt`). Nenhuma rodada vermelha |
+
+**Ataque ao desenho.**
+
+(a) **Comportamento que o React real não tem.** Sonda no React 19.2.4 real (`evid-react-real-dev.txt`, `evid-react-real-prod.txt`, iguais nos dois builds):
+
+| Caso | React 19.2.4 real | Leitura |
+|---|---|---|
+| `(10)` | `setState` chamado fora de um evento, depois da montagem: renders 1 logo depois, 1 depois de uma e de três esperas de `Promise.resolve()`, **2 depois de uma volta de `setImmediate`** (5 rodadas iguais) | **diverge**: o `(10)` prende um contrato **do stub** (cabeçalho `react.mjs:4-8`) que o React não tem; com `QA01` (`setImmediate`) o stub ficaria **mais perto** do React. Decisão D2 |
+| `(11)` | `["efeito","limpeza"]` | igual |
+| `(12)` | `["efeito:a0\|b0","efeito:a0\|b1","efeito:a1\|b1"]` | igual |
+| `(13)` | 1 render, nenhum erro no `setState` da limpeza | igual no que se observa; a contagem `setStateDepoisDoDesmonte` é API do stub, sem par no React |
+| `(14)` | sem par (`renderizarDeNovo()` é API do stub) | não comparável |
+
+(b) **Promessas escritas sem teste, vivas mesmo com os cinco casos** (mutantes do `@po`, quatro arquivos, 0/44 cada; `evid-mutantes-final-4arq.txt`):
+
+| # | Promessa (cabeçalho de `react.mjs`) | Mutante | React 19.2.4 real |
+|---|---|---|---|
+| `P1` | "cada `setState` com valor novo (`Object.is`) atualiza o valor na hora" (`:4-5`) | o setter guarda o valor novo e só o aplica no render seguinte | duas funções de atualização no mesmo instante dão 2 (o mutante daria 1) |
+| `P2` | "`useEffect(fn, deps)`: roda depois do render" (`:13`) | o efeito roda dentro do corpo do componente, na chamada de `useEffect` | o corpo termina antes do efeito |
+| `P3`, `P4` | "A ordem dos hooks é conferida a cada render" (`:15`) | conferir só o índice 0 (`P3`); não conferir quando um dos dois é `useEffect` (`P4`) | não comparado |
+
+Nenhum dos quatro é achado da B-124 nem do gate da `REL-FIX-080` (não estão entre `QA01` e `QA21`). Item pequeno: **não entram nesta story**; vão para a **B-142** (D11). Mortos já hoje, sem caso novo: limpeza anterior depois do efeito novo (`P5`, pelo `(1)` e pelo `(2)`), desmonte em ordem inversa (`P6`, pelo `(7)`). Vivo e **não** prometido: `renders` contado depois dos efeitos (`P7`). Os vizinhos `V15` e `V16` do `@sm` não são promessa escrita (D5). `componente.ts:5-7` não promete nada além do que os casos cobrem.
+
+(c) **Caso que passa por acidente:** nenhum. Cada asserção que dá nome ao caso é a que o mutante derruba (tabela D3 e as duas sondas negativas). Uma ressalva de forma, não de acidente: o `QA10` não tem texto exato no gate; na leitura `QA10c` (marca `montado = false` só no fim da primeira volta do laço, sem marcar de novo depois dele) caem o `(13)` **e** o `(14)` (2/44), porque o `(14)` não tem hook. O "e só ele" dos AC1 a AC5 do `@sm` faria o gate pedir iteração por uma escolha de forma do mutante; trocado (D10).
+
+**Checklist de 10 pontos (`story-lifecycle`):**
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título claro e objetivo | 1 | os cinco casos e "só teste" no título |
+| 2 | Descrição completa | 1 | linguagem simples para o dono e `arquivo:linha` conferidos em `e3b035d` |
+| 3 | ACs testáveis | **0** | o "e só ele" dos AC1 a AC5 depende da forma do `QA10` (a `QA10c` mata dois casos); corrigido (D10) |
+| 4 | Escopo (dentro e fora) | 1 | um arquivo de teste; stub, `componente.ts` e `web/src` fora |
+| 5 | Dependências | 1 | B-117 Done no `main`; base `e3b035d` medida |
+| 6 | Estimativa | 1 | 0,05 d, palpite declarado |
+| 7 | Valor | 1 | os seis mutantes da linha passam a cair |
+| 8 | Riscos | **0** | não dizia que o `(10)` prende um contrato do stub que o React real não tem, e o comentário do `(10)` dizia "numa tarefa" sem medir outra tarefa além do `setImmediate`; corrigido (D2, D4) |
+| 9 | Critério de pronto | 1 | AC6, AC7, AC9, AC11, AC15 |
+| 10 | Alinhamento com a origem | 1 | os seis mutantes da linha, nem mais nem menos; as promessas vivas fora da linha vão para a B-142 |
+
+**Total: 8/10, GO.** Nada bloqueia o `@dev`.
+
+## Decisões do `@po` (prevalecem sobre o Desenho)
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **Sim, cinco casos**, `(10)` a `(14)`, no fim do arquivo | um por achado e dois para o (4), como a linha; cada mutante da linha cai pelo seu caso (1/44 e 1/2464); fundir o `(13)` e o `(14)` esconderia qual caiu |
+| D2 | **`await Promise.resolve()`** no `(10)`, mantendo o caso, com uma frase a mais no comentário: o que o caso prende é contrato do stub, não do React | a forma é a da sonda `s3` do gate, mais curta, e mata `QA01`, `QA02` e `V3` (10 de 10 rodadas, também com o caso rodado sozinho por `--test-name-pattern`); o caso fica porque o cabeçalho do stub promete a microtarefa e a linha B-124 pede a prova; a frase nova evita que alguém leia o caso como "o React faz assim" (o React 19.2.4 real, medido, não faz); se o stub deve seguir o React é decisão da B-142 (D11) |
+| D3 | **Não editar** o cabeçalho do autoteste (`:1-4`) | nenhuma frase dele fica falsa nem curta; o "cabeçalho que promete" da linha é o do stub, que não muda |
+| D4 | **Manter os dois comentários**, com o do `(10)` reescrito (T2) | sem eles, um "conserto de estilo" apaga o caso sem ninguém ver (medido: 0/14 nas duas sondas negativas); "numa tarefa" vira "num `setImmediate`", porque só o `setImmediate` foi medido escondido pela volta seguinte |
+| D5 | **Não fechar** `V15` (lista de três itens) nem `V16` (`!=` no lugar de `Object.is` na lista) | não são promessa escrita do stub nem achado do gate; ficam declarados em D4 do Desenho, sem linha no plano |
+| D6 | **Manter** a asserção de controle do `(12)` sem nomeá-la | curta, verdadeira, e não mata mutante próprio; o nome só diz o que se sustenta |
+| D7 | **Manter 0,05 d** (palpite, não medido) | cinco casos de texto fixo; a mudança do `@po` é só de comentário |
+| D8 | **Sim**: o orquestrador ajusta a linha B-124 no fechamento e cria a B-142 (texto abaixo) | divergências 1 a 10 do `@sm` conferidas (2 a 8 por execução; 1, 9 e 10 por leitura) |
+| D9 | **Aceitar a regra de parada com três ajustes** (seção abaixo): caso intermitente é falha (sem repetir), "morto pelo caso certo" quer dizer "o caso da tabela está entre os vermelhos", e mutante vivo de promessa fora da tabela vai para a B-142 | modelo da `REL-FIX-088`; o "e só ele" faria o gate depender da forma do mutante |
+| D10 | Tirar o "e só ele" dos AC1 a AC5 (já feito nos ACs) e escrever no AC9 "o caso da tabela vermelho e nenhum dos 9 testes de hoje" | a `QA10c` derruba o `(13)` e o `(14)` (2/44); as demais formas medidas derrubam só o caso da tabela |
+| D11 | **B-142** para `P1`, `P2`, `P3`/`P4` e para a decisão sobre o momento do render | promessas escritas sem teste, fora da linha B-124 e dos achados do gate; não inflar uma story de baixa prioridade |
+
+`[AUTO-DECISION]` O `(10)` prende comportamento do stub que o React real não tem → manter e declarar no comentário (motivo: é promessa escrita do stub e a linha pede a prova; a divergência fica medida e vai para decisão na B-142).
+`[AUTO-DECISION]` Promessas `P1` a `P4` vivas → B-142, não nesta story (motivo: fora da linha e do gate; item pequeno).
+`[AUTO-DECISION]` "e só ele" → sai (motivo: depende da forma do `QA10`, que o gate não fixa em texto).
+
+## Textos exatos e regra de parada do gate
+
+Toda frase abaixo foi conferida no protótipo do `@po` (cópia `final`: 14/14, 25 de 25 rodadas; `npm test` 2464/2464, piso OK; `lint` 0; `typecheck` 0; diff em `evid-diff-final-po.patch`). O `@dev` escreve **letra a letra**; se a estrutura do código mudar, a frase muda junto e o `@po` é consultado antes do gate.
+
+**T1. Os cinco casos:** o código do T1 do `@sm` (na seção substituída acima), **com uma só troca**: o comentário do `(10)` passa a ser o de T2 abaixo. Os cinco nomes ficam iguais, letra a letra:
+
+| Nome (entre aspas simples, depois de `test(`) | Cada trecho conferido por |
+|---|---|
+| `REL-FIX-090 AC1 (10): o render do setState vem numa microtarefa: uma espera de Promise.resolve() já o vê, sem esperar a volta seguinte` | "vem numa microtarefa": `QA01` e `QA02` caem (1/44); "uma espera de Promise.resolve() já o vê": o caso passa com uma espera (25 de 25); "sem esperar a volta seguinte": com `await proximaVolta()`, `QA01` e `QA02` vivos (0/14). Fala do stub; o comentário diz que não é o React |
+| `REL-FIX-090 AC2 (11): o desmonte roda a limpeza de um efeito sem lista de dependências` | `QA06` cai (1/44); igual no React real |
+| `REL-FIX-090 AC3 (12): efeito com lista de dois itens roda de novo quando muda só o primeiro ou só o segundo item` | "só o segundo": `QA15` cai; "só o primeiro": `V2` cai (1/44 cada); igual no React real |
+| `REL-FIX-090 AC4 (13): o setState na limpeza do desmonte é contado mesmo quando o efeito vem antes do useState na ordem dos hooks` | `QA10`, `QA10b` e `QA10c` caem; com o `useState` antes, `QA10` e `QA10b` vivos (0/14); `V8` cai no `(8)` e no `(13)` |
+| `REL-FIX-090 AC5 (14): renderizarDeNovo() depois do desmonte falha alto e não renderiza` | "falha alto": `QA17` e `V6` caem; a mensagem: `V7` cai; "não renderiza": `V22` cai só por `renders === 1` |
+
+**T2. Os dois comentários novos.**
+
+No `(10)`, logo antes de `await Promise.resolve()` (cinco linhas, dois espaços de recuo):
+
+```text
+  // Promise.resolve() e não proximaVolta(): esperar a volta seguinte (setImmediate) esconderia
+  // um render que viesse num setImmediate ou numa microtarefa de dentro de outra microtarefa.
+  // Contrato do stub, não do React: no React 19.2 real, o mesmo setState chamado fora de um
+  // evento não aparece depois de três esperas de Promise.resolve() e aparece depois de uma
+  // volta de setImmediate.
+```
+
+No `(13)`, dentro de `Componente`, logo antes de `stub.useEffect(` (igual ao do `@sm`, quatro espaços de recuo):
+
+```text
+    // O efeito vem antes do useState de propósito: com o useState antes, marcar o desmonte só depois
+    // do primeiro hook do laço também passaria.
+```
+
+| Trecho | Sustentado por |
+|---|---|
+| "esperar a volta seguinte (setImmediate) esconderia um render que viesse num setImmediate" | `(10)` com `await proximaVolta()`: `QA01` vivo, 0/14 (`evid-negativa-10.txt`) |
+| "ou numa microtarefa de dentro de outra microtarefa" | idem, `QA02` vivo, 0/14; com `await Promise.resolve()`, `QA02` cai |
+| "Contrato do stub, não do React" | cabeçalho de `react.mjs:4-8` (o stub promete a microtarefa); a sonda do React real (linha seguinte) |
+| "no React 19.2 real, o mesmo setState chamado fora de um evento não aparece depois de três esperas de Promise.resolve() e aparece depois de uma volta de setImmediate" | sonda do `@po`, `react`/`react-dom` 19.2.4, builds de desenvolvimento e de produção, 5 rodadas: renders 1, 1, 1 e 2 (`evid-react-real-dev.txt`, `evid-react-real-prod.txt`). Exceção conhecida, fora da frase: um `setState` dentro de um evento do React não foi medido (por isso "fora de um evento") |
+| "com o useState antes, marcar o desmonte só depois do primeiro hook do laço também passaria" | `(13)` com `useState` antes: `QA10` e `QA10b` vivos, 0/14 (`evid-negativa-13.txt`) |
+
+**T3.** O cabeçalho do autoteste (`:1-4`) não muda (D3). **T4. Frases a não escrever:** "o stub é igual ao React", "como o React" em qualquer dos cinco casos, "fecha todo defeito do stub".
+
+### Regra de parada do gate
+
+Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (só estes):
+1. **Frase que vai para o `main` e fica falsa:** nome de teste ou comentário de T1 e T2 (ou outro comentário novo) que uma execução desminta, ou texto diferente do de T1 e T2.
+2. **Regressão contra o `main`:** teste existente vermelho; `lint`, `typecheck` ou `npm test` vermelhos; "Piso de cobertura" falhando; diff em `web/tests/unit/support/componente/stubs/react.mjs`, em `componente.ts` ou em `web/src`; diff fora do arquivo de teste e da story.
+3. **Teste removido, pulado ou afrouxado:** qualquer linha `-` no diff do autoteste; `skip`, `todo` ou `only`; asserção dos 9 testes de hoje editada.
+4. **Mutante da tabela D3 vivo** (`QA01`, `QA02`, `QA06`, `QA10` em qualquer das leituras medidas, `QA15`, `QA17`) no autoteste, nos quatro arquivos ou no `npm test`; ou o caso da tabela **fora** dos vermelhos; ou um dos 9 testes de hoje vermelho com um deles; ou caso novo vermelho no stub de hoje.
+5. **Caso intermitente:** qualquer rodada vermelha de um dos cinco casos no stub de hoje, em qualquer máquina (do `@dev`, do `@qa` ou do CI). **Não se repete o teste para ficar verde**; o caso é reescrito.
+
+**Não pede iteração** (vai para a B-142, para linha nova do plano ou fica no gate como observação):
+- mutante vivo de promessa escrita **fora** da tabela D3 (`P1` a `P4` e outros que o `@qa` achar): entra na B-142 ou em linha nova;
+- vizinhos declarados (`V4`, `V20` equivalentes; `V15`, `V16`, `V12`, `V13`, `P7` não prometidos; `QA03`, `QA05` equivalentes; `QA04`, `QA09`, `QA19`, `QA21` info do gate);
+- outro caso novo também vermelho com um mutante da tabela (por exemplo a `QA10c`, que derruba o `(13)` e o `(14)`);
+- o `V3` (`process.nextTick`): hoje morto pelo `(10)`, mas não é promessa (o cabeçalho diz `queueMicrotask`); se viver noutro Node, é observação;
+- a divergência do `(10)` com o React real (já declarada; decisão na B-142);
+- nome largo mas verdadeiro; tempo; CI e CodeRabbit não executados localmente.
+
+**Máximo: 2 iterações do `@dev`** depois do primeiro gate. Se o terceiro gate ainda pedir iteração por um item da lista acima, **escalar ao orquestrador** com o achado (sem terceira iteração automática).
+
+## Pendências registradas
+
+- **B-142** (nova, baixa prioridade): promessas do cabeçalho do stub sem teste (`P1`, `P2`, `P3`/`P4`) e a decisão sobre o momento do render do `setState` (microtarefa do stub contra a volta de `setImmediate` do React 19.2 real). Texto pronto abaixo.
+- Sem linha: `V15`, `V16`, `V12`, `V13`, `P7` (não prometidos); `V4`, `V20`, `QA03`, `QA05` (equivalentes).
+
+## Texto proposto para o plano
+
+**B-124, frases corrigidas** (no fechamento, o orquestrador troca na linha):
+1. "o cabeçalho promete o render do `setState` numa microtarefa" → "o cabeçalho do stub (`react.mjs:4-8`; e `componente.ts:5-7`) promete o render do `setState` numa microtarefa".
+2. "Cinco casos curtos (um para cada achado, dois para o (4)), já medidos em sondas do `@qa` (s3 a s7, verdes no stub de hoje)" → "Cinco casos curtos (um para cada achado, dois para o (4)), das sondas do `@qa` (s3 a s7, que não existem mais), reproduzidos como casos pela `REL-FIX-090` (verdes no stub de hoje; o caso do (1) prende um contrato do stub que o React 19.2 real não tem, declarado no comentário dele; B-142)".
+3. Coluna de critério: "Teste que falha com cada um dos seis mutantes do gate" → "Teste que falha com cada um dos seis mutantes do gate (o caso da tabela entre os vermelhos; nenhum teste antigo cai)".
+
+**Linha nova B-142** (6 colunas, 7 barras):
+
+```text
+| B-142 | React simulado dos testes de componente, depois da `REL-FIX-090` (B-124), só teste e uma decisão: (1) promessas escritas no cabeçalho de `web/tests/unit/support/componente/stubs/react.mjs` que nenhum teste prende (medido pelo `@po` da B-124 em cópia de `4100f1d` com os cinco casos da `REL-FIX-090`: cada mutante passa nos 44 testes dos quatro arquivos do gate): (a) "atualiza o valor na hora" (`:4-5`): guardar o valor novo e só aplicá-lo no render seguinte passa (duas funções de atualização no mesmo instante dariam 1; o React 19.2 real dá 2); (b) o `useEffect` "roda depois do render" (`:13`): rodar o efeito dentro do corpo do componente, na chamada de `useEffect`, passa; (c) "A ordem dos hooks é conferida a cada render" (`:15`): conferir só o índice 0, ou não conferir quando um dos dois hooks é `useEffect`, passa (o caso (5) só troca `useRef` por `useState` no índice 0). Um caso curto para cada, no fim de `web/tests/unit/support-componente-react-simulado.test.ts`, sem mudar `web/src`. (2) Decisão: o stub renderiza o `setState` numa microtarefa (promessa do cabeçalho, presa pelo caso (10) da `REL-FIX-090`), e o React 19.2 real, com um `setState` chamado fora de um evento, não renderiza depois de três esperas de `Promise.resolve()` e renderiza depois de uma volta de `setImmediate` (sonda do `@po` da B-124 com `react-dom/client` e contêiner falso, builds de desenvolvimento e de produção); manter o stub (e dizer no cabeçalho dele que o render vem antes do do React) ou seguir o React (muda o stub, o caso (10) e o comentário dele). Baixa prioridade | `@po` `@dev` `@qa` | B-124 | 0,05 d (palpite, não medido) | três testes que falham com os mutantes de (a), (b) e (c) e passam no stub de hoje; decisão de (2) registrada na story e, se o stub mudar, o caso (10) e o comentário mudam junto; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+```
+
+## Não conferido (registro do `@po`)
+
+- Os seis mutantes no `npm test` inteiro **na base** (o `@po` mediu na base só os quatro arquivos, 0/39; o `@sm` mediu 0/2459). No protótipo, os seis no `npm test` inteiro: medidos (1/2464 cada).
+- `P1` a `P7`, `QA10b`, `QA10c` e os `V…`: só nos quatro arquivos, não no `npm test` inteiro.
+- A forma exata dos mutantes do `@qa` (o script não existe mais): refeitas pelo texto do gate; para o `QA10`, três leituras.
+- React real: só com contêiner falso em Node, componentes que devolvem `null`, `setState` chamado fora de qualquer evento; sem navegador, sem `act()`, sem evento do React.
+- Outro Node, CI, Windows: não rodados. CodeRabbit: não executado (CLI só no WSL do dono).
+- A estimativa de 0,05 d: palpite.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Rascunho (Draft) do item B-124 a partir da linha do plano e do gate da `REL-FIX-080`: reprodução por execução em cópia de `e3b035d` (seis mutantes vivos na base: autoteste 0/9, quatro arquivos 0/39, `npm test` 0/2459, `lint` e `typecheck` 0), protótipo de cinco casos (autoteste 14/14, quatro arquivos 44/44, `npm test` 2464/2464, `+98 -0`), 22 mutantes vizinhos, duas sondas negativas, textos exatos e regra de parada propostos, nove decisões abertas, dez divergências da linha. Nada fora desta story foi alterado. |
+| 2026-12-14 | `@po` (Pax) | Validação: **GO 8/10**, status **Ready**. Conferido em cópias de `4100f1d`: base 2459/2459, protótipo 2464/2464 com piso OK, `lint` 0, `typecheck` 0; seis mutantes da linha vivos hoje (0/39) e mortos pelo seu caso (1/44, 1/2464); estabilidade 30 de 30 e 25 de 25; sondas negativas refeitas; React 19.2.4 real comparado (o `(10)` prende contrato do stub, não do React). Decisões D1 a D11; comentário do `(10)` reescrito (`+101 -0`); "e só ele" fora dos AC1 a AC5 (forma `QA10c`); AC7, AC9, AC10, AC11, D2, Tarefas e File List ajustados; regra de parada fixada (caso intermitente reprova); B-142 proposta para `P1` a `P4` e a decisão do momento do render. |

@@ -1,6 +1,6 @@
 # REL-FIX-092 — Guardrails de workflow: a continuação de valor em `- project:` e `shell:` reprova, e a chave em outra grafia depois de separador de linha no meio da linha física também (só teste)
 
-**Status:** InProgress
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-14
 **Base da medição:** worktree `wt-b123`, branch `local/b123`, base `5d7b0cc` (`origin/main`, com a `REL-FIX-086` mesclada). Node v22.23.5; `web/node_modules` do repositório principal por link só em cópias `git archive` fora da árvore (nenhum link na árvore). Medido na base pelo `@sm` e refeito pelo `@po`: `ci-workflows.test.ts` isolado **624/624**; pasta `web/tests/unit/guardrails/*.test.ts` **1008/1008**; `npm test` do `web/` **2539/2539** com "Piso de cobertura: OK." (a raiz só delega: `package.json:11-13`); `npm run lint` e `npm run typecheck` do `web/` com saída 0 (medidos pelo `@sm`). **Texto final desta story** (protótipo do `@po` = o do `@sm` mais os ajustes da validação), medido pelo `@po` em cópia: arquivo **708/708**, pasta **1092/1092**, `npm test` **2623/2623** com "Piso de cobertura: OK.", `lint` e `typecheck` com saída 0, `guardrails-sem-import.test.ts` 3/3 (**base + 84**); `git diff --numstat` do arquivo de teste contra a base: **157 linhas `+` e 14 `-`**. Onde as seções Problema, Estado, Divergências, Desenho e Decisões abertas citarem 703, 1087, 2618, 79 testes, 148/13, 13 linhas `-` ou M1 a M16 com outras contagens, é o protótipo do `@sm` (histórico); valem as seções "Texto do código", "Critérios de Aceitação", "Mutantes" e "Textos exatos e regra de parada do gate". Totais no `main`: ver esta última.
 **Origem:** itens **B-123** (`docs/plano-conclusao-2026-12.md:173`; achado do `@po` na validação da `REL-FIX-079`, D6, mais o que o `@po` mediu na validação da `REL-FIX-086`) e **B-140** (`:190`; achado SEC-RF86-02 do re-gate do `@qa`, `docs/qa/gates/REL-FIX-086-guardrails-de-workflow-reprovam-espaco-unicode-e-chave-em-outra-caixa.yml`, iteração 2). Modelos de formato: `REL-FIX-079` e `REL-FIX-086`.
@@ -1274,12 +1274,29 @@ Aplicado por script o bloco `diff` de "Diff exato da iteração 2 contra `f1be0a
 
 **Não conferido pelo `@dev` (iteração 2):** as formas reais na posição do `ci.yml` (ataque do `@po` e do `@qa`); leitores YAML; runner do GitHub Actions; corpus de 91.630 fontes do `@qa`; `check:predeploy`; CI do PR; E2E; build; CodeRabbit (CLI só no WSL do dono).
 
+### Iteração 3 (`@dev`, 2026-12-14)
+
+Aplicado por script o bloco `diff` de "Diff exato da iteração 3 contra `3cef6d9`" (hunk a hunk, cada linha `-` conferida contra `3cef6d9`); nenhuma letra redigitada. O arquivo é idêntico (`cmp`) ao do candidato do `@po` (`po-b123/i3/cand`), e o `git diff -U0 3cef6d9` é igual ao `po-b123/i3/i3-body.diff` e ao bloco da story (story e candidato não divergem).
+
+- [x] Vermelho antes do verde: o texto novo com `CONTINUATION_KEY` e `key`/`lead` de `3cef6d9` (2 hunks de código pulados) deixa **4 de 745** vermelhos: `shell-lista-aninhada`, `shell-lista-aninhada-varios-espacos`, `shell-lista-aninhada-coluna-11` e `shell-lista-aninhada-U+2028-antes-do-comentario`.
+- [x] Verde: arquivo **745/745**; pasta de guardrails **1129/1129**; `guardrails-sem-import.test.ts` 3/3.
+- [x] Diff: `numstat` **273 `+` e 15 `-`** contra `5d7b0cc` e **54 `+` e 35 `-`** contra `3cef6d9`.
+- [x] Nomes: 745, todos distintos; 0 faltando dos 624 da base, dos 708 de `f1be0af` e dos 737 de `3cef6d9`; os 8 novos iguais à lista, na ordem; 0 `skip`, `todo` ou `only`; 0 TAB literal.
+- [x] Mutantes (cópia `git archive` de `2d15cf5`, arquivo isolado, um por vez, trecho com contagem 1; script adaptado de `po-b123/i3/tools/mut3.py`): **42 de 42 mortos**, contagens iguais à tabela: M1 17, M2 49, M3 145, M4 6, M5 3, M6 3, M7 147, M8 9, M9 5, M10 3, M10b 1, M11 1, M12 2, M13 2, M14 68, M15 1, M16 20, M17 4, M18 3, M19 1, M20 4, M21 4, M22 4, M23 4, M24 1, M25 1, M26 1, M27 3, M28 2, M29 1, M30 1, M31 5, M32 4, M33 2, M34 1, M35 1, M36 1, M37 5, **M38 4, M39 1, M40 1, M41 1**.
+- [x] Falso positivo: 0 nos 7 workflows reais (os testes reais `REL-FIX-079 (AC4)`, `REL-FIX-086 (AC7)` e `REL-FIX-092 (AC12)` verdes, sem editar workflow).
+- [x] Gate da raiz, base `5d7b0cc`: `npm run lint` 0; `npm run typecheck` 0; `npm test` **2660/2660**, 0 falha, "Piso de cobertura: OK." (2539 + 121); `npm run check:migrations` PASS (45 arquivos ativos).
+- [x] Invisíveis (Cf, Zs fora de U+0020, Zl, Zp, CR): 0 no teste e 0 na story.
+
+**Desvios dos textos exatos:** nenhum.
+
+**Não conferido pelo `@dev` (iteração 3):** as formas do ataque na posição real do `ci.yml`; leitores YAML; corpus de 91.630 fontes do `@qa`; runner do GitHub Actions; total sobre o `main` atual (medi só sobre `5d7b0cc`); `check:predeploy`; CI do PR; E2E; build; CodeRabbit (CLI só no WSL do dono).
+
 ### File List (real)
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/ci-workflows.test.ts` | Iteração 1: Parte 1 (14 linhas trocadas e parágrafo novo do item (x)) e Parte 2 (bloco do fim). Iteração 2: diff exato contra `f1be0af` (frases da DOC-RF92-01, `CONTINUATION_KEY` e `continuationProblems` com TAB, `CONTINUATION_FIX`, fontes novas, `explicitKeyProblems` e testes AC12 e AC13). Contra `5d7b0cc`: 254 `+` e 15 `-` |
-| `docs/stories/REL-FIX-092.guardrails-de-workflow-reprovam-continuacao-de-project-e-shell-e-chave-depois-de-separador.md` | Status InReview, tarefas, Dev Agent Record (iterações 1 e 2), File List e Change Log |
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | Iteração 1: Parte 1 (14 linhas trocadas e parágrafo novo do item (x)) e Parte 2 (bloco do fim). Iteração 2: diff exato contra `f1be0af` (frases da DOC-RF92-01, `CONTINUATION_KEY` e `continuationProblems` com TAB, `CONTINUATION_FIX`, fontes novas, `explicitKeyProblems` e testes AC12 e AC13). Iteração 3: diff exato contra `3cef6d9` (`CONTINUATION_KEY` com começo de linha num grupo só, 8 fontes novas, comentários reescritos por enumeração). Contra `5d7b0cc`: 273 `+` e 15 `-` |
+| `docs/stories/REL-FIX-092.guardrails-de-workflow-reprovam-continuacao-de-project-e-shell-e-chave-depois-de-separador.md` | Status InReview, tarefas, Dev Agent Record (iterações 1, 2 e 3), File List e Change Log |
 
 ## QA Results
 
@@ -1359,3 +1376,4 @@ Por causa dela, as quatro frases corrigidas da DOC-RF92-01 voltam a ficar falsas
 | 2026-12-14 | `@dev` (Dex) | Iteração 2: diff exato aplicado por script sobre `f1be0af` (arquivo idêntico ao candidato do `@po`). Vermelho 7/737 com o código antigo da continuação; verde 737/737, pasta 1121/1121; `npm test` 2652/2652 com "Piso de cobertura: OK."; `lint` e `typecheck` 0; `check:migrations` PASS; numstat 254/15 contra `5d7b0cc` e 114/18 contra `f1be0af`; 38/38 mutantes mortos; 0 falso positivo; 0 invisível literal. Status: InProgress → InReview. |
 | 2026-12-14 | `@qa` (Quinn) | Re-gate da iteração 2: CONCERNS, escalada ao orquestrador (SEC-RF92-03: passo como lista aninhada, `- - shell: bash` com continuação, verde na base e na cabeça, lido como `bash -e {0}` pelos três leitores; DOC-RF92-02). SEC-RF92-01, SEC-RF92-02 e TEST-RF92-01 fechados; 38/38 mutantes; 2652/2652 (2663/2663 sobre `d471b5f`); `lint` e `typecheck` 0; `check:migrations` PASS; 0 regressão; 0 falso positivo. Status mantido em InReview. |
 | 2026-12-14 | `@po` (Pax) | Iteração 3, decisão do orquestrador na escalada do re-gate (CONCERNS, `40fa034`): única, final e estreita; não haverá iteração 4. Código: `CONTINUATION_KEY` aceita zero ou mais `-` seguidos de espaço ou TAB num grupo só com o recuo (fecha SEC-RF92-03, lista aninhada `- - shell:`); 8 fontes novas (6 B, 2 C) matam Q1 e Q6. Frases (DOC-RF92-01/02): o item (x), o parágrafo REL-FIX-086, a `shellValue` e o cabeçalho do bloco passam a enumerar as formas medidas, cada uma com fonte, e declaram que outra forma sem fonte é pendência da B-144. Medido no candidato: 745/745, 1129/1129, 2660/2660, `lint` e `typecheck` 0, 42/42 mutantes, 4/745 vermelhos com o código de `3cef6d9`, 0 perdida no corpus de 91.630 fontes contra `5d7b0cc`, `f1be0af` e `3cef6d9`, numstat 273/15 contra `5d7b0cc` e 54/35 contra `3cef6d9`. Subseção "Iteração 3" fixada com a regra de parada ditada pelo orquestrador; linha B-144 e trocas de B-123 e B-140 propostas. Status: InReview → InProgress. |
+| 2026-12-14 | `@dev` (Dex) | Iteração 3: diff exato aplicado por script sobre `3cef6d9` (arquivo idêntico ao candidato do `@po`). Vermelho 4/745 com o código de `3cef6d9`; verde 745/745, pasta 1129/1129; `npm test` 2660/2660 com "Piso de cobertura: OK." (base `5d7b0cc`); `lint` e `typecheck` 0; `check:migrations` PASS; numstat 273/15 contra `5d7b0cc` e 54/35 contra `3cef6d9`; 42/42 mutantes mortos (M38 a M41 inclusos); 0 falso positivo; 0 invisível literal. Status: InReview. |

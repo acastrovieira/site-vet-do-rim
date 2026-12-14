@@ -1577,8 +1577,8 @@ test('REL-FIX-096 AC3: comentário #c sem espaço, recuado ou depois de tabulaç
   const nameRule = 'nome de grupo fora da forma (regra do nome, REL-FIX-017)'
   const shapeName = 'nome de grupo fora da forma (6 espaços, nome sozinho antes dos dois-pontos)'
   // Sintéticas; CR, tabulação, U+2028 e U+2029 só por escape. Em H1, H3 e H4 a forma do arquivo já recusa - x na linha 7
-  // e a entrada da regra do nome, na mesma linha, não se repete; com os mutantes de `kept` da story REL-FIX-096 ela
-  // aparece em outra linha (details muda).
+  // e a entrada da regra do nome, na mesma linha, não se repete; com Q18 (em H1), K1 (em H3 e H4) e K2 (em H4), mutantes
+  // de `kept` da story REL-FIX-096, ela aparece também na linha 6 (details muda).
   const tail = '    directory: /web\n    groups:\n'
   const before = (comment: string) => `version: 2\nupdates:\n${comment}\n  - package-ecosystem: npm\n${tail}      - x\n`
   const joined = (separator: string) => `version: 2\nupdates:\n  - package-ecosystem: docker${separator}  - package-ecosystem: npm\n${tail}# c\n      - x\n`

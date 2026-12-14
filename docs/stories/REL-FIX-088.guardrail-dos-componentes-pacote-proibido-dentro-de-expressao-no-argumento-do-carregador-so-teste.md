@@ -1,6 +1,6 @@
 # REL-FIX-088 — Guardrail dos componentes: o pacote `react-error-boundary` dentro de uma expressão no argumento de `import()` e `require()` (só teste)
 
-**Status:** Draft (2026-12-14)
+**Status:** Ready (2026-12-14; GO 9/10 do `@po`, ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o Desenho)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-128** de `docs/plano-conclusao-2026-12.md:178` (o que o `@po` achou no ataque da validação da `REL-FIX-083`, B-119; a regra é anterior: `REL-FIX-070` (1)). Story de origem: `docs/stories/REL-FIX-083.guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.md` (Done, mesclada, `1097db7`), com as "Decisões do `@po`" (a D3 e o `[AUTO-DECISION]` que mandou esta forma para a B-128) e a "Decisão do `@po` pós-gate"; gate `docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml` (`closure_proposals.linha_b_128`, "sem mudança").
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -88,8 +88,14 @@ Cada linha é um arquivo real plantado em `src/components/zz/` (`export const m 
 | a27 | `cond ? 'react-error-boundary/dist/x' : './x'` | 0 | `"./x" \| "react-error-boundary/dist/x"` |
 | a28 | `v as 'react-error-boundary'` (o pacote só na anotação de tipo) | 0 | `"react-error-boundary"` |
 | a29 | ``String.raw`react-error-boundary` `` (template marcado) | 0 | `string` |
+| a30 | `` `react-error-boundary${''}` `` (cabeça de template com substituição; `@po`) | 0 | não medido |
+| a31 | `` `${''}react-error-boundary` `` (cauda; `@po`) | 0 | não medido |
+| a32 | `` `${''}react-error-boundary${''}` `` (meio; `@po`) | 0 | não medido |
+| a33 | `` `react-error-boundary${'-x'}` `` (cabeça igual ao pacote que monta outro nome; custo aceito; `@po`) | 0 | não medido |
 
-Resumo medido (87 arquivos reais, 29 argumentos × `import`, `require`, `module.require`): `tsc` barra **15** (os 5 argumentos a4, a5, a14, a15, a17 × 3 chamadores, todos com literal à esquerda de `,`, `||` ou `??`); `eslint` barra **29** (todos os `require(`; **nenhum** `import(` nem `module.require(`: o projeto proíbe `require(` por regra, não o pacote); **passam nos três (guardrail, `tsc` e `eslint`): 48** (24 com `import(`, 24 com `module.require(`). Com `import(`: **24 de 29** passam em tudo. Formas fora da tabela, plantadas: `import((f(), PKG))` e `module.require((f(), PKG))` (E01, E02), `import(v as PKG)` (E03) e `module.require(true ? PKG : './x')` (E08) passam nos três; `(require)(c ? PKG : './x')` (E07) só o `eslint` barra.
+Linhas a30 a a33 acrescentadas pelo `@po` (D3): "hoje" medido na sonda (0 de 20 nos 5 chamadores, base `39552e2`; 0 de 20 também com o protótipo do `@sm`) e como arquivo real com `import`, `require` e `module.require` (12 arquivos: `tsc` 0 nos 12; `eslint` só barra os 4 `require(`; varredura real de hoje 0, com o desenho do `@po` 12 de 12). O tipo não foi medido.
+
+Resumo medido do `@sm` (87 arquivos reais, 29 argumentos × `import`, `require`, `module.require`): `tsc` barra **15** (os 5 argumentos a4, a5, a14, a15, a17 × 3 chamadores, todos com literal à esquerda de `,`, `||` ou `??`); `eslint` barra **29** (todos os `require(`; **nenhum** `import(` nem `module.require(`: o projeto proíbe `require(` por regra, não o pacote); **passam nos três (guardrail, `tsc` e `eslint`): 48** (24 com `import(`, 24 com `module.require(`). Com `import(`: **24 de 29** passam em tudo. Formas fora da tabela, plantadas: `import((f(), PKG))` e `module.require((f(), PKG))` (E01, E02), `import(v as PKG)` (E03) e `module.require(true ? PKG : './x')` (E08) passam nos três; `(require)(c ? PKG : './x')` (E07) só o `eslint` barra.
 
 **O que o `typescript` resolve** (sobre `import(…)`, `ts.createProgram` e o `TypeChecker`): em **13 de 29** o tipo do argumento ainda carrega o texto do pacote (a1 a a4, a6, a7, a9, a11, a14, a17, a23, a27, a28) e em **14** vira `string` (a8, a10, a12, a13, a16, a18 a22, a24 a26, a29); a5 e a15 resolvem para `"./ok"` e `"./x"` (o pacote é lido e descartado). Um desenho por tipo não fecha a classe (as duas pontas de `as string`, concatenação, função invocada, índice, objeto e `String(…)` apagam o texto) e exigiria `ts.createProgram` com resolução de módulos num guardrail que lê só texto.
 
@@ -107,7 +113,7 @@ Nota medida: `import('react-error-boundary')` com o literal sozinho (controle) j
 
 ## Valor
 
-O guardrail é a única barreira automática contra o motivo de um erro aparecer na tela do veterinário ou do tutor (invariante 7). A regra (1) da `REL-FIX-070` fecha a porta do pacote proibido para a forma direta e para as formas embrulhadas por parênteses, `as`, `satisfies`, `<T>` e `!`; o furo da B-128 é a mesma porta aberta ao lado. Fechar custa uma condição no verificador e quatro testes, com falso positivo **0** no código real (medido), e o comentário de limites deixa de afirmar o contrário.
+O guardrail é a única barreira automática contra o motivo de um erro aparecer na tela do veterinário ou do tutor (invariante 7). A regra (1) da `REL-FIX-070` fecha a porta do pacote proibido para a forma direta e para as formas embrulhadas por parênteses, `as`, `satisfies`, `<T>` e `!`; o furo da B-128 é a mesma porta aberta ao lado. Fechar custa uma condição no verificador e quatro testes, com falso positivo **0** no código real (medido: 427 arquivos de `src` e `tests`), e o comentário de limites deixa de afirmar o contrário.
 
 ## Desenho (proposta do `@sm`; "Decisões do `@po`", quando houver, prevalecem)
 
@@ -132,7 +138,7 @@ Princípios: **falhar fechado**; a **regra mais simples** que feche a classe sem
 - Ler todos os argumentos (`M12`) não é necessário: o 2º argumento de `import()` é objeto de opções, não especificador (E06).
 - O motivo é **próprio** (`LOADER_ARGUMENT_PROBLEM`, com `conserto:`), no mesmo formato `arquivo:linha: motivo; conserto: …` do `bad` (o teste lê o trecho antes do primeiro `;`, como `rf83Head`). Com o motivo da `REL-FIX-041 AC4` não dá para provar que a regra nova é a que disparou (`M14`).
 
-**Protótipo (referência, não é a implementação; completo em `proto.diff`):**
+**Protótipo (referência, não é a implementação; completo em `proto.diff`). O predicado mudou pela D3 do `@po` (`ts.isStringLiteral(part) || ts.isTemplateLiteralToken(part)`); ver "Textos exatos e regra de parada do gate":**
 
 ```ts
 /** REL-FIX-088 (B-128): o pacote proibido como texto em qualquer ponto do 1º argumento de import() ou require() (condicional, vírgula, ||, ??, função invocada na hora). */
@@ -144,6 +150,8 @@ if (ts.isCallExpression(node) && loaded && !ts.isStringLiteralLike(loaded) && [n
 ```
 
 ### Limite que fica declarado (L11)
+
+Atualizado pela D4 do `@po`: entram também o nome em expressão regular ou em texto JSX e o texto do pacote fora do 1º argumento (enum, objeto); texto em "Textos exatos e regra de parada do gate".
 
 O 2º argumento, o ajudante do projeto (E04), o pacote em tipo de importação sem chamada (T1, T2) e o pacote montado ou em variável (L8): ver "Texto exato dos comentários". Nenhum tem ocorrência no código de hoje; E04, T1 e T2 não são "dentro de uma expressão no argumento" e são anteriores a esta story.
 
@@ -164,22 +172,24 @@ Regras de convivência: (1) a B-130 não reintroduz a frase "o pacote dentro de 
 
 Todos em `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (e na story). Amostras sintéticas, sem PII, como **texto**. Constantes: `RF41_MODULE = 'src/components/x/reexporta.ts'` (`:1279`), `RF70_NEXT_TS = 'src/app/x/error.ts'` (`:1462`), `RF70_MODULE_PROBLEM` (`:1464`), `assertAccused` (`:1283`), `assertClean` (`:1290`), `rf83Head` (`:1661`), `rf70Legit` (`:1497`), `rf83Legit` (`:1659`).
 
-1. **AC1 (acusadas).** O teste `REL-FIX-088 AC1` acusa com `LOADER_ARGUMENT_PROBLEM` (`assertAccused`, o motivo novo em cada chamada) cada um dos **29 argumentos da tabela** (a1 a a29, texto letra a letra acima, com `PKG` = `'react-error-boundary'`) em **cada um dos 5 chamadores** `import`, `require`, `module.require`, `(require)` e `x.require`: `export const m = <chamador>(<argumento>)\n` em `RF41_MODULE` (**145 fontes**; hoje **0 de 145**, medido). Mais: (a) **arquivo e linha da chamada, um problema só**: `export const a = 1\n\nexport const m = import(\n  cond\n    ? 'react-error-boundary'\n    : 'react-error-boundary',\n)\n` dá exatamente `[ 'src/components/x/reexporta.ts:3: react-error-boundary dentro de uma expressão no argumento de import() ou require' ]` (por `rf83Head`); (b) `export const m = import(import('react-error-boundary'))\n` dá **2** problemas (um por chamada, custo aceito); (c) `export const m = import(cond ? 'react-error-boundary' : './x')\n` acusada também em `src/app/x/error.ts` (`RF70_NEXT_TS`) e em `src/components/x/reexporta.tsx`.
-2. **AC2 (controles limpos e o literal sozinho).** O teste `REL-FIX-088 AC2` passa em `assertClean`: **c1** `export const m = import(cond ? './a' : './b')\n`; **c2** ``export const m = import(`./x/${n}`)\n``; **c3** `export const m = import(x)\n`; **c4** `export const m = import(cond ? 'react-error-boundary-x' : './x')\n`; **c5** `export const m = require(v || 'react-error-boundary-x')\n`; **c6** `export const o = { lib: 'react-error-boundary', p: cond ? 'react-error-boundary' : './x' }\n`; **c7** `export const o = { ['react-error-boundary']: 1 }\n`; mais `rf70Legit('R-L9', 'R-L10')` e `rf83Legit('R-L17')` (hoje e depois: 0 problema). O literal sozinho segue com **um só** problema e o motivo da `REL-FIX-070`: `export const a = 1\n\nexport const m = import('react-error-boundary' as string)\n` dá `['src/components/x/reexporta.ts:3: ' + RF70_MODULE_PROBLEM]` e `export const m = require('react-error-boundary')\n` dá `['src/components/x/reexporta.ts:1: ' + RF70_MODULE_PROBLEM]`.
-3. **AC3 (limites declarados seguem passando).** O teste `REL-FIX-088 AC3` passa em `assertClean`: **l1** `const p = 'react-error-boundary'\nexport const m = import(p)\n`; **l2** `export const m = import('react-' + 'error-boundary')\n`; **l3** ``export const m = import(`react-error-${'boundary'}`)\n``; **l4** `const load = (p: string) => import(p)\nexport const m = load('react-error-boundary')\n`; **l5** `export type T = import('react-error-boundary').ErrorBoundary\nexport type U = typeof import('react-error-boundary')\n`; **l6** `export const m = import(x, { with: { t: 'react-error-boundary' } })\n`. Cada limite que o L11 diz que passa tem uma amostra aqui: se um deles passar a reprovar, o teste cai e o L11 muda junto (é para a frase não ficar falsa).
-4. **AC4 (comentário de limites).** O teste `REL-FIX-088 AC4` lê o próprio arquivo e exige: o L10 não contém mais `import(true ? pacote : './x'), B-128)`; o L10 contém `não fica mais fora`, `LOADER_ARGUMENT_PROBLEM` e `L11`; existe `// L11. ` com os termos `REL-FIX-088`, `B-128`, `L9`, `LOADER_ARGUMENT_PROBLEM`, `loaded`, `loaderCall`, `REL-FIX-041 AC4`, `REL-FIX-070 AC5`, `ajudante`, `tipo de importação`, `2º argumento`, `L8` e `import(import(pacote))`. O texto é o da seção "Texto exato dos comentários".
+1. **AC1 (acusadas).** O teste `REL-FIX-088 AC1` acusa com `LOADER_ARGUMENT_PROBLEM` (`assertAccused`, o motivo novo em cada chamada) cada um dos **33 argumentos da tabela** (a1 a a33, texto letra a letra acima, com `PKG` = `'react-error-boundary'`; a30 a a33 pela D3 do `@po`) em **cada um dos 5 chamadores** `import`, `require`, `module.require`, `(require)` e `x.require`: `export const m = <chamador>(<argumento>)\n` em `RF41_MODULE` (**165 fontes**; hoje **0 de 165**, medido pelo `@po`; o protótipo do `@sm` acusa 145 e deixa as 20 de a30 a a33). Mais: (a) **arquivo e linha da chamada, um problema só**: `export const a = 1\n\nexport const m = import(\n  cond\n    ? 'react-error-boundary'\n    : 'react-error-boundary',\n)\n` dá exatamente `[ 'src/components/x/reexporta.ts:3: react-error-boundary dentro de uma expressão no argumento de import() ou require' ]` (por `rf83Head`); (b) `export const m = import(import('react-error-boundary'))\n` dá **2** problemas (um por chamada, custo aceito); (c) `export const m = import(cond ? 'react-error-boundary' : './x')\n` acusada também em `src/app/x/error.ts` (`RF70_NEXT_TS`) e em `src/components/x/reexporta.tsx`.
+2. **AC2 (controles limpos e o literal sozinho).** O teste `REL-FIX-088 AC2` passa em `assertClean`: **c1** `export const m = import(cond ? './a' : './b')\n`; **c2** ``export const m = import(`./x/${n}`)\n``; **c3** `export const m = import(x)\n`; **c4** `export const m = import(cond ? 'react-error-boundary-x' : './x')\n`; **c5** `export const m = require(v || 'react-error-boundary-x')\n`; **c6** `export const o = { lib: 'react-error-boundary', p: cond ? 'react-error-boundary' : './x' }\n`; **c7** `export const o = { ['react-error-boundary']: 1 }\n`; **c8** `export const m = pick(cond ? 'react-error-boundary' : './x')\n` (chamada que não carrega módulo; D7 do `@po`, mata o `M13b`); mais `rf70Legit('R-L9', 'R-L10')` e `rf83Legit('R-L17')` (hoje e depois: 0 problema). O literal sozinho segue com **um só** problema e o motivo da `REL-FIX-070`: `export const a = 1\n\nexport const m = import('react-error-boundary' as string)\n` dá `['src/components/x/reexporta.ts:3: ' + RF70_MODULE_PROBLEM]` e `export const m = require('react-error-boundary')\n` dá `['src/components/x/reexporta.ts:1: ' + RF70_MODULE_PROBLEM]`.
+3. **AC3 (limites declarados seguem passando).** O teste `REL-FIX-088 AC3` passa em `assertClean`: **l1** `const p = 'react-error-boundary'\nexport const m = import(p)\n`; **l2** `export const m = import('react-' + 'error-boundary')\n`; **l3** ``export const m = import(`react-error-${'boundary'}`)\n``; **l4** `const load = (p: string) => import(p)\nexport const m = load('react-error-boundary')\n`; **l5** `export type T = import('react-error-boundary').ErrorBoundary\nexport type U = typeof import('react-error-boundary')\n`; **l6** `export const m = import(x, { with: { t: 'react-error-boundary' } })\n`; **l7** `export const m = import(/react-error-boundary/.source)\n`; **l8** em `src/components/x/reexporta.tsx`: `export const m = import(String((<>react-error-boundary</>).props.children))\n`; **l9** `enum E { P = 'react-error-boundary' }\nexport const m = import(E.P)\n`; **l10** `const o = { p: 'react-error-boundary' }\nexport const m = import(o.p)\n` (l7 a l10 pela D4 e D7 do `@po`; hoje e depois: 0 problema, medido). Cada limite que o L11 diz que passa tem uma amostra aqui: se um deles passar a reprovar, o teste cai e o L11 muda junto (é para a frase não ficar falsa).
+4. **AC4 (comentário de limites).** O teste `REL-FIX-088 AC4` lê o próprio arquivo e exige: o L10 não contém mais `import(true ? pacote : './x'), B-128)`; o L10 contém `não fica mais fora`, `LOADER_ARGUMENT_PROBLEM` e `L11`; existe `// L11. ` com os termos `REL-FIX-088`, `B-128`, `L9`, `LOADER_ARGUMENT_PROBLEM`, `loaded`, `loaderCall`, `REL-FIX-041 AC4`, `REL-FIX-070 AC5`, `ajudante`, `tipo de importação`, `2º argumento`, `L8`, `import(import(pacote))`, `pedaço de template`, `expressão regular`, `texto JSX`, `fora do 1º argumento` e `B-139` (cada termo aparece **uma vez** no L11, para o mutante que o tira morrer). O texto é o da seção "Textos exatos e regra de parada do gate" (o `@po`), que substitui "Texto exato dos comentários".
 5. **AC5 (mensagem de falha com arquivo, linha e o que fazer).** O problema novo é `<arquivo>:<linha da chamada>: react-error-boundary dentro de uma expressão no argumento de import() ou require; conserto: não carregue o pacote; adotá-lo exige story com regra própria (L6)`: arquivo, linha, motivo e o que fazer. O trecho antes do primeiro `;` é `arquivo:linha: motivo` (o AC1 (a) o confere). Sem `FIX_HINT` (`:41`), que fala de função da lista de erros e engana aqui (precedente: `NEXT_COMPUTED_KEY_PROBLEM` e `LOADER_PROBLEM` não o usam).
 6. **AC6 (totais só crescendo).** `grep -c '^test('` de **34** para **38**; arquivo mais `guardrails-sem-import` de **37** para **41**; pasta `guardrails` de **924** para **928**; `npm test` de **2455** para **2459** ("2455 + 4"). Se o `main` andar antes, medir de novo a base: "base mais 4".
-7. **AC7 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main -- web/tests/unit/guardrails/erros-nos-componentes.test.ts` mostra só linhas `+`, **exceto uma**: o L10 (`:17`), trocado só no texto dos dois fragmentos descritos; nenhum `skip`, `todo` ou `only`; os 34 testes de hoje seguem, mesmos nomes, mesma ordem e mesmas asserções; `loaded`, `moduleSpec`, `unwrap`, `loaderCall`, `isForbiddenBoundaryModule`, `FORBIDDEN_BOUNDARY_MODULE` e `RF70_MODULE_PROBLEM` sem edição; os testes da `REL-FIX-027`, `041`, `070` e `083` passam **sem edição**. (Medido no protótipo: `+103 -1`.)
+7. **AC7 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main -- web/tests/unit/guardrails/erros-nos-componentes.test.ts` mostra só linhas `+`, **exceto uma**: o L10 (`:17`), trocado só no texto dos dois fragmentos descritos; nenhum `skip`, `todo` ou `only`; os 34 testes de hoje seguem, mesmos nomes, mesma ordem e mesmas asserções; `loaded`, `moduleSpec`, `unwrap`, `loaderCall`, `isForbiddenBoundaryModule`, `FORBIDDEN_BOUNDARY_MODULE` e `RF70_MODULE_PROBLEM` sem edição; os testes da `REL-FIX-027`, `041`, `070` e `083` passam **sem edição**. (Medido no protótipo do `@sm`: `+103 -1`; no do `@po`: `+112 -1`.)
 8. **AC8 (regra da casa).** `guardrails-sem-import.test.ts` verde sem edição (o arquivo não tem `require(` nem `createRequire(` como código: as amostras são texto); o arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path`, `node:test` e `typescript`; cabeçalho de guardrail (`:1-5`) intacto.
 9. **AC9 (falso positivo zero, sem exceção).** A regra devolve `[]` sobre o código real: `REL-FIX-027 AC8/AC10` verde (119 arquivos, 0 problema), sem lista de exceção, mínimo ou âncora nova ou mexida.
-10. **AC10 (cada forma cai pela regra certa, medido).** Cada mutante da tabela, aplicado **um por vez** em cópia `git archive HEAD` do repositório inteiro, deixa vermelho o teste `REL-FIX-088` do seu AC (e os existentes onde a tabela diz), com a mensagem da regra (`não acusado por "react-error-boundary dentro de uma expressão…"`, o legítimo pelo rótulo, ou `L11 sem "…"`), e **não** com "trecho não encontrado". O `@dev` registra `falhou/total` e o teste que caiu.
-11. **AC11 (vermelho antes do verde).** Com o verificador de hoje, as duas constantes e os quatro testes: caem `AC1` e `AC4`; `AC2` e `AC3` ficam verdes **por desenho** (descrevem o que já passa e deve seguir passando; o vermelho deles são os mutantes `M4`, `M12` e `M13`). Medido no protótipo final (sem a regra e sem o L10/L11): 39 de 41 passam, 2 caem (`AC1` e `AC4`). O `@dev` registra.
+10. **AC10 (cada forma cai pela regra certa, medido).** Cada mutante da tabela (a do `@po`, em "Mutantes que `@dev` e `@qa` devem matar"), aplicado **um por vez** em cópia `git archive HEAD` do repositório inteiro, deixa vermelho o teste `REL-FIX-088` do seu AC (e os existentes onde a tabela diz), com a mensagem da regra (`não acusado por "react-error-boundary dentro de uma expressão…"`, o legítimo pelo rótulo, ou `L11 sem "…"`), e **não** com "trecho não encontrado". O `@dev` registra `falhou/total` e o teste que caiu.
+11. **AC11 (vermelho antes do verde).** Com o verificador de hoje, as duas constantes e os quatro testes: caem `AC1` e `AC4`; `AC2` e `AC3` ficam verdes **por desenho** (descrevem o que já passa e deve seguir passando; o vermelho deles são os mutantes `M4`, `M12` e `M13`). Medido no protótipo final do `@sm` e reconferido no do `@po` (sem a regra e sem o L10/L11): 39 de 41 passam, 2 caem (`AC1` e `AC4`). O `@dev` registra.
 12. **AC12 (nada fora do arquivo de teste).** `git diff --stat origin/main` mostra só o arquivo de teste e esta story (e, no fim, o gate do `@qa` e o plano, do orquestrador). Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/` nem em outro teste.
 13. **AC13 (sem caractere invisível literal).** Nenhum dos dois arquivos tocados tem caractere de categoria Unicode `Cf`, `Zs` fora de U+0020 nem CR (varredura por script Python; o `REL-FIX-027 AC24 (b)` já vigia o arquivo de teste). Caractere especial em amostra entra por escape.
 14. **AC14 (gate de saída).** Da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." na saída; `git status --porcelain` limpo ao fim.
 
 ## Texto exato dos comentários
+
+**Substituída** pela seção "Textos exatos e regra de parada do gate" (decisões do `@po`: L11, constantes e comentários mudaram); mantida como registro do `@sm`. O `@dev` segue a do `@po`.
 
 Toda frase abaixo foi conferida no protótipo (cada trecho tem teste ou execução, na coluna da direita). Se a estrutura do código do `@dev` for diferente, a frase muda junto, e o `AC4` e o `AC3` seguram os termos e os limites.
 
@@ -237,33 +247,41 @@ Comentário que **não** se escreve: "sem tirar o da fronteira" (o teste só con
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
-Cada mutante aplicado **sozinho** ao verificador **depois** dos acréscimos (contagem 1 do trecho trocado conferida por script). Resultado medido no protótipo (cópia de `39552e2`; arquivo mais `guardrails-sem-import` = 41 testes): "morto (1/41)" = cai 1 teste.
+Tabela do `@po` (substitui a do `@sm`). Cada mutante aplicado **sozinho** ao arquivo **depois** dos acréscimos (desenho do `@po`), com contagem do trecho trocado conferida por script (x1 em todos, salvo o M27, x3, o mesmo `; B-139)` nos três limites). Resultado medido pelo `@po` em cópia de `52b8298` (arquivo mais `guardrails-sem-import` = 41 testes; script em `/tmp/claude-0/s/033409223554/scratchpad/po-b128/mutants.py`, saída em `mutants.txt`). "morto (1/41)" = cai 1 teste, pela mensagem da regra, nunca por "trecho não encontrado".
 
-| # | Mutação | Protótipo | Mata |
+| # | Mutação | `@po` | Mata |
 |---|---|---|---|
-| M1 | sem a regra (`if (false)`) | morto (1/41) | AC1 |
+| M1 | sem a regra (`if (false && …)`) | morto (1/41) | AC1 |
 | M2 | só `import(` (`node.expression.kind === ImportKeyword`) | morto (1/41) | AC1 (`require`, `module.require`, `(require)`, `x.require`) |
-| M3 | só `require` identificador (`ts.isIdentifier(unwrap(node.expression))`) | morto (1/41) | AC1 (`module.require`, `x.require`) |
-| M4 | sem `!ts.isStringLiteralLike(loaded)` (a regra dispara também no literal sozinho) | **morto (3/41)** | `REL-FIX-070 AC5`, `AC1` ((b): o aninhado passa de 2 para 3 problemas) e `AC2` (o literal sozinho com dois problemas) |
-| M5 | lê só `loaded` (sem o tipo do `as`) | morto (1/41) | AC1 (a28) |
-| M6 | sem descer (só o nó do argumento) | morto (1/41) | AC1 |
-| M7 | sem a raiz (só os descendentes) | **vivo (0/41), equivalente**: se `loaded` não é literal, `arguments[0]` também não é, então a raiz nunca é literal | sem ação |
+| M3 | só `import(` e `require` identificador | morto (1/41) | AC1 (`module.require`, `x.require`) |
+| M4 | sem `!ts.isStringLiteralLike(loaded)` | **morto (3/41)** | `REL-FIX-070 AC5`, `AC1` ((b) passa de 2 para 3) e `AC2` (literal sozinho com dois) |
+| M5 | lê só `loaded` (`[loaded, ...descendants(loaded)]`) | morto (1/41) | AC1 (a28) |
+| M6 | sem descer (só `[node.arguments[0]]`) | morto (1/41) | AC1 |
+| M7 | sem a raiz (só os descendentes) | **vivo (0/41), equivalente**: se `loaded` não é literal, `arguments[0]` também não é | sem ação |
 | M8 | só o pacote exato (sem subcaminho) | morto (1/41) | AC1 (a27) |
-| M9 | só `StringLiteral` (sem template sem substituição) | morto (1/41) | AC1 (a11, a29) |
+| M9 | só `ts.isStringLiteral` (sem `ts.isTemplateLiteralToken`) | morto (1/41) | AC1 (a11, a29 a a33) |
 | M10 | linha do literal no lugar da linha da chamada | morto (1/41) | AC1 (a), linha 3 e não 5 |
 | M11 | um problema por literal | morto (1/41) | AC1 (a), pacote duas vezes |
 | M12 | lê todos os argumentos | morto (1/41) | AC3 (l6) |
-| M13 | qualquer chamada com o pacote no argumento (não só carregadora) | morto (1/41) | AC3 (l4) |
-| M14 | motivo da `REL-FIX-070` no lugar do `LOADER_ARGUMENT_PROBLEM` | morto (1/41) | AC1 (`assertAccused` com o motivo novo) |
+| M13 | qualquer chamada, pulando só o `loaded` literal (o do `@sm`) | morto (2/41) | AC2 (c8) e AC3 (l4) |
+| M13b | qualquer chamada, pulando argumento literal (`@po`) | morto (1/41) | AC2 (c8); sem o c8 ficava **vivo** (medido) |
+| M14 | motivo da `REL-FIX-070` no lugar do `LOADER_ARGUMENT_PROBLEM` | morto (1/41) | AC1 |
 | M15 | pula o literal em posição de tipo (`!ts.isLiteralTypeNode(part.parent)`) | morto (1/41) | AC1 (a28) |
 | M16 | sem o `// L11. ` | morto (1/41) | AC4 |
-| M17 | L10 volta a dizer que o pacote em expressão fica fora (`(B-128)` no lugar do trecho novo) | morto (1/41) | AC4 |
-| M18 | L11 sem `ajudante do projeto` | morto (1/41) | AC4 |
+| M17 | L10 volta a pôr o pacote em expressão entre os que ficam fora | morto (1/41) | AC4 |
+| M18 | L11 sem `ajudante` | morto (1/41) | AC4 |
 | M19 | L11 sem `tipo de importação` | morto (1/41) | AC4 |
-| M20 | L11 sem `o 2º argumento` | morto (1/41) | AC4 |
-| **Legítimos (não podem reprovar)** | c1 a c7, R-L9, R-L10, R-L17, `{ lib: 'react-error-boundary' }` (`041 AC4`), fonte real | 0 acusado | AC2, AC9 |
-| **Custos declarados (reprovam por desenho)** | a5 (pacote lido e descartado); `import(v as 'react-error-boundary')`; `import(import(PKG))` com 2 problemas; `require(...[PKG])` com 2 problemas (o `LOADER_PROBLEM` de espalhamento e o novo, regras diferentes) | acusados (medido); 0 no código real | AC4 (L11) |
-| **Limites (seguem passando, declarados)** | E04, E05, E06, T1, T2, L8 (`'react-' + 'error-boundary'`) | passam | AC3, AC4 (L11) |
+| M20 | L11 sem `2º argumento` | morto (1/41) | AC4 |
+| M21 | `ts.isStringLiteralLike` no lugar do predicado (sem cabeça, meio e cauda: o protótipo do `@sm`) | morto (1/41) | AC1 (a30 a a33) |
+| M22 | só cabeça de template (`ts.isStringLiteralLike(part) \|\| ts.isTemplateHead(part)`) | morto (1/41) | AC1 (a31, a32) |
+| M23 | lê também expressão regular (corpo entre as barras) | morto (1/41) | AC3 (l7): o limite declarado não pode virar reprovação sem o L11 mudar |
+| M24 | L11 sem `pedaço de template` | morto (1/41) | AC4 |
+| M25 | L11 sem `expressão regular` e `texto JSX` | morto (1/41) | AC4 |
+| M26 | L11 sem `fora do 1º argumento` | morto (1/41) | AC4 |
+| M27 | L11 sem `B-139` | morto (1/41) | AC4 |
+| **Legítimos (não podem reprovar)** | c1 a c8, R-L9, R-L10, R-L17, `{ lib: 'react-error-boundary' }` (`041 AC4`), fonte real (427 arquivos `.ts/.tsx` de `src` e `tests`: 0 achado da regra nova) | 0 acusado | AC2, AC9 |
+| **Custos declarados (reprovam por desenho)** | a5; a28 e `import(v as 'react-error-boundary')`; a33; `import(import(PKG))` com 2 problemas; `require(...[PKG])` com 2 (o `LOADER_PROBLEM` e o novo) | acusados (medido); 0 no código real | AC1, AC4 (L11) |
+| **Limites (seguem passando, declarados)** | l1 a l10 (E04, E05, E06, T1, T2, L8, expressão regular, texto JSX, enum e objeto fora do argumento) | passam | AC3, AC4 (L11) |
 
 ## Tarefas (ordem TDD)
 
@@ -271,11 +289,11 @@ Cada mutante aplicado **sozinho** ao verificador **depois** dos acréscimos (con
 - [ ] Base: contagens do arquivo (34), do arquivo mais `guardrails-sem-import` (37), da pasta (924) e do `npm test` (2455) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
 - [ ] **Vermelho (AC1, AC4):** as duas constantes, `RF88_PKG`, `RF88_CALLEES`, `RF88_ARGS`, `rf88` e os quatro testes, **sem** a regra e **sem** o L10/L11; ver `AC1` e `AC4` caírem (e `AC2`, `AC3` verdes por desenho).
 - [ ] **Verde:** acrescentar a regra ao lado de `moduleSpec`; ver 41/41; varredura real (`REL-FIX-027 AC8/AC10`) 0 problema.
-- [ ] **Comentários:** as duas trocas do L10, o L11 e os comentários C4 a C7, exatamente como na seção "Texto exato dos comentários"; `AC4` verde.
+- [ ] **Comentários:** a troca do L10, o L11 e os comentários T3 a T5, exatamente como na seção "Textos exatos e regra de parada do gate" (do `@po`); `AC4` verde.
 - [ ] Conferir AC7 (`git diff -U0`: só `+`, salvo o L10), AC6 (contagens), AC8, AC9, AC12, AC13.
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.") e a pasta `guardrails`.
 - [ ] Mutantes (AC10): cada um sozinho em cópia; registrar `falhou/total` e o teste que caiu; apagar a cópia.
-- [ ] Frase a frase do L10 (C1) e do L11 (C2): cada trecho conferido por execução na cabeça (a tabela do C2 é o roteiro).
+- [ ] Frase a frase do L10 (T1) e do L11 (T2): cada trecho conferido por execução na cabeça (a tabela do T2 é o roteiro).
 - [ ] Marcar as caixas, preencher a File List real, o Dev Agent Record e o Change Log.
 
 ## Riscos
@@ -320,7 +338,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | por acréscimo (protótipo: `+103 -1`): `LOADER_ARGUMENT_PROBLEM` e `LOADER_ARGUMENT_HINT` (acima de `FORBIDDEN_BOUNDARY_MODULE`); a condição ao lado de `moduleSpec`; `RF88_PKG`, `RF88_CALLEES`, `RF88_ARGS`, `rf88` e os testes `REL-FIX-088 AC1` a `AC4` (fim do arquivo); o L10 (`:17`, só texto, a única linha `-`) e o L11 novo |
+| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | por acréscimo (protótipo do `@po`: `+112 -1`): `LOADER_ARGUMENT_PROBLEM` e `LOADER_ARGUMENT_HINT` (acima de `FORBIDDEN_BOUNDARY_MODULE`); a condição ao lado de `moduleSpec`; `RF88_PKG`, `RF88_CALLEES`, `RF88_ARGS`, `rf88` e os testes `REL-FIX-088 AC1` a `AC4` (fim do arquivo); o L10 (`:17`, só texto, a única linha `-`) e o L11 novo |
 | `docs/stories/REL-FIX-088.guardrail-dos-componentes-pacote-proibido-dentro-de-expressao-no-argumento-do-carregador-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
 Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
@@ -353,7 +371,9 @@ Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
 9. A linha não diz que `import('react-error-boundary')` sozinho já dá **TS2307** no `typecheck` (pacote não instalado) e as formas com expressão não; defesa de fundo que some se o pacote for instalado.
 10. A linha não cita as formas irmãs medidas aqui: o pacote só na anotação de tipo (`import(v as 'react-error-boundary')`, E03, passa nos três), o ajudante do projeto (E04) e o tipo de importação (T1, T2).
 
-## Texto proposto para o plano
+## Texto proposto para o plano (proposta do `@sm`, substituída)
+
+Substituída pela seção "Texto proposto para o plano" do `@po`, mais abaixo (linha B-139, com expressão regular e texto JSX).
 
 **Linha nova (fora desta story, baixa prioridade; o número é do orquestrador):**
 
@@ -384,8 +404,178 @@ Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
 `[AUTO-DECISION]` `AC3` fixa os limites como testes que passam → motivo: frase "fica fora" que vira falsa em silêncio foi o que mais custou rodadas de gate.
 `[AUTO-DECISION]` Não deduplicar `import(import(PKG))` → motivo: ruído, não burla; mais uma condição e mais um mutante.
 
+## Validação do `@po`
+
+**Veredito: GO 9/10.** Pax (`@po`), 2026-12-14, tarefa `validate-next-story` em modo autônomo, sobre `52b8298` (story Draft em cima de `39552e2`).
+
+**Como foi conferido.** Cópias `git archive HEAD` do repositório inteiro fora da árvore (`/tmp/claude-0/s/033409223554/scratchpad/po-b128/`: `copy-base`, `copy-proto` com o `proto.diff` do `@sm`, `copy-po` com o desenho do `@po`, `copy-plant` para plantio), `web/node_modules` por link, Node v22.23.5. Sonda (`probe.mts`, verificador recortado do arquivo de teste) sobre 213 fontes; plantio de 121 arquivos reais em `src/components/zz/` com `tsc --noEmit -p .`, `eslint` da pasta e a varredura real (`REL-FIX-027 AC8/AC10`); 28 mutantes um por vez; `npm test`, `lint` e `typecheck` da raiz. Nada aplicado na árvore além desta story. Diff do protótipo do `@po`: `po.diff`.
+
+**Afirmações centrais do `@sm`, conferidas por execução:**
+
+| Afirmação | Resultado do `@po` |
+|---|---|
+| As 6 formas da linha passam hoje (L1 a L5, L3b), com `tsc` e `eslint` da tabela | **Confirmado**: sonda 0 de 6; plantadas: L1 0/0, L2 `eslint` (`no-require-imports`), L3 e L3b TS2872, L4 TS2695 e `eslint`, L5 0/0 |
+| 0 de 145 hoje; protótipo 145 de 145 | **Confirmado** na sonda (base 0/145, protótipo do `@sm` 145/145) |
+| 87 arquivos: `tsc` barra 15, `eslint` 29, passam nos três 48 (24 `import`, 24 `module.require`) | **Confirmado** (mesmos números; varredura real de hoje verde com os 87, protótipo do `@sm` acusa 87 de 87) |
+| Protótipo não acusa nada real | **Confirmado**: 0 achado da regra nova em 427 arquivos `.ts/.tsx` de `src` e `tests`; `REL-FIX-027 AC8/AC10` verde |
+| `npm test` 2455 → 2459, pasta 924 → 928, arquivo 34 → 38, `lint` e `typecheck` 0 | **Confirmado** com o protótipo do `@po`: base 2455/2455; `copy-po` 2459/2459, "Piso de cobertura: OK."; pasta `guardrails` 924 → 928; arquivo mais `guardrails-sem-import` 41/41; `npm run lint` 0; `npm run typecheck` 0 |
+| Vermelho antes do verde (AC11): caem só `AC1` e `AC4` | **Confirmado** no desenho do `@po` (39/41) |
+| 20 mutantes mortos, M7 equivalente | **Confirmado com ressalva**: o M13 do `@sm` morre; uma variante mais forte (M13b: qualquer chamada, pulando argumento literal) ficava **viva** sem uma amostra legítima de chamada que não carrega módulo; corrigido com o c8 (D7) |
+
+**Ataque ao desenho recomendado (A).**
+
+(a) **Burla real da mesma classe, deixada pelo protótipo do `@sm`:** o nome inteiro como **cabeça, meio ou cauda de template com substituição** (`` import(`react-error-boundary${''}`) ``, `` `${''}react-error-boundary` ``, `` `${''}react-error-boundary${''}` ``, `` `react-error-boundary/${'dist'}` ``, `` String.raw`react-error-boundary${''}` ``, também dentro de condicional e com escape `\x6f`). O predicado `ts.isStringLiteralLike` só vê `StringLiteral` e template **sem** substituição. Plantadas: `tsc` 0 e `eslint` 0 em todas (`import` e `module.require`); varredura real com o protótipo do `@sm`: passam (0 de 8). Pior: o L11 proposto dizia "template com substituição" entre as formas que reprovam, o que ficaria **falso**. Fechada pela D3 (predicado `ts.isStringLiteral(part) || ts.isTemplateLiteralToken(part)`): 20 de 20 na sonda (a30 a a33 × 5), 8 de 8 plantadas acusadas.
+
+(b) **Mesma família, declaradas como limite (D4):** nome em **expressão regular** convertida (`import(/react-error-boundary/.source)`) e em **texto JSX** (`import(String((<>react-error-boundary</>).props.children))`, `.tsx`): `tsc` 0, `eslint` 0, passam. Motivo do limite: não são literal de texto; o texto do módulo só existe depois de uma conversão em execução (`.source`, `.props.children`), como no L8; fechar pede uma condição por tipo de nó (o M23 mostra que cabe) e uma decisão sobre texto JSX com espaços; 0 ocorrência hoje; vai para a **B-139** com amostra no `AC3` (l7, l8). Texto do pacote **fora do argumento** (`enum E { P = pacote }` e `import(E.P)`; `const o = { p: pacote }` e `import(o.p)`): `tsc` 0, `eslint` 0, passam; é o L8 (variável), agora dito com todas as letras no L11 e fixado no `AC3` (l9, l10).
+
+(c) **Seguem acusadas sem ajuste** (sonda): escape `\x6f` em literal, `require?.(…)`, `module?.require(…)`, `module['require'](…)` (mais o `LOADER_PROBLEM` da 083), `await` no argumento, `satisfies` com o tipo do pacote, valor padrão de parâmetro em função invocada, chave de objeto de texto ou computada dentro do argumento, espalhamento `import(...[c ? pacote : x])` (2 problemas, custo da story). **Não são burla:** `import('./x' as 'react-error-boundary')` (o valor é `'./x'`), `import.meta.resolve(…)` (não carrega), `new Function(…)` (L4).
+
+(d) **Falso positivo plausível:** nenhum achado no código real (427 arquivos). Legítimos conferidos limpos: `import(cond ? './a' : './b')`, `` import(`./locales/${lang}.json`) ``, `import(pick('./x', 'react-error-boundary não instalado'))` (texto diferente do pacote), `import('./x').catch(() => pacote)` (fora do argumento), `'react-error-boundary-x'`, `'./react-error-boundary'`, `` `./react-error-boundary/${n}` ``, opções `{ with: { type: 'json' } }`. Custos reais (todos declarados): pacote lido e descartado (a5), pacote só no tipo (a28, `v as pacote`: **não é burla**, o valor é `v`; é custo, não fechamento da E03), cabeça de template igual ao pacote que monta outro nome (a33).
+
+**Checklist de 10 pontos (`story-lifecycle`):**
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título claro e objetivo | 1 | forma, arquivo e "só teste" no título |
+| 2 | Descrição completa | 1 | linguagem simples para o dono e `arquivo:linha` conferidos |
+| 3 | ACs testáveis | 1 | cada fonte letra a letra, motivo esperado, linha e contagem |
+| 4 | Escopo (dentro e fora) | 1 | um arquivo de teste; fronteira com a B-130 escrita |
+| 5 | Dependências | 1 | B-119 Done no `main`; base `39552e2` medida |
+| 6 | Estimativa | 1 | 0,1 d, palpite declarado |
+| 7 | Valor | 1 | invariante 7; falso positivo 0 medido |
+| 8 | Riscos | 1 | frase falsa, conflito do L10, dois problemas, defesa de fundo TS2307 |
+| 9 | Critério de pronto | 1 | AC6, AC7, AC11, AC14 |
+| 10 | Alinhamento com a origem | **0** | o desenho deixava a burla do template com substituição (mesma classe que a linha pede fechar) e o L11 proposto afirmava cobri-la; o M13b ficava vivo; corrigido pelas D3 e D7 |
+
+**Total: 9/10, GO.** Nada bloqueia o `@dev`.
+
+## Decisões do `@po` (prevalecem sobre o Desenho)
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **A** (o pacote em qualquer ponto do 1º argumento da chamada carregadora), não B, C, D nem E | A fecha a classe com uma condição e 0 falso positivo real; B reprova código sem relação com o pacote e contradiz o L8; C deixa 165 de 165; D só vê 13 de 29 tipos; E derruba o `REL-FIX-041 AC4` |
+| D2 | **Motivo próprio** `LOADER_ARGUMENT_PROBLEM` com `LOADER_ARGUMENT_HINT`, sem `FIX_HINT` | a linha pede motivo próprio; só ele prova que a regra nova disparou (M14); `FIX_HINT` fala da lista de erros e engana |
+| D3 | **Ler texto e pedaços de template**: o predicado é `(ts.isStringLiteral(part) \|\| ts.isTemplateLiteralToken(part)) && isForbiddenBoundaryModule(part.text)`, sobre `[node.arguments[0], ...descendants(node.arguments[0])]` (sem desembrulhar; a anotação de tipo segue lida); `AC1` ganha a30 a a33 | burla real da classe achada no ataque (cabeça, meio e cauda de template; `tsc` 0, `eslint` 0) e o L11 afirmava "template com substituição"; uma troca de predicado, 0 falso positivo real; ler o tipo é o mais simples (sem filtro) e custa só o pacote no tipo do argumento (custo declarado, não fechamento) |
+| D4 | **Declarar no L11 e abrir a B-139** para o ajudante (E04), o tipo de importação (T1, T2), a expressão regular e o texto JSX; o 2º argumento e o texto fora do argumento (variável, enum, objeto; L8) ficam declarados sem linha | não são literal de texto no 1º argumento; cada um pede desenho próprio; 0 ocorrência hoje; o 2º argumento de `import()` não é especificador e o L8 já é limite antigo |
+| D5 | **B-130 separada, B-128 primeiro** | origem e conserto diferentes; a B-130 tem quatro itens e decisões próprias; só a linha física do L10 (`:17`) sobrepõe, conflito textual simples (regras de convivência em "Fronteira com a B-130") |
+| D6 | **Aceitar** os dois problemas de `import(import(PKG))` e de `require(...[PKG])` | ruído, não burla; deduplicar é mais uma condição e mais um mutante; o aninhado está no L11 |
+| D7 | **Sim, fixar os limites no `AC3`** (l1 a l10, com l7 a l10 novos) e o legítimo **c8** no `AC2` | cada "fica fora" do L11 tem amostra que passa (M23 mostra que o limite morde); o c8 mata o M13b, vivo sem ele |
+| D8 | **Sim**: editar o L10 (`:17`) no lugar, só texto, e acrescentar o L11 | a frase de hoje fica falsa com a story; é a única linha `-` do diff |
+| D9 | **Manter 0,1 d** (palpite, não medido) | uma condição, quatro testes; o protótipo do `@po` roda verde; a D3 troca só o predicado e soma 8 linhas de amostra |
+| D10 | **Sim**: o orquestrador ajusta a linha B-128 no fechamento, a B-130 e cria a B-139 (texto abaixo) | as divergências 1 a 10 do `@sm` foram conferidas (1 a 8 por execução; 9 e 10 por leitura e sonda) |
+
+`[AUTO-DECISION]` Template com substituição → fechar nesta story (motivo: mesma classe, burla real com `tsc` e `eslint` verdes, e o L11 proposto ficaria falso; troca de predicado de uma linha).
+`[AUTO-DECISION]` Expressão regular e texto JSX → limite declarado e B-139 (motivo: o texto só vira especificador por conversão em execução, como o L8; 0 caso hoje; manter a story mínima).
+`[AUTO-DECISION]` M13b vivo → amostra c8 no `AC2` (motivo: um dado de teste, sem mudar a regra).
+
+## Textos exatos e regra de parada do gate
+
+Toda frase abaixo foi conferida no protótipo do `@po` (`copy-po`, 41/41; `po.diff`). O `@dev` escreve **letra a letra**; se a estrutura do código mudar, a frase muda junto e o `@po` é consultado antes do gate.
+
+**T1. L10 (`:17`), a única linha existente que muda.** Uma troca, o resto da linha fica:
+
+| De | Para |
+|---|---|
+| `o pacote em variável (L8), carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4) e o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x'), B-128); (3) typeof error` | `o pacote em variável (L8) e carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4); o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x')) não fica mais fora: reprova com LOADER_ARGUMENT_PROBLEM (L11, B-128); (3) typeof error` |
+
+Sustentação: "não fica mais fora: reprova com LOADER_ARGUMENT_PROBLEM" ← `AC1` a1 (e as 165); M17 (o L10 antigo) morto pelo `AC4`.
+
+**T2. L11 novo** (uma linha, logo depois do L10, antes de `import assert`):
+
+```text
+// L11. A REL-FIX-088 (B-128) estende a regra (1) do L9: react-error-boundary (ou subcaminho dele) como literal de texto ou como pedaço de template (cabeça, meio ou cauda de template com substituição) em qualquer ponto do 1º argumento de import(), require() ou x.require() reprova com LOADER_ARGUMENT_PROBLEM, seja em condicional, vírgula, ||, ??, array, objeto, chamada de função, função invocada na hora, template ou anotação de tipo (v as 'react-error-boundary'); um problema desta regra por chamada, e só quando o argumento, sem os embrulhos de unwrap, não é um literal de texto (o literal sozinho segue com o motivo da REL-FIX-041 AC4, e a REL-FIX-070 AC5 exige um só); onde ampliar: a regra de LOADER_ARGUMENT_PROBLEM em errorUseProblems (ao lado de loaded e moduleSpec) e loaderCall; custos aceitos: reprova também o pacote lido e descartado ((pacote, './ok')) e o template cuja cabeça é o pacote mas que monta outro nome (`react-error-boundary${'-x'}`), e dá um problema por chamada quando uma chamada carregadora está dentro de outra (import(import(pacote))); ficam fora, declarados: o 2º argumento (import(x, { with: … })), o pacote repassado a um ajudante do projeto (const load = (p) => import(p) e load(pacote); B-139), o pacote em tipo de importação sem chamada (import(pacote).ErrorBoundary em posição de tipo; B-139), o nome em expressão regular ou em texto JSX (/react-error-boundary/.source; B-139), o texto do pacote fora do 1º argumento (em variável, enum ou objeto declarados antes) e o pacote montado em tempo de execução (L8).
+```
+
+| Trecho do L11 | Sustentado por |
+|---|---|
+| "como literal de texto ou como pedaço de template (cabeça, meio ou cauda de template com substituição)" | `AC1` a1 a a29 (texto), a30 (cabeça), a31 (cauda), a32 (meio); M9, M21, M22; M24 (termo) |
+| "em qualquer ponto do 1º argumento de import(), require() ou x.require()" | `AC1` × 5 chamadores (`x.require`, `module.require` e `(require)` incluídos); M2, M3, M6 |
+| "seja em condicional, vírgula, \|\|, ??, array, objeto, chamada de função, função invocada na hora, template ou anotação de tipo (v as 'react-error-boundary')" | a1 a a3; a4 a a6; a14 a a16; a17, a18; a21, a25; a22; a24; a19, a20; a23, a29 a a32; a28 (M5, M15) |
+| "um problema desta regra por chamada" | `AC1` (a); M11 |
+| "só quando o argumento, sem os embrulhos de unwrap, não é um literal de texto (o literal sozinho segue com o motivo da REL-FIX-041 AC4, e a REL-FIX-070 AC5 exige um só)" | `AC2` (literal sozinho, um problema, `RF70_MODULE_PROBLEM`); `REL-FIX-070 AC5`; M4 (3/41) |
+| "onde ampliar: a regra de LOADER_ARGUMENT_PROBLEM em errorUseProblems (ao lado de loaded e moduleSpec) e loaderCall" | leitura do diff (a regra fica logo depois do `if` de `moduleSpec`); `AC4` (termos) |
+| "custos aceitos: reprova também o pacote lido e descartado ((pacote, './ok'))" | a5 |
+| "e o template cuja cabeça é o pacote mas que monta outro nome (`react-error-boundary${'-x'}`)" | a33 |
+| "e dá um problema por chamada quando uma chamada carregadora está dentro de outra (import(import(pacote)))" | `AC1` (b): exatamente 2 |
+| "o 2º argumento (import(x, { with: … }))" | `AC3` l6; M12; M20 |
+| "o pacote repassado a um ajudante do projeto (const load = (p) => import(p) e load(pacote); B-139)" | `AC3` l4; M13; M18 |
+| "o pacote em tipo de importação sem chamada (import(pacote).ErrorBoundary em posição de tipo; B-139)" | `AC3` l5; M19 |
+| "o nome em expressão regular ou em texto JSX (/react-error-boundary/.source; B-139)" | `AC3` l7, l8; M23; M25 |
+| "o texto do pacote fora do 1º argumento (em variável, enum ou objeto declarados antes)" | `AC3` l1, l9, l10; M26 |
+| "e o pacote montado em tempo de execução (L8)" | `AC3` l2, l3 |
+
+**T3. Constantes** (acima de `FORBIDDEN_BOUNDARY_MODULE`, `:171`):
+
+```ts
+/** REL-FIX-088 (B-128): motivo do pacote proibido como literal de texto ou pedaço de template dentro de uma expressão no 1º argumento de import(), require() ou x.require() (o literal sozinho segue com o motivo da REL-FIX-041 AC4; L11). */
+const LOADER_ARGUMENT_PROBLEM = 'react-error-boundary dentro de uma expressão no argumento de import() ou require'
+const LOADER_ARGUMENT_HINT = 'conserto: não carregue o pacote; adotá-lo exige story com regra própria (L6)'
+```
+
+Sustentação: `AC1` (motivo e linha por `rf83Head`), `AC2` (literal sozinho com o motivo da 070), `AC5`; M14.
+
+**T4. Regra e comentário** (no laço do `AC21 (c)`, logo depois do `if` de `moduleSpec`):
+
+```ts
+    // REL-FIX-088 (B-128): o pacote como literal de texto ou pedaço de template dentro de uma expressão no 1º argumento (o literal sozinho já é acusado acima); um problema por chamada.
+    if (ts.isCallExpression(node) && loaded && !ts.isStringLiteralLike(loaded) && [node.arguments[0], ...descendants(node.arguments[0])].some((part) => (ts.isStringLiteral(part) || ts.isTemplateLiteralToken(part)) && isForbiddenBoundaryModule(part.text))) problems.push(`${file}:${lineOf(node)}: ${LOADER_ARGUMENT_PROBLEM}; ${LOADER_ARGUMENT_HINT}`)
+```
+
+A forma do código é do `@dev`; o comentário é este. Sustentação: `AC1`, `AC2` (literal sozinho com um só), M4, M11.
+
+**T5. Seção dos testes:** os comentários C6 e C7 do `@sm` ficam **iguais** (cabeçalho `// REL-FIX-088 (B-128): o pacote proibido dentro de uma expressão no argumento de import(), require() e x.require()`; `/** Chamadores carregadores (o texto antes do parêntese): loaderCall, depois dos embrulhos de unwrap. */`; `/** Cada forma é o 1º argumento; todas passavam no guardrail antes da REL-FIX-088 (a coluna "hoje" da story). */` (medido: 0 de 165); `// Arquivo e linha da chamada (não do literal), e um só problema por chamada mesmo com o pacote duas vezes.`; `// Uma chamada carregadora dentro de outra: um problema por chamada (custo aceito, L11).`; `// A regra não depende do caminho nem da extensão: vale em fronteira do Next e em .tsx.`). Rótulos das amostras novas: `a30 cabeça de template com substituição`, `a31 cauda de template com substituição`, `a32 meio de template com substituição`, `a33 cabeça de template que monta outro nome (custo aceito, L11)`, `c8 o pacote em expressão no argumento de chamada que não carrega módulo`, `l7 o nome em expressão regular (B-139)`, `l8 o nome em texto JSX (B-139)`, `l9 o pacote em enum declarado antes`, `l10 o pacote em objeto declarado antes`. Não escrever "fecha toda forma de carregar o pacote" nem "sem tirar o da fronteira".
+
+**T6. Células que vão para o `main` (story):** "Valor" passa a terminar assim: "Fechar custa uma condição no verificador e quatro testes, com falso positivo **0** no código real (medido: 427 arquivos de `src` e `tests`), e o comentário de limites deixa de afirmar o contrário." (sustentado pela varredura do `@po` e pelo `AC9`). A coluna "o que cobre" do fechamento da B-128 no plano: "o pacote como literal de texto ou pedaço de template em qualquer ponto do 1º argumento de `import()`, `require()` e `x.require()` reprova com `LOADER_ARGUMENT_PROBLEM` (33 formas × 5 chamadores, 165 fontes, 0 antes); ajudante, tipo de importação, expressão regular e texto JSX declarados no L11 (B-139)" (sustentado por `AC1`, `AC3`, `AC4`).
+
+### Regra de parada do gate
+
+Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (só estes):
+1. **Frase falsa que vai para o `main`:** qualquer trecho de T1 a T6 (ou outro comentário novo) que uma execução desminta (forma que o texto diz reprovar e passa, ou que diz ficar fora e reprova).
+2. **Regressão contra o `main`:** teste existente vermelho; `lint`, `typecheck` ou `npm test` vermelhos; "Piso de cobertura" falhando; achado no código real (`AC9`); diff fora do arquivo de teste e da story (`AC12`).
+3. **Teste removido, pulado ou afrouxado:** qualquer `-` no diff além do L10, `skip`/`todo`/`only`, asserção existente editada, amostra do `AC1` a `AC3` tirada.
+4. **Burla da classe que a story fecha:** o nome `react-error-boundary` (ou subcaminho) inteiro como literal de texto ou pedaço de template em qualquer ponto do 1º argumento de uma chamada que `loaderCall` reconhece, e a chamada não acusada por nenhuma regra.
+5. Mutante **da tabela** vivo e não equivalente (falta de amostra que a story prometeu).
+
+**Não pede iteração** (vai para linha nova do plano, ou para a B-139, ou fica no gate como observação):
+- cobertura que falta **sem** frase falsa (forma nova fora da classe acima, ainda não declarada: o L11 ganha o trecho na linha nova);
+- mutante vivo **fora** da tabela e fora da classe, ou equivalente;
+- irmãos declarados como limite no L11 (2º argumento, ajudante, tipo de importação, expressão regular, texto JSX, texto fora do 1º argumento, L8, L4) e custos declarados (a5, a28, a33, dois problemas);
+- frase larga mas verdadeira; números de tempo; CI e CodeRabbit não executados localmente.
+
+**Máximo: 2 iterações do `@dev`** depois do primeiro gate. Se o terceiro gate ainda pedir iteração por um item da lista acima, **escalar ao orquestrador** com o achado (sem terceira iteração automática).
+
+## Pendências registradas
+
+- **B-139** (nova, baixa prioridade): ajudante do projeto, tipo de importação, expressão regular e texto JSX (declarados no L11 desta story, com amostra no `AC3`). Texto pronto abaixo.
+- Limites sem linha: o 2º argumento de `import()` (não é especificador) e o texto fora do 1º argumento (variável, enum, objeto, montagem: o L8, anterior).
+- O tipo (`TypeChecker`) de a30 a a33: não medido, sem efeito na decisão (o desenho não usa tipo).
+
+## Texto proposto para o plano
+
+**B-128, frases corrigidas** (no fechamento, o orquestrador troca na linha):
+1. "(medido pelo `@po` em cópia de `d838e17`, base `9b42d0d`, com o protótipo da B-119)" → "(medido pelo `@po` da B-119 com o protótipo da B-119, base `9b42d0d`; o hash `d838e17` não existe na árvore; reconferido pela `REL-FIX-088` em cópias de `39552e2` e `52b8298`)".
+2. "em `require(true ? … : './x')` só o `lint` barra" → "em `require(true ? … : './x')` só o `lint` barra, porque proíbe todo `require(` (`@typescript-eslint/no-require-imports`), não o pacote; `module.require(true ? … : './x')` passa nos três".
+3. "com OU lógico e `'./x'` só o `typecheck` barra (TS2872)" → "com OU lógico entre dois literais só o `typecheck` barra (TS2872; com `??` e literal à esquerda, TS2869); com variável à esquerda passa nos três com `import(`".
+4. "`require(('./x', …))` e `import([…][0])` passam no guardrail (só sonda)" → "`require(('./x', …))` e `import([…][0])` passam no guardrail (plantados; o `typecheck` barra a vírgula com literal à esquerda, TS2695, e não `(f(), …)`); o nome como cabeça, meio ou cauda de template com substituição também passa (`typecheck` e `lint` verdes, achado do `@po` da B-128)".
+
+**B-130, ajuste:** trocar "Pode ir na mesma story da B-128." por "Vem depois da B-128 (`REL-FIX-088`), em story separada: as duas editam a mesma linha física do L10 (`:17`); quem rebasear mantém as duas edições, e a B-130 não devolve ao L10 o pacote em expressão entre os que ficam fora."
+
+**Linha nova B-139** (6 colunas, 7 barras):
+
+```text
+| B-139 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-088` (B-128), só teste: o nome `react-error-boundary` inteiro no fonte, mas fora de literal de texto ou de pedaço de template no 1º argumento de uma chamada carregadora, passa no guardrail (medido em cópias de `39552e2` e `52b8298` com o protótipo da B-128; (1) medido pelo `@sm`, (3) e (4) plantados pelo `@po` em `src/components/zz/`, com `typecheck` e `lint` verdes): (1) repassado a um ajudante do projeto (`const load = (p: string) => import(p)` e `load('react-error-boundary')`); (2) em tipo de importação sem chamada (`export type T = import('react-error-boundary').ErrorBoundary` e `typeof import('react-error-boundary')`; o `typecheck` só barra com TS2307 enquanto o pacote não está instalado); (3) em expressão regular convertida (`import(/react-error-boundary/.source)`); (4) em texto JSX (`import(String((<>react-error-boundary</>).props.children))`, em `.tsx`). Os quatro ficam declarados no L11 da `REL-FIX-088`, com amostra no `REL-FIX-088 AC3` (l4, l5, l7, l8). Conserto candidato: (1) ler o pacote em argumento de qualquer chamada, pulando a que `loaded` já acusa (a alternativa C da D2 da `REL-FIX-083`), ou manter declarado; (2) reprovar `ImportTypeNode` com o pacote, ou manter declarado; (3) e (4) ler o corpo da expressão regular entre as barras e o texto JSX (o mutante M23 da `REL-FIX-088` mostra que (3) cabe numa condição), ou manter declarado. Nenhum caso existe hoje. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-128 | 0,1 d (palpite, não medido) | cada forma reprova com motivo próprio, e a amostra sai do `REL-FIX-088 AC3` junto com o trecho do L11 que a declara fora, ou segue declarada; `REL-FIX-070 AC5` e os testes da `REL-FIX-088` sem afrouxar; zero ocorrências no código de hoje, sem exceção nova; `lint`, `typecheck` e `test` verdes |
+```
+
+## Não conferido (registro do `@po`)
+
+- O tipo que o `typescript` dá a a30 a a33; `(require)` e `x.require` com a30 a a33 só na sonda (não plantados).
+- O ajudante (E04), T1 e T2 não foram plantados por mim (números do `@sm`).
+- `next build`, Turbopack, SWC, navegador, E2E, CI (Node 22.18.0) e CodeRabbit: não executados. Máquina compartilhada com outros agentes: tempos não valem como medida.
+- A semântica do texto JSX com quebra de linha e espaços (para a B-139): não conferida.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Rascunho (Draft) do item B-128 a partir da linha do plano e da `REL-FIX-083`: reprodução por execução em cópia de `39552e2` (6 formas da linha, 29 formas irmãs em 87 arquivos reais e 145 fontes de sonda, 21 de controle e limite), alternativas A a E, protótipo da regra recomendada e dos quatro testes (`npm test` 2459/2459, pasta 928, arquivo 38), texto exato dos comentários (L10 editado, L11 novo), 20 mutantes e dez decisões do `@po`. |
+| 2026-12-14 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Afirmações centrais conferidas por execução (6 formas, 87 plantadas, 0/145 → 145/145, 2455 → 2459). Ataque: burla real do template com substituição (cabeça, meio, cauda; `tsc` e `eslint` verdes) fechada pela D3 (predicado com `ts.isTemplateLiteralToken`, a30 a a33); expressão regular e texto JSX declarados (B-139); enum e objeto fora do argumento declarados (L8); c8 mata o M13b. Decisões D1 a D10; ACs 1 a 4, 7, 10 e 11, tabela de fontes, mutantes (28, M7 equivalente) e tarefas ajustados; textos exatos (T1 a T6) e regra de parada do gate (máximo 2 iterações); linha nova B-139 e ajustes da B-128 e da B-130 propostos. Protótipo do `@po`: `npm test` 2459/2459, pasta 928, arquivo 41/41, `lint` 0, `typecheck` 0. |

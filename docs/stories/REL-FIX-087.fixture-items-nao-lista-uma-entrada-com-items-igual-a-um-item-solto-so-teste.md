@@ -495,6 +495,22 @@ Mutantes antigos (AC4, consumidores, antes/depois): QA3 1/101 e 1/103; QA5 6/101
 
 Resultado: **GO para o `@po`**, com D1 a D7 abertas. Olhar primeiro: D3 (o plano cita três reescritas; há dez vivas) e as "Divergências" (a forma literal `[].concat` o `typecheck` já reprova).
 
+## QA Results
+
+**2026-12-14, Quinn (`@qa`). Decisão: CONCERNS, não bloqueante, sem iteração do `@dev`.** Gate: `docs/qa/gates/REL-FIX-087-fixture-items-nao-lista-uma-entrada-com-items-igual-a-um-item-solto-so-teste.yml`. Revisão independente, por execução, em cópias `git archive` do repositório inteiro fora da árvore (`.../scratchpad/qa-b129/`), `web/node_modules` por link só nas cópias, Node v22.23.5.
+
+**Gate local (cabeça `a062889`):** `lint` 0; `typecheck` 0; `npm test` 2457/2457, 0 falhas, 0 skipped, 0 todo, "Piso de cobertura: OK."; `check:migrations` PASS (45). Base `39552e2`: 2455/2455 (+2). **Depois do rebase:** cópia de `e3b035d` com a fixture desta story: **2461/2461**, piso OK (número esperado no CI depois do rebase).
+
+**Diff:** fixture +11 −0 (só linhas acrescentadas; linhas 9 a 14 intactas) e a story; `web/src`, `.github/`, `supabase/` e os dois consumidores sem diff; 0 `skip`, `todo` ou `only`.
+
+**Comentários:** os dois textos da subseção "Textos exatos" estão no arquivo letra a letra, uma vez cada, nos lugares ditos (script). Nenhuma frase desmentida por execução: os três exemplos morrem; D2t (descarta) segue vivo, 0/2457, `typecheck` 0; D1 cai só no `AC3` (outro teste), 1/2455 e 1/2457; `isStoredResultadoIA` aceita as 18 entradas (sonda). Valores da entrada: cópia literal do item de `items parecido com lista` (linhas 55 e 62), `µ` U+00B5.
+
+**Reescritas:** as sete exigidas (TF, TC, TN, TFM, EF, EN, EFM): 0/2455 com `lint` 0 e `typecheck` 0 antes; 2/2457 (tabela: `AC1/AC2 [items é um item solto]`, `AC6`) e 1/2457 (exportação: `GET /api/lab/export [LAB-FIX-012 AC5]`) depois. Dez próprias da classe (Q1 a Q10): nove com `lint` 0 e `typecheck` 0, todas vivas antes e mortas depois; Q7 (`Array.prototype.flat.call`) já reprovada pelo `typecheck`. **0 burla da classe.** PC (fronteira B-131) segue viva. Antigos (consumidores): QA3 1 e 1, E1r 1 e 1, QA5 6 e 6, T4r 6 e 6.
+
+**Achados (regra de parada):** nenhum na lista que pede iteração. TEST-RF87-01 (low, redação): "no lugar de `Array.isArray`" com o terceiro exemplo que mantém `Array.isArray`; o conteúdo verificável é verdadeiro; vai para o plano (proposta junto da B-131). Condições: rebase sobre `e3b035d` com gate refeito (2461) e CI do PR verde.
+
+**Não conferido pelo `@qa`:** CI (Node 22.18.0); `lint` e `typecheck` sobre `e3b035d`; M1, M3, L1 a L3, TAF, TSP e os controles EC, TOF, TCA, TC0, A2, A3; antigos na suíte inteira; CodeRabbit (indisponível).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -502,3 +518,4 @@ Resultado: **GO para o `@po`**, com D1 a D7 abertas. Olhar primeiro: D3 (o plano
 | 2026-12-14 | 0.1 | Story criada em Draft a partir da linha B-129 e da `REL-FIX-084`; base 2455 em `39552e2` (lint 0, typecheck 0); dez reescritas da família "embrulhar em lista" vivas na suíte (0/2455) e mortas com a entrada (tabela 2, exportação 1; suíte 2457); `[].concat` literal reprovado pelo `typecheck` (divergência da linha); mutantes antigos, controles e formas legítimas sem mudança de contagem; reescrita da B-131 segue viva (fronteira) | `@sm` (River) |
 | 2026-12-14 | 0.2 | Validação do `@po`: GO 9/10. Medições refeitas (base 2455; fixture nova 2457, `numstat` +11 −0, `lint` 0, `typecheck` 0; TF, EF, TC, TN, EN, TFM vivas e mortas; TC0 com `typecheck` 2; PC viva; antigos com os mesmos números). Ataque: A2 e A3 morrem; D2t (descarta) sobrevive, D1 e D4 já morrem; frase de limite do `@sm` falsa, reescrita. D1 a D7 decididas; AC3 com sete exigidas; AC4, AC7 revistos; AC11 novo; textos exatos, regra de parada (máx. 2 iterações) e texto para o plano. Draft → Ready | `@po` (Pax) |
 | 2026-12-14 | 0.3 | Implementação: entrada `items é um item solto` e os dois comentários do `@po`, texto exato (`numstat` `11 0`). Sete reescritas exigidas vivas antes (0/2455, `lint` 0, `typecheck` 0) e mortas depois (tabela 2/2457, exportação 1/2457); D2t e PC seguem vivas; antigos, TAF, TSP e L1 a L3 com os números da story. Gate: `lint` 0, `typecheck` 0, 2457/2457, piso OK, `check:migrations` PASS. Sem rebase sobre `e3b035d` (não medido). Ready → InReview | `@dev` (Dex) |
+| 2026-12-14 | 0.4 | Gate do `@qa`: CONCERNS, não bloqueante, sem iteração. 2457/2457 (base 2455; 2461 sobre `e3b035d` com a fixture), `lint` 0, `typecheck` 0, `check:migrations` PASS; sete exigidas e dez próprias refeitas, 0 burla; TEST-RF87-01 (low, redação) para o plano. Status segue InReview | `@qa` (Quinn) |

@@ -1,6 +1,6 @@
 # REL-FIX-090 — Autoteste do React simulado: cinco casos que faltam (o render do `setState` numa microtarefa, a limpeza de efeito sem lista no desmonte, a lista de dois itens, o desmonte antes do primeiro hook e o `renderizarDeNovo()` depois do desmonte), só teste
 
-**Status:** Ready (2026-12-14; GO 8/10 do `@po`; "Decisões do `@po`" e "Textos exatos e regra de parada do gate" prevalecem sobre o Desenho)
+**Status:** InReview (2026-12-14; implementada pelo `@dev`; antes: Ready, GO 8/10 do `@po`; "Decisões do `@po`" e "Textos exatos e regra de parada do gate" prevalecem sobre o Desenho)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-124** de `docs/plano-conclusao-2026-12.md:174` (o que sobra do gate da `REL-FIX-080`, B-117). Achados **TEST-RF80-01 a TEST-RF80-04** (todos `low`) do gate `docs/qa/gates/REL-FIX-080-autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.yml` (mutantes `QA01`, `QA02`, `QA06`, `QA10`, `QA15`, `QA17`; sondas `s3` a `s7`). Story de origem: `docs/stories/REL-FIX-080.autoteste-do-react-simulado-render-a-mais-no-mesmo-instante-e-desmonte-com-duas-limpezas.md` (Done, mesclada pelo PR #148, `8edb32e`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,05 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -350,15 +350,15 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-080` (story e gate: TEST-RF80-01 a 04, QA01 a QA06, sondas s3 a s7), o autoteste e o stub.
-- [ ] Base: contagens (`grep -c '^test('` 9; autoteste 9/9; quatro arquivos 39/39; `npm test` 2459/2459) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link só na cópia.
-- [ ] **Vermelho (AC9):** na cópia, os seis mutantes um por vez **sem** os casos: os seis passam (0 vermelho). Registrar.
-- [ ] **Verde:** os cinco casos (T1 do `@po`) no fim do arquivo, com os dois comentários (T2 do `@po`); autoteste 14/14; cada mutante deixa vermelho o caso da tabela D3 e nenhum dos 9 testes de hoje.
-- [ ] Sondas negativas (AC10): `(10)` com `await proximaVolta()` deixa `QA01` e `QA02` vivos; `(13)` com o `useState` antes do efeito deixa `QA10` vivo (confirmam a frase dos comentários). A frase do React real no comentário do `(10)` fica como medida pelo `@po` (sonda em "Validação do `@po`"); o `@dev` não precisa refazê-la.
-- [ ] Conferir AC6 (contagens), AC7 (`git diff -U0`: só `+`), AC8, AC11 (20 rodadas), AC12, AC13, AC14.
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
-- [ ] Mutantes (AC9) no `npm test` inteiro: um por vez; restaurar o stub e conferir por `cmp`.
-- [ ] Marcar as caixas, preencher a File List real, o Dev Agent Record e o Change Log.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-080` (story e gate: TEST-RF80-01 a 04, QA01 a QA06, sondas s3 a s7), o autoteste e o stub.
+- [x] Base: contagens (`grep -c '^test('` 9; autoteste 9/9; quatro arquivos 39/39; `npm test` 2459/2459) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link só na cópia.
+- [x] **Vermelho (AC9):** na cópia, os seis mutantes um por vez **sem** os casos: os seis passam (0 vermelho). Registrar.
+- [x] **Verde:** os cinco casos (T1 do `@po`) no fim do arquivo, com os dois comentários (T2 do `@po`); autoteste 14/14; cada mutante deixa vermelho o caso da tabela D3 e nenhum dos 9 testes de hoje.
+- [x] Sondas negativas (AC10): `(10)` com `await proximaVolta()` deixa `QA01` e `QA02` vivos; `(13)` com o `useState` antes do efeito deixa `QA10` vivo (confirmam a frase dos comentários). A frase do React real no comentário do `(10)` fica como medida pelo `@po` (sonda em "Validação do `@po`"); o `@dev` não precisa refazê-la.
+- [x] Conferir AC6 (contagens), AC7 (`git diff -U0`: só `+`), AC8, AC11 (20 rodadas), AC12, AC13, AC14.
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.").
+- [x] Mutantes (AC9) no `npm test` inteiro: um por vez; restaurar o stub e conferir por `cmp`.
+- [x] Marcar as caixas, preencher a File List real, o Dev Agent Record e o Change Log.
 
 ## Riscos
 
@@ -402,6 +402,51 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 | `docs/stories/REL-FIX-090.autoteste-do-react-simulado-microtarefa-limpeza-sem-lista-lista-de-dois-itens-e-desmonte-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
 Nenhum arquivo de `web/src`, `stubs/react.mjs`, `.github/`, `supabase/` nem `.aiox-core/`.
+
+## File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/support-componente-react-simulado.test.ts` | por acréscimo, `+101 -0` (`git diff --numstat`), 247 para 348 linhas; os cinco casos `(10)` a `(14)` no fim, com os dois comentários de T2 do `@po`; igual byte a byte ao protótipo do `@po` (`cmp` com a cópia `po-b124/final`) |
+| `docs/stories/REL-FIX-090.autoteste-do-react-simulado-microtarefa-limpeza-sem-lista-lista-de-dois-itens-e-desmonte-so-teste.md` | status, caixas, esta File List, Dev Agent Record e Change Log |
+
+Sem diff em `web/tests/unit/support/componente/stubs/react.mjs`, `componente.ts`, `web/src`, `.github/`, `supabase/`, `.aiox-core/`, plano ou STATUS.
+
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), modo YOLO, 2026-12-14. Worktree `wt-b124`, branch `local/b124`, sobre `a024941`. Node v22.23.5. `web/node_modules` por link temporário (removido antes de cada commit). Mutantes e sondas só em cópias `git archive HEAD` fora da árvore, em `/tmp/claude-0/s/033409223554/scratchpad/dev-b124/` (`base`, `final`, `neg10`, `neg13`); script de mutação reaproveitado do `@po` (`po-b124/tools/mut.py`, copiado para `dev-b124/tools/`; mesma receita, ocorrência única conferida, stub restaurado e conferido por `assert` e por `cmp` com o do worktree).
+
+**Vermelho antes do verde (AC9, cópia `base`, sem os casos):** autoteste isolado 9/9; `QA01`, `QA02`, `QA06`, `QA10`, `QA10b`, `QA10c`, `QA15`, `QA17` falharam 0/9 no autoteste e 0/39 nos quatro arquivos do gate (`evid-mutantes-base.txt`). Os seis vivos, como na story.
+
+**Verde (cópia `final`, com os cinco casos):** autoteste 14/14; quatro arquivos 44/44. Mutantes (`evid-mutantes-final.txt`, `evid-mutantes-final-npmtest.txt`):
+
+| # | Autoteste (14) | Quatro arquivos (44) | `npm test` (2464) | Vermelhos |
+|---|---|---|---|---|
+| `QA01` | 1/14 | 1/44 | 1/2464, piso OK | `(10)` AC1 |
+| `QA02` | 1/14 | 1/44 | 1/2464, piso OK | `(10)` AC1 |
+| `QA06` | 1/14 | 1/44 | 1/2464, piso OK | `(11)` AC2 |
+| `QA10` | 1/14 | 1/44 | 1/2464, piso OK | `(13)` AC4 |
+| `QA10b` | 1/14 | 1/44 | não rodado | `(13)` AC4 |
+| `QA10c` | 2/14 | 2/44 | não rodado | `(13)` AC4 e `(14)` AC5 (previsto em D10) |
+| `QA15` | 1/14 | 1/44 | 1/2464, piso OK | `(12)` AC3 |
+| `QA17` | 1/14 | 1/44 | 1/2464, piso OK | `(14)` AC5 |
+| `V2` | 1/14 | 1/44 | não rodado | `(12)` AC3 |
+
+Em nenhum mutante caiu um dos 9 testes de hoje. Stub da cópia restaurado e `cmp` igual ao do worktree ao fim.
+
+**Sondas negativas (AC10, `evid-negativas.txt`):** `(10)` com `await proximaVolta()` no lugar de `await Promise.resolve()`: 14/14 no stub de hoje, `QA01` e `QA02` vivos (0/14). `(13)` com o `useState` antes do efeito: 14/14, `QA10` e `QA10b` vivos (0/14). Os dois comentários de T2 se sustentam. A frase do React real no comentário do `(10)` não foi refeita (como prevê a tarefa; medida pelo `@po`).
+
+**Estabilidade (AC11):** autoteste isolado, 30 rodadas seguidas no worktree: 30 de 30 com 14 verdes e 0 falhas (`evid-estabilidade-30.txt`). Nenhuma rodada vermelha.
+
+**Gate de saída (raiz do worktree, com o teste novo):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, `ℹ tests 2464`, `ℹ pass 2464`, `ℹ fail 0`, `ℹ cancelled 0`, `ℹ skipped 0`, `ℹ todo 0`, "Piso de cobertura: OK."; `npm run check:migrations` exit 0 ("Migration integrity PASS: 45 active file(s)").
+
+**Conferências:** `grep -c '^test('` 14 (AC6); `git diff -U0` do autoteste: 0 linhas `-`, `+101 -0`; nenhum `skip`, `todo` ou `only`; imports só `node:assert/strict`, `node:timers/promises`, `node:test`; cabeçalho `:1-4` igual ao de `HEAD` (AC7, AC12); diff vazio em `stubs/react.mjs`, `componente.ts` e `web/src` (AC8, AC13); caracteres invisíveis (Cf, Zs fora de U+0020, Zl, Zp, CR) por script Python: 0 nos dois arquivos (AC14). Nomes e comentários letra a letra (T1 e T2 do `@po`; arquivo igual byte a byte ao protótipo): nenhum desvio.
+
+**Commits:** `24626a6` (o teste); a story em commit seguinte.
+
+**Não conferido:** `QA10b`, `QA10c` e `V2` no `npm test` inteiro (só autoteste e quatro arquivos); os seis mutantes no `npm test` inteiro na base (medido pelo `@sm`, não por mim); React real (sonda do `@po`, não refeita); outro Node, CI e Windows; CodeRabbit (CLI só no WSL do dono).
+
+`[AUTO-DECISION]` Reaproveitar o `mut.py` do `@po` em vez de escrever outro → REUSE (motivo: mesma receita das tabelas da story; conferido antes de usar; só lê e escreve dentro da cópia passada).
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
 
@@ -627,3 +672,4 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Rascunho (Draft) do item B-124 a partir da linha do plano e do gate da `REL-FIX-080`: reprodução por execução em cópia de `e3b035d` (seis mutantes vivos na base: autoteste 0/9, quatro arquivos 0/39, `npm test` 0/2459, `lint` e `typecheck` 0), protótipo de cinco casos (autoteste 14/14, quatro arquivos 44/44, `npm test` 2464/2464, `+98 -0`), 22 mutantes vizinhos, duas sondas negativas, textos exatos e regra de parada propostos, nove decisões abertas, dez divergências da linha. Nada fora desta story foi alterado. |
 | 2026-12-14 | `@po` (Pax) | Validação: **GO 8/10**, status **Ready**. Conferido em cópias de `4100f1d`: base 2459/2459, protótipo 2464/2464 com piso OK, `lint` 0, `typecheck` 0; seis mutantes da linha vivos hoje (0/39) e mortos pelo seu caso (1/44, 1/2464); estabilidade 30 de 30 e 25 de 25; sondas negativas refeitas; React 19.2.4 real comparado (o `(10)` prende contrato do stub, não do React). Decisões D1 a D11; comentário do `(10)` reescrito (`+101 -0`); "e só ele" fora dos AC1 a AC5 (forma `QA10c`); AC7, AC9, AC10, AC11, D2, Tarefas e File List ajustados; regra de parada fixada (caso intermitente reprova); B-142 proposta para `P1` a `P4` e a decisão do momento do render. |
+| 2026-12-14 | `@dev` (Dex) | Implementação: cinco casos `(10)` a `(14)` acrescentados ao autoteste (`+101 -0`, commit `24626a6`, igual ao protótipo do `@po`); seis mutantes vivos na base (0/39) e mortos pelo caso da tabela com os casos (1/44 e 1/2464 cada); sondas negativas refeitas; 30 de 30 rodadas isoladas verdes; gate: `lint` 0, `typecheck` 0, `npm test` 2464/2464 com piso OK, `check:migrations` PASS. Status **InReview**. |

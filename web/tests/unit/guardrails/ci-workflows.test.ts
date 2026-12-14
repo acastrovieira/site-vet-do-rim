@@ -10,7 +10,9 @@ import test from 'node:test'
 
 const repoRoot = resolve(import.meta.dirname, '../../../..')
 const workflowsDir = resolve(repoRoot, '.github/workflows')
-const workflowFiles = readdirSync(workflowsDir).filter((name) => name.endsWith('.yml') || name.endsWith('.yaml')).sort()
+// Arquivos de workflow lidos: `.yml` e `.yaml`, em ordem; função à parte para o teste REL-FIX-086 (AC8, Q17b) conferir o filtro.
+const workflowFilesOf = (names: string[]) => names.filter((name) => name.endsWith('.yml') || name.endsWith('.yaml')).sort()
+const workflowFiles = workflowFilesOf(readdirSync(workflowsDir))
 const read = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8')
 const ci = read('.github/workflows/ci.yml')
 
@@ -785,6 +787,39 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     as expressões e as contagens e deixa o arquivo verde. Fechar isso é fazer G2 e G3 chamarem funções que a
 //     cópia também chama, o que edita testes antigos e fica fora da REL-FIX-079; quem mexe no G2 ou no G3 é visto
 //     na revisão do PR.
+//     REL-FIX-086 (B-126; SEC-RF79-01, SEC-RF79-02, TEST-RF79-01 e TEST-RF79-02 do gate da REL-FIX-079): o teste
+//     REL-FIX-086 (AC7) (`unicodeSpaceProblems`) reprova, em todo `.github/workflows/*.yml` e `.yaml` e em TODA linha
+//     (comentário, `name:` e corpo de `run:` inclusive), um destes 18 caracteres: U+000B, U+000C, U+00A0, U+1680,
+//     U+2000 a U+200A, U+202F, U+205F e U+3000. O `\s` do JavaScript os trata como espaço e o YAML não: G2, G3 e a
+//     `shellValue` (G5) tiram o comentário de fim de linha por `\s+#`, então `persist-credentials: false`, U+00A0 e `# c`
+//     na mesma linha passa nos três e o `yaml` 2.9.0 lê o valor com o caractere e o comentário dentro (medido na
+//     story, nas 36 formas com `persist-credentials` e `node-version`; o PyYAML 6.0.3 lê assim em 32 e recusa as 4 com
+//     U+000B e U+000C). Não muda G2, G3 nem a `shellValue`, que seguem lendo por `\s`: o que os protege desses 18 é este
+//     teste, e ele vale para todo guardrail deste arquivo que leia workflow por `\s`, sem medir um a um. NÃO é
+//     reprovado aqui: a tabulação (o `yaml` 2.9.0 e o libyaml a leem como separador do comentário e o PyYAML em Python
+//     puro recusa; os testes de hoje aceitam); U+FEFF (R4 da REL-FIX-073); U+0085, CR, U+2028 e U+2029, que a
+//     REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:`, mas que, antes do `#` de um `shell:` (por
+//     passo ou em `defaults.run`), CR, U+2028 e U+2029 ainda passam e o `yaml` 2.9.0 lê o valor com eles (pendência
+//     B-123); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
+//     Falso positivo aceito (falha alto; conserto: trocar por espaço comum ou apagar): um desses caracteres em
+//     comentário, em `name:` ou em corpo de `run:` (hoje 0 nos 7 workflows). O teste REL-FIX-086 (AC7)
+//     (`caseKeyProblems`) reprova, em todo workflow, a chave `persist-credentials` ou `node-version` escrita de outro
+//     jeito que, em maiúsculas (`toUpperCase`), dá o mesmo nome: outra caixa (`PERSIST-CREDENTIALS: true`,
+//     `Node-Version: '18.0.0'`) ou U+0131 no lugar de `i`, U+017F no lugar de `s`, U+FB05 ou U+FB06 no lugar de
+//     `st`; com ou sem aspas, como `? chave` e com recuo de espaços ou tabulação. A linha é lida só até o fim do nome
+//     (recuo, `? ` e aspa opcionais, letras e hífens) e o que vem depois não conta: `:`, fim de linha, comentário
+//     (`? NODE-VERSION # c`), `#` colado na aspa (`? 'NODE-VERSION'# c`) ou outro texto (`? 'NODE-VERSION' x`).
+//     Nas formas medidas na story o `yaml` 2.9.0 lê duas chaves (com erro de sintaxe no `#` colado na aspa e no recuo
+//     com tabulação) e o PyYAML 6.0.3 também, menos na aspa seguida de outro texto e no recuo com tabulação, que ele
+//     recusa; G2 e G3 leem só a minúscula ASCII e a chave repetida compara o texto. Qual valor o runner entrega ao
+//     `actions/checkout` e ao `actions/setup-node` com as duas chaves NÃO foi conferido, e a regra reprova a forma de
+//     qualquer modo. NÃO é lido: outro input (`Cache:`), grafia que em maiúsculas não dá o nome (hífen U+2010,
+//     U+0130), `- Node-Version:` em item de lista e o valor. Falso positivo aceito: linha que abra com uma dessas
+//     grafias seguida de texto que o YAML não lê como a chave (corpo de `run: |`; `? NODE-VERSION#c`, em que o `#`
+//     sem espaço antes é parte do nome). Desde a
+//     REL-FIX-086 a linha acusada pela REL-FIX-079 mostra os 18 caracteres como `<U+XXXX>`, e a frase acima sobre recuo
+//     que começa por U+00A0, U+3000, U+000B ou U+000C passou a ter dono: essas formas reprovam no teste REL-FIX-086
+//     (AC7), e só a tabulação no recuo segue sem leitura.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -837,7 +872,9 @@ function nodeVersionFloor() {
   return floor
 }
 
-// Valor de `shell:` como o YAML o leria numa linha de bloco ou num item em fluxo.
+// Valor de `shell:` numa linha de bloco ou num item em fluxo, lido por texto (não é um leitor de YAML). O `\s` daqui trata
+// como espaço os 18 caracteres de `YAML_NOT_SPACE` (o teste REL-FIX-086 (AC7) os reprova nos workflows) e CR, U+2028 e
+// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; pendência B-123).
 function shellValue(raw: string) {
   const text = raw.replace(/\s+#.*$/, '').trim()
   const quoted = text.match(/^(['"])(.*?)\1/)
@@ -2447,7 +2484,14 @@ type ContinuationProblem = { file: string, line: number, key: string, text: stri
 
 const CONTINUATION_KEY = /^(persist-credentials|node-version):/
 const CONTINUATION_SKIP = /^[ \t]*(?:#.*)?$/
-const CONTINUATION_BREAKS = new RegExp(DUP_KEY_BREAK.source, 'g')
+// REL-FIX-086 (B-126, SEC-RF79-01): os espaços que o `\s` do JavaScript casa e o YAML não lê como espaço. É o `\s`
+// menos espaço, tabulação e LF (o YAML os lê como espaço ou quebra de linha), menos CR, U+2028 e U+2029 (a REL-FIX-079
+// os reprova na janela de `persist-credentials:` e `node-version:`; no `shell:`, pendência B-123) e menos U+FEFF (R4 da
+// REL-FIX-073). `CONTINUATION_BREAKS` passa a mostrar esses caracteres como `<U+XXXX>` na mensagem da REL-FIX-079
+// (TEST-RF79-02).
+const YAML_NOT_SPACE = /[\u{000B}\u{000C}\u{00A0}\u{1680}\u{2000}-\u{200A}\u{202F}\u{205F}\u{3000}]/u
+const YAML_NOT_SPACE_ALL = new RegExp(YAML_NOT_SPACE.source, 'gu')
+const CONTINUATION_BREAKS = new RegExp(`${DUP_KEY_BREAK.source}|${YAML_NOT_SPACE.source}`, 'gu')
 const continuationIndent = (text: string) => /^ */.exec(text)?.[0].length ?? 0
 
 function continuationProblems(file: string, source: string): ContinuationProblem[] {
@@ -2472,7 +2516,7 @@ const CONTINUATION_FIX = 'continuação de valor em chave que um guardrail de te
   + 'linha em branco e comentário entre a chave e a próxima chave não reprovam. '
   + 'Para uma continuação de propósito, abra uma story que crie a exceção.'
 
-const workflowContinuationProblems = (readFile: (file: string) => string) => workflowFiles.flatMap((file) => continuationProblems(file, readFile(file)))
+const workflowContinuationProblems = (readFile: (file: string) => string, files: string[] = workflowFiles) => files.flatMap((file) => continuationProblems(file, readFile(file)))
 
 function assertNoContinuations(problems: ContinuationProblem[]) {
   assert.ok(
@@ -2600,4 +2644,216 @@ test('REL-FIX-079 (AC1, AC3): reforço do @dev: separadores mostrados, chave em 
   assert.deepEqual(found([FOLDED_NV, `${CONT_PAD}\u{00A0}`, '          cache: npm']).map(([line, key]) => [line, key]), [[2, 'node-version']])
   assert.deepEqual(found([FOLDED_NV, `${CONT_PAD}# x\u{0085}y`]), [[2, 'node-version', '# x<U+0085>y']])
   assert.throws(() => assertNoContinuations(continuationProblems('ci.yml', `${DUP_PC}\n${CONT_PAD}c'\n`)), /ci\.yml:2: c' \(continuação de "persist-credentials"\)/)
+})
+
+// REL-FIX-086 (B-126; SEC-RF79-01, SEC-RF79-02, TEST-RF79-01 e TEST-RF79-02 do gate da REL-FIX-079). Dois detectores por
+// acréscimo, sem ler o valor: `unicodeSpaceProblems` reprova, em toda linha dos workflows, um dos 18 caracteres de
+// `YAML_NOT_SPACE` (G2, G3 e a `shellValue` do G5 tiram o comentário de fim de linha por `\s+#` e o YAML não trata esses
+// caracteres como espaço); `caseKeyProblems` reprova `persist-credentials` e `node-version` escritos de outro jeito que,
+// em maiúsculas (`toUpperCase`), dá o mesmo nome: outra caixa, U+0131, U+017F, U+FB05 ou U+FB06. Limites no item (x) acima.
+const unicodeLabel = (char: string) => `<U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}>`
+type UnicodeSpaceProblem = { file: string, line: number, text: string, chars: string[] }
+
+function unicodeSpaceProblems(file: string, source: string): UnicodeSpaceProblem[] {
+  return source.split('\n').flatMap((line, index) => {
+    const found: string[] = []
+    const text = line.replace(YAML_NOT_SPACE_ALL, (char) => { found.push(unicodeLabel(char)); return unicodeLabel(char) })
+    return found.length === 0 ? [] : [{ file, line: index + 1, text: text.trim().slice(0, 120), chars: [...new Set(found)] }]
+  })
+}
+
+const CASE_KEY_NAMES = ['persist-credentials', 'node-version']
+const CASE_KEY = /^[ \t]*(?:\?[ \t]+)?["']?([\p{L}-]+)/u
+type CaseKeyProblem = { file: string, line: number, key: string, text: string }
+
+function caseKeyProblems(file: string, source: string): CaseKeyProblem[] {
+  return source.split('\n').flatMap((text, index) => {
+    const key = CASE_KEY.exec(text)?.[1]
+    if (key === undefined || CASE_KEY_NAMES.includes(key) || !CASE_KEY_NAMES.some((name) => name.toUpperCase() === key.toUpperCase())) return []
+    return [{ file, line: index + 1, key, text: text.trim().slice(0, 120) }]
+  })
+}
+
+const scanWorkflows = <P>(detector: (file: string, source: string) => P[], readFile: (file: string) => string, files: string[] = workflowFiles) => files.flatMap((file) => detector(file, readFile(file)))
+
+const UNICODE_SPACE_FIX = 'espaço que o YAML não lê como espaço (REL-FIX-086, B-126): o `\\s` do JavaScript trata o caractere como espaço e o YAML não, '
+  + 'então um guardrail que tira o comentário de fim de linha por `\\s+#` aprova a linha e um leitor de YAML lê o valor com o comentário dentro. '
+  + 'A regra vale para toda linha do workflow (comentário, `name:` e corpo de `run:` inclusive). '
+  + 'Conserto: troque cada <U+XXXX> por um espaço comum (U+0020) ou apague o caractere.'
+const CASE_KEY_FIX = 'chave de input escrita em outra caixa ou com letra que, em maiúsculas, vira a da chave (REL-FIX-086, B-126): '
+  + 'os guardrails de texto leem só "persist-credentials" e "node-version" em minúsculas ASCII e o YAML lê a outra grafia como outra chave. '
+  + 'Conserto: escreva a chave em minúsculas ASCII e uma vez só.'
+
+function assertNoUnicodeSpaces(problems: UnicodeSpaceProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text} (${problem.chars.join(', ')})`).join('\n')}\n${UNICODE_SPACE_FIX}`,
+  )
+}
+
+function assertNoCaseKeys(problems: CaseKeyProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text} (chave "${problem.key}")`).join('\n')}\n${CASE_KEY_FIX}`,
+  )
+}
+
+test('REL-FIX-086 (AC7): nenhum workflow tem espaço Unicode que o YAML não lê como espaço', () => {
+  assertNoUnicodeSpaces(scanWorkflows(unicodeSpaceProblems, readWorkflow))
+})
+
+test('REL-FIX-086 (AC7): nenhum workflow tem persist-credentials nem node-version em outra grafia que, em maiúsculas, dá o mesmo nome', () => {
+  assertNoCaseKeys(scanWorkflows(caseKeyProblems, readWorkflow))
+})
+
+// Fontes: o ci.yml real (ou o arquivo `file`) com as linhas ao fim, em memória. B = burla (reprova; nas com `guards`, a
+// cópia de G2 ou G3 e a chave repetida de hoje aceitam a amostra; a `shell-NBSP` tem o teste da `shellValue`), C =
+// controle (passa), FP = falso positivo aceito e fixado (reprova).
+const UNICODE_SPACES = [0x000B, 0x000C, 0x00A0, 0x1680, ...Array.from({ length: 11 }, (_, i) => 0x2000 + i), 0x202F, 0x205F, 0x3000]
+type Source086 = { id: string, group: 'B' | 'C' | 'FP', detector: 'space' | 'case', lines: string[], guards: FoldedGuard[], chars?: string[], file?: string }
+const label086 = (cp: number) => `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`
+const SOURCES_086: Source086[] = [
+  ...UNICODE_SPACES.flatMap((cp): Source086[] => {
+    const ch = String.fromCodePoint(cp)
+    return [
+      { id: `${label086(cp)}-pc`, group: 'B', detector: 'space', lines: [...FOLDED_CO, `${DUP_PC}${ch}# c`], guards: ['G2', 'DUP'], chars: [`<${label086(cp)}>`] },
+      { id: `${label086(cp)}-nv`, group: 'B', detector: 'space', lines: [...FOLDED_NODE, `${FOLDED_NV}${ch}# || <19`], guards: ['G3', 'DUP'], chars: [`<${label086(cp)}>`] },
+    ]
+  }),
+  { id: 'staging-espaco', group: 'B', detector: 'space', file: 'staging.yml', lines: [...FOLDED_CO, `${DUP_PC}\u{00A0}# c`], guards: ['G2', 'DUP'], chars: ['<U+00A0>'] },
+  { id: 'recuo-U+00A0-pc', group: 'B', detector: 'space', lines: [...FOLDED_CO, DUP_PC, `\u{00A0}${CONT_PAD}c'`], guards: ['G2', 'DUP'], chars: ['<U+00A0>'] },
+  { id: 'recuo-U+00A0-nv', group: 'B', detector: 'space', lines: [...FOLDED_NODE, FOLDED_NV, `\u{00A0}${CONT_PAD}|| <19`], guards: ['G3', 'DUP'], chars: ['<U+00A0>'] },
+  { id: 'shell-NBSP', group: 'B', detector: 'space', lines: ['      - name: Shell extra', '        run: echo ok', '        shell: bash\u{00A0}# c'], guards: [], chars: ['<U+00A0>'] },
+  { id: 'espaco-comum-pc', group: 'C', detector: 'space', lines: [...FOLDED_CO, `${DUP_PC} # c`], guards: [] },
+  { id: 'espaco-comum-nv', group: 'C', detector: 'space', lines: [...FOLDED_NODE, `${FOLDED_NV} # c`], guards: [] },
+  { id: 'tabulacao-pc', group: 'C', detector: 'space', lines: [...FOLDED_CO, `${DUP_PC}\t# c`], guards: [] },
+  { id: 'letra-acentuada-e-ponto-medio', group: 'C', detector: 'space', lines: ['      - name: Verificação \u{00B7} ação \u{2713} \u{2717}', '        run: echo ok'], guards: [] },
+  { id: 'U+200B-no-comentario', group: 'C', detector: 'space', lines: ['      # a\u{200B}b', '      - name: Depois', '        run: echo ok'], guards: [] },
+  { id: 'U+00A0-em-comentario', group: 'FP', detector: 'space', lines: ['      # nota\u{00A0}aqui', '      - name: Depois', '        run: echo ok'], guards: [], chars: ['<U+00A0>'] },
+  { id: 'U+00A0-em-run', group: 'FP', detector: 'space', lines: ['      - name: Depois', '        run: echo\u{00A0}ok'], guards: [], chars: ['<U+00A0>'] },
+  { id: 'U+202F-em-name', group: 'FP', detector: 'space', lines: ['      - name: Etapa 1\u{202F}de 2', '        run: echo ok'], guards: [], chars: ['<U+202F>'] },
+  { id: 'pc-MAIUSCULA-depois', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          PERSIST-CREDENTIALS: true'], guards: ['G2', 'DUP'] },
+  { id: 'pc-Capitalizada-antes', group: 'B', detector: 'case', lines: [...FOLDED_CO, '          Persist-Credentials: true', DUP_PC], guards: ['G2', 'DUP'] },
+  { id: 'pc-entre-aspas', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          "PERSIST-CREDENTIALS": true'], guards: ['G2', 'DUP'] },
+  { id: 'nv-Capitalizada-depois', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          Node-Version: '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'nv-MAIUSCULA-antes', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          NODE-VERSION: '18.0.0'", "          node-version: '22.18.0'"], guards: ['G3', 'DUP'] },
+  { id: 'nv-chave-explicita', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", '          ? NODE-VERSION', "          : '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'staging-caixa', group: 'B', detector: 'case', file: 'staging.yml', lines: [...FOLDED_CO, DUP_PC, '          PERSIST-CREDENTIALS: true'], guards: ['G2', 'DUP'] },
+  { id: 'pc-i-sem-ponto', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          pers\u{0131}st-credentials: true'], guards: ['G2', 'DUP'] },
+  { id: 'pc-ligadura-st', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          persi\u{FB06}-credentials: true'], guards: ['G2', 'DUP'] },
+  { id: 'nv-s-longo', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          node-ver\u{017F}ion: '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'pc-chave-explicita-comentario', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          ? PERSIST-CREDENTIALS # c', '          : true'], guards: ['G2', 'DUP'] },
+  { id: 'nv-chave-explicita-comentario', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", '          ? NODE-VERSION # c', "          : '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'nv-aspa-colada-no-comentario', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          ? 'NODE-VERSION'# c", "          : '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'nv-aspa-e-texto', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          ? 'NODE-VERSION' x", "          : '18.0.0'"], guards: ['G3', 'DUP'] },
+  { id: 'pc-recuo-tabulacao', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          \tPERSIST-CREDENTIALS: true'], guards: ['G2', 'DUP'] },
+  { id: 'minuscula-exata', group: 'C', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          cache: 'npm'"], guards: [] },
+  { id: 'NODE_VERSION-env', group: 'C', detector: 'case', lines: ['      - name: Env extra', '        env:', '          NODE_VERSION: 22', '        run: echo ok'], guards: [] },
+  { id: 'chave-parecida-caixa', group: 'C', detector: 'case', lines: [...FOLDED_NODE, '          Node-Version-File: .nvmrc'], guards: [] },
+  { id: 'hifen-U+2010', group: 'C', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          persist\u{2010}credentials: true'], guards: [] },
+  { id: 'comentario-com-a-chave', group: 'C', detector: 'case', lines: [...FOLDED_NODE, '          # Node-Version: 18'], guards: [] },
+  { id: 'corpo-de-run-Node-Version', group: 'FP', detector: 'case', lines: ['      - name: Run extra', '        run: |', '          Node-Version: x'], guards: [] },
+  { id: 'nome-colado-no-comentario', group: 'FP', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", '          ? NODE-VERSION#c', "          : '18.0.0'"], guards: [] },
+]
+
+const sourceProblems086 = ({ file, lines, detector }: Source086) => {
+  const read = withWorkflowSource(file ?? 'ci.yml', lines)
+  return detector === 'space' ? scanWorkflows(unicodeSpaceProblems, read) : scanWorkflows(caseKeyProblems, read)
+}
+
+for (const source of SOURCES_086) {
+  const { id, group, detector, lines, guards, chars } = source
+  const file = source.file ?? 'ci.yml'
+  const ac = group === 'B' ? 3 : group === 'C' ? 4 : 5
+  test(`REL-FIX-086 (AC${ac}): ${detector} ${id} (${group === 'B' ? 'burla' : group === 'C' ? 'controle' : 'falso positivo fixado'}, ${file}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = sourceProblems086(source)
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    const text = withWorkflowSource(file, lines)(file)
+    for (const guard of guards) assert.ok(foldedGuardAccepts(guard, text), `${id}: ${guard} de hoje já reprova a amostra (a burla tem de enganar o guardrail de hoje)`)
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    const start = workflowLineCount(file)
+    for (const problem of problems) {
+      assert.equal(problem.file, file, `${id}: problema acusado em ${problem.file}, fora do arquivo da fonte`)
+      assert.ok(problem.line > start && problem.line <= start + lines.length, `${id}: linha ${problem.line} acusada fora da fonte (linhas ${start + 1} a ${start + lines.length})`)
+    }
+    if (chars) assert.deepEqual(problems.map((problem) => ('chars' in problem ? problem.chars : [])), [chars], `${id}: caracteres acusados`)
+  })
+}
+
+test('REL-FIX-086 (AC3): shell-NBSP: a shellValue de hoje (G5) lê "bash" em "shell: bash", U+00A0 e "# c"', () => {
+  assert.equal(shellValue(' bash\u{00A0}# c'), 'bash')
+})
+
+test('REL-FIX-086 (AC6): a falha do espaço Unicode lista arquivo, linha, texto com <U+XXXX> aparado a 120, os caracteres e o conserto uma vez', () => {
+  const read = withWorkflowSource('ci.yml', [...FOLDED_CO, `${DUP_PC}\u{00A0}# c`, ...FOLDED_NODE, `${FOLDED_NV}\u{202F}# x\u{3000}y\u{202F}`, `          # ${'z'.repeat(130)}\u{00A0}`])
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoUnicodeSpaces(scanWorkflows(unicodeSpaceProblems, read)),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const message = error.message
+      assert.ok(message.includes(`.github/workflows/ci.yml:${start + 4}: persist-credentials: false<U+00A0># c (<U+00A0>)\n`), `mensagem sem a primeira linha: ${message}`)
+      assert.ok(message.includes(`.github/workflows/ci.yml:${start + 8}: node-version: 22.18.0<U+202F># x<U+3000>y<U+202F> (<U+202F>, <U+3000>)\n`), `mensagem sem a segunda linha (caracteres repetidos saem uma vez): ${message}`)
+      assert.ok(message.includes(`.github/workflows/ci.yml:${start + 9}: # ${'z'.repeat(118)} (<U+00A0>)\n`), `mensagem sem a terceira linha (texto cortado a 120): ${message}`)
+      assert.ok(!message.includes('z'.repeat(121)), `mensagem sem aparar a 120 caracteres: ${message}`)
+      assert.ok(!YAML_NOT_SPACE.test(message), `mensagem com espaço Unicode cru: ${message}`)
+      assert.equal(message.split('Conserto: troque').length, 2, `conserto repetido ou ausente: ${message}`)
+      return true
+    },
+  )
+})
+
+test('REL-FIX-086 (AC6): a falha da chave em outra caixa lista arquivo, linha, texto aparado, a chave e o conserto uma vez', () => {
+  const read = withWorkflowSource('ci.yml', [...FOLDED_CO, DUP_PC, '          PERSIST-CREDENTIALS: true', ...FOLDED_NODE, "          Node-Version: '18.0.0'"])
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoCaseKeys(scanWorkflows(caseKeyProblems, read)),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const message = error.message
+      const first = `.github/workflows/ci.yml:${start + 5}: PERSIST-CREDENTIALS: true (chave "PERSIST-CREDENTIALS")\n`
+      const second = `.github/workflows/ci.yml:${start + 9}: Node-Version: '18.0.0' (chave "Node-Version")\n`
+      assert.ok(message.includes(first), `mensagem sem a primeira linha: ${message}`)
+      assert.ok(message.includes(second), `mensagem sem a segunda linha: ${message}`)
+      assert.ok(message.indexOf(first) < message.indexOf(second) && message.indexOf(second) < message.indexOf('Conserto: escreva'), `linhas fora de ordem ou conserto antes delas: ${message}`)
+      assert.equal(message.split('Conserto: escreva').length, 2, `conserto repetido ou ausente: ${message}`)
+      return true
+    },
+  )
+})
+
+// TEST-RF86-01 (QA5): a linha acusada da chave em outra caixa é aparada antes do corte a 120.
+test('REL-FIX-086 (AC6): a linha acusada da chave em outra caixa é aparada antes do corte a 120', () => {
+  assert.deepEqual(caseKeyProblems('ci.yml', `          PERSIST-CREDENTIALS: ${'z'.repeat(120)}`).map(({ text }) => text), [`PERSIST-CREDENTIALS: ${'z'.repeat(99)}`])
+})
+
+// TEST-RF79-02 e TEST-RF79-01 (Q09): a linha acusada pela REL-FIX-079 só com espaços e U+00A0 sai com o caractere
+// mostrado (antes saía vazia) e o texto é aparado nos dois lados.
+test('REL-FIX-086 (AC6): a mensagem da REL-FIX-079 mostra o espaço Unicode como <U+XXXX> e apara o texto nos dois lados', () => {
+  const found = (lines: string[]) => continuationProblems('ci.yml', `${lines.join('\n')}\n`).map(({ line, key, text }) => [line, key, text])
+  assert.deepEqual(found([FOLDED_NV, `${CONT_PAD}\u{00A0}`, '          cache: npm']), [[2, 'node-version', '<U+00A0>']])
+  assert.deepEqual(found([FOLDED_NV, `${CONT_PAD}|| <19   `]), [[2, 'node-version', '|| <19']])
+})
+
+// TEST-RF79-01 (Q13): comentário sem espaço depois de `#` (e `#` sozinho) entre a chave e a irmã não é continuação.
+test('REL-FIX-086 (AC8): comentário "#nota" e "#" mais recuados que a chave, entre ela e a irmã, passam', () => {
+  for (const key of [DUP_PC, FOLDED_NV]) {
+    for (const note of ['#nota', '#']) {
+      assert.deepEqual(continuationProblems('ci.yml', [key, `${CONT_PAD}${note}`, '          fetch-depth: 0'].join('\n')), [], `${key.trim()} e ${note}`)
+    }
+  }
+})
+
+// TEST-RF79-01 (Q17): o varredor da REL-FIX-079 lê o arquivo `.yaml` da lista que recebe; `workflowFilesOf` guarda o filtro.
+test('REL-FIX-086 (AC8): o varredor da REL-FIX-079 acusa a continuação num arquivo .yaml da lista', () => {
+  const extra = `${DUP_PC}\n${CONT_PAD}c'\n`
+  const read = (name: string) => (name === 'extra.yaml' ? extra : readWorkflow(name))
+  assert.deepEqual(workflowContinuationProblems(read, [...workflowFiles, 'extra.yaml']).map(({ file, line }) => [file, line]), [['extra.yaml', 2]])
+})
+
+test('REL-FIX-086 (AC8): a lista de arquivos de workflow aceita .yml e .yaml, ordenada, e nada mais', () => {
+  assert.deepEqual(workflowFilesOf(['b.yaml', 'a.yml', 'c.txt', 'a.yml.bak', 'node.js.yml']), ['a.yml', 'b.yaml', 'node.js.yml'])
 })

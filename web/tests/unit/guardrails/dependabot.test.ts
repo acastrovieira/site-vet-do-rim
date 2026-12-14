@@ -321,7 +321,12 @@ function analyze(text: string) {
   const unrecognized = fileShapeProblems(text)
   // Detalhes (REL-FIX-044): os da forma do arquivo e, com número e motivo, cada linha que só a regra do nome recusa
   // (J1, J2). O número (REL-FIX-082) é a posição da linha no item /web que `groupsOf` leu (`unrecognizedAt`), levada
-  // à linha crua por `rawAt` do mesmo item de `updateItems`: uma só divisão de linhas, sem busca por texto.
+  // à linha crua por `rawAt` do mesmo item de `updateItems`, sem busca por texto. `rawAt` lê `kept`, que escreve de novo
+  // a divisão por `\n` e o regex de comentário de `withoutComments` (kept e withoutComments não derivam de uma função só).
+  // Formas com amostra que pina esse número: comentário de coluna 0 com espaço depois do `#` (REL-FIX-082 AC1, AC2);
+  // `#c` sem espaço, `# c` com 2 espaços antes e tabulação antes de `# c`, antes do item /web; CR, U+2028 ou U+2029 no
+  // meio da linha do item anterior com `# c` logo acima da linha recusada (REL-FIX-096 AC3). Forma sem amostra é
+  // pendência de linha do plano.
   const details = fileShapeDetails(text)
   const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
   const shapeAt = new Map(details.map(({ number, line }) => [number - 1, line]))
@@ -1530,5 +1535,70 @@ test('REL-FIX-082 AC4: ownMessage tira só o sufixo do Node e recusa mensagem co
   )
   for (const use of ['\n    const message = g1Own(text)\n', '\n  const renamed = g1Own(swapOnce(', '\n  const multi = g1Own(swapOnce(']) {
     assert.equal(source.split(use).length - 1, 1, `uso de g1Own nos testes REL-FIX-072 (mensagem do G1 inteira): ${JSON.stringify(use)}`)
+  }
+})
+
+// REL-FIX-096 (B-127): amostras do código novo da REL-FIX-082 (ramo de `updateItems` para texto sem `updates:`, par de
+// `unrecognized` e `unrecognizedAt`, `kept`). Cada teste enumera as formas que mede; forma fora das tabelas é pendência
+// de linha do plano.
+test('REL-FIX-096 AC1: texto sem updates: (vazio, só comentários, só version: 2) dá webItems 0 e details vazio, sem exceção, e o G1 reprova com a mensagem inteira de (i), achados 0', () => {
+  const samples: [string, string][] = [
+    ['vazio', ''],
+    ['só comentários, com quebra final', '# a\n# b\n'],
+    ['um comentário, sem quebra final', '# a'],
+    ['só comentários, um deles recuado', '# a\n  # b\n'],
+    ['sem updates:, com outra chave', 'version: 2\n'],
+  ]
+  for (const [id, text] of samples) {
+    const read = analyze(text)
+    assert.equal(read.webItems.length, 0, `${id}: nenhum item /web (analyze; ramo de updateItems para texto sem updates:)`)
+    assert.deepEqual(read.details, [], `${id}: details vazio (analyze; ramo de updateItems para texto sem updates:)`)
+    assert.equal(
+      g1Own(text),
+      `${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados 0${WEB_ITEM_FIX}`,
+      `${id}: o G1 reprova na asserção 1 com a mensagem inteira de (i), achados 0 e sem lista de linhas (g1Own)`,
+    )
+  }
+})
+
+test('REL-FIX-096 AC2: duas linhas distintas da regra do nome na junção com CR (- x e - y) dão cada uma o seu número, 10 e 11, na ordem', () => {
+  const nameRule = 'nome de grupo fora da forma (regra do nome, REL-FIX-017)'
+  const docker = 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\n    labels:\n      - x\n'
+  const text = `${docker}    ignore: a\r  - package-ecosystem: npm\n    directory: /web\n    groups:\n      - x\n      - y\n      dev:\n        patterns: ["*"]\n`
+  const read = analyze(text).details.filter(({ reason }) => reason === nameRule).map(({ number, line }) => [number, line])
+  assert.deepEqual(
+    read,
+    [[10, '- x'], [11, '- y']],
+    `junção com CR, - x e - y: cada linha da regra do nome com o seu número, na ordem (lidas: ${JSON.stringify(read)}; analyze, par de unrecognized e unrecognizedAt)`,
+  )
+})
+
+test('REL-FIX-096 AC3: comentário #c sem espaço, recuado ou depois de tabulação antes do item /web, e # c logo acima da linha recusada depois de CR, U+2028 ou U+2029, dão - x na linha 7', () => {
+  const nameRule = 'nome de grupo fora da forma (regra do nome, REL-FIX-017)'
+  const shapeName = 'nome de grupo fora da forma (6 espaços, nome sozinho antes dos dois-pontos)'
+  // Sintéticas; CR, tabulação, U+2028 e U+2029 só por escape. Em H1, H3 e H4 a forma do arquivo já recusa - x na linha 7
+  // e a entrada da regra do nome, na mesma linha, não se repete; com os mutantes de `kept` da story REL-FIX-096 ela
+  // aparece em outra linha (details muda).
+  const tail = '    directory: /web\n    groups:\n'
+  const before = (comment: string) => `version: 2\nupdates:\n${comment}\n  - package-ecosystem: npm\n${tail}      - x\n`
+  const joined = (separator: string) => `version: 2\nupdates:\n  - package-ecosystem: docker${separator}  - package-ecosystem: npm\n${tail}# c\n      - x\n`
+  const docker = (shownSeparator: string): [number, string, string] => [3, `- package-ecosystem: docker${shownSeparator}  - package-ecosystem: npm`, CHAR_REASON]
+  // [caso, texto, details inteiros (número, linha, motivo, na ordem)]. Onde ampliar: mais uma linha nesta tabela.
+  const samples: [string, string, [number, string, string][]][] = [
+    ['H1 (#c sem espaço, coluna 0, antes do item /web)', before('#c'), [[7, '- x', shapeName]]],
+    ['H3 (# c com 2 espaços antes, antes do item /web)', before('  # c'), [[7, '- x', shapeName]]],
+    ['H4 (tabulação e # c antes do item /web)', before('\t# c'), [[3, '\\u0009# c', CHAR_REASON], [7, '- x', shapeName]]],
+    ['H2 (CR no meio da linha de docker e # c logo acima de - x)', joined('\r'), [docker('\\u000d'), [7, '- x', nameRule]]],
+    ['H2-LS (U+2028 no lugar do CR)', joined('\u2028'), [docker('\\u2028'), [7, '- x', nameRule]]],
+    ['H2-PS (U+2029 no lugar do CR)', joined('\u2029'), [docker('\\u2029'), [7, '- x', nameRule]]],
+  ]
+  for (const [id, text, details] of samples) {
+    const read = analyze(text)
+    assert.equal(read.webItems.length, 1, `${id}: um item /web (analyze; withoutComments tira o comentário)`)
+    assert.deepEqual(
+      read.details.map(({ number, line, reason }) => [number, line, reason]),
+      details,
+      `${id}: número, linha e motivo de cada entrada de details, na ordem; - x na linha 7 do texto cru (analyze, kept e withoutComments)`,
+    )
   }
 })

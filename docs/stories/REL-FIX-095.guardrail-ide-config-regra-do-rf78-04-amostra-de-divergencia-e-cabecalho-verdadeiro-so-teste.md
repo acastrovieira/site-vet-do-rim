@@ -1,6 +1,6 @@
 # REL-FIX-095 — Guardrail do `core-config.yaml`: o RF78-04 decidido (alvo ligado só no `ideSync` reprova no arquivo real), uma amostra só de divergência e o cabeçalho com frases verdadeiras (só teste)
 
-**Status:** InProgress
+**Status:** InReview
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **D-09** de `docs/plano-conclusao-2026-12.md:219` (nesta árvore) e o texto **vigente** da mesma linha em `closure_proposals.linha_d_09` do gate `docs/qa/gates/REL-FIX-093-core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.yml` (`:155`). **O texto do gate substitui o do plano quando a D-08 for integrada** (o gate diz: "a linha atual do `main` com o acréscimo da iteração 2 (item (4) e critério)"). Esta story segue o texto do gate: ele é a linha D-09 vigente. Achados de origem: `TEST-RF85-05`, `TEST-RF85-06` e `TEST-RF85-07` (todos `low`) do gate `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml` (`:362`, `:377`, `:394`), mais o item (4) novo da D-08 (menções "pendência D-08" no cabeçalho).
 **Executor:** `@dev` · **Gate:** `@qa` · **Decisão prévia:** `@po` (RF78-04) · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -597,10 +597,12 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | igual ao T1 (`unpairedEnabled`, `rejection`, amostra DIV no `AC4`, teste `REL-FIX-095`, comentário da P7b, cabeçalho) |
+| `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` | igual ao T1-it2 (sha256 `6ab6038b...`; amostras F3 e G1 no `AC4` e "DIV e A2 juntos" no `REL-FIX-095`, frases de fluxo qualificadas pelo fecho; antes, T1: `unpairedEnabled`, `rejection`, amostra DIV no `AC4`, teste `REL-FIX-095`, comentário da P7b, cabeçalho) |
 | `docs/stories/REL-FIX-095.guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.md` | esta story (Status, caixas, File List, Dev Agent Record, Change Log) |
 
 File List real (`@dev`, `git diff --numstat 97b611e..7504213`): só o guardrail, `71	17`. A story entra no commit seguinte.
+
+Iteração 2 (`@dev`, `git diff --numstat`): contra `7504213`, só o guardrail com `25	4` (commit `80a507f`); contra `63ff7ef`, o guardrail com `92	17`. A story entra no commit seguinte.
 
 Nada em `.aiox-core/`, `.claude/CLAUDE.md`, `web/src`, `.github/`, `supabase/`, `web/package.json` nem lockfile.
 
@@ -657,6 +659,25 @@ O link `web/node_modules` foi removido antes do commit (`git status --short` mos
 
 `[AUTO-DECISION]` Q23 na base: forma do mutante → `rejection` passa a devolver `''` depois de chamar os dois leitores (mantém os erros deles) (motivo: é a descrição da story, "devolve `''` quando os leitores não lançam").
 
+### Iteração 2 (`@dev`, iteração 1 de 2, T1-it2)
+
+**Partida:** cabeça `665bbb2`, guardrail igual ao de `7504213` (sha256 `5f631f95...`). O bloco ```diff da subseção "Diff exato contra `7504213`" foi extraído da story por `awk` e comparado com `po-d09/t1it2.diff`: `cmp` igual (52 linhas). Story e material do `@po` não divergem. `git apply --check` e `git apply` no worktree; commit `80a507f`.
+
+| Medida | Base | Resultado |
+|---|---|---|
+| SHA-256 do guardrail | worktree depois do `git apply` | `6ab6038b00d087934441810d6f43dedd7d255eec1a97feb5f12a721f2145219b` (igual ao T1-it2); 497 linhas; 8 `^test(`; `pendência D-08` 0 |
+| `git diff --numstat` | contra `7504213` / contra `63ff7ef` | `25	4` / `92	17` |
+| Guardrail isolado / + teste da D-08 | cópia `git archive` de `665bbb2` + T1-it2 | 8/8 / 11/11 |
+| A, B, A2 no arquivo real | idem | 7/8 cada (`REL-FIX-095`); C e D 8/8; M1 7/8 (`REL-FIX-078 AC7 (a)`) |
+| Mutantes Q23 / Q23b / R1 / R2 / R3 / R5 / R8 / R11 / QA6 | idem | 6/8 (`AC4`, `REL-FIX-095`) / 6/8 / 6/8 / 7/8 / 7/8 / 7/8 / 7/8 / 7/8 / 7/8 (`REL-FIX-095`): os 9 mortos, iguais à tabela do T1-it2 |
+| Texto dos 2 testes da `REL-FIX-078` | `63ff7ef` × T1-it2 | igual, 1121 caracteres (agora `:155` e `:167`) |
+| Linhas de amostra ou asserção ausentes | base × T1-it2 e T1 × T1-it2 | 0 e 0 |
+| Invisíveis (guardrail) | T1-it2 | 0 |
+| `npm test` da raiz | worktree `665bbb2` + T1-it2, link temporário `web/node_modules` | `tests 2556`, `pass 2556`, `fail 0`, `skipped 0`, `todo 0`, "Piso de cobertura: OK.", exit 0 |
+| `npm run lint` / `typecheck` / `check:migrations` | idem | exit 0 / exit 0 / exit 0 (PASS, 45 arquivos) |
+
+Link removido antes do commit. QA6 medido com a forma de `po-d09/scripts/mutants_it2.py` (`rejection` devolve `divergent` se houver, senão `unpairedEnabled`). Scripts e saídas: `/tmp/claude-0/s/033409223554/scratchpad/dev-d09/` (`scripts/green_it2.py`, `green-it2-out.txt`, `npm-test-it2.txt`). Não conferido: a matriz de 71 formas e as 35 avulsas do `@po` (não refeitas), CI, Node 22.18.0, CodeRabbit, E2E.
+
 ## QA Results
 
 ### Review Date: 2026-12-14
@@ -705,3 +726,4 @@ Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-a
 | 2026-12-14 | Implementada pelo `@dev`: T1 aplicado por `git apply` (sha256 `5f631f95...` conferido), commit `7504213`; medidas no Dev Agent Record; Status Ready → InReview. |
 | 2026-12-14 | QA Gate FAIL (`@qa`, iteração 1): devolvida por TEST-RF95-01 (duas frases da frase de custo falsas para fluxo de várias linhas com `}` no recuo da chave); o resto confere (sha256 do T1, 8/8 mutantes, 2556/2556, lint, typecheck, check:migrations). Status não alterado pelo `@qa` (ver QA Results). |
 | 2026-12-14 | `@po`, retorno do 1º gate (TEST-RF95-01): T1-it2 fixado (subseção "Iteração 2 do texto (T1-it2)": as duas frases de custo qualificadas pela posição do fecho, 71 formas medidas em LF e CRLF; amostras F3, G1 e "DIV e A2 juntos"; sha256 `6ab6038b...`, +92 -17 contra `63ff7ef`; 2556/2556; 9 mutantes mortos com QA6); textos das linhas D-09 e D-13. Status InReview → InProgress (iteração 1 de 2 do `@dev`). |
+| 2026-12-14 | `@dev`, iteração 1 de 2: T1-it2 aplicado por `git apply` (sha256 `6ab6038b...` conferido), commit `80a507f`; numstat `25 4` contra `7504213` e `92 17` contra `63ff7ef`; 8/8; 9 mutantes mortos; 2556/2556 "Piso de cobertura: OK."; lint e typecheck 0. Status InProgress → InReview. |

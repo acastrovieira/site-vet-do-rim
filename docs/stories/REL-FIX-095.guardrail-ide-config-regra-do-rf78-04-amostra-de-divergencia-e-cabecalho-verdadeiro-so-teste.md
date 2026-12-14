@@ -1,6 +1,6 @@
 # REL-FIX-095 — Guardrail do `core-config.yaml`: o RF78-04 decidido (alvo ligado só no `ideSync` reprova no arquivo real), uma amostra só de divergência e o cabeçalho com frases verdadeiras (só teste)
 
-**Status:** InReview
+**Status:** InProgress
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **D-09** de `docs/plano-conclusao-2026-12.md:219` (nesta árvore) e o texto **vigente** da mesma linha em `closure_proposals.linha_d_09` do gate `docs/qa/gates/REL-FIX-093-core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.yml` (`:155`). **O texto do gate substitui o do plano quando a D-08 for integrada** (o gate diz: "a linha atual do `main` com o acréscimo da iteração 2 (item (4) e critério)"). Esta story segue o texto do gate: ele é a linha D-09 vigente. Achados de origem: `TEST-RF85-05`, `TEST-RF85-06` e `TEST-RF85-07` (todos `low`) do gate `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml` (`:362`, `:377`, `:394`), mais o item (4) novo da D-08 (menções "pendência D-08" no cabeçalho).
 **Executor:** `@dev` · **Gate:** `@qa` · **Decisão prévia:** `@po` (RF78-04) · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -500,6 +500,130 @@ Mutantes da tabela, todos mortos: Q23 6/8 (`AC4` e `REL-FIX-095`), Q23b 6/8, R1 
 
 | D-13 | Resíduos do gate da `REL-FIX-095` (D-09), low, só teste, sem frase falsa: QA-RF95-R1 (mutante QA6, `rejection` que devolve só uma das duas categorias, divergência ou alvo ligado sem chave) fechado na iteração 2 pela amostra "DIV e A2 juntos" (QA6 7/8, medido pelo `@po`; `<conferir no re-gate>`); ficam sem medida e, por isso, fora das frases do cabeçalho: coleção em fluxo depois do nome de alvo que não seja `codex`, fecho de coleção em fluxo recuado com TAB, `[` seguido de comentário e coleção aninhada em várias linhas além da forma A3 da story; o mutante R6 (teste `REL-FIX-095` lendo o recorte em vez do arquivo real) segue vivo por desenho, pego só pelo sha256 do texto fixado. Baixa prioridade | `@dev` `@qa` | D-09 | 0,1 d | Cada forma acima medida e com amostra, ou declarada no cabeçalho com frase verdadeira; R6 morto por teste ou aceito com motivo; lint, typecheck e test verdes |
 
+### Iteração 3 do texto (T1-it3; decisão do orquestrador sobre o TEST-RF95-02, leitura estrita; prevalece sobre T1-it2)
+
+Iteração 2 de 2 do `@dev`; não haverá terceira. **Só comentário muda**: as linhas de código (sem as de comentário) são iguais às de `80a507f` (conferido por script). Medido pelo `@po` em cópias `git archive` fora da árvore (`po-d09/impl3` = `7a8b0e3` + T1-it3; `web/node_modules` por link só nelas; Node v22.23.5). Scripts: `po-d09/scripts/make_t1it3.py`, `domain_check.py`, `probe_header.py`, `probe_matrix.py`, `probe_flow.py`, `probe_cost_it3.py`, `mutants_it3.py`; a sonda do `@qa` (`qa-d09/scripts/probe-it2.ts`) rodada sobre a minha cópia. Saídas: `po-d09/qaprobe-80a507f.jsonl`, `qaprobe-it3.jsonl`, `domain-it3.txt`, `probe-header-it3.txt`, `mutants-it3-out.txt`, `npm-test-it3.txt`.
+
+**Reprodução do achado:** a sonda do `@qa` sobre o arquivo de `80a507f` dá 766 formas, **idênticas** às de `qa-d09/out/probe-it2.jsonl` (comparadas por script), com 220 `ok=false`. Confirmado.
+
+#### Frase de custo da coleção em fluxo, antes e depois
+
+- **Antes (T1-it2):** "Coleção em fluxo (…) depois de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex` (71 formas, em LF e em CRLF): numa linha, ou em várias com o fecho (`}` ou `]`) mais fundo que a chave, o nível dá só o bloco que falta (…) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias linhas com o fecho no recuo da chave, o bloco de cima e a linha do fecho (amostras F3 e G1 no AC4); com o fecho mais raso que a chave, o bloco do recuo do fecho e a linha."
+- **Depois (T1-it3):** "Coleção em fluxo (`{`, `[`, `{` seguido de comentário ou `{` com outro `{` dentro) depois de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex` (334 formas medidas neste domínio, LF e CRLF contados à parte): numa linha, o nível dá só o bloco que falta (por exemplo `core-config.yaml sem ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias linhas com o miolo mais fundo que a chave, dá o mesmo quando o fecho (`}` ou `]`) fica mais fundo que a chave, o bloco de cima e a linha do fecho quando o fecho fica no recuo da chave (amostras F3 e G1 no AC4), e o bloco lido que começa na coluna do fecho e a linha do fecho quando o fecho fica mais raso que a chave numa dessas colunas (coluna 0: `(raiz)`; coluna 2, abaixo do alvo: `ideSync`). Outras posições do miolo ou do fecho (por exemplo o fecho numa coluna sem bloco, como 1 ou 3, ou o miolo no recuo da chave ou mais raso) dão outras mensagens, não descritas aqui (pendência da D-13)."
+
+**Conferência por script** (`domain_check.py`; para cada forma da sonda do `@qa`: está no domínio que a frase declara? a mensagem é a que a frase diz?): **766 formas; 334 no domínio; 334 com a mensagem da frase; 432 fora do domínio** (368 com o miolo no recuo da chave ou mais raso, 64 com o miolo mais fundo e o fecho numa coluna sem bloco). As 220 `ok=false` do `@qa` estão **todas** fora do domínio (0 dentro). A minha matriz de 71 formas (todas no domínio) dá 71 de 71.
+
+#### Releitura do cabeçalho com o mesmo critério (variável livre não dita: qualificada ou sai)
+
+| Frase (T1-it2) | Variável livre | T1-it3 | Medida |
+|---|---|---|---|
+| "Segue sem ver: YAML inválido em linha mais funda … (chave repetida em `mcp`, linha funda sob um escalar …)" | qual chave, qual escalar | "Segue sem ver (… formas medidas na story REL-FIX-095)" com a lista medida: chave repetida em `mcp` e em `ideSync.validation`; linha funda sob `squadsLocation`, sob o item de `ide.selected` e sob `ideSync.source` | `probe_header.py`: as 5 formas dão `''` (passam), LF e CRLF |
+| "âncora ou alias em valor … nos demais valores lidos (`path`, `format`, `source` e valores da raiz, de `ide` e de `ideSync`) passam, como passam aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor" | forma da âncora (vizinha `path: &p` com linha funda **reprova**: `bloco ideSync.targets.codex: recuo fora do nível`); quais valores (`ide` não tem valor escalar no recorte) | "Âncora ou alias antes de um valor escalar na mesma linha (`&a x`, `*a`)"; os valores medidos nomeados: `path` e `format` de `codex`, `source` e `enabled` de `ideSync`, `markdownExploder` e `squadsLocation` da raiz; "como passam ali" | 6 valores × 6 formas = 36, todas `''`; `enabled` de `gemini` e `ide.configs.gemini` com `&a false` e `*a`: `… não é true/false: …` (4) |
+| "Passam, por serem estado …: alvo desligado sem chave …" | outras regras podem reprovar o mesmo texto | "A regra não acusa, por serem estado … (amostras no mesmo teste, que passam)" | código de `unpairedEnabled` (`=== true`); amostras recorte, C, D |
+| custo: "… em cada um dos seis níveis" | posição da linha; qual alvo; valor do `<<` | "numa linha nova no recuo de cada um dos seis níveis (o corpo medido é o do alvo `codex`)", "`<<: {}`" | 48/48 (`probe_cost_it3.py`) |
+| custo: "BOM ou diretiva `%YAML 1.2` no começo e o arquivo inteiro em fluxo" | coluna do `{` | "na primeira linha"; "com o `{` na coluna 0 (numa linha ou em várias)" | BOM, `%YAML 1.2`; R1 e R2 (`probe_flow.py`) |
+| custo: "corpo do alvo em fluxo na linha de baixo, com o bloco e a linha" | qual alvo, recuo, linhas | "corpo do alvo `codex` … com o `{` no recuo do corpo (numa linha, ou em duas com a segunda no mesmo recuo), com o bloco do alvo e a primeira linha do fluxo" | B1 e B2 |
+| "U+000D sozinho (amostras do AC4), só o número da linha" | posição | "U+000D sozinho nas posições das amostras do AC4 (num comentário, no recuo de um alvo, no fim de `format:` e no lugar de cada U+000A)" | amostras P5, P5b, recuo de `codex` e de `gemini`, fim de `format:`, lugar de cada U+000A |
+| linhas 10 a 15 (regra da REL-FIX-085: forma da linha, `#`, CRLF/LF, "U+000D sozinho reprova antes, em qualquer ponto") e (a)/(b) da REL-FIX-078 | — | **ficam** | descrevem o código (`directChildren`, `rejectLoneCr` aplicado ao texto inteiro antes da partição, nos dois leitores), não medida; gates da REL-FIX-078 e da REL-FIX-085 |
+| as frases da REL-FIX-095 (RF78-04), "pendência D-08" trocada, P7b, recorte | já qualificadas | **ficam** | ver T2 e T1-it2 |
+
+#### Diff exato contra `80a507f` (o `@dev` aplica com `git apply` e confere o SHA-256)
+
+Arquivo resultante: **507 linhas**, **8** `^test(`, **SHA-256 `f5e46c6fd0f14e657aadca7764a0ed2b20296370d7beb0832764f4de512ebadf`**. `git diff --numstat` contra `80a507f`: `31	21`; contra `63ff7ef`: **`104	19`**.
+
+```diff
+--- a/web/tests/unit/guardrails/ide-config-e-agents-md.test.ts
++++ b/web/tests/unit/guardrails/ide-config-e-agents-md.test.ts
+@@ -13,33 +13,43 @@
+ // no nível; o valor termina no `#` precedido de espaço ou TAB. Como o YAML: linhas partidas em
+ // U+000D U+000A (CRLF) ou em U+000A (LF); U+000D sozinho reprova antes, em qualquer ponto (o `js-yaml`
+ // parte a linha nele, o pacote `yaml` não); recuo só de espaço; linha ignorável só `[ \t]*(#.*)?`.
+-// Segue sem ver (limite declarado): YAML inválido em linha mais funda que os níveis lidos e fora de
+-// `ide.configs` e `ideSync.targets` (chave repetida em `mcp`, linha funda sob um escalar; o `ide-sync`
+-// cai no padrão com tudo ligado; ver `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê
+-// o arquivo com um leitor de YAML e declara os limites dele no cabeçalho); âncora ou alias em valor:
+-// em `enabled` do corpo do alvo e nos valores de `ide.configs` reprovam por `readBoolean`; nos demais
+-// valores lidos (`path`, `format`, `source` e valores da raiz, de `ide` e de `ideSync`) passam, como
+-// passam aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor (ver
++// Segue sem ver (limite declarado; formas medidas na story REL-FIX-095): YAML inválido em linha mais
++// funda que os níveis lidos e fora de `ide.configs` e `ideSync.targets` (chave repetida em `mcp` e em
++// `ideSync.validation`; linha funda sob `squadsLocation`, sob o item de `ide.selected` e sob
++// `ideSync.source`; o `ide-sync` cai no padrão com tudo ligado; ver `core-config-yaml-valido.test.ts`
++// (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e declara os limites dele no
++// cabeçalho). Âncora ou alias antes de um valor escalar na mesma linha (`&a x`, `*a`): em `enabled` do
++// corpo do alvo e nos valores de `ide.configs` reprovam por `readBoolean`; em `path` e `format` do
++// alvo `codex`, em `source` e `enabled` de `ideSync` e em `markdownExploder` e `squadsLocation` da
++// raiz passam, como passam ali aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor (ver
+ // `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e
+ // declara os limites dele no cabeçalho); YAML 1.1 além do que o `js-yaml` aceita.
+ // REL-FIX-095 (D-09), RF78-04 reaberto: alvo ligado em `ideSync.targets` sem chave em `ide.configs`
+ // reprova, no arquivo real e nas amostras do teste REL-FIX-095 (alvo novo ligado, `gemini` tirado de
+-// `ide.configs` e ligado, `kimi` ligado); o teste (a) só compara alvo com chave nos dois. Passam, por
+-// serem estado e não divergência (amostras no mesmo teste): alvo desligado sem chave em `ide.configs`
++// `ide.configs` e ligado, `kimi` ligado); o teste (a) só compara alvo com chave nos dois. A regra não
++// acusa, por serem estado e não divergência (amostras no mesmo teste, que passam): alvo desligado sem
++// chave em `ide.configs`
+ // (no recorte, `kimi`), chave em `ide.configs` sem alvo (no recorte, `vscode`, `zed` e
+ // `claude-desktop`; também uma chave nova `true`) e `claude-code` desligado nos dois.
+-// Custo (reprova por desenho), medido forma a forma com `rejection` sobre o recorte (story
+-// REL-FIX-095): chave com aspas simples ou duplas, `? chave`, âncora `&a` ou tag `!!str` ou `!t` antes
+-// da chave, ponto no nome e `<<`, em cada um dos seis níveis, com o bloco e a linha na mensagem; BOM
+-// ou diretiva `%YAML 1.2` no começo e o arquivo inteiro em fluxo, com o bloco `(raiz)` e a linha; corpo do
+-// alvo em fluxo na linha de baixo, com o bloco e a linha. Coleção em fluxo (`{`, `[`, `{` seguido de
+-// comentário ou `{` com outro `{` dentro) depois de `ide:`, `configs:`, `ideSync:`, `targets:` ou do
+-// nome do alvo `codex` (71 formas, em LF e em CRLF): numa linha, ou em várias com o fecho (`}` ou `]`)
+-// mais fundo que a chave, o nível dá só o bloco que falta (por exemplo `core-config.yaml sem
+-// ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias linhas com o fecho no
+-// recuo da chave, o bloco de cima e a linha do fecho (amostras F3 e G1 no AC4); com o fecho mais raso
+-// que a chave, o bloco do recuo do fecho e a linha. U+000D sozinho (amostras do AC4), só o número da
+-// linha.
++// Custo (reprova por desenho), medido com `rejection` sobre o recorte (story REL-FIX-095), uma
++// amostra por forma e nível: chave com aspas simples ou duplas, `? chave`, âncora `&a` ou tag `!!str`
++// ou `!t` antes da chave, ponto no nome e `<<: {}`, numa linha nova no recuo de cada um dos seis níveis
++// (o corpo medido é o do alvo `codex`), com o bloco e a linha na mensagem; BOM ou diretiva `%YAML 1.2`
++// na primeira linha e o arquivo inteiro em fluxo com o `{` na coluna 0 (numa linha ou em várias), com
++// o bloco `(raiz)` e a linha; corpo do alvo `codex` em fluxo na linha de baixo, com o `{` no recuo do
++// corpo (numa linha, ou em duas com a segunda no mesmo recuo), com o bloco do alvo e a primeira linha
++// do fluxo. Coleção em fluxo (`{`, `[`, `{` seguido de comentário ou `{` com outro `{` dentro) depois
++// de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex` (334 formas medidas neste
++// domínio, LF e CRLF contados à parte): numa linha, o nível dá só o bloco que falta (por exemplo
++// `core-config.yaml sem ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias
++// linhas com o miolo mais fundo que a chave, dá o mesmo quando o fecho (`}` ou `]`) fica mais fundo
++// que a chave, o bloco de cima e a linha do fecho quando o fecho fica no recuo da chave (amostras F3 e
++// G1 no AC4), e o bloco lido que começa na coluna do fecho e a linha do fecho quando o fecho fica mais
++// raso que a chave numa dessas colunas (coluna 0: `(raiz)`; coluna 2, abaixo do alvo: `ideSync`).
++// Outras posições do miolo ou do fecho (por exemplo o fecho numa coluna sem bloco, como 1 ou 3, ou o
++// miolo no recuo da chave ou mais raso) dão outras mensagens, não descritas aqui (pendência da D-13).
++// U+000D sozinho nas posições das amostras do AC4 (num comentário, no recuo de um alvo, no fim de
++// `format:` e no lugar de cada U+000A), só o número da linha.
+ // As amostras dos testes REL-FIX-085 e REL-FIX-095 partem de um recorte do core-config.yaml embutido
+ // aqui (CORE_CONFIG_RECORTE), não do arquivo real; o arquivo real segue lido pelos dois testes da
+ // REL-FIX-078, pelo AC5 e pelo teste REL-FIX-095 (os dois leitores o aprovam e `claude-code` está nos
+```
+
+#### Totais e mutantes (medidos sobre `7a8b0e3` + T1-it3)
+
+| Medida | Valor |
+|---|---|
+| guardrail isolado | 8/8 |
+| guardrail + teste da D-08, isolados | 11/11 |
+| `npm test` da raiz | **2556/2556**, fail 0, skipped 0, todo 0, "Piso de cobertura: OK." = `63ff7ef` (2555) + 1; base do `main` no momento + 1 com a D-08 já no `main` |
+| `npm run lint` / `npm run typecheck` | exit 0 / exit 0 |
+| código sem comentários igual ao de `80a507f` | sim |
+| caracteres invisíveis | 0 |
+
+Os 9 mutantes da tabela seguem mortos (rodados de novo, mesmo sendo só comentário): Q23 6/8, Q23b 6/8, R1 6/8, R2 7/8, R3 7/8, R5 7/8, R8 7/8, R11 7/8, QA6 7/8. As sondas de custo (48/48), de fluxo (35), de matriz (71/71) e do cabeçalho (47) dão o mesmo que sobre o T1-it2.
+
+**Regra de parada do próximo re-gate:** a mesma (ponto 1: frase falsa como escrita, regressão, teste afrouxado, texto diferente do T1-it3 pelo SHA-256 `f5e46c6f...`, mutante dos 9 vivo; ponto 2: cobertura que falta sem frase falsa vai para a D-13). Esta é a última iteração do `@dev`: **se o re-gate devolver de novo, escala ao orquestrador, que leva ao dono.**
+
+#### Texto proposto da linha D-09 (substitui os anteriores; uma linha física, 7 barras; o `@qa` completa o trecho entre `<…>`)
+
+| D-09 | **Implementada em 2026-12-14, aguardando CI do PR e merge** (story `REL-FIX-095`, GO 9/10 do `@po`, RF78-04 reaberto; 1º gate do `@qa` FAIL, `docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml`: devolvida por duas frases da frase de custo falsas como escritas (TEST-RF95-01: nível ou alvo em fluxo de várias linhas com o `}` no recuo da chave dá o bloco de cima e a linha do `}`, e o `js-yaml` 4.3.2 e o `yaml` 2.9.0 leem a forma); o resto confere: só o guardrail (+71 -17 contra `63ff7ef`, igual ao T1, sha256 `5f631f95...`) e a story mudam, nada em `.aiox-core/`, `web/src`, `.github/`, `supabase/`; 8 de 8 mutantes da tabela mortos (Q23 vivo na base, 7/7); nenhuma amostra nem asserção antiga tirada; os 2 testes da `REL-FIX-078` iguais; 0 falso positivo não declarado no arquivo real e em 9 edições plausíveis; arquivo isolado 8/8, `npm test` 2556/2556 sobre `63ff7ef` (2555 + 1), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS; iteração 2: T1-it2 do `@po` (sha256 `6ab6038b...`, +92 -17 contra `63ff7ef`) qualifica as duas frases pela posição do fecho da coleção em fluxo (71 formas medidas pelo `@po`, em LF e em CRLF) e acrescenta as amostras F3 e G1 no `AC4` e "DIV e A2 juntos" no teste `REL-FIX-095` (QA-RF95-R1 fechado, mutante QA6 morto); re-gate do `@qa` CONCERNS, sem devolução: guardrail igual ao T1-it2 (sha256 `6ab6038b...` conferido; o diff da story aplicado a `7504213` dá o mesmo), só o guardrail e a story mudam; TEST-RF95-01 fechado (F2 a F5, G1 e G2 dão a mensagem da frase nova; 334 de 334 formas do `@qa` no alcance da frase, em LF e em CRLF); 9 de 9 mutantes da tabela mortos (QA6 7/8); nenhuma amostra nem asserção antiga tirada, nomes dos testes e os 2 da `REL-FIX-078` iguais; 0 falso positivo novo no arquivo real; arquivo isolado 8/8, `npm test` 2556/2556 sobre `63ff7ef` (2555 + 1), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS; TEST-RF95-02 (low) devolvido por decisão do orquestrador, leitura estrita; iteração 3: T1-it3 do `@po`, só comentário (sha256 `f5e46c6f...`, +104 -19 contra `63ff7ef`), delimita o domínio da frase da coleção em fluxo (miolo mais fundo que a chave; fecho numa linha, mais fundo que a chave, no recuo da chave ou mais raso numa coluna de bloco lido: 334 das 766 formas da sonda do `@qa` estão no domínio e as 334 dão a mensagem da frase; as 220 do achado ficam fora e são declaradas como pendência da D-13) e qualifica as frases de valores e de "segue sem ver" pelas formas medidas; re-gate do `@qa` `<veredito e resumo, a completar pelo @qa>`; só mescla depois da D-08, `REL-FIX-093`). Resíduos do gate da iteração 2 da `REL-FIX-085` (D-07), todos low, só teste: (1) TEST-RF85-06: o `core-config.yaml` real deixou de reprovar o RF78-04 (alvo ligado em `ideSync.targets` sem chave em `ide.configs`; tirar `gemini` de `ide.configs` e ligá-lo no `ideSync` ficava verde, e o `js-yaml` lê `gemini` ligado); (2) TEST-RF85-05: o mutante Q23 (`rejection` ignora divergência) vivia; (3) TEST-RF85-07: o comentário da P7b e a frase de custo do cabeçalho prometiam mais que o medido; (4) o cabeçalho dizia "pendência D-08" duas vezes. Conserto: `unpairedEnabled` e teste `REL-FIX-095` (arquivo real e amostras A, B, A2, C, D), amostra DIV no `AC4`, comentário da P7b e frase de custo trocados, as duas menções apontam `core-config-yaml-valido.test.ts`. Custos declarados na story: `ideSync.enabled: false` não impede a reprovação; renomear ou tirar a chave de `claude-code`; `Gemini` com maiúscula. Baixa prioridade | `@po` decidiu o RF78-04 (reaberto); `@dev` `@qa` | D-07, D-08 | 0,1 d | O RF78-04 reaberto e registrado na story; Q23 morre pela amostra DIV; alvo ligado só no `ideSync` (e `gemini` tirado de `ide.configs` e ligado) reprova e o `core-config.yaml` de hoje segue verde; os 2 testes da `REL-FIX-078` iguais byte a byte; o cabeçalho não diz "pendência D-08", aponta `core-config-yaml-valido.test.ts` e não diz "reprovado" para forma que aquele teste declara como limite; cada frase do cabeçalho verdadeira por execução, também para nível e alvo em fluxo de várias linhas; o guardrail igual ao texto fixado pelo `@po` (sha256); `npm test` base do `main` no momento + 1 com a D-08 já no `main`; lint, typecheck e test verdes |
+
+#### Texto da linha D-13 (número confirmado pelo orquestrador; uma linha física, 7 barras)
+
+| D-13 | Resíduos do gate da `REL-FIX-095` (D-09), low, só teste, sem frase falsa: QA-RF95-R1 (mutante QA6, `rejection` que devolve só uma das duas categorias, divergência ou alvo ligado sem chave) fechado na iteração 2 pela amostra "DIV e A2 juntos" (QA6 7/8, medido pelo `@po` e conferido pelo `@qa` no re-gate); ficam sem medida e, por isso, fora das frases do cabeçalho: coleção em fluxo depois do nome de alvo que não seja `codex`, fecho de coleção em fluxo recuado com TAB, `[` seguido de comentário e coleção aninhada em várias linhas além da forma A3 da story; o mutante R6 (teste `REL-FIX-095` lendo o recorte em vez do arquivo real) segue vivo por desenho, pego só pelo sha256 do texto fixado; TEST-RF95-02 (re-gate do `@qa`, 220 de 766 formas da sonda, todas lidas pelo `js-yaml` 4.3.2 e recusadas pelo `yaml` 2.9.0): coleção em fluxo de várias linhas com o fecho mais raso que a chave numa coluna sem bloco (1 ou 3) dá "recuo fora do nível" do bloco de onde o fecho saiu, e com o miolo no recuo da chave ou mais raso a mensagem segue o miolo ou o bloco que falta, não o fecho; o T1-it3 declara essas posições fora do domínio da frase, sem descrevê-las (432 das 766 formas da sonda fora do domínio: 368 com o miolo no recuo da chave ou mais raso, 64 com o miolo mais fundo e o fecho numa coluna sem bloco; as 220 do achado estão entre elas); também sem medida e fora das frases: âncora, alias, aspas abertas, `? x` como valor e U+0085 ou U+3000 em valores além de `path` e `format` de `codex`, `source` e `enabled` de `ideSync`, `markdownExploder` e `squadsLocation`, e outras formas de "segue sem ver" além das 5 medidas na story. Baixa prioridade | `@dev` `@qa` | D-09 | 0,1 d | Cada forma acima medida e com amostra, ou declarada no cabeçalho com frase verdadeira (para TEST-RF95-02: as mensagens das posições fora do domínio medidas e descritas, ou mantidas declaradas); R6 morto por teste ou aceito com motivo; lint, typecheck e test verdes |
+
 ## Decisões do `@po` (prevalecem sobre o Desenho)
 
 **D1. RF78-04: reaberto.** Motivo: (i) a linha D-09 vigente traz a recomendação de reabrir e o critério "alvo ligado só no `ideSync` (e `gemini` tirado de `ide.configs` e ligado no `ideSync`) reprova e o `core-config.yaml` de hoje segue verde"; (ii) a forma B tem dano (o `js-yaml` 4.3.2 lê `gemini` ligado, medido por mim no arquivo real editado: "ligados no ideSync: claude-code,gemini"); (iii) custo medido baixo: 0 falso positivo no arquivo real e nas edições plausíveis E1 a E8 e E11 a E13; reprova só o que liga um alvo sem a chave (A, B, A2, E15) ou E9/E10/E14 (custos declarados abaixo); (iv) os 2 testes da `REL-FIX-078` ficam iguais (regra num teste novo, AC9). Os ACs da saída "mantido aceito" foram retirados.
@@ -755,3 +879,4 @@ Gate: CONCERNS → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-
 | 2026-12-14 | `@po`, retorno do 1º gate (TEST-RF95-01): T1-it2 fixado (subseção "Iteração 2 do texto (T1-it2)": as duas frases de custo qualificadas pela posição do fecho, 71 formas medidas em LF e CRLF; amostras F3, G1 e "DIV e A2 juntos"; sha256 `6ab6038b...`, +92 -17 contra `63ff7ef`; 2556/2556; 9 mutantes mortos com QA6); textos das linhas D-09 e D-13. Status InReview → InProgress (iteração 1 de 2 do `@dev`). |
 | 2026-12-14 | `@dev`, iteração 1 de 2: T1-it2 aplicado por `git apply` (sha256 `6ab6038b...` conferido), commit `80a507f`; numstat `25 4` contra `7504213` e `92 17` contra `63ff7ef`; 8/8; 9 mutantes mortos; 2556/2556 "Piso de cobertura: OK."; lint e typecheck 0. Status InProgress → InReview. |
 | 2026-12-14 | Re-gate do `@qa` (iteração 2): CONCERNS, sem devolução; TEST-RF95-01 e QA-RF95-R1 fechados (sha256 `6ab6038b...`, 9/9 mutantes, 334/334 formas no alcance, 2556/2556, lint, typecheck, check:migrations); TEST-RF95-02 low para a D-13. Status não alterado pelo `@qa`. |
+| 2026-12-14 | `@po`, por **decisão do orquestrador** sobre o TEST-RF95-02 do re-gate (leitura estrita da frase): T1-it3 fixado (subseção "Iteração 3 do texto (T1-it3)"), só comentário; domínio da frase da coleção em fluxo delimitado e conferido por script sobre as 766 formas do `@qa` (334 no domínio, 334 com a mensagem da frase, 432 fora e declaradas); frases de valores, "segue sem ver" e custo qualificadas pelas formas medidas; sha256 `f5e46c6f...`, +104 -19 contra `63ff7ef`; 8/8, 2556/2556 com piso; 9 mutantes mortos; textos das linhas D-09 e D-13. Status InReview → InProgress (iteração 2 de 2 do `@dev`, a última; nova devolução escala ao orquestrador e ao dono). |

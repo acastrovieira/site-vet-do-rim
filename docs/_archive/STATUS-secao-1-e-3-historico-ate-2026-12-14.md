@@ -2,6 +2,10 @@
 
 > **Histórico.** Texto literal das linhas de `docs/STATUS.md` reescritas em 2026-12-14 pelas tarefas A-10 e D-11 (pontos 2 a 5) do [plano de conclusão](../plano-conclusao-2026-12.md), copiadas da base `b73b1e9`. Foram trocadas por linhas curtas porque estavam longas demais (N-03 da [auditoria de 2026-12-04](../relatorios/auditoria-geral-2026-12-04.md)) ou contradiziam as evidências P-11 a P-19 e a seção 4 do próprio STATUS. Valem como registro do que estava escrito; o estado vigente é o de [`STATUS.md`](../STATUS.md). Único ajuste no texto copiado: os links relativos ganharam `../` para valer a partir desta pasta. A versão anterior da seção 1, até 2026-12-04, está em [`STATUS-secao-1-historico-ate-2026-12-04.md`](STATUS-secao-1-historico-ate-2026-12-04.md).
 
+## Cabeçalho (linha 5: rótulo "Última atualização" trocado por "Atualização anterior", com o texto novo à frente)
+
+- **Última atualização:** 2026-12-09. Retomada depois da pausa, com o dono: B-101 mesclado (PR #128, `4de1224`) e B-114 mesclado (PR #129, `1ca983b`), ambos em produção. B-114 corrigiu o defeito em produção ( `/lab/pacientes` mostra "Não foi possível carregar os pacientes" porque `pets` tem duas FKs para `tutores`, `fk_pets_tutor_same_clinic` e `pets_tutor_id_fkey`, confirmadas pelo dono no SQL Editor em consulta só de catálogo; a conferência do dono em produção está pendente). B-105 mesclado (PR #130, `5028aa6`), em produção, com a conferência do dono (abrir um arquivo exportado) pendente. B-115 mesclado (PR #132, `5d6cf7c`), em produção. Sprint B retomada em sessão nova na tarde de 2026-12-09, na ordem do handoff (`docs/relatorios/handoff-2026-12-09-orquestrador.md`). Linha nova B-116 (óbito, depende de decisão do dono). O dono pediu o redesenho do acesso (vínculo pet–tutor; veterinário liberado pelo tutor no portal; sem vínculo de dados com clínica): requisitos em `docs/prd/vinculo-tutor-veterinario-requisitos-do-dono.md`, épico ainda não aberto; muda a invariante 2 só com aprovação explícita do dono.
+
 ## 1.1 Estado geral (linhas substituídas)
 
 | Item | Estado | Fonte |

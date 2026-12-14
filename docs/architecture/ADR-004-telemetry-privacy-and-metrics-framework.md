@@ -7,7 +7,7 @@
 
 ---
 
-## 0. Estado de implementação (revisado em 2026-12-01)
+## 0. Estado de implementação (revisado em 2026-12-01; evidências reconferidas em 2026-12-14)
 
 As regras de privacidade (tiers, proibição de PII e de valores clínicos em eventos, opt-in) continuam valendo. O que o texto original descreve como implementado diverge do código (evidências com arquivo e linha reconferidas em 2026-12-14, tarefa D-11 do plano de conclusão):
 

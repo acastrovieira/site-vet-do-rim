@@ -1,6 +1,6 @@
 # REL-FIX-088 — Guardrail dos componentes: o pacote `react-error-boundary` dentro de uma expressão no argumento de `import()` e `require()` (só teste)
 
-**Status:** Ready (2026-12-14; GO 9/10 do `@po`, ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o Desenho)
+**Status:** InReview (2026-12-14; implementada pelo `@dev`, ver "Dev Agent Record"; antes: Ready, GO 9/10 do `@po`, ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o Desenho)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-128** de `docs/plano-conclusao-2026-12.md:178` (o que o `@po` achou no ataque da validação da `REL-FIX-083`, B-119; a regra é anterior: `REL-FIX-070` (1)). Story de origem: `docs/stories/REL-FIX-083.guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.md` (Done, mesclada, `1097db7`), com as "Decisões do `@po`" (a D3 e o `[AUTO-DECISION]` que mandou esta forma para a B-128) e a "Decisão do `@po` pós-gate"; gate `docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml` (`closure_proposals.linha_b_128`, "sem mudança").
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -285,16 +285,16 @@ Tabela do `@po` (substitui a do `@sm`). Cada mutante aplicado **sozinho** ao arq
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-083` (story e gate: D3, `[AUTO-DECISION]` da B-128, L10), a `REL-FIX-070` (AC1 e AC5) e `erros-nos-componentes.test.ts` (`:106-130`, `:169-176`, `:355-371`, `:1279-1292`, `:1378-1401`, `:1459-1520`, `:1573-1595`, `:1626-1661`, `:1747-1758`).
-- [ ] Base: contagens do arquivo (34), do arquivo mais `guardrails-sem-import` (37), da pasta (924) e do `npm test` (2455) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] **Vermelho (AC1, AC4):** as duas constantes, `RF88_PKG`, `RF88_CALLEES`, `RF88_ARGS`, `rf88` e os quatro testes, **sem** a regra e **sem** o L10/L11; ver `AC1` e `AC4` caírem (e `AC2`, `AC3` verdes por desenho).
-- [ ] **Verde:** acrescentar a regra ao lado de `moduleSpec`; ver 41/41; varredura real (`REL-FIX-027 AC8/AC10`) 0 problema.
-- [ ] **Comentários:** a troca do L10, o L11 e os comentários T3 a T5, exatamente como na seção "Textos exatos e regra de parada do gate" (do `@po`); `AC4` verde.
-- [ ] Conferir AC7 (`git diff -U0`: só `+`, salvo o L10), AC6 (contagens), AC8, AC9, AC12, AC13.
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.") e a pasta `guardrails`.
-- [ ] Mutantes (AC10): cada um sozinho em cópia; registrar `falhou/total` e o teste que caiu; apagar a cópia.
-- [ ] Frase a frase do L10 (T1) e do L11 (T2): cada trecho conferido por execução na cabeça (a tabela do T2 é o roteiro).
-- [ ] Marcar as caixas, preencher a File List real, o Dev Agent Record e o Change Log.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-083` (story e gate: D3, `[AUTO-DECISION]` da B-128, L10), a `REL-FIX-070` (AC1 e AC5) e `erros-nos-componentes.test.ts` (`:106-130`, `:169-176`, `:355-371`, `:1279-1292`, `:1378-1401`, `:1459-1520`, `:1573-1595`, `:1626-1661`, `:1747-1758`). (`@dev`: lidos `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira e os trechos do arquivo de teste; as stories e o gate da `REL-FIX-083` e da `REL-FIX-070` **não** foram relidos, só o que esta story cita deles.)
+- [x] Base: contagens do arquivo (34), do arquivo mais `guardrails-sem-import` (37), da pasta (924) e do `npm test` (2455) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link. (`@dev`: medidos 34, 37/37 e 924/924 no worktree em `8398476`; o `npm test` da base **não** foi rodado pelo `@dev`, o 2455 é do `@sm` e do `@po`; `origin/main` andou para `1ec3377` só em `docs/`, nada em `web/`.)
+- [x] **Vermelho (AC1, AC4):** as duas constantes, `RF88_PKG`, `RF88_CALLEES`, `RF88_ARGS`, `rf88` e os quatro testes, **sem** a regra e **sem** o L10/L11; ver `AC1` e `AC4` caírem (e `AC2`, `AC3` verdes por desenho).
+- [x] **Verde:** acrescentar a regra ao lado de `moduleSpec`; ver 41/41; varredura real (`REL-FIX-027 AC8/AC10`) 0 problema.
+- [x] **Comentários:** a troca do L10, o L11 e os comentários T3 a T5, exatamente como na seção "Textos exatos e regra de parada do gate" (do `@po`); `AC4` verde.
+- [x] Conferir AC7 (`git diff -U0`: só `+`, salvo o L10), AC6 (contagens), AC8, AC9, AC12, AC13.
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.") e a pasta `guardrails`.
+- [x] Mutantes (AC10): cada um sozinho em cópia; registrar `falhou/total` e o teste que caiu; apagar a cópia.
+- [x] Frase a frase do L10 (T1) e do L11 (T2): cada trecho conferido por execução na cabeça (a tabela do T2 é o roteiro).
+- [x] Marcar as caixas, preencher a File List real, o Dev Agent Record e o Change Log.
 
 ## Riscos
 
@@ -573,9 +573,108 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 - `next build`, Turbopack, SWC, navegador, E2E, CI (Node 22.18.0) e CodeRabbit: não executados. Máquina compartilhada com outros agentes: tempos não valem como medida.
 - A semântica do texto JSX com quebra de linha e espaços (para a B-139): não conferida.
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-14, modo YOLO, TDD. Worktree `wt-b128`, branch `local/b128`, a partir de `8398476` (base do código `39552e2`). Node v22.23.5. `web/node_modules` por link temporário, removido antes de cada commit.
+
+### File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | `+112 -1` (commit `95c5cee`): `LOADER_ARGUMENT_PROBLEM` e `LOADER_ARGUMENT_HINT` (T3, acima de `FORBIDDEN_BOUNDARY_MODULE`); a regra e o comentário do T4, logo depois do `if` de `moduleSpec`; `RF88_PKG`, `RF88_CALLEES`, `RF88_ARGS`, `rf88` e os testes `REL-FIX-088 AC1` a `AC4` no fim do arquivo (T5); o L10 trocado (T1, a única linha `-`) e o L11 novo (T2) |
+| `docs/stories/REL-FIX-088.guardrail-dos-componentes-pacote-proibido-dentro-de-expressao-no-argumento-do-carregador-so-teste.md` | Status, caixas das Tarefas, este Dev Agent Record e o Change Log |
+
+Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/`, plano nem STATUS. `git diff --stat 39552e2` (a base de `origin/main` desta branch): só os dois arquivos acima.
+
+### Textos exatos
+
+O L10 (T1) e o L11 (T2) foram copiados da própria story por script (a célula "Para" do T1 e o bloco `text` do T2) e conferidos por script: T3, T4 e todos os comentários e rótulos do T5 aparecem **letra a letra** no arquivo. **Sem desvio.** O arquivo final é **byte a byte igual** ao do protótipo do `@po` (`diff` contra `po-b128/copy-po/…/erros-nos-componentes.test.ts`: sem diferença); os testes foram montados a partir das linhas `+` do `po.diff`, conferidas contra o texto dos `AC1` a `AC4`.
+
+### Vermelho antes do verde (AC11)
+
+Arquivo mais `guardrails-sem-import`, com `node --experimental-strip-types --test`:
+
+| Passo | Resultado | Caem |
+|---|---|---|
+| Base (`8398476`) | 37/37; arquivo com 34 `test(`; pasta `guardrails` 924/924 | — |
+| Vermelho: constantes (T3) e os quatro testes, sem a regra e sem L10/L11 | **39/41**, 2 falhas (arquivo com 38 `test(`) | `REL-FIX-088 AC1` (`a1 condicional com true em import(…): não acusado por "react-error-boundary dentro de uma expressão no argumento de import() ou require"`) e `REL-FIX-088 AC4` (`L11 fora do comentário de limites`) |
+| Com a regra (T4), sem L10/L11 | 40/41 | `REL-FIX-088 AC4` |
+| Com L10 (T1) e L11 (T2) | **41/41** | — |
+
+`AC2` e `AC3` verdes desde o vermelho, por desenho.
+
+### Sonda (cópia `git archive` de `95c5cee`)
+
+- As 165 fontes do `AC1` (33 argumentos × 5 chamadores): com a regra, **165 de 165** acusadas pelo `LOADER_ARGUMENT_PROBLEM`; com a regra desligada (`if (false && …)`, o resto do arquivo igual), **0 de 165** e 0 acusadas por outra regra.
+- Código real: `errorUseProblems` sobre todo `.ts/.tsx` de `web/src` e `web/tests` (427 arquivos mais o próprio arquivo temporário da sonda, 428 lidos): **0** achado da regra nova. Alcance da varredura `REL-FIX-027 AC8/AC10`: 119 arquivos `.ts/.tsx`, teste verde (AC9).
+
+### Gate de saída (AC6, AC14), da raiz do worktree, com o arquivo final
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | saída 0, nenhuma mensagem |
+| `npm run typecheck` | saída 0, nenhuma mensagem |
+| `npm test` | **2459** testes, 2459 pass, 0 fail, 0 skipped, 0 todo, 0 cancelled; "**Piso de cobertura: OK.**" |
+| `npm run check:migrations` | `Migration integrity PASS: 45 active file(s)` |
+| Pasta `web/tests/unit/guardrails/*.test.ts` | **928/928** |
+| Arquivo mais `guardrails-sem-import` | **41/41**; `grep -c '^test('` **38** |
+
+AC7: `git diff -U0` do arquivo de teste contra `8398476` tem uma única linha `-` (o L10); nenhum `skip`, `todo` ou `only` acrescentado; os 34 testes de hoje sem edição (passam sem mudança). AC8: imports do arquivo seguem `node:assert/strict`, `node:fs`, `node:path`, `node:test` e `typescript`; cabeçalho `:1-5` intacto; `guardrails-sem-import` verde.
+
+### Mutantes (AC10)
+
+Script do `@po` (`po-b128/mutants.py`) apontado para a cópia `git archive` de `95c5cee` (`dev-b128/mutants.py`), cada mutante sozinho, arquivo mais `guardrails-sem-import` (41 testes). Nenhum "trecho não encontrado"; contagem do trecho x1 em todos, x3 no M27.
+
+| # | Resultado | Teste que caiu (mensagem) |
+|---|---|---|
+| M1 | morto 1/41 | `AC1` (`a1 … em import(…): não acusado`) |
+| M2 | morto 1/41 | `AC1` (`a1 … em require(…): não acusado`) |
+| M3 | morto 1/41 | `AC1` (`a1 … em module.require(…): não acusado`) |
+| M4 | morto **3/41** | `REL-FIX-070 AC5`, `AC1` (`import(import(pacote))`) e `AC2` (`o literal sozinho: um problema…`) |
+| M5 | morto 1/41 | `AC1` (`a28 … em import(…): não acusado`) |
+| M6 | morto 1/41 | `AC1` (`a1 …: não acusado`) |
+| M7 | **vivo 0/41** | equivalente (registrado pelo `@sm` e pelo `@po`) |
+| M8 | morto 1/41 | `AC1` (`a27 …: não acusado`) |
+| M9 | morto 1/41 | `AC1` (`a11 …: não acusado`) |
+| M10 | morto 1/41 | `AC1` (`linha da chamada e um problema só`) |
+| M11 | morto 1/41 | `AC1` (`linha da chamada e um problema só`) |
+| M12 | morto 1/41 | `AC3` (rótulo `l6 …`) |
+| M13 | morto 2/41 | `AC2` (rótulo `c8 …`) e `AC3` (rótulo `l4 …`) |
+| M13b | morto 1/41 | `AC2` (rótulo `c8 …`) |
+| M14 | morto 1/41 | `AC1` (`a1 …: não acusado`) |
+| M15 | morto 1/41 | `AC1` (`a28 …: não acusado`) |
+| M16 | morto 1/41 | `AC4` (`L11 fora do comentário de limites`) |
+| M17 | morto 1/41 | `AC4` (`L10 (2) ainda põe o pacote em expressão entre os que ficam fora`) |
+| M18 | morto 1/41 | `AC4` (`L11 sem "ajudante"`) |
+| M19 | morto 1/41 | `AC4` (`L11 sem "tipo de importação"`) |
+| M20 | morto 1/41 | `AC4` (`L11 sem "2º argumento"`) |
+| M21 | morto 1/41 | `AC1` (`a30 …: não acusado`) |
+| M22 | morto 1/41 | `AC1` (`a31 …: não acusado`) |
+| M23 | morto 1/41 | `AC3` (rótulo `l7 …`) |
+| M24 | morto 1/41 | `AC4` (`L11 sem "pedaço de template"`) |
+| M25 | morto 1/41 | `AC4` (`L11 sem "expressão regular"`) |
+| M26 | morto 1/41 | `AC4` (`L11 sem "fora do 1º argumento"`) |
+| M27 | morto 1/41 | `AC4` (`L11 sem "B-139"`) |
+
+27 de 28 mortos pela mensagem da regra; M7 vivo e equivalente. Frase a frase do T1 e do T2: cada linha da tabela "Sustentado por" tem o seu mutante morto acima ou a amostra verde do `AC1` a `AC3`; o trecho "onde ampliar" é por leitura do diff (a regra fica logo depois do `if` de `moduleSpec`).
+
+### AC13 (invisíveis)
+
+Varredura por Python nos dois arquivos tocados (categorias `Cf`, `Zs` fora de U+0020, `Zl`, `Zp`, e CR): **0** no arquivo de teste e **0** na story (varredura da story refeita com o Change Log já escrito).
+
+### Não conferido pelo `@dev`
+
+- O `npm test` da base (2455) não foi rodado pelo `@dev` (números do `@sm` e do `@po`); a soma "base mais 4" vem do total final 2459.
+- As stories e o gate da `REL-FIX-083` e da `REL-FIX-070` não foram relidos (só os trechos citados aqui).
+- Plantio como arquivo real (`tsc`, `eslint` por forma): não refeito (números do `@sm` e do `@po`).
+- CI, Node 22.18.0, `next build`, navegador, E2E e CodeRabbit (CLI só no WSL do dono): não executados.
+
+`[AUTO-DECISION]` Montar os testes a partir das linhas `+` do `po.diff` em vez de redigitar → motivo: os textos são exatos e o protótipo do `@po` é a referência validada; cada amostra e comentário foi conferido contra os `AC1` a `AC4` e o T5, e o L10/L11 foram tirados da story por script.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Rascunho (Draft) do item B-128 a partir da linha do plano e da `REL-FIX-083`: reprodução por execução em cópia de `39552e2` (6 formas da linha, 29 formas irmãs em 87 arquivos reais e 145 fontes de sonda, 21 de controle e limite), alternativas A a E, protótipo da regra recomendada e dos quatro testes (`npm test` 2459/2459, pasta 928, arquivo 38), texto exato dos comentários (L10 editado, L11 novo), 20 mutantes e dez decisões do `@po`. |
 | 2026-12-14 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Afirmações centrais conferidas por execução (6 formas, 87 plantadas, 0/145 → 145/145, 2455 → 2459). Ataque: burla real do template com substituição (cabeça, meio, cauda; `tsc` e `eslint` verdes) fechada pela D3 (predicado com `ts.isTemplateLiteralToken`, a30 a a33); expressão regular e texto JSX declarados (B-139); enum e objeto fora do argumento declarados (L8); c8 mata o M13b. Decisões D1 a D10; ACs 1 a 4, 7, 10 e 11, tabela de fontes, mutantes (28, M7 equivalente) e tarefas ajustados; textos exatos (T1 a T6) e regra de parada do gate (máximo 2 iterações); linha nova B-139 e ajustes da B-128 e da B-130 propostos. Protótipo do `@po`: `npm test` 2459/2459, pasta 928, arquivo 41/41, `lint` 0, `typecheck` 0. |
+| 2026-12-14 | `@dev` (Dex) | Implementada em TDD (commit `95c5cee`): vermelho 39/41 (caem `AC1` e `AC4`), verde 41/41; arquivo `+112 -1`, igual ao protótipo do `@po`, textos T1 a T5 letra a letra, sem desvio. Gate: `lint` 0, `typecheck` 0, `npm test` 2459/2459 com "Piso de cobertura: OK.", pasta `guardrails` 928/928, `check:migrations` PASS. Sonda 0/165 → 165/165; 0 achado no código real. Mutantes: 27 de 28 mortos, M7 vivo e equivalente. Invisíveis: 0 nos dois arquivos. Status: Ready → InReview. |

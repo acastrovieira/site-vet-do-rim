@@ -345,6 +345,22 @@ Total esperado do `npm test`: **2541 + 3 = 2544**. Nenhum arquivo de `.aiox-core
 | D7 | Aceitar os 2 falsos positivos medidos (TAB sozinho depois de `|`, `{}#`), declarados no cabeçalho e sem amostra? | **Sim.** Reprovar a mais é o lado seguro; fixar com amostra ata o teste a um detalhe do `yaml` |
 | D8 | Estimativa: manter **0,1 d**? | **Manter** (palpite): um arquivo de 123 linhas, sem parser próprio |
 
+## Decisão do `@architect` (D1)
+
+**Decisão:** o teste mora em `web/tests/unit/core-config-yaml-valido.test.ts` (raiz de `tests/unit`), fora de `guardrails/`. Sem subpasta nova, sem configuração nova. Aceita a proposta do `@sm`.
+
+**Razão:** pela definição da seção 1.5 de `docs/qa/estrategia-de-testes-e-cobertura.md` (regra 1), o arquivo não é guardrail: ele executa um leitor de YAML (`yaml`, dependência direta do `web`) sobre o arquivo, e a regra 3 proíbe esse import dentro de `guardrails/`. Pôr o arquivo na pasta exigiria mudar a regra ou o `guardrails-sem-import`, o que a linha D-08 proíbe. Uma subpasta nova criaria convenção para um arquivo só. A raiz de `tests/unit` já reúne testes que executam algo e não são guardrails.
+
+**O que conferi** (leitura em `7d89dae`; execução numa cópia `git archive HEAD` fora da árvore, com `web/node_modules` por link só na cópia e o protótipo do `@sm` copiado de `sm-d08/cp`):
+
+- Entra no `npm test` sem configuração nova: o runner (`web/scripts/run-unit-tests.mjs`) usa `UNIT_TEST_GLOB = 'tests/unit/**/*.test.ts'` (`web/scripts/lib/unit-test-discovery.mjs`) e compara com a varredura da pasta. Executado: 136 arquivos, 2544/2544, os 3 testes `REL-FIX-093 AC*` presentes na saída.
+- Piso de cobertura: só `src/**` entra (`--test-coverage-include=src/**`); o arquivo importa só `node:*` e `yaml`, nada de `src/`. Executado: "Piso de cobertura: OK.".
+- Guardrails de estrutura: com o arquivo na raiz, a pasta `guardrails/` segue com 25 arquivos e 1008/1008 (executado). Com uma cópia dele dentro da pasta, `guardrails-sem-import.test.ts` dá 1 de 3 (caem `import de yaml` e "sem o cabeçalho de guardrail"), o que confirma a medida do `@sm`. `unit-test-discovery.test.ts` segue verde dentro do `npm test`.
+- `lint` (`eslint` sobre o arquivo) e `typecheck` (`tsc --noEmit`, `tsconfig.json` inclui `**/*.ts`) executados na cópia: 0 erro.
+- Fronteira L1 a L4: o teste só lê `.aiox-core/core-config.yaml` (`readFileSync`, nada de escrita no arquivo). Esse arquivo é L3 (`core-config.yaml`), não L1 (`.aiox-core/core/`, `constitution.md`), e a fronteira trata de modificação, não de leitura. Já existe precedente: `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts:38` lê o mesmo arquivo.
+
+**Não conferido:** CI do GitHub (o arquivo não existe na árvore; nada foi enviado); `npm run lint` e `npm run typecheck` completos pela raiz (rodei `eslint` só no arquivo novo e `tsc` no `web` da cópia); o texto final do `@dev`, que pode diferir do protótipo.
+
 ## Texto proposto para o plano (proposta do `@sm`; **não aplicado**, o plano é do orquestrador)
 
 Substituição da linha D-08 depois do `@po` fechar D1 a D8 (executor sem `@architect` se a D1 for aceita; critério com os totais medidos):
@@ -383,3 +399,4 @@ Substituição da linha D-08 depois do `@po` fechar D1 a D8 (executor sem `@arch
 | Data | Quem | O quê |
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Story em Draft: base `c4a1944` medida (2541), 34 formas, protótipo (3 testes, `+123 -0`, 2544), 6 mutantes, 8 decisões para o `@po`. Nada aplicado na árvore além desta story |
+| 2026-12-14 | `@architect` (Aria) | D1 decidida: teste em `web/tests/unit/core-config-yaml-valido.test.ts`, fora de `guardrails/`; conferido em cópia (2544/2544, piso OK, `guardrails/` 1008/1008, dentro da pasta `guardrails-sem-import` cai 2 de 3). ACs sem mudança |

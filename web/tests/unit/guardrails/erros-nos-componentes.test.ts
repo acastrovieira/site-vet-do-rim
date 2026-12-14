@@ -14,7 +14,7 @@
 // L7. Fora do alcance: src/app/api/**, src/lib/**, src/proxy.ts, src/types/**, src/content/**.
 // L8. Nome de fronteira (getDerivedStateFromError, componentDidCatch) ou o pacote react-error-boundary montados em tempo de execução (concatenação, variável não literal) ficam fora, como no L4; ler ou chamar esses nomes fora de chave de classe reprova também em uso legítimo (super.componentDidCatch), falha fechado (REL-FIX-041, decisão do @po).
 // L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira, menos nó de tipo (typeOnly, TEST-RF70-02: anotação de parâmetro ou de retorno, typeof, genérico, assinatura em tipo literal, como reset: (error?: Error) => void, não é uso, porque tipo não existe em execução); expressão dentro de as, satisfies e <T>, a classe em extends e a instanciação f<T> continuam lidas; (4) chave error repetida no padrão da fronteira do Next: todo elemento error é vigiado, e a chave computada sem nome de texto falha fechado (L10). Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
-// L10. A REL-FIX-083 (B-119) fecha três formas; onde ampliar, regra por regra: (1) chave computada sem nome de texto no padrão da fronteira do Next ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado com NEXT_COMPUTED_KEY_PROBLEM, sem adivinhar o nome: staticName continua lendo só literal de texto; custo aceito: chave montada de outro nome (['re' + 'set']) também reprova; (2) carregador de módulo por apelido falha fechado com LOADER_PROBLEM: require (identificador ou literal de texto) fora de posição de nome e fora da chamada direta (subindo parênteses, as, satisfies, <T> e !), createRequire (identificador ou literal de texto) em qualquer posição, module.require como valor (receptor por unwrap), a propriedade require desestruturada em declaração e em atribuição (const { require: r } = module, ({ require: r } = module), for ({ require: r } of …); na atribuição, o objeto literal alvo de =, de for-of ou de for-in, subindo parênteses, array, espalhamento e objetos aninhados) e require ou import com argumento espalhado; custos aceitos: typeof require, require.resolve, chave de objeto createRequire, o literal de texto require ou createRequire fora de posição de nome (x['require']), desestruturar a propriedade require de qualquer objeto, em declaração ou atribuição (function Field({ require: isRequired })), ligação chamada require (const { require } = props) e o nome require em assinatura de método, acessor (get require()) e membro de enum (reduzir esses custos é a B-130); ampliar a lista de embrulhos em directCallee ou o receptor module; ficam fora, declarados: .require como valor em outro receptor (process.mainModule.require, Module.prototype.require.call), o pacote em variável (L8) e carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4); o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x')) não fica mais fora: reprova com LOADER_ARGUMENT_PROBLEM (L11, B-128); (3) typeof error (ou typeof info, typeof error.name) como anotação inteira de parâmetro ou de retorno e o predicado error is Error passam (R-L15, R-L18), porque typeOnly pula esses nós de tipo; mudar typeOnly exige manter RF83_LEGIT limpo.
+// L10. A REL-FIX-083 (B-119) fecha três formas; onde ampliar, regra por regra: (1) chave computada sem nome de texto no padrão da fronteira do Next ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado com NEXT_COMPUTED_KEY_PROBLEM, sem adivinhar o nome: staticName continua lendo só literal de texto; custo aceito: chave montada de outro nome (['re' + 'set']) também reprova; (2) carregador de módulo por apelido falha fechado com LOADER_PROBLEM: require (identificador ou literal de texto) fora de posição de nome e fora da chamada direta (subindo parênteses, as, satisfies, <T> e !), createRequire (identificador ou literal de texto) em qualquer posição, module.require como valor (receptor por unwrap), a propriedade require desestruturada em declaração e em atribuição (const { require: r } = module, ({ require: r } = module), for ({ require: r } of …); na atribuição, o objeto literal alvo de =, de for-of ou de for-in, subindo parênteses, array, espalhamento de array ou de objeto e objetos aninhados) e require ou import com argumento espalhado; custos aceitos: typeof require, require.resolve, chave de objeto createRequire, o literal de texto require ou createRequire fora de posição de nome (x['require']), desestruturar a propriedade require de qualquer objeto, em declaração ou atribuição (function Field({ require: isRequired }), const { require: r } = rules), a ligação chamada require (const { require } = props) e o nome require em assinatura de método, acessor (get require(), set require(v)) e membro de enum, porque a regra não lê de onde vem o valor: ler só module deixaria passar const m = module; const { require: r } = m, e isentar o nome em assinatura de método, acessor ou membro de enum deixaria passar uma forma que entrega o carregador pelo apelido de module (get require() que o devolve) (REL-FIX-089, B-130); ampliar a lista de embrulhos em directCallee ou o receptor module; ficam fora, declarados: .require como valor em outro receptor (process.mainModule.require, Module.prototype.require.call), o pacote em variável (L8) e carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4); o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x')) não fica mais fora: reprova com LOADER_ARGUMENT_PROBLEM (L11, B-128); (3) typeof error (ou typeof info, typeof error.name) como anotação inteira de parâmetro ou de retorno e o predicado error is Error passam (R-L15, R-L18), porque typeOnly pula esses nós de tipo; mudar typeOnly exige manter RF83_LEGIT limpo.
 // L11. A REL-FIX-088 (B-128) estende a regra (1) do L9: react-error-boundary (ou subcaminho dele) como literal de texto ou como pedaço de template (cabeça, meio ou cauda de template com substituição) em qualquer ponto do 1º argumento de import(), require() ou x.require() reprova com LOADER_ARGUMENT_PROBLEM, seja em condicional, vírgula, ||, ??, array, objeto, chamada de função, função invocada na hora, template ou anotação de tipo (v as 'react-error-boundary'); um problema desta regra por chamada, e só quando o argumento, sem os embrulhos de unwrap, não é um literal de texto (o literal sozinho segue com o motivo da REL-FIX-041 AC4, e a REL-FIX-070 AC5 exige um só); onde ampliar: a regra de LOADER_ARGUMENT_PROBLEM em errorUseProblems (ao lado de loaded e moduleSpec) e loaderCall; custos aceitos: reprova também o pacote lido e descartado ((pacote, './ok')) e o template cuja cabeça é o pacote mas que monta outro nome (`react-error-boundary${'-x'}`), e dá um problema por chamada quando uma chamada carregadora está dentro de outra (import(import(pacote))); ficam fora, declarados: o 2º argumento (import(x, { with: … })), o pacote repassado a um ajudante do projeto (const load = (p) => import(p) e load(pacote); B-139), o pacote em tipo de importação sem chamada (import(pacote).ErrorBoundary em posição de tipo; B-139), o nome em expressão regular ou em texto JSX (/react-error-boundary/.source; B-139), o texto do pacote fora do 1º argumento (em variável, enum ou objeto declarados antes) e o pacote montado em tempo de execução (L8).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -468,6 +468,7 @@ function errorUseProblems(file: string, source: string): string[] {
   const assignmentTarget = (literal: ts.ObjectLiteralExpression) => {
     let top: ts.Node = literal
     while (ts.isParenthesizedExpression(top.parent) || ts.isArrayLiteralExpression(top.parent) || ts.isSpreadElement(top.parent)
+      || ts.isSpreadAssignment(top.parent)
       || ts.isObjectLiteralExpression(top.parent) || (ts.isPropertyAssignment(top.parent) && top.parent.initializer === top)) top = top.parent
     const parent = top.parent
     return (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && parent.left === top)
@@ -1866,4 +1867,80 @@ test('REL-FIX-088 AC4: o comentário de limites diz o que a REL-FIX-088 fecha e 
     'tipo de importação', '2º argumento', 'L8', 'import(import(pacote))', 'pedaço de template', 'expressão regular', 'texto JSX', 'fora do 1º argumento', 'B-139']) {
     assert.ok(l11.includes(term), `L11 sem "${term}"`)
   }
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-089 (B-130): carregador por apelido, as amostras que faltavam, o espalhamento de objeto e os custos do L10 (2)
+// ---------------------------------------------------------------------------
+
+/** Trechos que o L10 (2) tem de trazer (cada um aparece uma vez no L10). */
+const RF89_L10_TERMS = ['espalhamento de array ou de objeto', 'const m = module; const { require: r } = m', 'set require(v)', 'get require() que o devolve', 'REL-FIX-089', 'B-130']
+const RF89_PKG = "'react-error-boundary'"
+/** Destino das atribuições desestruturadas (membro de objeto, para o prefer-const do lint ficar quieto). */
+const RF89_BOX = 'const box: { r?: (id: string) => unknown } = {}\n'
+/** Problemas do módulo de teste até o primeiro `;`, da fonte dada (arquivo:linha: motivo). */
+const rf89Head = (source: string) => rf83Head(errorUseProblems(RF41_MODULE, source))
+
+test('REL-FIX-089 AC1: o carregador por apelido falha fechado também na chave de texto, no espalhamento em module.require, no acessor e na assinatura de método que guardam o apelido de module, no array, no aninhado e no espalhamento de objeto', () => {
+  assertAccused([
+    ["1a const { 'require': r } = module", RF41_MODULE, `const { 'require': r } = module\nexport const m = r(${RF89_PKG})\n`],
+    ["1b module.require(...['./x'])", RF41_MODULE, "export const m = module.require(...['./x'])\n"],
+    ['1c const { require } = module', RF41_MODULE, "const { require } = module\nexport const m = require('./x')\n"],
+    // 1d e 1e entregam o carregador pelo apelido de module (limite do L10 (2)); só o nome require do acessor ou da assinatura as acusa.
+    ['1d get require() que devolve o apelido de module', RF41_MODULE,
+      `class K { get require() { const m = module; return m.require.bind(m) } }\nconst load = new K().require\nexport const m = load(${RF89_PKG})\n`],
+    ['1e interface com require(id) que tipa o apelido de module', RF41_MODULE,
+      `interface Loader { require(id: string): unknown }\nconst m = module\nconst o: Loader = { require: m.require.bind(m) }\nconst load = o.require\nexport const x = load(${RF89_PKG})\n`],
+    ['3a [{ require: box.r }] = [module]', RF41_MODULE, `${RF89_BOX};[{ require: box.r }] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['3b for ([{ require: box.r }] of [[module]])', RF41_MODULE, `${RF89_BOX}for ([{ require: box.r }] of [[module]]) break\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['3c [...[{ require: box.r }]] = [module]', RF41_MODULE, `${RF89_BOX};[...[{ require: box.r }]] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['3d ({ a: { require: box.r } } = { a: module })', RF41_MODULE, `${RF89_BOX};({ a: { require: box.r } } = { a: module })\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['4a ({ ...{ require: box.r } } = module)', RF41_MODULE, `${RF89_BOX};({ ...{ require: box.r } } = module)\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['4b for ({ ...{ require: box.r } } of [module])', RF41_MODULE, `${RF89_BOX}for ({ ...{ require: box.r } } of [module]) break\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['4c [{ ...{ ...{ require: box.r } } }] = [module]', RF41_MODULE, `${RF89_BOX};[{ ...{ ...{ require: box.r } } }] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
+  ], LOADER_PROBLEM)
+})
+
+test('REL-FIX-089 AC2: o problema do carregador traz a linha do nó que reprova, não a do pai', () => {
+  assert.deepEqual(rf89Head('export const a = [\n  1,\n  require,\n]\n'), [`${RF41_MODULE}:3: ${LOADER_PROBLEM}`], 'require em linha própria')
+  assert.deepEqual(rf89Head('export const a = {\n  load:\n    module.require,\n}\n'), [`${RF41_MODULE}:3: ${LOADER_PROBLEM}`], 'module.require em linha própria')
+  assert.deepEqual(rf89Head('declare const createRequire: unknown\nexport const a = [\n  1,\n  createRequire,\n]\n'), [`${RF41_MODULE}:1: ${LOADER_PROBLEM}`, `${RF41_MODULE}:4: ${LOADER_PROBLEM}`], 'createRequire em linha própria')
+  assert.deepEqual(rf89Head("export const a = [\n  1,\n  module.require(...['./x']),\n]\n"), [`${RF41_MODULE}:3: ${LOADER_PROBLEM}`], 'chamada com argumento espalhado em linha própria')
+  assert.deepEqual(rf89Head(`const {\n  require: r,\n} = module\nexport const m = r(${RF89_PKG})\n`), [`${RF41_MODULE}:2: ${LOADER_PROBLEM}`], 'elemento da desestruturação em linha própria')
+  assert.deepEqual(rf89Head(`export const a = 1\n\n${RF89_BOX};({\n  require: box.r,\n} = module)\n`), [`${RF41_MODULE}:5: ${LOADER_PROBLEM}`], 'propriedade do objeto alvo em linha própria')
+})
+
+test('REL-FIX-089 AC3: o que o carregador por apelido deixa passar, e os custos que seguem declarados no L10 (2)', () => {
+  assertClean([
+    ["l1 { 'require': true }", RF41_MODULE, "export const o = { 'require': true }\n"],
+    ['l2 submodule.require como valor', RF41_MODULE, 'declare const submodule: { require: number }\nexport const v = submodule.require\n'],
+    ['l3 for (x of [{ require: 11 }]) e for (k in { require: 12 })', RF41_MODULE,
+      "let x: unknown\nfor (x of [{ require: 11 }]) break\nlet k = ''\nfor (k in { require: 12 }) break\nexport const m = [x, k]\n"],
+    ['l4 ({ require: true }) instanceof Object', RF41_MODULE, 'export const b = ({ require: true }) instanceof Object\n'],
+    ['l5 objeto espalhado fora do alvo de atribuição', RF41_MODULE, 'let p = {}\np = { ...{ require: 1 } }\nexport const o = { ...{ require: 1 }, p }\n'],
+    ['l6 método e propriedade chamados require', RF41_MODULE,
+      'export const o = { require() { return 1 } }\nexport class C { require() { return 1 } }\nexport class D { require = true }\nexport type T = { require: boolean }\n'],
+  ])
+  // Custos aceitos (L10 (2)): reprovam, com o motivo do carregador; o objeto de onde vem a propriedade não é lido.
+  assertAccused([
+    ['c1 function Field({ require: isRequired })', RF41_MODULE, 'export function Field({ require: isRequired }: { require: boolean }) { return isRequired }\n'],
+    ['c2 const { require: r } = rules', RF41_MODULE, 'const rules = { require: true }\nconst { require: r } = rules\nexport const m = r\n'],
+    ['c3 ({ require: r } = rules)', RF41_MODULE, 'const rules = { require: true }\nlet r = false\n;({ require: r } = rules)\nexport const m = r\n'],
+    ['c4 const { require } = props', RF41_MODULE, 'const props = { require: true }\nconst { require } = props\nexport const m = require\n'],
+    // O motivo de o receptor não ser lido: com um apelido de module a mesma desestruturação entrega o carregador.
+    ['c5 const m = module; const { require: r } = m', RF41_MODULE, `const m = module\nconst { require: r } = m\nexport const x = r(${RF89_PKG})\n`],
+    // O nome require em assinatura de método, acessor e membro de enum segue reprovando: com o nome isento, 1d e 1e (e as mesmas formas com set require(v) ou membro de enum) passariam e entregam o carregador.
+    ['c6 assinatura de método require(campo)', RF41_MODULE, 'export interface Regras { require(campo: string): boolean }\n'],
+    ['c7 get require()', RF41_MODULE, 'export class Regra { get require() { return true } }\n'],
+    ['c8 set require(v)', RF41_MODULE, 'export class Regra { set require(v: boolean) { void v } }\n'],
+    ['c9 enum Nivel { require = 1 }', RF41_MODULE, 'export enum Nivel { require = 1 }\n'],
+  ], LOADER_PROBLEM)
+})
+
+test('REL-FIX-089 AC4: o comentário de limites (L10 (2)) diz o que a REL-FIX-089 fecha, o que passa e o que segue como custo', () => {
+  const header = read('tests/unit/guardrails/erros-nos-componentes.test.ts').split('\nimport ')[0]
+  const l10 = header.slice(header.indexOf('\n// L10. '), header.indexOf('\n// L11. '))
+  assert.ok(!l10.includes('reduzir esses custos é a B-130'), 'L10 (2) ainda manda reduzir os custos na B-130')
+  // Cada trecho aparece uma vez: tirar uma de duas ocorrências não pode deixar o teste verde.
+  for (const term of RF89_L10_TERMS) assert.equal(l10.split(term).length - 1, 1, `L10 (2) sem "${term}" ou com o trecho mais de uma vez`)
 })

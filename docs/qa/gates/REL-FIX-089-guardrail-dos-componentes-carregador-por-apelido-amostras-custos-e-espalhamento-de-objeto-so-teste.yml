@@ -1,0 +1,335 @@
+schema: 1
+storyId: REL-FIX-089
+story: 'REL-FIX-089'
+title: 'Guardrail dos componentes: o carregador por apelido (LOADER_PROBLEM): as amostras que faltam, o espalhamento de objeto no alvo e os custos do L10 (2) (só teste, item B-130)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante, sem iteração do @dev (nenhum achado cai na regra de parada da story). AC1 a AC14
+  cumpridos, conferidos por execução em cópias fora da árvore. Gate local na cabeça da1476b: lint 0, typecheck 0,
+  npm test 2463/2463 (0 fail, 0 cancelled, 0 skipped, 0 todo) com "Piso de cobertura: OK.", check:migrations PASS
+  (45); base e3b035d medida: 2459/2459. Diff contra a base: só o arquivo de teste (+78 -1) e a story; a única linha
+  removida é o L10; 38 testes antigos com os mesmos nomes e na mesma ordem, 4 novos; 0 skip, todo, only ou continue
+  novo. L10, linha da regra e bloco de testes iguais letra a letra a T1, T2 e T3 (script). Regressão por afrouxamento:
+  764 fontes rodadas no verificador da base e no da cabeça (659 entradas colhidas do próprio arquivo de teste, com
+  as amostras da 070, 083, 088 e 089, mais 105 do @qa): 0 fonte acusada na base deixa de ser acusada; as 15 que mudam
+  ganham acusação (espalhamento de objeto no alvo). Classe fechada: 32 burlas do @qa, 0 aberta (todas as que o tsc
+  aceita são acusadas; as que entregam e passam no verificador o tsc recusa). Frases do L10 e comentários novos
+  conferidos por execução: nenhuma falsa. Vermelho refeito: 43/45 (caem AC1 em 4a e AC4). Mutantes: 27 da tabela
+  refeitos, todos mortos pela mensagem da regra; 9 próprios (4 mortos, 5 vivos sem burla). Varredura real: saída
+  idêntica à da base em 426 arquivos, 0 no alcance. Três achados low, para o plano (B-141): TEST-RF89-01, TEST-RF89-02
+  e DOC-RF89-02; um low só de registro da story (DOC-RF89-01).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-14T14:28:02Z'
+base: e3b035d
+head: da1476b
+branch: 'local/b130 (worktree wt-b130; sem push, sem PR)'
+commits_reviewed: >-
+  18f908f (Draft), a551f0c (validação do @po, GO 9/10), cbee578 (teste: L10, linha da regra e quatro testes, num
+  commit só), da1476b (story InReview). Cadeia linear sobre e3b035d. origin/main está em 711ca07, que só muda docs/
+  (git diff --stat e3b035d origin/main -- web supabase .github: vazio).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Leitura e git no worktree; nenhum comando de build ou teste rodou dentro dele.'
+  copia: >-
+    Cópias git archive fora da árvore em /tmp/claude-0/s/033409223554/scratchpad/qa-b130/: head (da1476b, gate
+    completo), base (e3b035d, npm test), phead e pbase (sonda: o arquivo de teste de cada uma com um trecho no fim que
+    chama errorUseProblems sobre fontes dadas, só na cópia), pcollect (o arquivo da cabeça com errorUseProblems
+    instrumentado para registrar cada entrada durante a execução do próprio arquivo), plant (arquivos reais em
+    src/components/zz/ com tsc --noEmit -p . e eslint da pasta) e mut (um mutante por vez, arquivo mais
+    guardrails-sem-import, 45 testes, restaurado e conferido por diff no fim). web/node_modules por link para o do
+    repositório principal, só nas cópias. Node v22.23.5, TypeScript 5.9.3, next 16.4.5. Execução no Node: o fonte
+    transpilado por ts.transpileModule para CommonJS (alvos ES2017 e ES2022), com 'react-error-boundary' trocado por
+    'node:path'; "entregue" = o carregador devolveu o módulo.
+
+diff_scope: >-
+  git diff --numstat e3b035d HEAD: a story (+685) e web/tests/unit/guardrails/erros-nos-componentes.test.ts (+78 -1),
+  em três blocos (@@ -17 +17, @@ -470,0 +471, @@ -1869,0 +1871,76). Nada em web/src, .github/, supabase/ nem
+  .aiox-core/ (AC12). Imports do arquivo seguem node:assert/strict, node:fs, node:path, node:test e typescript;
+  guardrails-sem-import verde sem edição (AC8).
+
+nada_afrouxou:
+  linhas_removidas: >-
+    Uma: o L10. Por script, o L10 da base com as duas trocas do T1 (cada "De" contado uma vez) dá exatamente o L10 da
+    cabeça; o fragmento da B-128 fica.
+  regra: >-
+    Uma linha acrescentada em assignmentTarget ("      || ts.isSpreadAssignment(top.parent)", igual ao T2), sem
+    comentário novo; nenhum continue, isenção nem condição nova no laço do carregador; isNamePosition, directCallee,
+    loaderBad, LOADER_PROBLEM e o JSDoc de assignmentTarget sem edição.
+  testes: >-
+    grep -c '^test(' 38 → 42; os 38 nomes antigos iguais e na mesma ordem (diff dos nomes: só 4 linhas no fim). Nenhum
+    .skip(, .todo(, .only( nem opção skip/todo/only nas linhas novas. O bloco do fim do arquivo é igual ao T3 letra a
+    letra (script).
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/), sem mensagem.'
+  typecheck: 'exit 0 (tsc --noEmit), sem mensagem.'
+  test: '2463 tests, 2463 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK.".'
+  test_base_e3b035d: '2459 tests, 2459 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK." (+4 na cabeça).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  arquivo_mais_sem_import: '45/45 na cabeça (cópia mut, depois de restaurada).'
+  total_depois_do_rebase: >-
+    Esperado: a base do main no momento do rebase mais 4. Hoje o main (711ca07) tem em web/ o mesmo código de e3b035d
+    (2459, logo 2463). Se a B-126 entrar antes com os +80 anunciados em ci-workflows.test.ts (número do orquestrador,
+    não medido pelo @qa), o esperado passa a ser 2539 + 4 = 2543; vale o que o main medir naquele momento.
+
+red_green:
+  vermelho: >-
+    Na cópia mut, com o arquivo da cabeça sem a linha do SpreadAssignment e com o L10 de volta ao texto da base
+    (constantes e os quatro testes mantidos): 45 testes, 43 pass, 2 fail: REL-FIX-089 AC1 ("4a ({ ...{ require: box.r }
+    } = module): não acusado por "carregador de módulo por apelido: …"") e REL-FIX-089 AC4 ("L10 (2) ainda manda reduzir
+    os custos na B-130"). AC2 e AC3 verdes, por desenho. 4b e 4c também não são acusadas pelo verificador da base
+    (sonda: 0 problema).
+  verde: '45/45 com o arquivo da cabeça.'
+
+regressao_por_afrouxamento:
+  metodo: >-
+    O verificador da base e o da cabeça (errorUseProblems de cada arquivo de teste) sobre o mesmo conjunto de fontes,
+    comparando a lista de problemas fonte a fonte. Conjunto: (a) 659 entradas distintas (arquivo, fonte) colhidas
+    executando o arquivo de teste inteiro da cabeça com errorUseProblems instrumentado: todas as amostras de todos os
+    testes do arquivo (070, 083, 088, 089 e as anteriores) e os arquivos reais lidos pela varredura do REL-FIX-027
+    AC8/AC10 (na cópia, o REL-FIX-027 AC24 (b) caiu só por falta de docs/ na cópia, sem efeito na coleta);
+    (b) 55 fontes próprias q01 a q55 (get e set require em classe e em objeto, static get, enum sem inicializador, com
+    texto, const enum, declare enum, assinatura de método em interface e em tipo literal, opcional, declare class com
+    get, método abstrato, desestruturação de module e de outros objetos em declaração, parâmetro, seta, for-of, catch,
+    com valor padrão, aninhada, em array, chave de texto, chave computada, aspas duplas, escape unicode no nome,
+    atribuição com padrão, for-in, module.require, (module).require, module['require'], require e createRequire como
+    valor, import de createRequire, typeof require, require(...x), import(...x), bind, namespace e function chamados
+    require, atalho { require }, ({ require } = module), module.require?.(), enum com inicializador computado);
+    (c) 50 do ataque (b01 a b32 e as testemunhas w1 a w12 e g1 a g6 abaixo).
+  resultado: >-
+    764 fontes; na base 516 das 732 do lote principal com algum problema, na cabeça 528. Fontes acusadas na base e não
+    na cabeça: 0. Fontes com o motivo do carregador na base e sem ele na cabeça: 0. Diferenças: 15, todas para mais:
+    4a, 4b, 4c, b01 a b06, b08, b16, b17, b24 e b30 (0 → 1, espalhamento de objeto no alvo) e b07 (1 → 2: a chave
+    computada 'require' já era acusada e o elemento passa a ser também). Nas 32 fontes avulsas (b19 a b32, w1 a w12, g1 a
+    g6), base e cabeça iguais salvo b24 e b30.
+  decisao: 'Nenhuma forma que o main acusa deixa de ser acusada; nenhum item 2 da regra de parada.'
+
+classe_fechada:
+  acusadas_da_story: >-
+    4a ({ ...{ require: box.r } } = module), 4b (for-of), 4c (espalhamento duplo dentro de array): 0 na base, 1 na
+    cabeça. Plantadas: 4a e 4b com tsc 0 e eslint 0, não entregam (ES2017 box.r undefined; ES2022 SyntaxError); 4c com
+    tsc TS2501 (2 erros, ver DOC-RF89-01). As amostras 3a a 3d e a atribuição simples: tsc 0, eslint 0, entregues em
+    ES2017 e ES2022.
+  burlas_do_qa: >-
+    32 burlas da classe (desestruturação de module ou espalhamento no alvo), cada uma com sonda (base e cabeça), tsc,
+    eslint e Node (ES2017/ES2022):
+    b01 [...[{ ...{ require } }]] = [module]: acusada; TS2501; SyntaxError/SyntaxError.
+    b02 for ([{ ...{ require } }] of [[module]]): acusada; tsc 0, eslint 0; não entrega/SyntaxError.
+    b03 ({ a: { ...{ require } } } = { a: module }): acusada; TS2501; não entrega/SyntaxError.
+    b04 for ({ ...{ require } } in o): acusada; TS2491; erro/SyntaxError.
+    b05 [{ ...{ require } } = module] = []: acusada; TS2339; não entrega/SyntaxError.
+    b06 ({ ...{ a: { require } } } = { a: module }): acusada (0 na base); TS2501; ENTREGA em ES2017 (o __rest copia
+    a, e a desestruturação aninhada lê a.require), SyntaxError em ES2022.
+    b07 espalhamento com chave ['require']: acusada (2); tsc 0, eslint 0; não entrega/SyntaxError.
+    b08 espalhamento com require: acusada; tsc 0, eslint 0; não entrega/SyntaxError.
+    b09 satisfies, b10 void, b11 atribuição encadeada, b12 vírgula, b13 [{ require: r } = module] = [] em declaração,
+    b14 parâmetro ({ require: r } = module) =>, b15 for-of com valor padrão, b18 escape unicode em declaração, b29 for
+    await: todas acusadas (base e cabeça); entregam; tsc 0 e eslint 0 salvo b11 (prefer-const) e b12 (TS2695).
+    b16 espalhamento duplo em array aninhado, b17 for-of com espalhamento de array e de objeto, b24 ({ ...({ require })
+    } = module), b30 espalhamento dentro de seta: acusadas (0 na base); b16 e b24 com TS2501/TS2701; b17 e b30 tsc 0,
+    não entregam (SyntaxError ou undefined).
+    b19 a b23 e b26 (as, !, satisfies no elemento, no alvo inteiro, no valor da propriedade, em for-of): não acusadas
+    na base nem na cabeça e entregam no Node, mas o tsc recusa todas (TS2364); b25 (as no espalhamento): TS2701.
+    b27, b28, b31, b32 (chave computada montada em execução, ['req' + 'uire'], com e sem as Record): não acusadas na
+    base nem na cabeça, entregam, tsc recusa (TS2537, TS2352); fora também por "carregador obtido sem nomear require"
+    (L10 (2)).
+  resultado: 'Burla com tsc 0, eslint 0, que entrega e não é acusada: 0. Nenhum item 4 da regra de parada.'
+  apelido_de_module_b_141: >-
+    g1 const m = module; m.require.bind(m), g6 m.require com .call, g2 método load(), g3 set load, g4 membro de enum
+    load com inicializador que guarda, g5 assinatura de propriedade require: (id) => unknown: 0 problema na base e na
+    cabeça, tsc 0, eslint 0, entregues em ES2017 e ES2022. O texto da B-141 do @po descreve o que passa hoje.
+    Com o nome require: w4 (1d), w5 (1e), w6 (c5), w7 (set require que guarda) e w8 (membro de enum require que
+    guarda): entregues, tsc 0, eslint 0, um problema cada (o do nome ou da desestruturação).
+  swc: 'next 16.4.5, transform direto (não next build) de ({ ...{ require: box.r } } = module): "Cannot assign to this" em es2017 e es2022.'
+
+frase_a_frase:
+  metodo: >-
+    Texto: script compara o L10 (T1), a linha da regra (T2) e o bloco do fim (T3) com o arquivo: iguais letra a letra;
+    "fecha toda forma" e "assinatura de método, acessor ou membro de enum passam" ausentes. Verdade: cada afirmação
+    tentada desmentir por execução.
+  l10:
+    - '"subindo parênteses, array, espalhamento de array ou de objeto e objetos aninhados": confere (3a a 3d, 4a a 4c, b01 a b06, b16, b17, b24 acusadas; parênteses: w1 e w2 acusadas).'
+    - '"alvo de =, de for-of ou de for-in": confere (3b, 4b, q26, b04, w3).'
+    - '"desestruturar a propriedade require de qualquer objeto, em declaração ou atribuição (function Field({ require: isRequired }), const { require: r } = rules)": confere (c1, c2, c3, q16, q17, q20).'
+    - '"a ligação chamada require (const { require } = props)": confere (c4, q19, q22, 1c).'
+    - '"o nome require em assinatura de método, acessor (get require(), set require(v)) e membro de enum": confere (c6 a c9, q01 a q13). Larga: sobrecarga sem corpo em classe, método abstrato e método de declare class chamados require passam (DOC-RF89-02).'
+    - '"porque a regra não lê de onde vem o valor": confere por leitura (BindingElement só olha propertyName; o PropertyAssignment só o alvo) e por execução (c2 e c3 acusadas como as de module); QM1 e QM2 (ler o inicializador ou o lado direito) morrem por AC3 c2 e AC1 3a.'
+    - '"ler só module deixaria passar const m = module; const { require: r } = m": confere (sonda com QM1, desestruturação só com inicializador module: c5 1 → 0, const { require: r } = module segue 1; c5 entrega em ES2017 e ES2022, w6).'
+    - '"isentar o nome em assinatura de método, acessor ou membro de enum deixaria passar uma forma que entrega o carregador pelo apelido de module (get require() que o devolve)": confere (sonda com K5, isenção das quatro espécies: w4 (1d), w5 (1e), w7 (set) e w8 (enum) 1 → 0, c5 e 1c seguem 1; as quatro entregam em ES2017 e ES2022 com tsc 0 e eslint 0).'
+    - '"(REL-FIX-089, B-130)": confere (AC4; X5 e X7 mortos).'
+  comentarios_e_rotulos:
+    - '"1d e 1e entregam o carregador pelo apelido de module (limite do L10 (2)); só o nome require do acessor ou da assinatura as acusa": confere (w4, w5: entregues, um problema, na linha 1, a do nome).'
+    - '"Custos aceitos (L10 (2)): reprovam, com o motivo do carregador; o objeto de onde vem a propriedade não é lido": confere (c1 a c9 acusadas por LOADER_PROBLEM).'
+    - '"com um apelido de module a mesma desestruturação entrega o carregador": confere (w6, ES2017 e ES2022).'
+    - '"com o nome isento, 1d e 1e (e as mesmas formas com set require(v) ou membro de enum) passariam e entregam o carregador": confere (sonda com K5: 1d, 1e, w7 e w8 1 → 0; as quatro entregam).'
+    - '"Destino das atribuições desestruturadas (membro de objeto, para o prefer-const do lint ficar quieto)": confere (com let r, eslint dá prefer-const, w9).'
+    - 'RF89_L10_TERMS "cada um aparece uma vez no L10": confere (AC4 verde; X8 morto).'
+    - 'Rótulos 1a a 4c, l1 a l6, c1 a c9 e os seis do AC2 conferidos contra a fonte de cada amostra; os títulos dos quatro testes descrevem o que cada um faz.'
+  resultado: 'Nenhuma frase falsa que vá para o main.'
+
+mutations:
+  tabela_da_story: >-
+    27 dos 30 refeitos pelo @qa com receitas próprias, cada um sozinho, trecho contado x1: Y1, Y5a, Y5b, Y5c, Y5e,
+    Y5f, Y8, Y13, Z7, Z8, Z9, Z11, Z12, Z13, Z15, S1, K3, K4, X1, X3, X5, X7 e X8 mortos 1/45; K1, K2 e K5 mortos 2/45
+    (AC1 1e ou 1d e AC3); Y2 com a receita do @po (unwrap e depois identificador) morto 2/45 (AC1 1b, AC2); Y2 com
+    receita mais estrita do @qa (identificador sem unwrap) morto 3/45, também no REL-FIX-083 AC2 (2f (require)(...[…])),
+    o que é efeito da receita e não do teste novo. Todos pela mensagem da regra ("… não acusado por "carregador de
+    módulo por apelido…"", o rótulo da asserção ou da amostra, ou "L10 (2) sem …"); nenhum "trecho não encontrado".
+    Não refeitos: X2, X4, X6.
+  proprios_do_qa:
+    mortos:
+      - 'QM1 desestruturação em declaração só com inicializador module: AC3 c2.'
+      - 'QM2 atribuição só com lado direito module: AC1 3a, AC3.'
+      - 'QM7 espalhamento de objeto só no primeiro nível: AC1 4c.'
+      - 'QM9 nome require acusado também em posição de nome: 6/45 (070 AC1 e AC5, 083 AC2, 088 AC2, 089 AC2 e AC3).'
+    vivos:
+      - 'QM3 subida sem parênteses: vivo 0/45, sem burla: a testemunha [({ require: box.r })] = [module] é acusada na cabeça, o tsc recusa (TS2364) e o Node também (SyntaxError) (TEST-RF89-02).'
+      - 'QM5 só for-of (sem for-in): vivo 0/45, sem burla: for ({ require: box.r } in o) é acusada na cabeça, o tsc recusa (TS2491) e o for-in só dá chaves (TEST-RF89-02).'
+      - 'QM13 L10 sem "const { require: r } = rules": vivo 0/45, só comentário (TEST-RF89-01).'
+      - 'QM14 L10 sem ", porque a regra não lê de onde vem o valor": vivo 0/45, só comentário (TEST-RF89-01).'
+      - 'QM15 L10 sem "a ligação chamada require (const { require } = props) e ": vivo 0/45, só comentário (TEST-RF89-01).'
+
+falsos_positivos:
+  codigo_real: >-
+    Verificador da base e o da cabeça sobre 426 arquivos .ts/.tsx (src 248, tests 178; fora o próprio arquivo de teste):
+    114 problemas em cada, saída idêntica (cmp), 0 no alcance (src/components, src/hooks, src/app sem api); os 114 em
+    src/app/api (54), src/lib (8) e tests (52), como na base. REL-FIX-027 AC8/AC10 verde no npm test, sem exceção nova.
+  legitimos_limpos: 'l1 a l6 limpos (AC3); q14 (método abstrato), q44 (({ ...box } = { require: 1 })), q45 (const { ...rest } = module) e q50 (module.require?.(''./x'')) limpos na base e na cabeça.'
+
+caracteres_invisiveis: >-
+  Varredura por Python (categorias Cf, Zs fora de U+0020, Zl, Zp, e CR) no arquivo de teste, na story e neste gate,
+  depois das edições do @qa: 0, 0 e 0.
+pii: 'Nenhuma: amostras sintéticas; nenhum nome, e-mail, CPF, telefone nem conteúdo clínico no diff, na story nem neste gate.'
+
+regra_de_parada:
+  pede_iteracao: 'Nenhum achado. (1) frase falsa: nenhuma; (2) regressão: nenhuma (gate verde; 0 fonte acusada na base que deixa de ser acusada em 764; saída real idêntica; diff só nos dois arquivos); (3) teste removido, pulado ou afrouxado: nenhum; (4) burla da classe: 0 em 32; (5) mutante da tabela vivo: nenhum (27 refeitos).'
+  vai_para_o_plano:
+    - 'TEST-RF89-01: mutantes vivos fora da tabela, só de comentário (regra "mutante vivo fora da tabela" → plano, B-141 item (2)).'
+    - 'TEST-RF89-02: mutantes vivos fora da tabela, sem burla: as testemunhas o tsc recusa (regras "mutante vivo fora da tabela" e "formas que o tsc recusa" → plano, B-141 item (3)).'
+    - 'DOC-RF89-02: frase larga mas verdadeira (regra "frase larga mas verdadeira" → plano, B-141 item (4)).'
+  fica_no_gate: 'DOC-RF89-01 (registro da story, não vai para o main); b06 entrega em ES2017 e agora é acusada (reforça o fechamento); b19 a b23, b26, b27, b28, b31 e b32 entregam e passam no verificador, mas o tsc recusa; CI, CodeRabbit, next build e Turbopack não executados.'
+
+ac_trace:
+  AC1: 'OK. 12 de 12 acusadas na cabeça; 9 de 12 na base (faltam 4a, 4b, 4c), conferido pela sonda.'
+  AC2: 'OK. As seis linhas; Y5a, Y5b, Y5c, Y5e, Y5f e Z13 mortos.'
+  AC3: 'OK. l1 a l6 limpos e c1 a c9 acusados na base e na cabeça.'
+  AC4: 'OK. Cada um dos seis trechos uma vez; "reduzir esses custos é a B-130" ausente. Outros trechos do L10 (2) sem contagem (TEST-RF89-01).'
+  AC5: 'OK. LOADER_PROBLEM sem mudança (fora do diff).'
+  AC6: 'OK. test( 38 → 42; arquivo mais guardrails-sem-import 45; npm test 2459 → 2463. A pasta guardrails rodada à parte: não (está dentro do npm test).'
+  AC7: 'OK. Uma linha removida (o L10), só texto; nenhuma isenção nova; nenhum teste antigo editado.'
+  AC8: 'OK.'
+  AC9: 'OK. 426 arquivos, saída idêntica, 0 no alcance.'
+  AC10: 'OK. 27 da tabela refeitos, mortos pela regra; Y2 só na 089 com a receita do @po.'
+  AC11: 'OK. 43/45, caem AC1 (4a) e AC4.'
+  AC12: 'OK. Contra e3b035d (o origin/main só anda em docs/).'
+  AC13: 'OK. 0 invisíveis nos dois arquivos.'
+  AC14: 'OK. lint, typecheck e npm test verdes com "Piso de cobertura: OK."; git status limpo antes e depois do commit do @qa.'
+
+seven_checks:
+  1_codigo: 'OK. Uma linha por acréscimo em assignmentTarget; nenhum verificador antigo editado.'
+  2_testes: 'CONCERNS (low). Tabela morta; 5 mutantes próprios vivos, sem burla (TEST-RF89-01 e 02).'
+  3_acs: 'OK. AC1 a AC14.'
+  4_regressao: 'OK. 0 forma deixa de ser acusada em 764; base 2459 → 2463; 0 falso positivo real.'
+  5_desempenho: 'Não medido (máquina compartilhada); o arquivo mais guardrails-sem-import roda em segundos.'
+  6_seguranca: 'OK. Fecha o espalhamento de objeto no alvo (inclusive b06, que entrega em ES2017); 0 burla aberta em 32; o apelido de module segue declarado (B-141).'
+  7_documentacao: 'OK com ressalva: L10 verdadeiro; "assinatura de método" larga (DOC-RF89-02); registro da story sobre o tsc de 4c (DOC-RF89-01).'
+
+issues:
+  - id: TEST-RF89-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha B-141, item (2))'
+    blocking: false
+    finding: >-
+      O REL-FIX-089 AC4 conta seis trechos do L10 (2); outros três trechos novos do T1 podem sair do L10 com o arquivo
+      verde: "const { require: r } = rules" (QM13), ", porque a regra não lê de onde vem o valor" (QM14) e "a ligação
+      chamada require (const { require } = props) e " (QM15), vivos 0/45. As frases são verdadeiras hoje.
+    recommendation: 'Contar no AC4 também esses trechos (ou conferir o L10 (2) por trecho).'
+  - id: TEST-RF89-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha B-141, item (3))'
+    blocking: false
+    finding: >-
+      Dois mutantes da subida de assignmentTarget vivos 0/45: sem parênteses (QM3) e sem for-in (QM5). As testemunhas
+      ([({ require: box.r })] = [module] e for ({ require: box.r } in o)) são acusadas na cabeça, mas o tsc as recusa
+      (TS2364, TS2491) e o Node não entrega (SyntaxError; o for-in dá chaves): sem burla, e o L10 diz "parênteses" e
+      "for-in" sem amostra que os fixe.
+    recommendation: 'Amostras das duas testemunhas no AC1 (como texto), ou declarar a subida equivalente para código que o typecheck aceita.'
+  - id: DOC-RF89-02
+    severity: low
+    category: docs
+    owner: 'orquestrador (plano, linha B-141, item (4))'
+    blocking: false
+    finding: >-
+      O L10 (2) põe entre os custos "o nome require em assinatura de método"; reprova a assinatura do tipo (interface,
+      tipo literal: c6, q10 a q12), mas a sobrecarga sem corpo em classe (class C { require(): number; require() {…} }),
+      o método abstrato e o método de declare class chamados require passam (0 problema na base e na cabeça), como o
+      método com corpo (AC3 l6). A frase é verdadeira para o que lista; o leitor pode esperar que a sobrecarga também
+      reprove. Sem efeito de segurança (nenhuma entrega o carregador sem o apelido de module).
+    recommendation: 'Dizer "assinatura de método em tipo" no L10 (2), ou decidir junto com a redução dos custos (B-141).'
+  - id: DOC-RF89-01
+    severity: low
+    category: docs
+    owner: 'registro (story; não vai para o main nem para o plano)'
+    blocking: false
+    finding: >-
+      A story registra a 4c ([{ ...{ ...{ require: box.r } } }] = [module]) como plantada com tsc 0 ("Não conferido
+      (registro do @po)") e, no "Ataque ao fechamento", "todos com tsc 0" para o espalhamento dentro de array. O tsc
+      5.9.3 do projeto dá TS2501 ("A rest element cannot contain a binding pattern") na 4c (2 erros) e em
+      [{ ...{ require: box.r } }] = [module], plantadas sozinhas. Causa provável: o lote do @po tinha arquivos com erro de
+      sintaxe (TS1003 em fP3 e fP4), e com erro de sintaxe o tsc não emite os erros semânticos. Sem efeito no main: as
+      formas são acusadas, e o texto que vai para o main não fala de tsc.
+    recommendation: 'Nenhuma ação no código; plantar formas com erro de sintaxe em lote separado nas próximas stories.'
+
+conditions:
+  - id: COND-RF89-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total da base do main naquele momento mais 4 (hoje 2459
+      + 4 = 2463) e "Piso de cobertura: OK."; REL-FIX-089 AC1 a AC4 ok; web/src, .github/ e supabase/ sem diff no PR.
+  - id: COND-RF89-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      O main já andou (711ca07, só docs/) e haverá outro PR antes (B-126, ci-workflows.test.ts): rebasear a branch e
+      refazer o gate local na cabeça rebaseada (lint, typecheck, npm test com "Piso de cobertura: OK." e a base mais 4,
+      check:migrations). Conflito esperado só no fim do arquivo se a B-139 entrar antes (manter os dois blocos).
+
+not_executed:
+  - 'CI do PR e Node 22.18.0 do CI: sem push nem PR; só v22.23.5.'
+  - 'Mutantes da tabela X2, X4 e X6 (de comentário): não refeitos pelo @qa (o @dev registrou mortos; X1, X3, X5, X7, X8 e QM13 a QM15 cobrem a mesma linha).'
+  - 'Plantio das amostras 1a, 1b, 1c e c1 a c9 como arquivo real: não refeito (o @sm e o @po plantaram); o @qa plantou 3a a 3d, 4a a 4c, a atribuição simples, 1d, 1e, c5, as 32 burlas e as testemunhas.'
+  - 'Pasta web/tests/unit/guardrails rodada à parte: não (está dentro do npm test, 2463/2463).'
+  - 'next build, Turbopack, navegador e E2E: não executados; o swc do next foi chamado direto (transform), só para 4a.'
+  - '1c em módulo ES e no bundler: não conferido (em CommonJS o Node recusa: Identifier ''require'' has already been declared).'
+  - 'check:predeploy: não rodado (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main (COND-RF89-02), refazer o gate local e abrir o PR (COND-RF89-01).'
+  - 'Orquestrador: no fechamento, linha B-130 com closure_proposals.linha_b_130; criar a B-141 com closure_proposals.linha_b_141.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano. Cada linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério), exatamente 7 barras verticais e uma linha física (conferido por script). A B-130
+    parte do texto atual da linha (git show origin/main:docs/plano-conclusao-2026-12.md, linha 180, 711ca07), com o
+    estado e o gate na frente, a coluna do que cobre igual ao T5 da story e as correções 1 a 6 da seção "Texto proposto
+    para o plano" (do @po), cada "De" contado uma vez por script; responsáveis, dependência e estimativa iguais aos
+    atuais. A B-141 é o texto do @po, conferido por execução (as formas do apelido passam hoje e entregam), com a
+    marca (1) no achado original, a reconferência do @qa e os itens (2) a (4) dos achados deste gate, com conserto e
+    critério. O número B-141 é o dado pelo orquestrador (o maior no main em 711ca07 é B-139).
+  linha_b_130: |-
+    | B-130 | **Implementada em 2026-12-14, aguardando CI do PR e merge** (story `REL-FIX-089`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, sem iteração do `@dev`, `docs/qa/gates/REL-FIX-089-guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.yml`: AC1 a AC14 cumpridos; só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (+78 -1, a única linha removida é o L10) e a story mudam, `web/src` sem diff; cobre o carregador por apelido: chave de texto, espalhamento em `module.require`, os seis pontos de linha do nó, array, espalhamento de array, objeto aninhado e espalhamento de objeto (também aninhado), com 12 fontes acusadas (`REL-FIX-089 AC1`) e 6 linhas (`AC2`); os custos do (2) seguem declarados no L10 (2) com o motivo e fixados como reprovados (`AC3` c1 a c9): a restrição ao receptor `module` reabre `const m = module; const { require: r } = m`, e isentar o nome em assinatura de método, acessor ou membro de enum deixa passar formas que entregam o carregador pelo apelido de `module` (B-141); nenhuma forma que a base acusa deixa de ser acusada (764 fontes, base × cabeça, pelo `@qa`); vermelho refeito pelo `@qa` (43/45, caem `AC1` em `4a` e `AC4`); 27 mutantes da tabela refeitos, todos mortos pela mensagem da regra, e 9 próprios (4 mortos; 5 vivos sem burla: TEST-RF89-01 e TEST-RF89-02); ataque do `@qa` com 32 burlas da classe, 0 aberta (as que passam e entregam o `tsc` recusa); saída do verificador idêntica à da base em 426 arquivos de `src` e `tests`, 0 no alcance; `npm test` 2463/2463 (base `e3b035d` medida: 2459, +4), "Piso de cobertura: OK."; pendências low na B-141). Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-083` (B-119, com a iteração 2), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml`), medidas em cópias de `d90959a` e `2144113` (os hashes não existem na árvore; base `7db5ecb`); reconferidas pela `REL-FIX-089` em cópias de `e3b035d`. (1) TEST-RF83-02: três mutantes vivos e não equivalentes por falta de amostra no `REL-FIX-083 AC2` (o código está certo hoje): desestruturação só com chave identificador (deixa passar `const { 'require': r } = module`), espalhamento só em `require` identificador (deixa passar `module.require(...[...])`) e linha do nó pai nos seis pontos que acusam (`require` e `createRequire` como valor, `module.require` como valor, elemento e propriedade da desestruturação, chamada com argumento espalhado), todos vivos na base. (2) TEST-RF83-03: `LOADER_PROBLEM` reprova formas legítimas, com `typecheck` e `lint` verdes, declaradas como custo no L10 pela iteração 2 da B-119: desestruturar a propriedade `require` de qualquer objeto, em declaração ou atribuição (`function Field({ require: isRequired })`, `const { require: r } = rules`), ligação chamada `require` (`const { require } = props`), assinatura de método `require` em interface, `get require()` em classe e membro de enum `require`; e faltam casos legítimos para `{ 'require': true }` e `submodule.require` como valor (dois mutantes mais estritos vivos). (3) TEST-RF83-04: a regra da atribuição desestruturada (iteração 2 da B-119) só tem amostras de objeto imediato no `AC2`, sem linha conferida; vivos e não equivalentes, com o código certo hoje: subida sem array (deixa passar `[{ require: r }] = [module]` e `for ([{ require: r }] of [[module]])`), sem espalhamento de array (`[...[{ require: r }]] = [module]`), sem objeto aninhado (`({ a: { require: r } } = { a: module })`), todos com `typecheck` e `lint` verdes e o carregador entregue no Node, e linha do objeto em vez da propriedade (objeto alvo em várias linhas); e dois vivos só de falso positivo sem legítimo (`for-of` aceito em qualquer parte do laço, qualquer operador binário no lugar do `=`). (4) TEST-RF83-05: `({ ...{ require: r } } = module)` (espalhamento de objeto) passa no guardrail com `typecheck` e `lint` verdes, e o L10 (2) diz "espalhamento" sem distinguir do de array; sem efeito hoje: em ES2022 o Node recusa a sintaxe e, com o alvo ES2017 do projeto, o `tsc` emite com `__rest`, que roda mas não copia o `require` (não é propriedade própria de `module`); o `swc` do `next` 16.4.5 recusa a sintaxe nos alvos `es2017` e `es2022`; Turbopack não conferido. Nenhum caso existe hoje. Conserto candidato: as amostras do (1) no `AC2`, com a linha conferida por `rf83Head`; manter os custos declarados, com o motivo no L10 (2): a restrição ao receptor `module` reabre `const m = module; const { require: r } = m` (entrega o carregador) e não resolve `function Field({ require: isRequired })`; isentar o nome em assinatura de método, acessor ou membro de enum deixa de acusar formas que entregam o carregador pelo apelido de `module` (medido pela `REL-FIX-089`); reduzir os custos depende da B-141; `catch ({ require: r })` já é reprovada por outra regra; os dois casos legítimos em `RF83_LEGIT`; no (3), as quatro amostras no `AC2` (array, espalhamento de array, aninhado e várias linhas com `rf83Head`) e os dois legítimos (objeto na expressão do `for-of`, objeto à esquerda de operador que não é atribuição); no (4), subir também pelo espalhamento de objeto ou dizer "espalhamento de array" no L10 e declarar o de objeto. A B-128 (`REL-FIX-088`) já está no `main`; o L10 (`:17`) traz o fragmento dela, que a B-130 mantém. A B-130 e a B-139 só colidem no fim do arquivo (testes novos). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-119 | 0,1 d (palpite, não medido) | as amostras do (1) e do (3) entram em testes novos (`REL-FIX-089 AC1` e `AC2`) e os mutantes vivos do (1) e do (3) morrem; o (4) reprova, com amostra no `REL-FIX-089 AC1`, e o L10 (2) diz "espalhamento de array ou de objeto" (em qualquer caso, nenhuma frase do L10 afirma cobertura que a regra não tem); os falsos positivos do (2) seguem declarados no L10, com o motivo, e fixados como reprovados (`REL-FIX-089 AC3`), com os dois casos legítimos novos e nenhuma forma fechada pela B-119 reaberta; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_141: |-
+    | B-141 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-089` (B-130), só teste: (1) o carregador obtido por um apelido de `module` passa no guardrail; está declarado no L10 (2) desde a `REL-FIX-083` (".require como valor em outro receptor") e não tem linha no plano. Medido pelo `@po` da B-130 em cópia de `e3b035d` (sonda, plantio em `src/components/zz/` com `typecheck` 0 e `lint` 0, e o JavaScript emitido em CommonJS, alvos ES2017 e ES2022, entregando o módulo): `const m = module; const load = m.require.bind(m)` e `load(pacote)`; o mesmo apelido dentro de um método, de um `set` ou de um membro de enum de outro nome, ou numa assinatura de propriedade `require: (id: string) => unknown`. É por ele que a B-130 manteve reprovados, como custo, a desestruturação de `require` de qualquer objeto e o nome `require` em assinatura de método, acessor e membro de enum: isentá-los deixaria de acusar formas que entregam o carregador por esse apelido (`const { require: r } = m`; `get require()` que o devolve; `interface Loader { require(id: string): unknown }` que o tipa).  Reconferido pelo `@qa` da B-130 em cópia de `da1476b` (sonda, plantio com `typecheck` 0 e `lint` 0, CommonJS ES2017 e ES2022 entregando o módulo): as seis formas do apelido (com `bind`, com `.call`, em método, em `set` e em membro de enum de outro nome, e na assinatura de propriedade) passam na base e na cabeça; `const { require: r } = m`, `get require()` que o devolve, `set require(v)` que o guarda, membro de enum `require` com inicializador que o guarda e `interface Loader { require(id: string): unknown }` que o tipa entregam e são acusados hoje só pelo nome ou pela desestruturação (um problema cada). Pendências low do gate do `@qa` da `REL-FIX-089` (`docs/qa/gates/REL-FIX-089-guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.yml`): (2) TEST-RF89-01: o `REL-FIX-089 AC4` conta só seis trechos do L10 (2); tirar do L10 `const { require: r } = rules`, `porque a regra não lê de onde vem o valor` ou `a ligação chamada require (const { require } = props)` deixa o arquivo verde (três mutantes vivos, só de comentário); (3) TEST-RF89-02: dois mutantes vivos da subida de `assignmentTarget`, sem burla: sem parênteses (`[({ require: box.r })] = [module]`) e sem `for-in` (`for ({ require: box.r } in o)`); as duas testemunhas são acusadas hoje, o `typecheck` as recusa (TS2364, TS2491) e o Node não entrega (`SyntaxError`; o `for-in` dá chaves); (4) DOC-RF89-02: "assinatura de método" no L10 (2) é a do tipo (interface e tipo literal); a sobrecarga sem corpo em classe, o método abstrato e o método de `declare class` chamados `require` passam, como o método com corpo (`REL-FIX-089 AC3` l6), e o texto não os cita. Conserto candidato: (1) seguir o apelido de `module` no arquivo (`const m = module`, sem reatribuição) e tratar `m` como `module` no receptor e na desestruturação; só depois reduzir os custos do L10 (2); ou manter declarado; (2) contar no `AC4` também esses trechos (ou o L10 (2) inteiro por trecho); (3) as duas testemunhas como amostras (ou declarar a subida como equivalente para código que o `typecheck` aceita); (4) dizer no L10 (2) "assinatura de método em tipo" ou acusar também a sobrecarga, decidido junto com a redução dos custos. Nenhum caso existe hoje. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-130 | 0,1 d (palpite, não medido) | `const m = module` com `m.require` como valor e `const { require: r } = m` reprovam, ou seguem declarados no L10 (2); se algum custo do (2) for reduzido, as formas que entregam o carregador pelo apelido seguem acusadas; zero ocorrências no código de hoje, sem exceção nova; os mutantes vivos de (2) e (3) morrem ou ficam declarados como equivalentes; o texto de (4) diz o que reprova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

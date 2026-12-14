@@ -676,6 +676,28 @@ Cinco formas que o `main` acusa hoje, que entregam o carregador e que passam em 
 | `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | `+78 -1` (commit `cbee578`): L10 (T1), linha do `SpreadAssignment` (T2), bloco T3 no fim |
 | `docs/stories/REL-FIX-089.guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.md` | status InReview, caixas, File List, Dev Agent Record, Change Log |
 
+## QA Results
+
+**Decisão: CONCERNS, não bloqueante, sem iteração do `@dev`.** Quinn (`@qa`), 2026-12-14, gate `docs/qa/gates/REL-FIX-089-guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.yml`. Revisão independente, por execução, em cópias `git archive` fora da árvore (`/tmp/claude-0/s/033409223554/scratchpad/qa-b130/`), cabeça `da1476b`, base `e3b035d`; Node v22.23.5, TypeScript 5.9.3.
+
+| Verificação | Resultado |
+|---|---|
+| Gate local (cabeça) | `lint` 0; `typecheck` 0; `npm test` 2463/2463, 0 fail, 0 cancelled, 0 skipped, 0 todo, "Piso de cobertura: OK."; `check:migrations` PASS (45) |
+| Base `e3b035d` | `npm test` 2459/2459, "Piso de cobertura: OK." (+4). O `origin/main` (`711ca07`) só muda `docs/` desde a base; depois do rebase, o esperado é a base do `main` naquele momento mais 4 |
+| Diff | só o arquivo de teste (`+78 -1`, a única `-` é o L10) e a story; 38 testes antigos iguais e na mesma ordem; 0 `skip`/`todo`/`only`/`continue` novo; L10, linha da regra e bloco de testes iguais a T1, T2 e T3 (script) |
+| Regressão por afrouxamento | 764 fontes (659 colhidas do próprio arquivo de teste, com as amostras da 070, 083, 088 e 089, mais 105 do `@qa`) no verificador da base e no da cabeça: **0** fonte acusada na base deixa de ser acusada; 15 ganham acusação (espalhamento de objeto no alvo) |
+| Classe fechada | 32 burlas do `@qa` com sonda, `tsc`, `eslint` e Node (ES2017/ES2022): **0** aberta; as que entregam e passam no verificador o `tsc` recusa (TS2364, TS2537, TS2352). `({ ...{ a: { require: box.r } } } = { a: module })` entrega em ES2017 e agora é acusada |
+| Apelido de `module` (B-141) | seis formas passam na base e na cabeça, `tsc` 0, `eslint` 0, entregues: o texto da B-141 descreve o que passa hoje |
+| Frases do L10 e comentários novos | conferidos por execução (sonda com QM1 e K5, Node, `eslint`): nenhuma falsa |
+| Vermelho antes do verde | 43/45 (caem `AC1` em `4a` e `AC4`) |
+| Mutantes | 27 dos 30 da tabela refeitos, todos mortos pela mensagem da regra; 9 próprios: 4 mortos, 5 vivos sem burla |
+| Falso positivo | 426 arquivos de `src` e `tests`: saída idêntica à da base (114 problemas, 0 no alcance) |
+| Invisíveis e PII | 0 no arquivo de teste, na story e no gate; sem PII |
+
+**Achados (todos low; nenhum na regra de parada):** TEST-RF89-01 (o `AC4` não conta três trechos novos do L10 (2): três mutantes de comentário vivos) → plano, B-141 (2); TEST-RF89-02 (subida sem parênteses e sem `for-in` vivas; as testemunhas o `tsc` recusa e o Node não entrega) → plano, B-141 (3); DOC-RF89-02 ("assinatura de método" larga: sobrecarga sem corpo, método abstrato e de `declare class` chamados `require` passam) → plano, B-141 (4); DOC-RF89-01 (esta story registra a `4c` com `tsc` 0; o `tsc` dá TS2501) → só registro.
+
+**Não conferido pelo `@qa`:** CI (Node 22.18.0), `next build`, Turbopack, navegador, E2E, CodeRabbit; mutantes X2, X4 e X6; plantio de 1a, 1b, 1c e c1 a c9; `1c` em módulo ES.
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -683,3 +705,4 @@ Cinco formas que o `main` acusa hoje, que entregam o carregador e que passam em 
 | 2026-12-14 | `@sm` (River) | Rascunho (Draft) do item B-130 a partir da linha do plano, da `REL-FIX-083` e da `REL-FIX-088`: reprodução por execução em cópia de `e3b035d` (formas dos quatro itens com `tsc`, `eslint`, sonda e Node; `swc` do `next` para o espalhamento de objeto), 14 mutantes vivos na base, alternativas D1 a D3 (incluindo a restrição ao receptor `module`, medida e recusada por reabrir o alias), protótipo (arquivo `+72 -1`, 45/45, pasta 932, `npm test` 2463/2463, `lint` 0, `typecheck` 0), 27 mutantes, textos exatos (L10, regra, testes), divergências da linha e dez decisões do `@po`. |
 | 2026-12-14 | `@po` (Pax) | Validação GO 9/10, Draft → Ready. Conferência por execução em cópias de `HEAD` (base, protótipo do `@sm`, protótipo do `@po`, vermelho, plantio): base 2459 e protótipo 2463 com piso OK, `lint` 0, `typecheck` 0; 16 mutantes vivos na base (Y5e e Y5f novos). Ataque à isenção `declaresName`: cinco formas que o `main` acusa e que entregam o carregador pelo apelido de `module` deixariam de ser acusadas; D3 trocada para "só declarar" (sem isenção). Espalhamento: fechado também o aninhado e o de dentro de array; vizinhos não entregam ou já são acusados. ACs, textos exatos (T1 com duas trocas, T2 uma linha, T3), mutantes (30, todos mortos), tarefas, riscos e File List reescritos; regra de parada; B-141 proposta. |
 | 2026-12-14 | `@dev` (Dex) | Implementada em `cbee578` (`+78 -1` no arquivo de teste, igual ao `po.diff`): vermelho 43/45 (caem `AC1` em `4a` e `AC4`), verde 45/45; `npm test` 2463/2463 com "Piso de cobertura: OK.", pasta 932/932, arquivo 42 `test(`, `lint` 0, `typecheck` 0, `check:migrations` PASS; 30 de 30 mutantes mortos; varredura real 426 arquivos idêntica à base, 0 no alcance; 0 invisível. Ready → InReview. |
+| 2026-12-14 | `@qa` (Quinn) | Gate CONCERNS, não bloqueante, sem iteração (`docs/qa/gates/REL-FIX-089-guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.yml`): gate local verde (2463/2463, piso OK; base 2459); 0 forma acusada na base deixa de ser acusada em 764 fontes; 0 burla aberta em 32; 27 mutantes da tabela mortos e 9 próprios (5 vivos sem burla); vermelho 43/45; saída real idêntica em 426 arquivos; achados low TEST-RF89-01, TEST-RF89-02 e DOC-RF89-02 para a B-141 e DOC-RF89-01 de registro; seção QA Results. |

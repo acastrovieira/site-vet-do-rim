@@ -154,9 +154,9 @@ Nenhuma de D5 a D19 contradiz D1, D2 ou D4. Três pontos ficaram com dúvida de 
 - [x] Registrar a fonte do critério de Δ creatinina consultada para D2
 
 ### @qa
-- [ ] Conferir que cada defeito tem evidência de teste vermelho anterior à correção
-- [ ] `npm run lint`, `npm run typecheck`, `npm test`
-- [ ] `*qa-gate` e veredito em QA Results
+- [x] Conferir que cada defeito tem evidência de teste vermelho anterior à correção
+- [x] `npm run lint`, `npm run typecheck`, `npm test`
+- [x] `*qa-gate` e veredito em QA Results
 
 ### Dono (humano)
 - [x] Responder D1 a D4
@@ -388,10 +388,29 @@ issues:
 | 5 | FAIL | `60.0-77.0` lido como data; marca "H" apagava o resultado |
 | 6 | FAIL | Regra de "jejum" larga demais: `Creatinina em jejum 2,1` virava 1 |
 | 7 | CONCERNS | Nenhum valor errado selecionado; resta R7-1 (baixa) |
+| 8 | CONCERNS | Assinatura do dono registrada (desfecho B: 17 "confere", 14 com observação, 3 "não confere" fora dos ACs; nenhum "não confere" nos grupos AC4 e AC5); gate local verde; vermelho antes da correção refeito por execução; `graphify update .` executado. Restam R7-1 (baixa) e partes dos ACs 2, 3b e 8 verificadas por leitura de código |
 
 Checks na rodada 7: code review CONCERNS; testes CONCERNS; ACs PASS (ressalva no AC5, lido à luz de D1); regressões CONCERNS (R7-1); performance PASS; segurança PASS; documentação CONCERNS. Restrição "nenhum valor de referência alterado sem decisão": respeitada.
 
 **Estado:** gate CONCERNS. A story fica em `InReview` e só vai a `Done` quando o dono assinar os golden cases dos ACs 4 e 5, como exige a Definição de Pronto. Se o dono preferir aprovar sem assinar, o veredito passa a WAIVED, com a dispensa registrada aqui.
+
+### Rodada 8 (2026-12-14), depois da assinatura do dono
+
+**Revisor:** @qa (Quinn), em agente independente. **Base:** branch do PR de documentação em `04fe9a1`, comparada com `origin/main` em `39552e2` (diff só em `docs/`).
+
+- **Gate local (raiz):** `npm run lint` e `npm run typecheck` sem erros; `npm test`: 2455 testes, 2455 passando, 0 falhando, 0 skipped (o mesmo total do `main`); cobertura total 75,00% de linhas, 72,07% de branches e 64,10% de funções; `src/lib/**` 95,06% / 94,40% / 94,87% e `src/app/api/**` 93,95% / 91,94% / 95,12%, todos acima do piso; "Piso de cobertura: OK."; `npm run check:migrations`: PASS (45 arquivos ativos). Comando da seção 5 do pacote: 9 testes, 9 passando, 0 falhando.
+- **Código assinado = código do `main`:** `git diff 1097db7 origin/main` vazio em `aki-grading.ts`, `canonical-observation.ts`, nos três testes da seção 5 do pacote (`aki-delta-golden`, `clinical-reference-single-source`, `guardrails/referencias-clinicas`), em `production-safety.test.ts`, `clinical-homologation-gates.test.ts` e `IRACalculator.tsx`.
+- **Teste vermelho antes da correção (checkbox do `@qa`):** conferido por execução, não só pela tabela do Dev Agent Record. Para cada um dos 11 commits de correção do PR #28 (`344bda3`, `6ab1521`, `68def88`, `223206c`, `2dc8f79`, `0d5d868`, `df76a0a`, `8d873c2`, `3060d8e`, `6bc03c5`, `4f69b1e`), os arquivos de teste do commit rodaram contra o código do commit anterior e falharam (4, 2, 1, 3, 3, 9, 6, 3, 1, 2 e 1 testes, nessa ordem) e contra o próprio commit passaram (0 falhas). Os testes entraram no mesmo commit da correção, então o histórico do git sozinho não mostra a ordem; a reexecução mostra que cada teste separa o código antigo do novo. Em AC2 (`manual-entry-input`), AC7 (`pdf-table`) e AC8 (`export-selection`) o vermelho é "módulo inexistente"; o comportamento errado do código antigo nesses três está reproduzido por execução direta no Dev Agent Record. R7-1, QA-6 e QA-8 são dívida, sem correção.
+- **Assinatura:** a linha "**Assinatura do dono:**" segue o formato (i) da decisão do `@po` e bate com a transcrição do chat (nome e CRMV conferem); checkbox do dono marcado. As 34 linhas do pacote foram conferidas por script contra a transcrição: 17 "confere", 14 "confere com observação", 3 "não confere" (R-02, R-03, Δ-08), as três no terceiro grupo da regra de parada, sem pedido de bloqueio. Grupo AC4 (16 linhas): 12 "confere" e 4 com observação; grupo AC5 (13 linhas): 4 "confere" e 9 com observação; nenhum "não confere" nos dois. Desfecho B confirmado. WAIVED não se aplica: o dono marcou as 34 linhas.
+- **AC4:** atendido. Golden cases de borda assinados; AC4-03 confirmado ("SIM QUALIFICA"). As observações em AC4-07 a AC4-09 e Δ-06 pedem saída e arredondamento novos, em story própria (B-135 do plano), sem "não confere" no critério D2.
+- **AC5:** atendido na leitura de D1; "por espécie" aceito pelo dono (D18); QA-9 decidido pelo `@po` (atendido). As observações seguem para B-132 e B-133.
+- **AC9:** `graphify update .` executado nesta rodada (`uv tool install "graphifyy[sql]"`, `graphify extract . --code-only`, `graphify cluster-only . --no-label`, `graphify update .`): 20.277 nós, 27.874 arestas, 1.842 comunidades; `graphify-out/` ignorado pelo git. A pendência das rodadas anteriores está fechada.
+- **Definição de Pronto:** AC1 a AC9 atendidos (AC5 lido por D1; partes dos ACs 2, 3b e 8 verificadas por leitura de código, dívida da Sprint 4); teste vermelho por defeito conferido; golden cases dos AC4 e AC5 assinados com data e identificação do dono; veredito registrado aqui. Nenhum AC aberto.
+- **Documentos do PR** (pacote, esta story, plano e STATUS) conferidos contra a transcrição: nenhum achado alto; achados médios e baixos entregues ao orquestrador com o texto de correção, nenhum deles muda marca, assinatura ou desfecho.
+
+Checks na rodada 8: code review CONCERNS (R7-1; nenhum código mudou desde a rodada 7); testes CONCERNS (2455/2455 e vermelho conferido; partes dos ACs 2, 3b e 8 sem execução de rota); ACs PASS (AC4 e AC5 assinados; AC5 por D1 e D18); regressões CONCERNS (R7-1); performance PASS; segurança PASS (PR só de documentação; nome e CRMV só onde o dono autorizou); documentação CONCERNS (achados médios nos documentos do PR, correções indicadas).
+
+**Estado (rodada 8):** gate CONCERNS, sem bloqueio. A story continua `InReview` e pode ir a `Done` no pós-merge do PR de documentação, com linha no Change Log, nas condições: COND-1, CI do PR verde na cabeça mesclada (`lint`, `typecheck`, `test` com "Piso de cobertura: OK.", sem repetição de teste); COND-2, as correções médias da conferência dos documentos aplicadas no mesmo PR, sem mudar marca, assinatura nem desfecho, e conferidas por diff. Pendências que não bloqueiam: R7-1 (dívida); execução de rota para os ACs 2, 3b e 8 (Sprint 4); as ressalvas do dono, nas linhas B-132 a B-138 do plano; as perguntas ao dono em "Decisões do dono".
 
 ## Decisão do `@po` sobre o registro da assinatura (B-03, F-09)
 
@@ -483,3 +502,4 @@ Por grupo: AC4 (16 linhas) com 12 "confere" e 4 com observação (AC4-07, AC4-08
 | 2026-12-13 | 0.6.1 | Decisão do `@po` sobre o F-09 do gate do pacote de assinatura (B-03): quem registra a assinatura e com que fonte, formato com e sem nome, regra de parada por desfecho, QA-9 decidido (atendido à luz de D1), ordem até o Done e alcance do WAIVED. Definição de Pronto: "nome e data do dono" passa a "data e identificação do dono" (nome só com autorização do dono). Status sem mudança: `InReview` | @po (Pax) |
 | 2026-12-13 | 0.6.2 | Decisões novas do dono na conferência dos golden cases (B-03) registradas como D5 a D19, com o texto literal dele, a relação com D1, D2 e D4 e a ressalva de que não mudam o código desta story (vão para as linhas novas do plano, B-132 em diante). Regra de parada aplicada ao resultado de 2026-12-13 (seção da decisão do `@po`, item 6): desfecho B, 17 "confere", 14 "confere com observação", 3 "não confere" no terceiro grupo (R-02, R-03, Δ-08) sem pedido de bloqueio; AC4-03 confirmado ("SIM QUALIFICA"). Três perguntas ao dono, sem bloqueio (intervalo sem horário, alcance das duas casas decimais, T-07). Assinatura não gravada aqui (cabe ao orquestrador). Status sem mudança: `InReview` | @po (Pax) |
 | 2026-12-13 | 0.6.3 | Assinatura do dono registrada na seção "Golden cases" (desfecho B da decisão do `@po` sobre o F-09): decisão "aprova", AC5 "por espécie" "aceito", 17 linhas "confere", 14 "confere com observação" e 3 "não confere" fora dos ACs (R-02, R-03, Δ-08); nome e CRMV gravados com autorização do dono; checkbox do dono marcado; respostas literais no pacote, seções 6 e 7. Status inalterado (`InReview`), aguardando o gate do `@qa` (rodada 8) | orquestrador (transcrição das respostas do dono no chat) |
+| 2026-12-14 | 0.6.4 | QA gate CONCERNS na rodada 8, sem bloqueio: assinatura conferida (desfecho B; nenhum "não confere" nos grupos AC4 e AC5; WAIVED não se aplica); `lint`, `typecheck`, `test` (2455/2455, "Piso de cobertura: OK.") e `check:migrations` verdes; seção 5 do pacote 9 de 9; vermelho antes da correção refeito por execução nos 11 commits de correção do PR #28; `graphify update .` executado. Checkboxes do `@qa` marcados. Status sem mudança (`InReview`); `Done` no pós-merge do PR de documentação, com CI verde na cabeça mesclada e as correções médias dos documentos aplicadas | @qa (Quinn) |

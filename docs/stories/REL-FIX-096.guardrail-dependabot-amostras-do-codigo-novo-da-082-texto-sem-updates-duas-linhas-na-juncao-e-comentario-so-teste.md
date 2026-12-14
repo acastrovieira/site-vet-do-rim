@@ -1,6 +1,6 @@
 # REL-FIX-096 — Guardrail do `dependabot.yml` depois da `REL-FIX-082`: amostras para o código novo (texto sem `updates:`, duas linhas distintas na junção, comentário `#c` sem espaço e CR antes de comentário) e o comentário de `analyze` que diz de onde vem `kept` (só teste)
 
-**Status:** InProgress
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-127** de `docs/plano-conclusao-2026-12.md:177` (linha que começa com `| B-127 |`): achados `TEST-RF82-01`, `TEST-RF82-02` e `TEST-RF82-03` (todos low, cobertura; `docs/qa/gates/REL-FIX-082-guardrail-dependabot-numero-da-juncao-com-cr-e-ls-e-mensagem-do-g1-inteira-so-teste.yml`, `issues:` em `:219`, `:232` e `:244`). Decisão do `@po` pós-gate da `REL-FIX-082`: a B-120 mescla como está e as três pendências vão para a B-127.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: três testes pequenos, medidos, e um trecho de comentário). Baixa prioridade.
@@ -458,6 +458,20 @@ Os 15 batem com a tabela "Mutantes". Os cinco da linha B-127 (Q3, Q8, Q9, Q18, Q
 
 **Desvios:** nenhum. **Não conferido pelo `@dev`:** CI do PR e Node 22.18.0 do CI; `check:predeploy`; CodeRabbit (N/A, CLI só no WSL do dono); total da suíte sobre o `main` no momento do merge; qual linha dispara cada falha dentro de AC3 por mutante (só o teste que cai).
 
+**Iteração 1 (DOC-RF96-01), `@dev`.** Cabeça de partida `fcfadd3`. O diff da subseção "Iteração 1" foi extraído por script da story; é byte a byte igual a `po-b127-it1/it1.diff`. O `dependabot.test.ts` não mudou entre `24fa50c` e `fcfadd3` (`git diff --quiet`). `git apply --check` e `git apply` passaram. Commit do teste: `da1e80d`. Medido (saída de comando desta sessão, Node v22.23.5):
+
+| O quê | Resultado |
+|---|---|
+| SHA-256 do arquivo | `7beb1bc54d76eec04cb0031b04ecc6b73a4e770219752124460cfe1124bd9e0a` (igual ao fixado) |
+| numstat contra `a7d9ba8` | 71 e 1 |
+| numstat da iteração | 2 e 2 |
+| Arquivo isolado | 31/31, 0 falhas |
+| `npm test` da raiz | 2676/2676, 0 falhas, "Piso de cobertura: OK." |
+| `npm run lint` / `npm run typecheck` | exit 0 / exit 0 |
+| 15 mutantes da tabela (cópia `git archive` com o diff) | iguais aos da iteração 0 e à tabela "Mutantes" (falhas/total e testes que caem) |
+
+Desvios da iteração 1: nenhum. Não refeito: `check:migrations` (só comentário de teste muda) e a contagem de caracteres invisíveis.
+
 ## Validação do `@sm` (`story-draft-checklist`)
 
 | Seção | Resultado | Nota |
@@ -525,3 +539,4 @@ Lidos: a linha B-127 (`docs/plano-conclusao-2026-12.md:177`), o gate `docs/qa/ga
 | 2026-12-14 | 0.3.0 | Implementada: diff exato aplicado por script (SHA-256 conferido), arquivo 31/31, suíte 2676/2676, 15 mutantes conforme a tabela, lint/typecheck/check:migrations verdes. Status: Ready → InReview | Dex (`@dev`) |
 | 2026-12-14 | 0.4.0 | Gate do `@qa`: CONCERNS sem retorno (15 mutantes mortos, 31/31, 2676/2676, lint/typecheck/check:migrations verdes; TEST-RF96-01 e DOC-RF96-01 para a B-145). QA Results acrescentado; Status mantido em InReview | Quinn (`@qa`) |
 | 2026-12-14 | 0.5.0 | Iteração 1 por **decisão do orquestrador** (DOC-RF96-01 do gate): a frase do comentário do AC3 volta para correção. Frase reescrita por enumeração (Q18 em H1, K1 em H3 e H4, K2 em H4), medida por mutante e amostra; diff contra `24fa50c`, SHA-256 novo, totais sem mudança (31/31; 2676 = base + 3; numstat 71 e 1; 15 mutantes iguais à tabela); textos das linhas B-127 e B-145 ajustados (DOC-RF96-01 sai da B-145; X5/TEST-RF96-01 entra). Status: InReview → InProgress | Pax (`@po`) |
+| 2026-12-14 | 0.6.0 | Iteração 1 aplicada pelo `@dev`: diff por script (SHA-256 `7beb1bc5…bd9e0a` conferido), numstat contra `a7d9ba8` 71 e 1, arquivo 31/31, suíte 2676/2676, 15 mutantes iguais à tabela, lint/typecheck verdes. Status: InProgress → InReview | Dex (`@dev`) |

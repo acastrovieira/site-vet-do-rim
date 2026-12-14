@@ -683,6 +683,40 @@ O orquestrador edita `docs/plano-conclusao-2026-12.md` (o `@po` não edita o pla
 | `web/tests/unit/guardrails/ci-workflows.test.ts` | Parte 1 (14 linhas trocadas e parágrafo novo do item (x)) e Parte 2 (bloco do fim); 157 `+` e 14 `-` |
 | `docs/stories/REL-FIX-092.guardrails-de-workflow-reprovam-continuacao-de-project-e-shell-e-chave-depois-de-separador.md` | Status InReview, tarefas, Dev Agent Record, File List e Change Log |
 
+## QA Results
+
+**Revisor:** `@qa` (Quinn), 2026-12-14, iteração 1, cabeça `ed9082b` sobre `5d7b0cc`. Gate: `docs/qa/gates/REL-FIX-092-guardrails-de-workflow-reprovam-continuacao-de-project-e-shell-e-chave-depois-de-separador.yml`.
+
+**Decisão: CONCERNS com retorno ao `@dev`** (iteração 1 de no máximo 2), pela regra de parada desta story: burla da mesma classe aberta e frase falsa no `main`. Status mantido em InReview.
+
+**Conferido por execução (cópias `git archive` fora da árvore):**
+
+| Item | Medido |
+|---|---|
+| Diff | `numstat` 157 `+` e 14 `-` no arquivo de teste, mais a story; nada em `.github/`, `web/src`, `supabase/`, `.aiox-core/`, `.claude/`, plano ou STATUS |
+| Texto | Parte 1 (45 linhas `-`/`+`) e Parte 2 (125 linhas) iguais, na ordem, ao `git diff -U0` (script) |
+| Nomes | 708, 708 distintos; os 624 da base presentes e na mesma ordem; os 84 novos iguais à lista; 0 `skip`, `todo` ou `only` |
+| Vermelho antes do verde | 60 de 708 (49 AC1, 8 AC5, 2 AC4, 1 AC3) |
+| Formas reais (21) | base 624/624 em todas; cabeça 579/708 nas 14 de `shell:`, `- project:` e A2 e 673/708 nas 7 da B-140 (os testes reais entre os vermelhos) |
+| Mutantes | 22 de 22 com as contagens da tabela; próprios: 6 mortos, O2 (TAB antes dos dois-pontos) e O3 (só aspas duplas) vivos, 2 equivalentes |
+| Regressão base × cabeça | 0 em 91.630 fontes geradas (toda linha e chave acusada na base é acusada na cabeça) |
+| Falso positivo nos 7 workflows | 0 |
+| Gate local | `lint` 0, `typecheck` 0, `npm test` 2623/2623 com "Piso de cobertura: OK." (base 2539, +84), `check:migrations` PASS; pasta 1092/1092; `guardrails-sem-import` 3/3 |
+| `main` no momento | `origin/main` local `0e92097`: 2545/2545; com este arquivo, 2629/2629 (2545 + 84), `lint` e `typecheck` 0 |
+| Invisíveis e PII | 0 no teste, na story e no gate; sem PII |
+
+**Achados:**
+
+- **SEC-RF92-01 (low, volta ao `@dev`):** num passo de `e2e-public`, `? shell`, `: bash` e `-e {0}` embaixo passam na cabeça (708/708) e na base (624/624). O G5 lê o valor nessa forma (com `: sh` a base reprova pelo G5) e os três leitores leem `bash -e {0}` sem erro. Também passam `? "shell"`, `- ? shell`, uma linha em branco antes da continuação, `? shell # k`, `?` e TAB, e `: bash` com CR, U+2028 ou U+2029 e `# c`.
+- **SEC-RF92-02 (low, volta junto):** TAB no recuo da linha da chave (8 espaços e TAB; `-` e TAB; `- ` e TAB) com `-e {0}` embaixo também passa. O G5 lê o valor, o PyYAML e o libyaml recusam e o `yaml` 2.9.0 lê `bash -e {0}` com erro. O `-` e TAB do `@po` (543/624) dependia da posição: no fim de `e2e-public` a forma passa.
+- **DOC-RF92-01 (low):** por causa da SEC-RF92-01, ficam falsas as frases "reprova também a continuação de ... `shell:` (G5 por passo ...)", "Antes do `#` de `shell:`, CR, U+2028 e U+2029 reprovam", o parêntese "inclusive antes do `#` de um `shell:` por passo" e "os reprova na linha de bloco desde a REL-FIX-092" (`shellValue`).
+- **TEST-RF92-01 (low):** O2 e O3 vivos; faltam fontes com `shell`, TAB e `:` e com aspas simples.
+- **INFO-RF92-01:** o nome do teste real `REL-FIX-079 (AC4): nenhuma chave persist-credentials nem node-version ...` é estreito, mas verdadeiro: o teste garante o que o nome diz e mais, e renomear mudaria um dos 624 nomes, o que conta como regressão. Não pede retorno.
+
+**Conserto candidato** (medido só em cópia, não é texto fixado): `CONTINUATION_KEY` aceita `?` e TAB, e a chave explícita ou o TAB no recuo reprovam a linha da chave. Arquivo 708/708; as 13 burlas e as 21 formas reprovam. Sobre ele não rodaram `lint`, `typecheck`, `npm test` nem mutantes. O `@po` decide entre fechar e declarar o limite.
+
+**Não conferido:** runner do GitHub Actions, outras versões dos leitores, CI do PR, E2E, build, `check:predeploy`, CodeRabbit e o total com a B-124 (fora do `origin/main` local).
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -690,3 +724,4 @@ O orquestrador edita `docs/plano-conclusao-2026-12.md` (o `@po` não edita o pla
 | 2026-12-14 | `@sm` (River) | Story criada em Draft a partir das linhas B-123 e B-140 do plano e do gate da `REL-FIX-086`: base `5d7b0cc` medida (624/624, 1008/1008, 2539/2539, lint e typecheck 0); reproduções por execução em três leitores; protótipo descartável (703/703, 1087/1087, 2618/2618; 148 `+` e 13 `-`); 16 mutantes mortos; 9 decisões para o `@po`; 9 divergências com o plano. |
 | 2026-12-14 | `@po` (Pax) | Validação GO, nota 9/10; Status: Draft → Ready. D1 a D9 decididas (juntar; A em `caseKeyProblems`; 14 linhas `-`; largura aceita; sem cópia de G4 e G5; `options:` e outras chaves, forma em fluxo e regra larga na B-144; mensagem mantida; 0,2 d; matriz mantida). Ataque ao protótipo: burla A2 (`shell:` depois de separador no meio da linha com continuação; 624/624 e 703/703) fechada na story com a busca da chave por pedaço, 4 fontes B, 1 controle e M17 a M21; nomes de teste com o AC certo; 3 frases de comentário reescritas. Texto final medido: 708/708, 1092/1092, 2623/2623, `lint` e `typecheck` 0, 22/22 mutantes, 157 `+` e 14 `-`. Seção "Textos exatos e regra de parada do gate" fixada; linhas B-123, B-140 e B-144 propostas ao orquestrador. |
 | 2026-12-14 | `@dev` (Dex) | Implementada por script a partir dos blocos da story (arquivo idêntico ao protótipo do `@po`). Vermelho 60/708 antes do conserto; verde 708/708, pasta 1092/1092; `npm test` 2623/2623 com "Piso de cobertura: OK."; `lint`, `typecheck` 0; `check:migrations` PASS; 157 `+` e 14 `-`; 22/22 mutantes mortos; 0 invisível literal. Status: Ready → InReview. |
+| 2026-12-14 | `@qa` (Quinn) | Gate iteração 1: CONCERNS com retorno ao `@dev` (regra de parada: SEC-RF92-01 chave explícita `? shell` com continuação, SEC-RF92-02 TAB no recuo da chave, DOC-RF92-01 quatro frases falsas). Refeito: 21 formas reais, 22/22 mutantes, 60/708 antes do conserto, 2623/2623 (2629/2629 sobre `0e92097`), `lint` e `typecheck` 0, `check:migrations` PASS, 0 regressão, 0 falso positivo. Status mantido em InReview. |

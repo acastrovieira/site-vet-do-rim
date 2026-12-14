@@ -881,9 +881,40 @@ Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-a
 
 **Não conferido:** CI, Node 22.18.0, `npm test` sobre o `main`, a matriz de 71 formas do `@po` (substituída pela minha), `ide-sync`, CodeRabbit.
 
+### Gate Status (re-gate da iteração 2)
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml (substituído pelo re-gate final abaixo; TEST-RF95-02 devolvido pelo orquestrador, leitura estrita)
+
+### Re-gate final da iteração 3 — Review Date: 2026-12-14 — Reviewed By: Quinn (`@qa`)
+
+**Decisão: FAIL na leitura estrita (regra de parada 1 (a)).** Não há iteração do `@dev`; o caso vai ao dono. Cabeça `5af3754`, base `63ff7ef`. Rodei em cópias `git archive` em `/tmp/claude-0/s/033409223554/scratchpad/qa-d09/`, com o link `web/node_modules` só nas cópias. As sondas são minhas; não usei os scripts do `@po`.
+
+**Frase falsa (TEST-RF95-03, low, blocking pela regra):**
+
+- **Frase:** "Coleção em fluxo (…) depois de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex` (…): numa linha, o nível dá só o bloco que falta". Ela não diz que o `{` fica na linha da chave.
+- **Forma Y1:** `  configs:` e, na linha de baixo, `    {vscode: false, claude-code: true}`.
+- **Mensagem:** `bloco ide.configs: fora de "chave: valor" sem aspas:     {…}`, não `core-config.yaml sem ide.configs`.
+- **Outras formas:** Y2 (`ide:`), Y3 (`targets:`) e Y4 (`ideSync:`) se comportam igual.
+- **Leitores:** o `js-yaml` 4.3.2 e o `yaml` 2.9.0 leem as quatro. No arquivo real, Y1 dá 5/8 no guardrail e 3/3 no teste da D-08.
+- **Comando:** o `reproduce` do gate (`scripts/probe-it3b.ts`).
+- **Contra-argumento:** o cabeçalho trata à parte o "corpo do alvo `codex` em fluxo na linha de baixo", o que sugere que "depois de" quer dizer na mesma linha. O dono decide entre duas saídas: qualificar só o comentário ("na mesma linha da chave") ou aceitar e registrar na D-13.
+
+**O que confere:**
+
+- **Texto e escopo:** o sha256 `f5e46c6f…badf` confere, e o diff da story aplicado a `80a507f` dá o mesmo. O código sem comentários é igual ao de `80a507f`. Numstat do guardrail: `31 21` contra `80a507f` e `104 19` contra `63ff7ef`. Só o guardrail e a story mudaram.
+- **Frase da coleção em fluxo:** no domínio declarado, 334 de 334 dão a mensagem dita, e 432 ficam fora. As 12 formas de fronteira também conferem.
+- **Frases requalificadas:** as 336 formas da sonda do cabeçalho conferem: "segue sem ver" 10, valores 96 + 12, custo das chaves 192, BOM/`%YAML`/fluxo 16, corpo de `codex` 6, U+000D 4.
+- **Mutantes:** os 9 morrem.
+- **Números:** arquivo isolado 8/8; com o teste da D-08, 11/11. `npm test` 2556/2556, "Piso de cobertura: OK.". `lint` 0, `typecheck` 0, `check:migrations` PASS.
+- **Achados anteriores:** TEST-RF95-02 fechado (as formas ficam fora do domínio que a frase declara). TEST-RF95-01 e QA-RF95-R1 seguem fechados.
+
+`[AUTO-DECISION]` Status não alterado pelo `@qa` (segue InReview), como nos gates anteriores.
+
+**Não conferido:** CI, Node 22.18.0, `npm test` sobre o `main`, os scripts do `@po`, `ide-sync`, CodeRabbit.
+
 ### Gate Status
 
-Gate: CONCERNS → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml
+Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml
 
 ## Change Log
 
@@ -898,3 +929,4 @@ Gate: CONCERNS → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-
 | 2026-12-14 | Re-gate do `@qa` (iteração 2): CONCERNS, sem devolução; TEST-RF95-01 e QA-RF95-R1 fechados (sha256 `6ab6038b...`, 9/9 mutantes, 334/334 formas no alcance, 2556/2556, lint, typecheck, check:migrations); TEST-RF95-02 low para a D-13. Status não alterado pelo `@qa`. |
 | 2026-12-14 | `@po`, por **decisão do orquestrador** sobre o TEST-RF95-02 do re-gate (leitura estrita da frase): T1-it3 fixado (subseção "Iteração 3 do texto (T1-it3)"), só comentário; domínio da frase da coleção em fluxo delimitado e conferido por script sobre as 766 formas do `@qa` (334 no domínio, 334 com a mensagem da frase, 432 fora e declaradas); frases de valores, "segue sem ver" e custo qualificadas pelas formas medidas; sha256 `f5e46c6f...`, +104 -19 contra `63ff7ef`; 8/8, 2556/2556 com piso; 9 mutantes mortos; textos das linhas D-09 e D-13. Status InReview → InProgress (iteração 2 de 2 do `@dev`, a última; nova devolução escala ao orquestrador e ao dono). |
 | 2026-12-14 | `@dev`, iteração 2 de 2: T1-it3 aplicado por `git apply` (sha256 `f5e46c6f...` conferido), commit `2206cad`; numstat `31 21` contra `80a507f` e `104 19` contra `63ff7ef`; código sem comentário igual ao de `80a507f`; 8/8; 2556/2556 "Piso de cobertura: OK."; lint e typecheck 0. Status InProgress → InReview. |
+| 2026-12-14 | Re-gate final do `@qa` (iteração 3): FAIL na leitura estrita por TEST-RF95-03 (coleção em fluxo na linha de baixo de `ide:`, `configs:`, `ideSync:` ou `targets:` dá o bloco do nível e a linha, e a frase não fixa o `{` na linha da chave); o resto confere (sha256 `f5e46c6f...`, 334/334 no domínio, 336 formas do cabeçalho, 9/9 mutantes, 2556/2556, lint, typecheck, check:migrations); TEST-RF95-02 fechado. Sem iteração do `@dev`: escala ao orquestrador e ao dono. Status não alterado pelo `@qa`. |

@@ -530,6 +530,8 @@ Lidos: a linha B-127 (`docs/plano-conclusao-2026-12.md:177`), o gate `docs/qa/ga
 
 **Condição:** rebase sobre o `main` do momento e CI do PR verde com base + 3 (COND-RF96-01). Não conferido: CI e Node 22.18.0, `check:predeploy`, mutantes pela suíte inteira (só arquivo isolado), CodeRabbit.
 
+**Re-gate da iteração 1 (Quinn, `@qa`, 2026-12-14), cabeça `34b4071`, cópia `git archive` própria.** Decisão final: **CONCERNS sem retorno** (libera a mescla depois do rebase e do CI do PR). SHA-256 do arquivo `7beb1bc5…bd9e0a` igual ao fixado; contra `24fa50c` mudam só as 2 linhas do comentário do AC3 (numstat 2 2); contra `a7d9ba8` 71 1. Frase nova verdadeira por sonda: Q18 soma `[6, '- x', regra do nome]` em H1, K1 em H3 e H4, K2 em H4, e a entrada da 7 fica; Q22, K3 e K4 mudam só as H2. Totais: arquivo 31/31; `npm test` 2676/2676 (0 fail, 0 cancelled, 0 skipped, 0 todo), "Piso de cobertura: OK."; `lint` 0; `typecheck` 0; `check:migrations` PASS (45). Os 15 mutantes da tabela mortos, iguais à tabela; X5 0/31 (vivo). **DOC-RF96-01 resolvido**; TEST-RF96-01 fica na B-145. Base `a7d9ba8` não refeita nesta iteração (vale a medição anterior: 28/28 e 2673/2673). Textos finais das linhas B-127 e B-145 em `closure_proposals` do arquivo de gate.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -540,3 +542,4 @@ Lidos: a linha B-127 (`docs/plano-conclusao-2026-12.md:177`), o gate `docs/qa/ga
 | 2026-12-14 | 0.4.0 | Gate do `@qa`: CONCERNS sem retorno (15 mutantes mortos, 31/31, 2676/2676, lint/typecheck/check:migrations verdes; TEST-RF96-01 e DOC-RF96-01 para a B-145). QA Results acrescentado; Status mantido em InReview | Quinn (`@qa`) |
 | 2026-12-14 | 0.5.0 | Iteração 1 por **decisão do orquestrador** (DOC-RF96-01 do gate): a frase do comentário do AC3 volta para correção. Frase reescrita por enumeração (Q18 em H1, K1 em H3 e H4, K2 em H4), medida por mutante e amostra; diff contra `24fa50c`, SHA-256 novo, totais sem mudança (31/31; 2676 = base + 3; numstat 71 e 1; 15 mutantes iguais à tabela); textos das linhas B-127 e B-145 ajustados (DOC-RF96-01 sai da B-145; X5/TEST-RF96-01 entra). Status: InReview → InProgress | Pax (`@po`) |
 | 2026-12-14 | 0.6.0 | Iteração 1 aplicada pelo `@dev`: diff por script (SHA-256 `7beb1bc5…bd9e0a` conferido), numstat contra `a7d9ba8` 71 e 1, arquivo 31/31, suíte 2676/2676, 15 mutantes iguais à tabela, lint/typecheck verdes. Status: InProgress → InReview | Dex (`@dev`) |
+| 2026-12-14 | 0.7.0 | Re-gate do `@qa` da iteração 1 (cabeça `34b4071`): CONCERNS sem retorno, final; SHA-256 e diff conferidos, frase nova do AC3 verdadeira, 31/31, 2676/2676, lint/typecheck/check:migrations verdes, 15 mutantes mortos; DOC-RF96-01 resolvido, TEST-RF96-01 na B-145. Status mantido em InReview | Quinn (`@qa`) |

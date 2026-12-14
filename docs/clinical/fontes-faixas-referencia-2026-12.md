@@ -93,10 +93,10 @@ Não afirmo qual valor está correto; registro o que os arquivos mostram.
 2. **Plaquetas em escalas diferentes.** O SQL usa `×10³/µL` (200–500 / 180–550) e o TS legado usava `/µL` (175000–500000). Mesma grandeza, escalas com fator 1.000.
 3. **VPM** não tem fonte localizada (declarado em `unsourced` na biblioteca); SQL e TS legado traziam números diferentes entre si.
 4. **Série branca:** a biblioteca marca `requiresArbitration` onde Knoll e Thrall divergem.
-5. **O SQL usa espécie canina quando a espécie do paciente não é resolvida** (apontado na auditoria clínica de 2026-08-23). Segue assim até a Sprint 2.
+5. **Espécie não resolvida no SQL** (apontado na auditoria clínica de 2026-08-23). *Errata de 2026-12-14 (tarefa D-11 do plano de conclusão; item 4 da seção 4 do pacote de assinatura da `ITER-001`):* este item dizia que o SQL usa espécie canina quando a espécie do paciente não é resolvida, o que vale só para a versão anterior da função (`supabase/migrations/20260823000300_pdf_lifecycle_and_populate.sql:102` e `:108-111`). Na definição vigente (`supabase/migrations/20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:910-919`, a última migration que redefine `populate_exam_result_items`), pet não encontrado ou espécie fora de `canino`/`cao`/`cão`/`felino`/`gato` vira `outro`, com `ref_min` e `ref_max` nulos (`:960-969`) e `status_ref = 'indisponivel'` (`:974`). Nenhuma faixa ou valor muda com esta errata.
 
 ## Critério de Δ creatinina na IRA (decisão D2)
 
 - **Decisão do dono (2026-12-01):** aumento de creatinina **≥ 0,3 mg/dL em até 48 h**.
-- **Fonte citada no código:** "IRIS AKI Grading Guidelines 2026 (iris-kidney.com)", em `web/src/components/ferramentas/IRACalculator.tsx:25`. O documento da IRIS não foi consultado diretamente nesta story.
+- **Fonte citada no código:** "IRIS AKI Grading Guidelines 2026 (iris-kidney.com)", em `web/src/components/ferramentas/IRACalculator.tsx:29` (linha conferida em 2026-12-14; o texto de 2026-12-01 apontava `:25`). O documento da IRIS não foi consultado diretamente nesta story.
 - **O que foi consultado:** busca na web em 2026-12-01 retornou duas reproduções da tabela IRIS AKI em artigos, ambas com a redação "≥ 0.3 mg/dL (≥ 26.4 µmol/l) within 48 hours": [PMC7152133, tabela 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC7152133/table/t0015) e [PMC4584495, tabela 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC4584495/table/tbl2). Li apenas o resumo devolvido pela busca, não os artigos completos. Recomenda-se conferência do dono no documento original da IRIS.

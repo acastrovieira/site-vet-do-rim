@@ -1,6 +1,6 @@
 # REL-FIX-092 — Guardrails de workflow: a continuação de valor em `- project:` e `shell:` reprova, e a chave em outra grafia depois de separador de linha no meio da linha física também (só teste)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-14
 **Base da medição:** worktree `wt-b123`, branch `local/b123`, base `5d7b0cc` (`origin/main`, com a `REL-FIX-086` mesclada). Node v22.23.5; `web/node_modules` do repositório principal por link só em cópias `git archive` fora da árvore (nenhum link na árvore). Medido na base pelo `@sm` e refeito pelo `@po`: `ci-workflows.test.ts` isolado **624/624**; pasta `web/tests/unit/guardrails/*.test.ts` **1008/1008**; `npm test` do `web/` **2539/2539** com "Piso de cobertura: OK." (a raiz só delega: `package.json:11-13`); `npm run lint` e `npm run typecheck` do `web/` com saída 0 (medidos pelo `@sm`). **Texto final desta story** (protótipo do `@po` = o do `@sm` mais os ajustes da validação), medido pelo `@po` em cópia: arquivo **708/708**, pasta **1092/1092**, `npm test` **2623/2623** com "Piso de cobertura: OK.", `lint` e `typecheck` com saída 0, `guardrails-sem-import.test.ts` 3/3 (**base + 84**); `git diff --numstat` do arquivo de teste contra a base: **157 linhas `+` e 14 `-`**. Onde as seções Problema, Estado, Divergências, Desenho e Decisões abertas citarem 703, 1087, 2618, 79 testes, 148/13, 13 linhas `-` ou M1 a M16 com outras contagens, é o protótipo do `@sm` (histórico); valem as seções "Texto do código", "Critérios de Aceitação", "Mutantes" e "Textos exatos e regra de parada do gate". Totais no `main`: ver esta última.
 **Origem:** itens **B-123** (`docs/plano-conclusao-2026-12.md:173`; achado do `@po` na validação da `REL-FIX-079`, D6, mais o que o `@po` mediu na validação da `REL-FIX-086`) e **B-140** (`:190`; achado SEC-RF86-02 do re-gate do `@qa`, `docs/qa/gates/REL-FIX-086-guardrails-de-workflow-reprovam-espaco-unicode-e-chave-em-outra-caixa.yml`, iteração 2). Modelos de formato: `REL-FIX-079` e `REL-FIX-086`.
@@ -369,13 +369,13 @@ Os 22 morrem (22/22). Script: `mut.py` do `@po` (troca de texto com `assert coun
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1.** Medir a base de novo (arquivo, pasta, `npm test`, `lint`, `typecheck`); registrar os totais reais; o esperado é "base + 84" em cada um (arquivo e pasta só mudam por esta story se nenhuma outra tiver mexido neles).
-- [ ] **T2.** Acrescentar o bloco da Parte 2 ao fim do arquivo (depois de uma linha em branco) **sem** a Parte 1 e rodar: 60 de 708 vermelhos sobre `5d7b0cc` (vermelho antes do verde; se a base do arquivo mudou, os 60 vermelhos devem ser os mesmos nomes).
-- [ ] **T3.** Aplicar a Parte 1 (14 linhas `-`, as `+`, o parágrafo do item (x)); rodar: arquivo base + 84, pasta base + 84.
-- [ ] **T4.** Conferir `git diff -U0`: 14 `-` só da Parte 1, 157 `+`; o texto igual, letra a letra, ao da story (diff do bloco da story contra o arquivo); nenhum nome de teste repetido; os 84 nomes iguais aos da lista em "Textos exatos"; 0 caractere invisível literal.
-- [ ] **T5.** Refazer os 22 mutantes e as 21 formas reais (17 do `@sm` e 4 do ataque A2) em cópia (`@qa` refaz).
-- [ ] **T6.** `npm run lint`, `npm run typecheck` e `npm test` da raiz; "Piso de cobertura: OK."
-- [ ] **T7.** Dev Agent Record e File List.
+- [x] **T1.** Medir a base de novo (arquivo, pasta, `npm test`, `lint`, `typecheck`); registrar os totais reais; o esperado é "base + 84" em cada um (arquivo e pasta só mudam por esta story se nenhuma outra tiver mexido neles). (medido pelo `@dev` em `wt-b123`, `5d7b0cc`: arquivo 624/624, pasta 1008/1008, `npm test` da raiz 2539/2539 com "Piso de cobertura: OK.", `lint` e `typecheck` da raiz com saída 0)
+- [x] **T2.** Acrescentar o bloco da Parte 2 ao fim do arquivo (depois de uma linha em branco) **sem** a Parte 1 e rodar: 60 de 708 vermelhos sobre `5d7b0cc` (vermelho antes do verde; se a base do arquivo mudou, os 60 vermelhos devem ser os mesmos nomes). (medido: 60 de 708 vermelhos, 49 AC1 + 1 AC3 + 8 AC5 + 2 AC4, nenhum fora da REL-FIX-092; `nv-chave-explicita-com-TAB-depois-do-?` verde)
+- [x] **T3.** Aplicar a Parte 1 (14 linhas `-`, as `+`, o parágrafo do item (x)); rodar: arquivo base + 84, pasta base + 84. (medido: arquivo 708/708, pasta 1092/1092)
+- [x] **T4.** Conferir `git diff -U0`: 14 `-` só da Parte 1, 157 `+`; o texto igual, letra a letra, ao da story (diff do bloco da story contra o arquivo); nenhum nome de teste repetido; os 84 nomes iguais aos da lista em "Textos exatos"; 0 caractere invisível literal. (medido: `numstat` 157/14; as 14 `-` e as 157 `+` iguais, linha a linha, às da Parte 1 e da Parte 2; 708 nomes, 708 distintos, 0 dos 624 faltando; os 84 novos iguais à lista, na ordem; 0 `skip`/`todo`/`only`; 0 invisível literal no arquivo e na story; arquivo idêntico, byte a byte, ao protótipo do `@po`)
+- [x] **T5.** Refazer os 22 mutantes e as 21 formas reais (17 do `@sm` e 4 do ataque A2) em cópia (`@qa` refaz). (`@dev`: 22 de 22 mutantes mortos em cópia, contagens iguais à tabela; as 21 formas reais na posição do `ci.yml` **não** foram refeitas pelo `@dev`, ficam com o `@qa`)
+- [x] **T6.** `npm run lint`, `npm run typecheck` e `npm test` da raiz; "Piso de cobertura: OK." (medido: `lint` 0, `typecheck` 0, `npm test` 2623/2623 com "Piso de cobertura: OK.", `check:migrations` PASS)
+- [x] **T7.** Dev Agent Record e File List.
 
 ## Riscos
 
@@ -648,9 +648,45 @@ O orquestrador edita `docs/plano-conclusao-2026-12.md` (o `@po` não edita o pla
 `[AUTO-DECISION]` Chave com aspas, espaço antes dos dois-pontos e `- ` com vários espaços → motivo: G5 lê essas formas; a `REL-FIX-086` mostrou que forma estreita deixa variante passar.
 `[AUTO-DECISION]` Não copiar G4 e G5 para provar "a burla engana o guardrail" dentro do teste → motivo: obriga amarração por texto (TEST-RF73-03); a prova fica na medição da story.
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO, TDD. Worktree `wt-b123`, branch `local/b123`, base `5d7b0cc`. Node v22.23.5; `web/node_modules` por link temporário ao do repositório principal, removido antes de cada commit e no fim.
+
+**Como apliquei:** por script, a partir dos blocos da story (o bloco `diff` da Parte 1 aplicado hunk a hunk, conferindo cada linha `-` contra a base; o bloco `ts` da Parte 2 acrescentado depois de uma linha em branco). Nenhum texto redigitado. O arquivo resultante é idêntico, byte a byte (`cmp`), ao protótipo final do `@po`.
+
+**Números (todos de saída de comando):**
+
+| Passo | Medido |
+|---|---|
+| Base (`5d7b0cc`) | arquivo 624/624; pasta de guardrails 1008/1008; `npm test` da raiz 2539/2539, "Piso de cobertura: OK."; `lint` e `typecheck` da raiz com saída 0 |
+| Vermelho (só a Parte 2) | 60 de 708 vermelhos: 49 `(AC1)`, 1 `(AC3)`, 8 `(AC5)`, 2 `(AC4)`; nenhum teste fora da REL-FIX-092 vermelho |
+| Verde (Parte 1 e Parte 2) | arquivo 708/708; pasta 1092/1092; `guardrails-sem-import.test.ts` 3/3 |
+| Diff | `git diff --numstat 5d7b0cc`: 157 `+` e 14 `-` no arquivo de teste; as 14 `-` iguais às da Parte 1 e as 157 `+` iguais às da Parte 1 mais a linha em branco e a Parte 2 |
+| Nomes | 708 nomes, 708 distintos; 0 dos 624 da base faltando; os 84 novos iguais à lista de "Textos exatos", na ordem |
+| Mutantes (cópia `git archive`, arquivo isolado, um por vez, trecho com contagem 1) | 22 de 22 mortos, com as contagens da tabela: M1 16, M2 36, M3 129, M4 1, M5 2, M6 1, M7 131, M8 9, M9 5, M10 3, M10b 1, M11 1, M12 2, M13 2, M14 54, M15 1, M16 20, M17 4, M18 3, M19 1, M20 4, M21 4; vermelhos nos ACs que a story nomeia (AC1: M1 a M6 e M17 a M21; AC2: M3 e M7; AC4: M15 e M16; AC5: M8, M9, M10, M10b, M12, M13 e M16; AC6: M11, M12 e M13); o teste real `REL-FIX-079 (AC4)` vermelho com M3 e com M7; arquivo restaurado 708/708 |
+| Falso positivo | 0 achado nos 7 workflows reais: os testes reais `REL-FIX-079 (AC4)` e `REL-FIX-086 (AC7)` verdes (708/708), sem editar workflow |
+| Gate da raiz | `npm run lint` 0; `npm run typecheck` 0; `npm test` 2623/2623, 0 falha, "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 arquivos ativos) |
+| Invisíveis (Cf, Zs fora de U+0020, Zl, Zp, CR) | 0 no arquivo de teste e 0 na story |
+
+**Desvios dos textos exatos:** nenhum.
+
+**Observação (sem mudança, fora das linhas permitidas):** o nome do teste real `REL-FIX-079 (AC4): nenhuma chave persist-credentials nem node-version dos workflows tem linha de continuação` segue verdadeiro (o teste agora cobre também `project` e `shell`, e o nome não diz que cobre só aquelas); não foi editado (D3 e AC9).
+
+**Não conferido pelo `@dev`:** as 21 formas reais (17 do `@sm` e 4 do ataque A2) na posição real do `ci.yml` (T5, fica com o `@qa`); leitores YAML (PyYAML, libyaml, `yaml`); runner do GitHub Actions; `check:predeploy`; CI do PR; E2E; build; CodeRabbit (CLI só no WSL do dono).
+
+**IDS:** REUSE. O texto é o fixado na story; usa `continuationProblems`, `caseKeyProblems`, `scanWorkflows`, `withWorkflowSource`, `workflowLineCount`, `DUP_KEY_BREAK`, `FOLDED_CO`, `FOLDED_NODE` e `DUP_PC` existentes; nenhum arquivo novo.
+
+### File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | Parte 1 (14 linhas trocadas e parágrafo novo do item (x)) e Parte 2 (bloco do fim); 157 `+` e 14 `-` |
+| `docs/stories/REL-FIX-092.guardrails-de-workflow-reprovam-continuacao-de-project-e-shell-e-chave-depois-de-separador.md` | Status InReview, tarefas, Dev Agent Record, File List e Change Log |
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Story criada em Draft a partir das linhas B-123 e B-140 do plano e do gate da `REL-FIX-086`: base `5d7b0cc` medida (624/624, 1008/1008, 2539/2539, lint e typecheck 0); reproduções por execução em três leitores; protótipo descartável (703/703, 1087/1087, 2618/2618; 148 `+` e 13 `-`); 16 mutantes mortos; 9 decisões para o `@po`; 9 divergências com o plano. |
 | 2026-12-14 | `@po` (Pax) | Validação GO, nota 9/10; Status: Draft → Ready. D1 a D9 decididas (juntar; A em `caseKeyProblems`; 14 linhas `-`; largura aceita; sem cópia de G4 e G5; `options:` e outras chaves, forma em fluxo e regra larga na B-144; mensagem mantida; 0,2 d; matriz mantida). Ataque ao protótipo: burla A2 (`shell:` depois de separador no meio da linha com continuação; 624/624 e 703/703) fechada na story com a busca da chave por pedaço, 4 fontes B, 1 controle e M17 a M21; nomes de teste com o AC certo; 3 frases de comentário reescritas. Texto final medido: 708/708, 1092/1092, 2623/2623, `lint` e `typecheck` 0, 22/22 mutantes, 157 `+` e 14 `-`. Seção "Textos exatos e regra de parada do gate" fixada; linhas B-123, B-140 e B-144 propostas ao orquestrador. |
+| 2026-12-14 | `@dev` (Dex) | Implementada por script a partir dos blocos da story (arquivo idêntico ao protótipo do `@po`). Vermelho 60/708 antes do conserto; verde 708/708, pasta 1092/1092; `npm test` 2623/2623 com "Piso de cobertura: OK."; `lint`, `typecheck` 0; `check:migrations` PASS; 157 `+` e 14 `-`; 22/22 mutantes mortos; 0 invisível literal. Status: Ready → InReview. |

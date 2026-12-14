@@ -440,6 +440,27 @@ Lidos: a linha B-127 (`docs/plano-conclusao-2026-12.md:177`), o gate `docs/qa/ga
 
 **Não conferido pelo `@po`:** CI do PR e Node 22.18.0 do CI (aqui v22.23.5); `check:predeploy`; CodeRabbit; o total sobre o `main` no momento do merge (medi sobre `b2be187`, base `a7d9ba8`, que já contém a B-123 ainda não mesclada); K5 equivalente só por leitura; identidade do arquivo com o de `3ada32c` (objeto ausente, como o `@sm` registrou); `lint` e `typecheck` medidos no `web/` da cópia (a raiz só delega).
 
+## QA Results
+
+**Gate:** CONCERNS, não bloqueante, sem iteração do `@dev` (Quinn, `@qa`, 2026-12-14). Arquivo: `docs/qa/gates/REL-FIX-096-guardrail-dependabot-amostras-do-codigo-novo-da-082-so-teste.yml`. Nenhum item da regra de parada acionado.
+
+**Onde medi:** cópias `git archive` de `a7d9ba8` (base) e `e2522c6` (cabeça), com `web/node_modules` por link só na cópia; Node v22.23.5. Nenhum link nem build no worktree.
+
+| Conferência | Resultado (execução do `@qa`) |
+|---|---|
+| Diff contra `a7d9ba8` | só o arquivo de teste (numstat 71 1) e a story; `web/src`, `.github/`, `supabase/`, `.aiox-core/` sem diff |
+| Texto exato | SHA-256 `58a30263…c7e558` igual ao fixado; diff igual ao bloco "Diff exato" (sem `index`); 0 caractere invisível literal |
+| Arquivo isolado | base 28/28; cabeça 31/31 |
+| `npm test` da raiz | base 2673/2673; cabeça 2676/2676 (0 fail, 0 cancelled, 0 skipped, 0 todo), "Piso de cobertura: OK." |
+| `lint`, `typecheck`, `check:migrations` (cabeça) | exit 0, exit 0, PASS (45) |
+| 15 mutantes da tabela | todos mortos, falhas/total e testes iguais à tabela; Q3, Q8, Q9, Q18, Q22: 0/28 na base, 1/31 na cabeça |
+| Testes antigos | 28 nomes preservados, na ordem; nenhum `skip`, `todo` ou `only`; só a linha do comentário de `analyze` removida |
+| `dependabot.yml` real | sem diff; `analyze` dá `webItems` 1 e `details` `[]`, G1 passa |
+
+**Achados (low, vão para a B-145):** TEST-RF96-01, mutante X5 do `@qa` (`kept` que pula linha em branco) vivo e não equivalente (0/31), sem frase que o cubra; DOC-RF96-01, o comentário do AC3 ("com os mutantes de `kept` da story REL-FIX-096 ela aparece em outra linha") vale para Q18, K1 e K2, não para Q22, K3 e K4 (verdadeiro só na leitura coletiva). K6, K7, K8 vivos como declarado; K5 e X6 equivalentes por leitura.
+
+**Condição:** rebase sobre o `main` do momento e CI do PR verde com base + 3 (COND-RF96-01). Não conferido: CI e Node 22.18.0, `check:predeploy`, mutantes pela suíte inteira (só arquivo isolado), CodeRabbit.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -447,3 +468,4 @@ Lidos: a linha B-127 (`docs/plano-conclusao-2026-12.md:177`), o gate `docs/qa/ga
 | 2026-12-14 | 0.1 | Draft inicial (B-127); cinco mutantes reproduzidos vivos (0/28) e mortos com os três testes (1/31) | River (`@sm`) |
 | 2026-12-14 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Desenho A; diff exato, frases, 15 mutantes com o teste que mata cada um, totais (31/31; 2673 + 3; numstat 71 e 1), regra de parada e textos das linhas B-127 e B-145 fixados | Pax (`@po`) |
 | 2026-12-14 | 0.3.0 | Implementada: diff exato aplicado por script (SHA-256 conferido), arquivo 31/31, suíte 2676/2676, 15 mutantes conforme a tabela, lint/typecheck/check:migrations verdes. Status: Ready → InReview | Dex (`@dev`) |
+| 2026-12-14 | 0.4.0 | Gate do `@qa`: CONCERNS sem retorno (15 mutantes mortos, 31/31, 2676/2676, lint/typecheck/check:migrations verdes; TEST-RF96-01 e DOC-RF96-01 para a B-145). QA Results acrescentado; Status mantido em InReview | Quinn (`@qa`) |

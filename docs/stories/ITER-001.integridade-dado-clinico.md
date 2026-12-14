@@ -78,7 +78,7 @@ Ponto de atenção para o dono (não é correção desta story): o documento de 
 | D14 | Como medir o intervalo entre as coletas | — (pacote, parágrafo "Para a calculadora" das respostas às linhas AC4-07 a AC4-09; seção 7.1) | "Para a calculadora: use a data e a hora reais das coletas, sem arredondar o intervalo. Se faltar horário e não der pra confirmar a janela, marque «intervalo indeterminado». Se houver uma coleta intermediária, avalie outro par válido em vez de estimar quando ocorreu a subida. O consenso recomenda usar o mesmo analisador nas dosagens seriadas." | 2026-12-13 |
 | D15 | Intervalo obrigatório; zero não é válido | — (pacote, linha Δ-04; seção 7.5) | "04 CONFERE COM OBSERVÇÃO O SISTEMA DEVE OBRIGAR A INSERÇÃO DO TEMPO DE INTERVALO E O 0 NÃO PODE SER ACEITO COMO INTERVALO VALIDO NESSA SITUAÇÃO" | 2026-12-13 |
 | D16 | Casas decimais no Δ creatinina | — (pacote, linha Δ-06; pergunta do orquestrador: valores digitados, diferença ou os dois; e se o AC4-03 continua qualificando; seções 7.5 e 7.1) | "06 CONFERE COM OBSERVAÇÃO OS VALORES DEVEM SER COM DUAS CASAS DECIMAIS E O CRITERIO É ARRENDONDAR A PARTIR DA TERCEIRA CASA DECIMAL SEMPRE PARA BAIXO"; "06 PARA OS DOIS"; AC4-03 (0,90 → 1,20 em 48 h): "SIM QUALIFICA" | 2026-12-13 |
-| D17 | O que o histórico grava | — (pacote, linha T-06, marcada "confere": a frase descreve o que o sistema já faz; seção 7.3) | "6 CONFERE, QUERO GRAVAR APENAS OS NUMEROS NO HISTORICO NÃO INTERPRETAÇÕES" | 2026-12-13 |
+| D17 | O que o histórico grava | — (pacote, linha T-06, marcada "confere", a marca escrita pelo dono; seção 7.3) | "6 CONFERE, QUERO GRAVAR APENAS OS NUMEROS NO HISTORICO NÃO INTERPRETAÇÕES" | 2026-12-13 |
 | D18 | AC5 "por espécie" | aceito que está atendido, porque a classificação não depende de espécie; exijo golden cases por espécie (pacote, seções 6 e 7.7) | "2 aceito" | 2026-12-13 |
 | D19 | Itens da seção 4 do pacote que viram story | itens 1 a 16 (pacote, seções 6 e 7.7) | "todos eles mas tambem ja traga as decisões que ja tinhamos registradas ate aqui" | 2026-12-13 |
 
@@ -98,13 +98,14 @@ D5 a D19: respostas do dono no chat da sessão do orquestrador de 2026-12-13, na
 - **D17 complementa D1.** Diz o destino do histórico na parte que D1 deixou para depois (SQL de `populate_exam_result_items`).
 - **D18 e D19** não mudam D1, D2 nem D4: D18 é a leitura do AC5 escolhida pelo dono; D19 manda os 16 itens da seção 4 do pacote para o plano, com as decisões já registradas (D1 a D4 e D5 em diante) citadas em cada linha.
 
-Nenhuma de D5 a D19 contradiz D1, D2 ou D4. Três pontos ficaram com dúvida de alcance; não bloqueiam esta story e vão ao dono pelo orquestrador junto com as linhas novas do plano.
+Nenhuma de D5 a D19 contradiz D1, D2 ou D4. Quatro pontos ficaram com dúvida de alcance; não bloqueiam esta story e vão ao dono pelo orquestrador junto com as linhas novas do plano.
 
 **Perguntas para o dono** (não bloqueiam a `ITER-001`):
 
 1. Na calculadora de IRA, quando faltar o horário de uma das coletas: a calculadora aceita e mostra "intervalo indeterminado" (como em D14), ou não deixa calcular até o intervalo ser preenchido (como em D15, "O SISTEMA DEVE OBRIGAR A INSERÇÃO DO TEMPO DE INTERVALO")?
 2. As "DUAS CASAS DECIMAIS" com corte para baixo (D16) valem só para a conta do Δ creatinina, ou também para todo valor digitado no lançamento manual de exames, onde hoje 3 casas são aceitas (D3)?
 3. Sobre a T-07 ("OS VALORES DE REFERENCIA SÃO EXPRESSOS EM UM FAIXA DE NORMALIDADE NÃO SE TRATA DE MIN OU MAX E SIM DE FAIXA DE DISTRUIBIÇÃO NORMAL"): é só um esclarecimento, ou você quer que a tela e a biblioteca mostrem a faixa de outro jeito? Se quiser, diga como.
+4. Você perguntou se, quando o exame não foi feito ou o resultado não veio, o valor fica em branco e o rótulo e a categoria continuam. A trava T-02 não testa isso e a tela não foi conferida nesse caso. Quer que isso vire uma conferência própria?
 
 ## Critérios de aceitação
 

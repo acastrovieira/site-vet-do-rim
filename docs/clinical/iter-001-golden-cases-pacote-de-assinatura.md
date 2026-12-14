@@ -1,6 +1,6 @@
 # ITER-001: pacote de assinatura dos golden cases (Δ creatinina e faixas de ureia e creatinina)
 
-Status: ASSINADO PELO DONO em 2026-12-13, decisão "aprova" (17 linhas "confere", 14 "confere com observação", 3 "não confere" fora dos critérios de aceitação: R-02, R-03 e Δ-08). As respostas estão nas tabelas das seções 2, 3.1 e 3.3, no bloco da seção 6 e, literais, na seção 7. O texto das seções 1 a 5 é o de 2026-12-12, sem alteração além da última coluna das tabelas.
+Status: ASSINADO PELO DONO em 2026-12-13, decisão "aprova" (17 linhas "confere", 14 "confere com observação", 3 "não confere" fora dos critérios de aceitação: R-02, R-03 e Δ-08). As respostas estão nas tabelas das seções 2, 3.1 e 3.3, no bloco da seção 6 e, literais, na seção 7. O texto das seções 1 a 5 é o de 2026-12-12, sem alteração além da última coluna das tabelas; as referências `arquivo:linha` das seções 1 a 6 valem para `1097db7`.
 
 - **Story:** [`ITER-001`](../stories/ITER-001.integridade-dado-clinico.md), AC4 e AC5; Definição de Pronto: "Golden cases dos AC4 e AC5 assinados" (`docs/stories/ITER-001.integridade-dado-clinico.md:87`). Item **B-03** de `docs/plano-conclusao-2026-12.md:63`.
 - **Preparado por:** `@analyst`, em 2026-12-12, sobre o `main` em `1097db7`. Este documento não tem autoridade do dono: só organiza o que o código faz hoje para o dono conferir.
@@ -73,7 +73,7 @@ Estes testes não têm entrada clínica; garantem que nenhuma faixa fixa volte a
 | T-03 | O texto da calculadora de IRA diz "≥ 0,3 mg/dL" nas 3 menções e nunca "> 0,3 mg/dL" | `web/tests/unit/guardrails/referencias-clinicas.test.ts:19-30` | (x) confere ( ) não confere. Obs.: |
 | T-04 | Nenhum arquivo do laboratório declara faixa `min: N, max: N` fora da biblioteca versionada | `web/tests/unit/guardrails/referencias-clinicas.test.ts:283-290` | (x) confere ( ) não confere. Obs.: confere com observação. "4 CONFERE COM OBSERVAÇÃO (QUANDO OS VALORES DE REFERENCIA DO LABORATORIO FOREM DIFERENTES DA LITERATURA DEVEMOS COLOCAR UMA OBSERVAÇÃO PARA MOSTRAR QUE ESTA SENDO UTILIZADO O VALOR DE REFERENCIA FORNECIDO PELO LABORATORIO E QUE DIFERE DA FONTE QUE UTILIZAMOS" Ver seção 7.3. |
 | T-05 | A biblioteca de faixas segue em rascunho (`draft-awaiting-clinical-approval`) e nenhum código a usa | `web/tests/unit/guardrails/referencias-clinicas.test.ts:292-299` | (x) confere ( ) não confere. Obs.: confere com observação. "T 05 CONFERE COM OBSERVAÇÃO, ASSIM QUE VC APRESENTAR O RESULTADO DA BIBLIOTECA BASEADA NAS REFERENCIAS E FONTES QUE TE PASSEI EU CONFIRO E CONFIRMO PARA DESBLOQUEAR ELA." Ver seção 7.3. |
-| T-06 | O app nunca lê `exam_result_items` (tabela onde a função SQL antiga gravava um status calculado com faixas próprias; desde a ITER-002 nada chama essa função, ver seção 3.2) | `web/tests/unit/guardrails/referencias-clinicas.test.ts:301-312` | (x) confere ( ) não confere. Obs.: "6 CONFERE, QUERO GRAVAR APENAS OS NUMEROS NO HISTORICO NÃO INTERPRETAÇÕES" (registrada como "confere"; a frase descreve o que o sistema já faz). Ver seção 7.3. |
+| T-06 | O app nunca lê `exam_result_items` (tabela onde a função SQL antiga gravava um status calculado com faixas próprias; desde a ITER-002 nada chama essa função, ver seção 3.2) | `web/tests/unit/guardrails/referencias-clinicas.test.ts:301-312` | (x) confere ( ) não confere. Obs.: "6 CONFERE, QUERO GRAVAR APENAS OS NUMEROS NO HISTORICO NÃO INTERPRETAÇÕES" (registrada como "confere", a marca que o dono escreveu; o que muda no histórico está na B-137 do plano). Ver seção 7.3. |
 | T-07 | O arquivo do catálogo antigo não contém mais `min:` nem `max:` numéricos | `web/tests/unit/guardrails/referencias-clinicas.test.ts:469-476` | (x) confere ( ) não confere. Obs.: confere com observação. "T 07 CONFERE COM OBSERVAÇÃO OS VALORES DE REFERENCIA SÃO EXPRESSOS EM UM FAIXA DE NORMALIDADE NÃO SE TRATA DE MIN OU MAX E SIM DE FAIXA DE DISTRUIBIÇÃO NORMAL" Ver seção 7.3. |
 
 ## 3. Faixas de referência e regras
@@ -212,7 +212,7 @@ Ao assinar, o dono declara que conferiu as linhas marcadas "confere" nas **seç�
 
 ## 7. Respostas do dono, transcritas do chat (2026-12-13)
 
-Registrado pelo orquestrador da sessão, conforme a "Decisão do `@po` sobre o registro da assinatura (B-03, F-09)" da story `ITER-001`. A única fonte são as mensagens do dono no chat da sessão; os blocos abaixo trazem o texto como ele escreveu, sem correção. As perguntas e explicações do orquestrador aparecem resumidas, fora dos blocos. Antes da conferência, o orquestrador verificou que `git diff 1097db7 origin/main` nos quatro arquivos citados na seção 6 estava vazio (`origin/main` em `39552e2`) e rodou o comando da seção 5: 9 testes, 9 passando, 0 falhando.
+Registrado pelo orquestrador da sessão, conforme a "Decisão do `@po` sobre o registro da assinatura (B-03, F-09)" da story `ITER-001`. A única fonte são as mensagens do dono no chat da sessão; os blocos abaixo trazem o texto como ele escreveu, sem correção. As perguntas e explicações do orquestrador aparecem resumidas, fora dos blocos. Antes da conferência, o orquestrador verificou que `git diff 1097db7 origin/main` nos quatro arquivos da regra de parada do `@po` (`aki-grading.ts`, `canonical-observation.ts`, `aki-delta-golden.test.ts`, `clinical-reference-single-source.test.ts`) estava vazio (`origin/main` em `39552e2`) e rodou o comando da seção 5: 9 testes, 9 passando, 0 falhando.
 
 Nada do que o dono pediu aqui muda o código nesta entrega: as observações e os "não confere" viram linhas novas do plano de conclusão.
 
@@ -226,7 +226,6 @@ Creatinina (mg/dL)	Intervalo	Δ (mg/dL)	Resultado do critério de aumento
 1,00 → 1,30	49 h	+0,30	Não avaliável por este par: intervalo > 48 h
 1,00 → 1,50	72 h	+0,50	Não avaliável por este par: intervalo > 48 h
 1,30 → 1,00	24 h	−0,30	Não atende ao critério: houve queda
-
 
 Para a calculadora: use a data e a hora reais das coletas, sem arredondar o intervalo. Se faltar horário e não der pra confirmar a janela, marque «intervalo indeterminado». Se houver uma coleta intermediária, avalie outro par válido em vez de estimar quando ocorreu a subida. O consenso recomenda usar o mesmo analisador nas dosagens seriadas. Em nenhum desses cenários a saída deve ser «IRA excluída».
 ```
@@ -289,7 +288,7 @@ T 05 CONFERE COM OBSERVAÇÃO, ASSIM QUE VC APRESENTAR O RESULTADO DA BIBLIOTECA
 T 07 CONFERE COM OBSERVAÇÃO OS VALORES DE REFERENCIA SÃO EXPRESSOS EM UM FAIXA DE NORMALIDADE NÃO SE TRATA DE MIN OU MAX E SIM DE FAIXA DE DISTRUIBIÇÃO NORMAL
 ```
 
-Sobre o arquivo oferecido na T-02: o orquestrador respondeu que a obra não será gravada no repositório, que é público; as faixas e as páginas serão enviadas pelo dono quando a story da biblioteca abrir. Nenhum número da fonte citada foi trazido para o repositório nesta entrega.
+Sobre o arquivo oferecido na T-02: o orquestrador respondeu para não enviar o arquivo agora e que a obra não será gravada no repositório, que é público. Nenhum número da fonte citada foi trazido para o repositório nesta entrega.
 
 ### 7.4 Seção 3.1 (R-01 a R-04)
 

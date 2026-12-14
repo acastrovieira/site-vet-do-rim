@@ -1,6 +1,6 @@
 # REL-FIX-089 — Guardrail dos componentes: o carregador por apelido (`LOADER_PROBLEM`): as amostras que faltam, o espalhamento de objeto no alvo e os custos do L10 (2) (só teste)
 
-**Status:** Ready (2026-12-14; GO 9/10 do `@po`, ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o Desenho; a isenção `declaresName` do Desenho **não entra**: D3)
+**Status:** InReview (2026-12-14; implementada pelo `@dev` em `cbee578`, ver "Dev Agent Record"; antes: Ready, GO 9/10 do `@po`, ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o Desenho; a isenção `declaresName` do Desenho **não entra**: D3)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-130** de `docs/plano-conclusao-2026-12.md:180` (pendências low TEST-RF83-02 a TEST-RF83-05 do gate do `@qa` da `REL-FIX-083`, B-119, com a iteração 2). Story de origem: `docs/stories/REL-FIX-083.guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.md` (Done, mesclada, `1097db7`), com as seções "Decisão do `@po` pós-gate" e "Decisão do `@po` pós-gate, iteração 2" (que mandaram estes quatro itens para a B-130 e exigem o L10 (2) corrigido); gate `docs/qa/gates/REL-FIX-083-guardrail-dos-componentes-chave-computada-no-next-carregador-por-apelido-e-typeof-error-so-teste.yml` (`issues` TEST-RF83-02 a 05, `mutations.proprios_do_qa`). Convivência com a `REL-FIX-088`: ver "Fronteira com a B-128 e a B-139".
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -391,16 +391,16 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story (em especial "Decisões do `@po`" e "Textos exatos e regra de parada do gate"), a `REL-FIX-083` (story e gate: `AC2`, `RF83_LEGIT`, os comentários L10, TEST-RF83-02 a 05), a `REL-FIX-088` (seção "Fronteira com a B-130") e `erros-nos-componentes.test.ts` (`:17`, `:458-489`, `:1637-1667`, `:1695-1764`, `:1858-1869`).
-- [ ] Base: contagens do arquivo (38), do arquivo mais `guardrails-sem-import` (41), da pasta (928) e do `npm test` (2459) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] **Vermelho (AC1, AC4):** o bloco T3, **sem** a linha do `SpreadAssignment` e **sem** a troca do L10; ver `AC1` (4a) e `AC4` caírem (43/45) e `AC2`, `AC3` verdes por desenho.
-- [ ] **Verde:** a linha do `SpreadAssignment` (T2); ver `AC1` verde; varredura real (`REL-FIX-027 AC8/AC10`) 0 problema.
-- [ ] **Comentário:** as duas trocas do L10 (T1), exatamente como estão; `AC4` verde; 45/45.
-- [ ] Conferir AC7 (`git diff -U0`: só `+`, salvo o L10; nenhuma isenção nova), AC6 (contagens), AC8, AC9, AC12, AC13.
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.") e a pasta `guardrails`.
-- [ ] Mutantes (AC10): cada um sozinho em cópia; registrar `falhou/total` e o teste que caiu; apagar a cópia.
-- [ ] Frase a frase do L10 (T1): cada trecho conferido por execução na cabeça (a tabela é o roteiro).
-- [ ] Marcar as caixas, preencher a File List real, o Dev Agent Record e o Change Log.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story (em especial "Decisões do `@po`" e "Textos exatos e regra de parada do gate"), a `REL-FIX-083` (story e gate: `AC2`, `RF83_LEGIT`, os comentários L10, TEST-RF83-02 a 05), a `REL-FIX-088` (seção "Fronteira com a B-130") e `erros-nos-componentes.test.ts` (`:17`, `:458-489`, `:1637-1667`, `:1695-1764`, `:1858-1869`).
+- [x] Base: contagens do arquivo (38), do arquivo mais `guardrails-sem-import` (41), da pasta (928) e do `npm test` (2459) na cabeça do worktree; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
+- [x] **Vermelho (AC1, AC4):** o bloco T3, **sem** a linha do `SpreadAssignment` e **sem** a troca do L10; ver `AC1` (4a) e `AC4` caírem (43/45) e `AC2`, `AC3` verdes por desenho.
+- [x] **Verde:** a linha do `SpreadAssignment` (T2); ver `AC1` verde; varredura real (`REL-FIX-027 AC8/AC10`) 0 problema.
+- [x] **Comentário:** as duas trocas do L10 (T1), exatamente como estão; `AC4` verde; 45/45.
+- [x] Conferir AC7 (`git diff -U0`: só `+`, salvo o L10; nenhuma isenção nova), AC6 (contagens), AC8, AC9, AC12, AC13.
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK.") e a pasta `guardrails`.
+- [x] Mutantes (AC10): cada um sozinho em cópia; registrar `falhou/total` e o teste que caiu; apagar a cópia.
+- [x] Frase a frase do L10 (T1): cada trecho conferido por execução na cabeça (a tabela é o roteiro).
+- [x] Marcar as caixas, preencher a File List real, o Dev Agent Record e o Change Log.
 
 ## Riscos
 
@@ -439,6 +439,8 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma tocada; (2) **tenancy por `clinic_id`**: sem dado clínico, rota ou banco; (3) **service role**: não usada; (4) **cron**: não tocado; (5) **calculadoras não homologadas**: não tocadas; (6) **produção**: sem runbook nem produção; nenhum push (a branch é local); (7) **sem PII**: as amostras são código sintético e os testes não registram texto de usuário; o guardrail protege exatamente este invariante. Constituição: Art. III (story antes do código), Art. IV (cada número vem de leitura ou de execução; o que não executei está em "Não conferido"), Art. V (lint, typecheck e test no AC14).
 
 ## File List (prevista)
+
+(Real, do `@dev`: igual à prevista; ver "File List (real)" no "Dev Agent Record".)
 
 | Arquivo | Mudança |
 |---|---|
@@ -595,9 +597,89 @@ Cinco formas que o `main` acusa hoje, que entregam o carregador e que passam em 
 - `1c` em módulo ES e no bundler; `super.require` e `process.mainModule.require` como fonte (só por leitura; o L10 já os declara fora).
 - A frase do L10 "porque a regra não lê de onde vem o valor" é conferida por leitura do bloco (`:478-487`), não por execução.
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-14, tarefa `dev-develop-story` em modo YOLO, TDD. Worktree `wt-b130`, branch `local/b130`, sobre `a551f0c` (story Ready em cima de `e3b035d`). Node v22.23.5; `web/node_modules` por link temporário, removido antes de cada commit e no fim. Evidências em `/tmp/claude-0/s/033409223554/scratchpad/dev-b130/`.
+
+**IDS.** REUSE: `assertAccused`, `assertClean`, `rf83Head`, `errorUseProblems`, `read`, `RF41_MODULE`, `LOADER_PROBLEM` existentes; o bloco T3 foi extraído desta story por script (`extract.py`) e conferido igual ao `po.diff` do `@po`; a receita de mutantes (`mutants.py`) e o recorte do verificador (`mkverifier.py`) são os do `@po`, reusados sem mudança. CREATE: só o bloco T3 (testes novos, D1) e a linha T2.
+
+**Base** (cabeça `a551f0c`, antes de qualquer mudança): arquivo mais `guardrails-sem-import` **41/41**; arquivo **38** `test(`. (Os totais 928 e 2459 da base não foram refeitos por mim; são do `@sm` e do `@po`.)
+
+**Vermelho antes do verde (AC11).** Só o bloco T3 no fim do arquivo, sem a linha do `SpreadAssignment` e sem a troca do L10: **43/45**, caem `REL-FIX-089 AC1` (`4a ({ ...{ require: box.r } } = module): não acusado por "carregador de módulo por apelido: …"`) e `REL-FIX-089 AC4` (`L10 (2) ainda manda reduzir os custos na B-130`); `AC2` e `AC3` verdes por desenho (`red.log`).
+
+**Verde.** A linha T2 (`      || ts.isSpreadAssignment(top.parent)`, sem comentário) e as duas trocas T1 (cada "De" contado x1 por script antes de trocar, `green.py`): **45/45**. As linhas `+`/`-` do diff são **idênticas**, byte a byte, às do `po.diff` (`cmp`).
+
+**Gate de saída** (da raiz do worktree, com o commit `cbee578`):
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | saída 0 |
+| `npm run typecheck` | saída 0 |
+| `npm test` | **2463** testes, 2463 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "**Piso de cobertura: OK.**" |
+| `node --test tests/unit/guardrails/*.test.ts` (pasta) | **932/932** |
+| arquivo mais `guardrails-sem-import` | **45/45** |
+| `grep -c '^test('` no arquivo | **42** |
+| `npm run check:migrations` | "Migration integrity PASS: 45 active file(s)" |
+
+**AC6:** 38 → 42, 41 → 45, 928 → 932, 2459 → 2463 ("base mais 4"). **AC7:** `git diff -U0 e3b035d -- <arquivo de teste>`: `+78 -1`, a única `-` é o L10 (`:17`); três blocos (`@@ -17 +17`, `@@ -470,0 +471`, `@@ -1869,0 +1871,76`); nenhum `skip`, `todo` ou `only`; nenhum `continue`, `isNamePosition` ou `declaresName` nas linhas `+`. **AC8:** imports seguem `node:assert/strict`, `node:fs`, `node:path`, `node:test`, `typescript`; cabeçalho `:1-5` fora do diff; `guardrails-sem-import` verde sem edição. **AC12:** `git diff --stat e3b035d` mostra só o arquivo de teste e esta story. (O `origin/main` local está em `711ca07`, que só acrescenta documentos a `e3b035d`, nada em `web/`, `supabase/` ou `.github/`; por isso a comparação do AC7 e do AC12 foi feita contra `e3b035d`, a base desta branch, e não contra `origin/main`.)
+
+**AC9 (falso positivo zero).** Verificador recortado do arquivo de teste (até o `REL-FIX-027 AC8/AC10`) da base `e3b035d` e o da implementação, aplicados aos **426** arquivos `.ts/.tsx` de `web/src` e `web/tests` (fora o próprio arquivo de teste), em cópia `git archive HEAD`: **114** problemas nos dois, saída **idêntica** linha a linha (`cmp`), e **0** dentro do alcance do guardrail (`src/components`, `src/hooks`, `src/app` sem `api`). Os 114 ficam fora do alcance (`src/app/api`, `src/lib`, `tests/`), como na base. A mesma saída é idêntica à `realscan-base.txt` do `@po`.
+
+**AC10 (mutantes).** Os 30 da tabela, um por vez, na cópia `git archive HEAD` de `cbee578` (`/tmp/claude-0/s/033409223554/scratchpad/dev-b130/mut`, `mutants.py` do `@po`, trecho contado x1 em todos), arquivo mais `guardrails-sem-import` (45): **30 mortos, 0 vivos**; nenhum teste fora da `REL-FIX-089` caiu; nenhum "trecho não encontrado" (`mutants-dev.txt`).
+
+| # | falhou/total | Caiu | Mensagem |
+|---|---|---|---|
+| Y1 | 1/45 | AC1 | `1a const { 'require': r } = module: não acusado por "carregador de módulo por apelido…` |
+| Y2 | 2/45 | AC1, AC2 | `1b module.require(...['./x']): não acusado por…` |
+| Y5a | 1/45 | AC2 | `require em linha própria` |
+| Y5b | 1/45 | AC2 | `module.require em linha própria` |
+| Y5c | 1/45 | AC2 | `elemento da desestruturação em linha própria` |
+| Y5e | 1/45 | AC2 | `createRequire em linha própria` |
+| Y5f | 1/45 | AC2 | `chamada com argumento espalhado em linha própria` |
+| Y8 | 1/45 | AC3 | `l1 { 'require': true }` |
+| Y13 | 1/45 | AC3 | `l2 submodule.require como valor` |
+| Z7 | 1/45 | AC1 | `3a [{ require: box.r }] = [module]: não acusado por…` |
+| Z8 | 1/45 | AC1 | `3c [...[{ require: box.r }]] = [module]: não acusado por…` |
+| Z9 | 1/45 | AC1 | `3d ({ a: { require: box.r } } = { a: module }): não acusado por…` |
+| Z11 | 1/45 | AC3 | `l3 for (x of [{ require: 11 }]) e for (k in { require: 12 })` |
+| Z12 | 1/45 | AC3 | `l4 ({ require: true }) instanceof Object` |
+| Z13 | 1/45 | AC2 | `propriedade do objeto alvo em linha própria` |
+| Z15 | 1/45 | AC1 | `3a [{ require: box.r }] = [module]: não acusado por…` |
+| S1 | 1/45 | AC1 | `4a ({ ...{ require: box.r } } = module): não acusado por…` |
+| K1 | 2/45 | AC1, AC3 | `1e interface com require(id) que tipa o apelido de module: não acusado por…` |
+| K2 | 2/45 | AC1, AC3 | `1d get require() que devolve o apelido de module: não acusado por…` |
+| K3 | 1/45 | AC3 | `c8 set require(v): não acusado por…` |
+| K4 | 1/45 | AC3 | `c9 enum Nivel { require = 1 }: não acusado por…` |
+| K5 | 2/45 | AC1, AC3 | `1d get require() que devolve o apelido de module: não acusado por…` |
+| X1 | 1/45 | AC4 | `L10 (2) sem "espalhamento de array ou de objeto" ou com o trecho mais de uma vez` |
+| X2 | 1/45 | AC4 | `L10 (2) sem "const m = module; const { require: r } = m" ou com o trecho mais de uma vez` |
+| X3 | 1/45 | AC4 | `L10 (2) sem "set require(v)" ou com o trecho mais de uma vez` |
+| X4 | 1/45 | AC4 | `L10 (2) sem "get require() que o devolve" ou com o trecho mais de uma vez` |
+| X5 | 1/45 | AC4 | `L10 (2) sem "B-130" ou com o trecho mais de uma vez` |
+| X6 | 1/45 | AC4 | `L10 (2) sem "REL-FIX-089" ou com o trecho mais de uma vez` |
+| X7 | 1/45 | AC4 | `L10 (2) ainda manda reduzir os custos na B-130` |
+| X8 | 1/45 | AC4 | `L10 (2) sem "const m = module; const { require: r } = m" ou com o trecho mais de uma vez` |
+
+**AC13 (invisíveis).** Script Python (`invis.py`: `Cf`, `Zs` fora de U+0020, `Zl`, `Zp`, CR) no arquivo de teste e nesta story: **0** e **0**.
+
+**Textos exatos (T1 a T5).** T1, T2 e T3 escritos letra a letra (T3 extraído desta story por script e igual ao `po.diff`); T4 conferido nas mensagens de falha do vermelho e dos mutantes; T5 é do orquestrador (plano), não tocado. **Nenhum desvio.**
+
+`[AUTO-DECISION]` Um commit de código (teste, regra e L10 juntos) em vez de um commit vermelho separado → motivo: padrão da `REL-FIX-088` (`693f54e`) e branch sem commit vermelho; o vermelho fica registrado aqui e em `red.log`.
+`[AUTO-DECISION]` AC7 e AC12 medidos contra `e3b035d` e não contra `origin/main` (`711ca07`) → motivo: o `origin/main` andou só em documentos depois da base; a ordem é não fazer rebase.
+
+**Não conferido pelo `@dev`:** totais da base `928` e `2459` (não refeitos; do `@sm` e do `@po`); plantio das fontes como arquivo real com `tsc`/`eslint` e execução no Node (não refeitos; do `@sm` e do `@po`); `next build`, Turbopack, navegador, E2E, CI (Node 22.18.0) e CodeRabbit (CLI só no WSL do dono): não executados. A frase "porque a regra não lê de onde vem o valor" segue conferida só por leitura (`:478-488`). Máquina compartilhada: tempos não valem como medida.
+
+### File List (real)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/erros-nos-componentes.test.ts` | `+78 -1` (commit `cbee578`): L10 (T1), linha do `SpreadAssignment` (T2), bloco T3 no fim |
+| `docs/stories/REL-FIX-089.guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.md` | status InReview, caixas, File List, Dev Agent Record, Change Log |
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Rascunho (Draft) do item B-130 a partir da linha do plano, da `REL-FIX-083` e da `REL-FIX-088`: reprodução por execução em cópia de `e3b035d` (formas dos quatro itens com `tsc`, `eslint`, sonda e Node; `swc` do `next` para o espalhamento de objeto), 14 mutantes vivos na base, alternativas D1 a D3 (incluindo a restrição ao receptor `module`, medida e recusada por reabrir o alias), protótipo (arquivo `+72 -1`, 45/45, pasta 932, `npm test` 2463/2463, `lint` 0, `typecheck` 0), 27 mutantes, textos exatos (L10, regra, testes), divergências da linha e dez decisões do `@po`. |
 | 2026-12-14 | `@po` (Pax) | Validação GO 9/10, Draft → Ready. Conferência por execução em cópias de `HEAD` (base, protótipo do `@sm`, protótipo do `@po`, vermelho, plantio): base 2459 e protótipo 2463 com piso OK, `lint` 0, `typecheck` 0; 16 mutantes vivos na base (Y5e e Y5f novos). Ataque à isenção `declaresName`: cinco formas que o `main` acusa e que entregam o carregador pelo apelido de `module` deixariam de ser acusadas; D3 trocada para "só declarar" (sem isenção). Espalhamento: fechado também o aninhado e o de dentro de array; vizinhos não entregam ou já são acusados. ACs, textos exatos (T1 com duas trocas, T2 uma linha, T3), mutantes (30, todos mortos), tarefas, riscos e File List reescritos; regra de parada; B-141 proposta. |
+| 2026-12-14 | `@dev` (Dex) | Implementada em `cbee578` (`+78 -1` no arquivo de teste, igual ao `po.diff`): vermelho 43/45 (caem `AC1` em `4a` e `AC4`), verde 45/45; `npm test` 2463/2463 com "Piso de cobertura: OK.", pasta 932/932, arquivo 42 `test(`, `lint` 0, `typecheck` 0, `check:migrations` PASS; 30 de 30 mutantes mortos; varredura real 426 arquivos idêntica à base, 0 no alcance; 0 invisível. Ready → InReview. |

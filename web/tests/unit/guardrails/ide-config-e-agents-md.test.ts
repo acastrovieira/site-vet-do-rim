@@ -13,33 +13,43 @@
 // no nível; o valor termina no `#` precedido de espaço ou TAB. Como o YAML: linhas partidas em
 // U+000D U+000A (CRLF) ou em U+000A (LF); U+000D sozinho reprova antes, em qualquer ponto (o `js-yaml`
 // parte a linha nele, o pacote `yaml` não); recuo só de espaço; linha ignorável só `[ \t]*(#.*)?`.
-// Segue sem ver (limite declarado): YAML inválido em linha mais funda que os níveis lidos e fora de
-// `ide.configs` e `ideSync.targets` (chave repetida em `mcp`, linha funda sob um escalar; o `ide-sync`
-// cai no padrão com tudo ligado; ver `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê
-// o arquivo com um leitor de YAML e declara os limites dele no cabeçalho); âncora ou alias em valor:
-// em `enabled` do corpo do alvo e nos valores de `ide.configs` reprovam por `readBoolean`; nos demais
-// valores lidos (`path`, `format`, `source` e valores da raiz, de `ide` e de `ideSync`) passam, como
-// passam aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor (ver
+// Segue sem ver (limite declarado; formas medidas na story REL-FIX-095): YAML inválido em linha mais
+// funda que os níveis lidos e fora de `ide.configs` e `ideSync.targets` (chave repetida em `mcp` e em
+// `ideSync.validation`; linha funda sob `squadsLocation`, sob o item de `ide.selected` e sob
+// `ideSync.source`; o `ide-sync` cai no padrão com tudo ligado; ver `core-config-yaml-valido.test.ts`
+// (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e declara os limites dele no
+// cabeçalho). Âncora ou alias antes de um valor escalar na mesma linha (`&a x`, `*a`): em `enabled` do
+// corpo do alvo e nos valores de `ide.configs` reprovam por `readBoolean`; em `path` e `format` do
+// alvo `codex`, em `source` e `enabled` de `ideSync` e em `markdownExploder` e `squadsLocation` da
+// raiz passam, como passam ali aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor (ver
 // `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e
 // declara os limites dele no cabeçalho); YAML 1.1 além do que o `js-yaml` aceita.
 // REL-FIX-095 (D-09), RF78-04 reaberto: alvo ligado em `ideSync.targets` sem chave em `ide.configs`
 // reprova, no arquivo real e nas amostras do teste REL-FIX-095 (alvo novo ligado, `gemini` tirado de
-// `ide.configs` e ligado, `kimi` ligado); o teste (a) só compara alvo com chave nos dois. Passam, por
-// serem estado e não divergência (amostras no mesmo teste): alvo desligado sem chave em `ide.configs`
+// `ide.configs` e ligado, `kimi` ligado); o teste (a) só compara alvo com chave nos dois. A regra não
+// acusa, por serem estado e não divergência (amostras no mesmo teste, que passam): alvo desligado sem
+// chave em `ide.configs`
 // (no recorte, `kimi`), chave em `ide.configs` sem alvo (no recorte, `vscode`, `zed` e
 // `claude-desktop`; também uma chave nova `true`) e `claude-code` desligado nos dois.
-// Custo (reprova por desenho), medido forma a forma com `rejection` sobre o recorte (story
-// REL-FIX-095): chave com aspas simples ou duplas, `? chave`, âncora `&a` ou tag `!!str` ou `!t` antes
-// da chave, ponto no nome e `<<`, em cada um dos seis níveis, com o bloco e a linha na mensagem; BOM
-// ou diretiva `%YAML 1.2` no começo e o arquivo inteiro em fluxo, com o bloco `(raiz)` e a linha; corpo do
-// alvo em fluxo na linha de baixo, com o bloco e a linha. Coleção em fluxo (`{`, `[`, `{` seguido de
-// comentário ou `{` com outro `{` dentro) depois de `ide:`, `configs:`, `ideSync:`, `targets:` ou do
-// nome do alvo `codex` (71 formas, em LF e em CRLF): numa linha, ou em várias com o fecho (`}` ou `]`)
-// mais fundo que a chave, o nível dá só o bloco que falta (por exemplo `core-config.yaml sem
-// ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias linhas com o fecho no
-// recuo da chave, o bloco de cima e a linha do fecho (amostras F3 e G1 no AC4); com o fecho mais raso
-// que a chave, o bloco do recuo do fecho e a linha. U+000D sozinho (amostras do AC4), só o número da
-// linha.
+// Custo (reprova por desenho), medido com `rejection` sobre o recorte (story REL-FIX-095), uma
+// amostra por forma e nível: chave com aspas simples ou duplas, `? chave`, âncora `&a` ou tag `!!str`
+// ou `!t` antes da chave, ponto no nome e `<<: {}`, numa linha nova no recuo de cada um dos seis níveis
+// (o corpo medido é o do alvo `codex`), com o bloco e a linha na mensagem; BOM ou diretiva `%YAML 1.2`
+// na primeira linha e o arquivo inteiro em fluxo com o `{` na coluna 0 (numa linha ou em várias), com
+// o bloco `(raiz)` e a linha; corpo do alvo `codex` em fluxo na linha de baixo, com o `{` no recuo do
+// corpo (numa linha, ou em duas com a segunda no mesmo recuo), com o bloco do alvo e a primeira linha
+// do fluxo. Coleção em fluxo (`{`, `[`, `{` seguido de comentário ou `{` com outro `{` dentro) depois
+// de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex` (334 formas medidas neste
+// domínio, LF e CRLF contados à parte): numa linha, o nível dá só o bloco que falta (por exemplo
+// `core-config.yaml sem ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias
+// linhas com o miolo mais fundo que a chave, dá o mesmo quando o fecho (`}` ou `]`) fica mais fundo
+// que a chave, o bloco de cima e a linha do fecho quando o fecho fica no recuo da chave (amostras F3 e
+// G1 no AC4), e o bloco lido que começa na coluna do fecho e a linha do fecho quando o fecho fica mais
+// raso que a chave numa dessas colunas (coluna 0: `(raiz)`; coluna 2, abaixo do alvo: `ideSync`).
+// Outras posições do miolo ou do fecho (por exemplo o fecho numa coluna sem bloco, como 1 ou 3, ou o
+// miolo no recuo da chave ou mais raso) dão outras mensagens, não descritas aqui (pendência da D-13).
+// U+000D sozinho nas posições das amostras do AC4 (num comentário, no recuo de um alvo, no fim de
+// `format:` e no lugar de cada U+000A), só o número da linha.
 // As amostras dos testes REL-FIX-085 e REL-FIX-095 partem de um recorte do core-config.yaml embutido
 // aqui (CORE_CONFIG_RECORTE), não do arquivo real; o arquivo real segue lido pelos dois testes da
 // REL-FIX-078, pelo AC5 e pelo teste REL-FIX-095 (os dois leitores o aprovam e `claude-code` está nos

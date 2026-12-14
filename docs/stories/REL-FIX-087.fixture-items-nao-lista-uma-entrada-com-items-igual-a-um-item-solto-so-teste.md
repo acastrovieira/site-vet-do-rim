@@ -1,6 +1,6 @@
 # REL-FIX-087 — Testes da leitura de `extracao_local.items`: a fixture ganha uma entrada com `items` igual a um item solto (mata as reescritas que embrulham o valor em lista) (só testes)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-129** de `docs/plano-conclusao-2026-12.md:179` (linha que começa com `| B-129 |`): achado do `@po` na validação da `REL-FIX-084` (B-122), seção "Decisões do `@po`", D5 (`docs/stories/REL-FIX-084.fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.md`, linhas 333 e 338).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: uma linha de dados, dois testes novos medidos). Baixa prioridade.
@@ -73,7 +73,7 @@ TAF morre porque `Array.from` lê `{ length: 1, 0: item }` como lista; TSP lanç
 
 ## Valor
 
-Fecha a lacuna aberta pela `REL-FIX-084` e registrada como B-129: reescritas que **embrulham** `items` numa lista, em vez de checar `Array.isArray`, deixam de passar em silêncio. O ganho é impedir que um refator reintroduza, para dado antigo, uma linha de evidência local que o laudo sem evidência não teria. A frase que vai para o `main` é a do comentário (seção "Texto exato dos comentários"); ela é escrita para ser verdadeira por construção, não por lista de reescritas.
+Fecha a lacuna aberta pela `REL-FIX-084` e registrada como B-129: reescritas que **embrulham** `items` numa lista, em vez de checar `Array.isArray`, deixam de passar em silêncio. O ganho é impedir que um refator reintroduza, para dado antigo, uma linha de evidência local que o laudo sem evidência não teria. A frase que vai para o `main` é a do comentário (subseção "Textos exatos e regra de parada do gate", do `@po`); ela é escrita para ser verdadeira por construção, não por lista de reescritas.
 
 ## Comportamento esperado
 
@@ -116,48 +116,19 @@ Motivo de cada campo:
     ['items é um item solto', { reviewed: true, items: { parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null } }],
   ```
 - **AC2.** Com o código de `main` intacto, a suíte inteira passa com a contagem de base **+2** (AC1/AC2 e AC4 da entrada nova; em `39552e2`, **2455 para 2457**; consumidores 101 para 103) e "Piso de cobertura: OK.". O +2 vem de a fixture ser percorrida por **dois testes por entrada** (AC1/AC2 `lab-evolucao-items-nao-lista.test.ts:34-35` e AC4 `:148-149`); AC6 (`:101`), AC8 (`:125`) e a exportação (`api-handlers-lab.test.ts:671`) iteram a lista dentro de um teste só e não somam. A base é medida pelo `@dev` no `main` em que rebasear, antes de mexer na fixture; se o `main` mudar a contagem, vale **base + 2**.
-- **AC3.** As dez reescritas TF, EF, TC, EC, TN, EN, TFM, EFM, TOF e TCA (texto exato em "Mutantes") passam hoje, sem a entrada, na **suíte inteira** (0 falhas de 2455), com `lint` 0 e `typecheck` 0, e **caem** com a entrada: as de tabela (TF, TC, TN, TFM, TOF, TCA) em 2 testes (`AC1/AC2 [items é um item solto]` e `AC6`), as de exportação (EF, EC, EN, EFM) em 1 (`GET /api/lab/export [LAB-FIX-012 AC5]`), na suíte de 2457. O `@dev` repete a medição no fonte real, antes e depois, e registra falhas/total, `lint`, `typecheck` e o nome do teste que caiu. As que cabem só nos consumidores dizem isso ao lado do número.
-- **AC4.** Os mutantes antigos seguem morrendo **com os mesmos números de antes da entrada** (consumidores, 101 sem e 103 com: QA3 1, QA5 6, T4r 6, E1r 1, M1 1, M3 8; texto em "Mutantes") e as formas legítimas L1, L2 e L3 seguem verdes (suíte, `lint` e `typecheck`). Os controles TAF e TSP seguem morrendo (2 e 24 falhas na suíte de 2457).
+- **AC3 (revisto pelo `@po`, D3).** As **sete** reescritas TF, EF, TC, TN, EN, TFM e EFM (texto exato em "Mutantes"; são as três da linha B-129, com o `concat` tipado, e as dos três exemplos do comentário do topo) passam hoje, sem a entrada, na **suíte inteira** (0 falhas de 2455), com `lint` 0 e `typecheck` 0, e **caem** com a fixture nova (entrada e comentários): as de tabela (TF, TC, TN, TFM) em 2 testes (`AC1/AC2 [items é um item solto]` e `AC6`), as de exportação (EF, EN, EFM) em 1 (`GET /api/lab/export [LAB-FIX-012 AC5]`), na suíte de 2457. O `@dev` repete a medição no fonte real, antes e depois, e registra falhas/total, `lint`, `typecheck` e o nome do teste que caiu. EC, TOF e TCA (medidos pelo `@sm`) e A2 e A3 (medidos pelo `@po`, "Validação do `@po`") ficam como **controles da mesma classe**: o `@dev` pode rodá-los; não são exigência.
+- **AC4.** Os mutantes antigos seguem morrendo **com os mesmos números de antes da entrada** (consumidores, 101 sem e 103 com: QA3 1, QA5 6, T4r 6, E1r 1, M1 1, M3 8; M1 e M3 com o texto do quadro da `REL-FIX-071`, `docs/stories/REL-FIX-071*.md:113` e `:115`, que dá os mesmos números que a forma do `@sm`, medido pelo `@po`) e as formas legítimas L1, L2 e L3 seguem verdes (suíte, `lint` e `typecheck`). Os controles TAF e TSP seguem morrendo (2 e 24 falhas na suíte de 2457).
 - **AC5.** O esperado dos testes não muda nem é derivado do código: continuam literais (`SEM_EVIDENCIA`, `SEM_EVIDENCIA_COM_UNIDADES`, `LINHA_CSV_*`). Nenhum teste é removido, pulado (`skip`, `todo`, `only`) nem afrouxado; os dois consumidores não mudam (`git diff` de `lab-evolucao-items-nao-lista.test.ts` e `api-handlers-lab.test.ts` vazio).
 - **AC6.** `git diff` da fixture contra o `main` **só acrescenta**: a linha do AC1 e as duas passagens de comentário do AC7; **`--numstat` esperado: +11 −0**. Nenhuma linha existente é removida nem editada, em especial as linhas 9 a 14 (comentário da `REL-FIX-084`), que a B-131 vai editar depois.
-- **AC7 (comentários).** Os dois textos de "Texto exato dos comentários" entram no arquivo, caractere a caractere; nenhuma outra linha de comentário muda.
+- **AC7 (comentários, revisto pelo `@po`, D4).** Os dois textos da subseção "Textos exatos e regra de parada do gate" (do `@po`; substituem os do `@sm`) entram no arquivo, caractere a caractere, nos lugares ditos lá; nenhuma outra linha de comentário muda.
 - **AC8.** Fronteira: a fixture **não** ganha entrada que junte chave de método com `length` e índices (B-131) e nenhum arquivo fora da File List muda; nada em `web/src`, `.github/`, `supabase/` nem nos dois consumidores.
 - **AC9.** Dados sintéticos, sem PII, sem UUID real, sem texto de laudo real, sem caminho de storage; **nenhum caractere invisível literal** nos arquivos tocados (varredura por categorias Unicode Cc fora o `\n`, Cf, Zl, Zp, Co e Zs fora o espaço U+0020, e o CR: 0); só `é` (U+00E9) e `µ` (U+00B5) fora do ASCII na linha nova, como já há `µ` em `:45`.
 - **AC10.** `npm run lint`, `npm run typecheck` e `npm test` verdes da raiz do worktree, com "Piso de cobertura: OK."; `npm run check:migrations` segue verde (nada de `supabase/` muda).
+- **AC11 (limite declarado, do `@po`).** O embrulho que **descarta** o item solto, D2t (texto em "Validação do `@po`"), **segue vivo** com a fixture nova (suíte 0/2457, `typecheck` 0) e assim deve ficar: é o limite que a última frase do comentário do topo declara. O `@dev` registra a medição; ela não é falha.
 
 ## Texto exato dos comentários
 
-Regra aprendida na B-122 (três rodadas de gate por frase que ficava falsa no `main`): cada frase abaixo afirma só o que a entrada garante por construção, e o que fica de fora vem dito. **Nenhuma frase cita a B-131 nem uma entrada que ainda não exista no `main`.** Nenhuma linha já existente muda.
-
-### 1. Comentário do topo (bloco novo, 7 linhas, logo depois da linha 14 e antes de `// Dados sintéticos: ...`)
-
-```ts
-// Story REL-FIX-087 (B-129): acrescenta `items é um item solto`, o próprio item no lugar
-// da lista (objeto com `parametro`, sem lista em volta). Reescritas que embrulham `items`
-// numa lista, em vez de tratar como "sem evidência" o que não é lista, e procuram o
-// parâmetro nela (`[items ?? []].flat()`, `[].concat(items ?? [])` com o tipo da lista
-// declarado, `Array.isArray(items) ? items : items ? [items] : []`) devolvem esse item
-// como evidência local e não passam em silêncio. Embrulho que descarta o item solto não
-// é pego: dá o mesmo resultado que tratar `items` como "sem evidência".
-```
-
-**O que cobre** (e por que a frase é verdadeira): qualquer reescrita que faça de `items` uma lista de um elemento e procure `parametro` nela acha o item solto para a creatinina; a tabela ganha a chave `unit` (`transform-laudo-data.ts:345`) e a exportação ganha a unidade da evidência (`route.ts:185`), e os testes `AC1/AC2`, `AC6` e `AC5` da exportação reprovam as duas. Os três exemplos entre parênteses são os medidos como vivos hoje e mortos com a entrada (TF/EF, TC/EC, TN/EN).
-
-**O que não cobre** (dito na última frase): embrulho que **descarta** o item solto (por exemplo, por exigir uma chave que o item solto não tem) dá o mesmo resultado que tratar `items` como "sem evidência"; nenhum teste pode derrubar uma reescrita equivalente. A frase não afirma nada sobre reescritas que chamam método de lista em `items` (as entradas da `REL-FIX-084` cuidam delas, e a redação desse bloco é da B-131) nem sobre `Array.from`/espalhamento (já mortos por `items parecido com lista` e `items: {}`; TAF e TSP).
-
-### 2. Comentário da lista (3 linhas novas dentro do bloco `/** Lista F ... */`, entre a linha 34 e a linha 35)
-
-Logo depois de `` * `mg/dL`, para que uma leitura que o trate como lista apareça na tabela. `` e antes de ` * A guarda `isStoredResultadoIA` aceita todos; ...`:
-
-```ts
- * A entrada `items é um item solto` repete essa creatinina como o próprio `items` (o
- * objeto do item, sem lista em volta), para que uma leitura que embrulhe `items` numa
- * lista devolva esse item como evidência local e apareça na tabela e na exportação.
-```
-
-**Verdadeira no `main` com a entrada:** "essa creatinina" é a da frase anterior (`:33-34`, a de `:45`); a entrada a repete letra a letra; "aparece na tabela e na exportação" é o que `AC1/AC2`, `AC6` e `AC5` da exportação medem (TF e EF). A frase seguinte do bloco (`:35-36`, "A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem evidência local"") continua verdadeira para a entrada nova (`transform-laudo-data.ts:142` devolve `true`; `AC5` da exportação a exige).
-
-**Não editar** o enunciado da lista F (linhas 21 a 23): ele não cita as entradas da `REL-FIX-084` e continua verdadeiro (um item solto "não é lista"); acrescentar só a nova frase evita reabrir comentário que a B-131 também mexe (D4).
+**Substituído pelo `@po` (D4).** O texto que vai para o arquivo é o da subseção "Textos exatos e regra de parada do gate", mais abaixo. Do rascunho do `@sm` mudaram: os exemplos do topo (sai `[].concat(items ?? [])` "com o tipo da lista declarado", que pedia ressalva de `typecheck`; entra `[items].flatMap((x) => x ?? [])`, medido); a condição "sem descartar o item solto" passou para dentro da frase que afirma; e a frase do limite passou a falar **desta entrada** ("Esta entrada não pega embrulho que descarta o item solto"), porque a forma geral do `@sm` ("Embrulho que descarta o item solto não é pego") é falsa: D1 (embrulho que descarta o item sem `observation`) é pego, por outro teste (`AC3: items em lista sem observation ...`, medido). Posições: as mesmas do rascunho (bloco do topo logo depois da linha 14; frase da lista entre as linhas 34 e 35).
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
@@ -179,7 +150,7 @@ return Array.isArray(result.extracao_local?.items)
     : undefined
 ```
 
-**Exigência (AC3): vivas hoje, mortas com a entrada.**
+**Exigência (AC3, revista pelo `@po`): TF, EF, TC, TN, EN, TFM e EFM.** EC, TOF e TCA ficam na tabela como controles da mesma classe (medidos pelo `@sm`; não exigidos).
 
 | Id | Arquivo | Para (no lugar do "De" do arquivo) | Hoje (17): suíte, `lint`, `typecheck` | Com a entrada (18) |
 |---|---|---|---|---|
@@ -231,9 +202,9 @@ const lista = Array.isArray(I) ? I : I ? [I] : []
 
 - [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a linha B-129 e a B-131 do plano (só para a fronteira), a story e o gate da `REL-FIX-084`, e os três arquivos de teste citados.
 - [ ] Rebasear em `main`; cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); medir a base (2455 em `39552e2`), `lint` e `typecheck`; conferir que os trechos "De" de `route.ts:158-160` e `transform-laudo-data.ts:297-299` seguem casando uma vez e que as linhas `:45` e `:51` da fixture seguem iguais.
-- [ ] **Vermelho antes (AC3):** aplicar TF, EF, TC, EC, TN, EN, TFM, EFM, TOF e TCA ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde, `lint` 0 e `typecheck` 0 (as vivas); guardar falhas/total. Anotar TC0 (`typecheck` 2) como controle.
-- [ ] Acrescentar a linha do AC1 e os dois comentários do AC7 ao arquivo; ver a suíte verde sem mutante (base + 2) (AC2) e `git diff --numstat` da fixture em +11 −0 (AC6).
-- [ ] **Vermelho depois (AC3):** reaplicar os dez mutantes com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste.
+- [ ] **Vermelho antes (AC3):** aplicar TF, EF, TC, TN, EN, TFM e EFM ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde, `lint` 0 e `typecheck` 0 (as vivas); guardar falhas/total. Anotar TC0 (`typecheck` 2) como controle.
+- [ ] Acrescentar a linha do AC1 e os dois comentários do AC7 (texto da subseção "Textos exatos e regra de parada do gate") ao arquivo; ver a suíte verde sem mutante (base + 2) (AC2) e `git diff --numstat` da fixture em +11 −0 (AC6).
+- [ ] **Vermelho depois (AC3):** reaplicar os sete mutantes com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste. Medir D2t (AC11) e registrar que segue vivo.
 - [ ] Mutantes antigos QA3, QA5, T4r, E1r, M1, M3, controles TAF e TSP e formas legítimas L1 a L3 (AC4); tentar a reescrita da B-131 e confirmar que segue viva (fronteira).
 - [ ] Conferir AC5 a AC9 (`git diff` só acrescenta; consumidores e `web/src` sem diff; varredura de invisíveis por Python; dados sintéticos).
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.") e `npm run check:migrations`.
@@ -307,6 +278,153 @@ Texto proposto para a coluna de descrição, **depois do GO do `@po`** (6 coluna
 - **D6 (ordem com a B-131).** Recomendo manter B-129 antes da B-131 (como o plano indica). A B-131 passa a ter base 2457 e rebaseia sobre esta; a linha dela não cita contagem absoluta ("base + 2"), então não muda de texto.
 - **D7 (entrada com `observation`).** Recomendo **não** abrir: nenhum mutante medido precisa (D), e o item solto sem `observation` já difere em `unit` na tabela e na exportação.
 
+## Validação do `@po`
+
+**2026-12-14, Pax (`@po`). Veredito: GO, 9/10.** Story Draft em `f7e74ed` (sobre `39552e2`).
+
+**Como conferi:** script próprio (`.../scratchpad/po-b129/h.py`), uma cópia nova `git archive` de `f7e74ed` (repositório inteiro) por cenário, fora da árvore, `web/node_modules` por link só na cópia, cópia apagada no fim; toda troca de texto falha se não casar exatamente uma vez (casou em todas). Node v22.23.5 (CI 22.18.0). "Fixture nova" = a linha do AC1 **mais os dois comentários da subseção "Textos exatos..."**, exatamente como vão para o arquivo; `git diff --numstat` dela contra a de `main`: **+11 −0** (medido em cada cenário).
+
+| Cenário | Fixture | Suíte (falhas/total), piso | `lint` | `typecheck` |
+|---|---|---|---|---|
+| sem mutante | `main` (17) | 0/2455, OK | 0 | 0 |
+| sem mutante | nova (18) | **0/2457**, OK | 0 | 0 |
+| TF (linha B-129) | `main` / nova | 0/2455 / **2/2457** (`AC1/AC2 [items é um item solto]`, `AC6`) | 0 | 0 |
+| EF (linha B-129) | `main` / nova | 0/2455 / **1/2457** (`GET /api/lab/export [LAB-FIX-012 AC5]`) | 0 | 0 |
+| TC0, `[].concat(I ?? [])` literal (linha B-129) | `main` / nova | 0/2455 / 2/2457 | 0 | **2** (4 erros: TS2769 em `transform-laudo-data.ts:297`, TS2339 em `:297`, `:340`, `:343`) |
+| TC, `concat` tipado | `main` / nova | 0/2455 / **2/2457** (os mesmos de TF) | 0 | 0 |
+| TN (normalizar, tabela) | `main` / nova | 0/2455 / **2/2457** (os mesmos) | 0 | 0 |
+| EN (normalizar, exportação) | `main` / nova | 0/2455 / **1/2457** (o mesmo de EF) | 0 | 0 |
+| TFM (`flatMap`, tabela) | `main` / nova | 0/2455 / **2/2457** (os mesmos) | 0 | 0 |
+| PC, empréstimo `Array.prototype.find.call` (fronteira B-131) | nova | **0/2457 (viva)** | não rodado | 0 |
+
+Consumidores (101 sem a entrada, 103 com a fixture nova), mutantes antigos: QA3 1 e 1; QA5 6 e 6; T4r 6 e 6; E1r 1 e 1; M1 (texto do quadro da `REL-FIX-071`, `new Map<HemogramaKey, T>(I?.map?.(...) ?? [])`) 1 e 1; M3 8 e 8; L1 0 e 0. Os números do `@sm` se confirmam.
+
+Valores da entrada: o objeto `{ parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null }` existe **uma vez** na fixture de hoje, dentro da linha `:45` (`items parecido com lista`), conferido por script: a entrada nova copia esse objeto letra a letra. Nenhum valor novo; nenhuma afirmação clínica.
+
+### Ataque ao desenho
+
+**(a) Mesma classe (embrulhar o item solto numa lista).** Procurei formas além das dez do `@sm`:
+
+| Id | Reescrita (`I` = `result.extracao_local?.items`) | `main` (17): suíte, `lint`, `typecheck` | Fixture nova (18) | Leitura |
+|---|---|---|---|---|
+| A2 | exportação: `new Map([I ?? []].flat().filter(Boolean).map(...))` | 0/2455, 0, 0 (viva) | **1/2457** | retém o item: morre |
+| A3 | tabela: `const v = I` e `const lista = Array.isArray(v) ? v : typeof v === 'object' && v !== null ? [v] : []`, `return lista.find(...)` | 0/2455, 0, 0 (viva) | **2/2457** | retém o item: morre |
+| A9 | exportação: embrulha só objeto com `parametro` de texto | 0/2455, 0, **2** | 1/2457 | `typecheck` já reprova a forma que escrevi; não conta |
+| A1 | tabela: `[I].flat().find((item) => item?.parametro === key)` | **2/2455** (`AC5(c) controle`, `AC7`) | 4/2457 | já morre hoje (o `?.` deixa de lançar onde AC7 exige lançamento) |
+| D1 | tabela: `[I ?? []].flat().find((item) => item.parametro === key && 'observation' in item)` | **1/2455** (`AC3: items em lista sem observation ...`) | 1/2457 | descarta o item solto, mas já morre hoje por outro teste |
+| D4 | tabela: `(Object.assign([], I ?? []) as L).find(...)` | **9/2455** | 9/2457 | descarta o item solto; já morre por `items parecido com lista` e pelas chaves |
+| D2t | tabela: `[I ?? []].flat().filter((x) => (x as unknown) !== I).find(...)` | 0/2455, 0, 0 (viva) | **0/2457 (viva)**, `typecheck` 0 | descarta o item solto: **sobrevive**, como o comentário declara |
+| D2, D3 | o mesmo filtro sem `as unknown` (tabela e exportação) | 0/2455, 0, **2** | 0/2457 | `typecheck` reprova |
+
+Conclusão: toda forma que **retém** o item solto e procura `parametro` nele morreu (dez do `@sm`, A2, A3). A que **descarta** sobrevive (D2t) e é equivalente para esta entrada: dá a linha "sem evidência", a mesma de hoje. Há porém descartes que outro teste pega (D1, D4), o que torna **falsa** a frase do rascunho do `@sm` "Embrulho que descarta o item solto não é pego"; a frase do `@po` fala só desta entrada.
+
+**(b) A entrada quebra ou enfraquece teste existente?** Não. Os que iteram a fixture (AC6, AC8, AC5 da exportação) e os por entrada (AC1/AC2, AC4) passam com o código de hoje: suíte 0/2457, piso OK. Nenhum teste lê índice nem tamanho da lista (busca por `FORMATOS_NAO_LISTA[`, `.length`, `.at`, `.slice` em `web/tests`: nada). Os mutantes antigos mantêm a contagem (acima): nenhum morre a menos.
+
+**(c) Valores sintéticos.** Cópia letra a letra do item de `:45` (conferido por script). Nada novo, nada clínico.
+
+### Checklist de 10 pontos
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro | OK | Diz o formato que entra e que é só teste |
+| 2 | Descrição completa | OK | Linguagem simples, código com `arquivo:linha`, medições refeitas pelo `@po` |
+| 3 | ACs testáveis | Parcial | AC1 a AC10 verificáveis; a frase de limite do comentário do `@sm` era falsa (D1 do ataque); corrigido pelo `@po` (AC7, AC11) |
+| 4 | Escopo bem definido | OK | Só a fixture; fronteira com a B-131 medida (PC viva) |
+| 5 | Dependências | OK | B-122 no `main` (`39552e2`) |
+| 6 | Estimativa | OK | 0,1 d: uma linha de dados e dez de comentário |
+| 7 | Valor | OK | Fecha a B-129 para a família "embrulhar e reter", inclusive a forma "normalizar", que a linha não cita |
+| 8 | Riscos | OK | Frase falsa (lição da B-122) tratada por texto exato com sustentação e regra de parada |
+| 9 | Definition of Done | OK | AC10 (`lint`, `typecheck`, `test`), AC2 (base + 2, piso) |
+| 10 | Alinhamento com plano/épico | OK | Alinhado à B-129; o texto da linha muda (D5) |
+
+Executor `@dev`, gate `@qa`. CodeRabbit: sem seção nas stories deste projeto (N/A). Segurança: sem PII, sem `web/src`, sem banco, sem migration. Sem pergunta para o dono.
+
+**Não conferido pelo `@po`:** EC, EFM, TOF e TCA (só o `@sm` mediu); `lint` e `typecheck` dos mutantes antigos e suíte inteira para eles (só consumidores); L2, L3, TAF e TSP; `lint` de PC; Q2, Q4 e E1 da `REL-FIX-043`; CI (Node 22.18.0). `LaudoUploader.tsx:71`: lido só até ver que o `result` vem de `setResult(localResult)` e `setResult(reviewed)` (`:734`, `:778`), montado na sessão do envio, não do banco; o caminho completo de `LocalExtractionReview` e `AiResultReview` não foi seguido. Não abro linha por isso.
+
+## Decisões do `@po`
+
+- **D1 → A** (item de `:45` letra a letra, `µmol/L`). Sem valor novo; `µmol/L` faz a evidência mudar a unidade nos dois lados, com e sem `unidades`. B tiraria uma das diferenças; C editaria linha existente.
+- **D2 → depois de `:51`, antes de `extracao_local: 'x'`.** Mantém as entradas de `items` juntas e o diff contíguo; nenhum teste lê índice (conferido).
+- **D3 → exigir sete: TF, EF, TC, TN, EN, TFM, EFM.** São as três da linha (com `concat` tipado) e as dos exemplos do comentário; cada frase do comentário tem um mutante exigido que a sustenta. EC, TOF e TCA viram controles (mesmo mecanismo, sem acrescentar prova). Item pequeno: menos medições obrigatórias para o `@dev` e para o `@qa`.
+- **D4 → os dois comentários, com o texto do `@po`.** Só acréscimos (+10 linhas de comentário, nenhuma existente alterada; `numstat` +11 −0 medido). Exemplos trocados para formas que passam o `typecheck` sem ressalva; frase do limite restrita a "esta entrada" (a do `@sm` era falsa, ver ataque). Não cita a B-131 nem entrada futura.
+- **D5 → corrigir a linha B-129** com o texto de "Texto proposto para o plano" (o orquestrador edita).
+- **D6 → B-129 antes da B-131.** A B-131 passa a ter base 2457 (consumidores 103); proposta de nota na linha dela abaixo. A fronteira se mantém: PC segue viva com a fixture nova (medido).
+- **D7 → não abrir entrada com `observation`.** Nenhuma forma medida da classe precisa dela (todas as que retêm o item já morrem sem `observation`), e D1 do ataque mostra que exigir `observation` já é pego pelo AC3 da tabela. Sem linha nova.
+
+## Textos exatos e regra de parada do gate
+
+### (a) Textos exatos que vão para o `main`
+
+**1. Bloco do topo** (7 linhas, logo depois da linha 14, `// lançam para essas entradas e não passam em silêncio.`, e antes de `// Dados sintéticos: ...`):
+
+```ts
+// Story REL-FIX-087 (B-129): acrescenta `items é um item solto`, o próprio item no lugar
+// da lista (objeto com `parametro`, sem lista em volta). Reescritas que, no lugar de
+// `Array.isArray`, embrulham `items` numa lista sem descartar o item solto e procuram o
+// parâmetro nela (`[items ?? []].flat()`, `[items].flatMap((x) => x ?? [])`,
+// `Array.isArray(items) ? items : items ? [items] : []`) devolvem esse item como evidência
+// local e não passam em silêncio. Esta entrada não pega embrulho que descarta o item
+// solto: o resultado é o mesmo de tratar `items` como "sem evidência".
+```
+
+**2. Frase da lista** (3 linhas, entre a linha 34, `` * `mg/dL`, para que uma leitura que o trate como lista apareça na tabela. ``, e a linha 35, `` * A guarda `isStoredResultadoIA` aceita todos; ...``):
+
+```ts
+ * A entrada `items é um item solto` repete essa creatinina como o próprio `items` (o
+ * objeto do item, sem lista em volta), para que uma leitura da tabela ou da exportação
+ * que embrulhe `items` numa lista e procure nela a creatinina a use como evidência local.
+```
+
+Recuo: o bloco do topo sem recuo; a frase da lista com um espaço antes do `*`, como as linhas vizinhas. Fora do ASCII só letras acentuadas do português (sem `µ` nos comentários); varredura de invisíveis 0.
+
+**O que sustenta cada afirmação:**
+
+| Afirmação | Sustentação |
+|---|---|
+| "acrescenta `items é um item solto`, o próprio item no lugar da lista (objeto com `parametro`, sem lista em volta)" | AC1 (linha exata) |
+| "Reescritas que ... embrulham `items` numa lista sem descartar o item solto e procuram o parâmetro nela ... devolvem esse item como evidência local" | por construção: o item tem `parametro: 'creatinina'`, a única chave que a fixture lê; qualquer lista que o retenha o acha. Medido em TF, TC, TN, TFM (tabela) e EF, EN, EFM (exportação), mais A2 e A3 |
+| "e não passam em silêncio" | por construção: `unidade: 'µmol/L'` difere de `mg/dL` e de vazio, então a evidência muda a unidade na tabela (`transform-laudo-data.ts:345`; `AC1/AC2`, `AC6`) e na exportação (`route.ts:185`; AC5 da exportação), com e sem `unidades`. Medido: 2 ou 1 falhas de 2457 |
+| os três exemplos entre parênteses | TF/EF (`flat`), TFM/EFM (`flatMap`), TN/EN (normalizar): vivas em 2455 com `lint` 0 e `typecheck` 0, mortas em 2457 (AC3) |
+| "Esta entrada não pega embrulho que descarta o item solto: o resultado é o mesmo de tratar `items` como "sem evidência"" | D2t: viva em 2455 e em 2457, `typecheck` 0 (AC11); se o item é descartado, não há creatinina na lista e a linha é a "sem evidência" |
+| frase da lista: "repete essa creatinina" | AC1: o objeto é o de `:45`, letra a letra (conferido por script) |
+| "para que uma leitura da tabela ou da exportação que embrulhe ... e procure nela a creatinina a use como evidência local" | frase de finalidade; os mesmos mutantes do AC3 (tabela e exportação) |
+| frase seguinte, já existente: "A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem evidência local"" | segue verdadeira: `transform-laudo-data.ts:142` devolve `true`; suíte 0/2457 com o código de hoje |
+
+### (b) Regra de parada do gate (instrução ao `@qa` e ao orquestrador)
+
+**Pede nova iteração do `@dev`** (achado que volta para a story):
+1. frase que vai para o `main` (os dois comentários acima, ou outra que o `@dev` escreva) e fica falsa, demonstrada por execução;
+2. regressão contra o `main`: teste que passava e falha, contagem diferente de base + 2, piso de cobertura não OK, `lint` ou `typecheck` vermelhos, `check:migrations` vermelho;
+3. teste removido, pulado (`skip`, `todo`, `only`) ou afrouxado, ou linha existente da fixture alterada (`numstat` diferente de +11 −0);
+4. reescrita da classe que a story diz matar (embrulha `items` numa lista **retendo** o item solto e procura `parametro` nela), que passe na suíte inteira, `lint` e `typecheck` com a fixture nova.
+
+**Não pede iteração** (vai para linha nova do plano, se o `@qa` achar que vale):
+1. cobertura que falta sem frase falsa: embrulho que descarta o item solto (D2t e semelhantes, AC11), reescrita que não embrulha (`Object.values`, `Object.entries`, `items?.[0]`, guarda por tipo, empréstimo de método, que é a B-131);
+2. mutante vivo fora da classe, em qualquer ponto de leitura de `extracao_local` fora de `route.ts:158-160` e `transform-laudo-data.ts:296-300` (por exemplo `LaudoUploader.tsx:71`);
+3. limites já declarados nesta story ("Não conferido", "Fora de escopo", controles não exigidos EC, TOF, TCA).
+
+**Máximo de iterações:** 2. Se depois da segunda iteração o gate ainda trouxer um achado da primeira lista, o `@po` não abre a terceira: escala ao orquestrador com o achado e as opções (estreitar a frase ou aceitar como pendência).
+
+## Pendências registradas
+
+Nenhuma linha nova. Nenhuma decisão gerou pendência própria (D7 não abre entrada; o embrulho que descarta é equivalente para esta entrada e já está declarado no comentário; `LaudoUploader.tsx:71` lê `result` montado na sessão, ver "Não conferido pelo `@po`"). A B-141 não é usada por esta story.
+
+## Texto proposto para o plano
+
+O `@po` não edita o plano. Para o orquestrador:
+
+**B-129**, coluna de descrição (6 colunas, 7 barras, sem barra dentro de célula):
+- trocar "medido em cópia de `1d4348e`" por "medido em cópia de `39552e2`";
+- trocar "`[].concat(items ?? [])` na tabela" por "`([] as L).concat(items ?? [])` na tabela, com `L` o tipo da lista (a forma `[].concat(items ?? [])` sem o tipo o `typecheck` já reprova)";
+- trocar "(0/2440 com a entrada de 27 chaves da B-122)" por "(0/2455 com as 17 entradas)";
+- trocar "(2, 1 e 2 testes nos consumidores) e o código de hoje segue verde (0/99)" por "(2, 1 e 2 testes na suíte de 2457) e o código de hoje segue verde (0/2457)";
+- acrescentar, depois de "Não lançam: usam o item solto como evidência local.": "Da mesma classe, também vivas hoje e mortas com a entrada: a forma normalizar (`Array.isArray(items) ? items : items ? [items] : []`, tabela e exportação) e `[items].flatMap((x) => x ?? [])` (tabela e exportação). Embrulho que descarta o item solto é equivalente para essa entrada e fica declarado no comentário.";
+- trocar "Proposta: entrada `items é um item solto` (+2 testes)." por "Proposta (story `REL-FIX-087`, GO 9/10 do `@po`): entrada `items é um item solto` com o item de `items parecido com lista`, mais dois comentários só acrescentados (+11 −0), +2 testes (2455 para 2457 em `39552e2`).".
+
+**B-129**, coluna de critério: trocar "as três reescritas morrem" por "as reescritas exigidas na story `REL-FIX-087` (TF, EF, TC, TN, EN, TFM, EFM) morrem". Responsáveis, dependência e estimativa não mudam.
+
+**B-131**, coluna de descrição: acrescentar ao fim da frase "Com uma entrada `{ find: 'x', ... }` só na cópia, as três caem (2, 1 e 2 testes nos consumidores, 103)" o trecho "(medido sobre as 17 entradas; depois da B-129 a base é 2457 e o esperado é base + 2 = 2459: não medido)". Critério "base + 2" não muda.
+
 ## File List (prevista)
 
 | Arquivo | Mudança |
@@ -339,3 +457,4 @@ Resultado: **GO para o `@po`**, com D1 a D7 abertas. Olhar primeiro: D3 (o plano
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-14 | 0.1 | Story criada em Draft a partir da linha B-129 e da `REL-FIX-084`; base 2455 em `39552e2` (lint 0, typecheck 0); dez reescritas da família "embrulhar em lista" vivas na suíte (0/2455) e mortas com a entrada (tabela 2, exportação 1; suíte 2457); `[].concat` literal reprovado pelo `typecheck` (divergência da linha); mutantes antigos, controles e formas legítimas sem mudança de contagem; reescrita da B-131 segue viva (fronteira) | `@sm` (River) |
+| 2026-12-14 | 0.2 | Validação do `@po`: GO 9/10. Medições refeitas (base 2455; fixture nova 2457, `numstat` +11 −0, `lint` 0, `typecheck` 0; TF, EF, TC, TN, EN, TFM vivas e mortas; TC0 com `typecheck` 2; PC viva; antigos com os mesmos números). Ataque: A2 e A3 morrem; D2t (descarta) sobrevive, D1 e D4 já morrem; frase de limite do `@sm` falsa, reescrita. D1 a D7 decididas; AC3 com sete exigidas; AC4, AC7 revistos; AC11 novo; textos exatos, regra de parada (máx. 2 iterações) e texto para o plano. Draft → Ready | `@po` (Pax) |

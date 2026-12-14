@@ -1,0 +1,214 @@
+schema: 1
+storyId: REL-FIX-087
+story: 'REL-FIX-087'
+title: 'Fixture items-nao-lista: uma entrada com items igual a um item solto (só teste, item B-129)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante, sem iteração do @dev (nenhum achado cai na primeira lista da regra de parada da story).
+  AC1 a AC11 cumpridos, conferidos por execução em cópias git archive fora da árvore. Gate local na cabeça a062889:
+  lint 0, typecheck 0, npm test 2457/2457 (0 fail, 0 cancelled, 0 skipped, 0 todo) com "Piso de cobertura: OK.",
+  check:migrations PASS (45). Base 39552e2 medida: 2455/2455 (+2). Depois do rebase: cópia de e3b035d com a fixture
+  desta story por cima, 2461/2461, "Piso de cobertura: OK." (é o número esperado no CI depois do rebase). Diff
+  contra a base: só a fixture (+11 −0, só linhas acrescentadas) e a story. As sete reescritas exigidas refeitas
+  (vivas antes, mortas depois), mais 10 reescritas próprias da classe (9 com typecheck 0, todas mortas; 1 já
+  reprovada pelo typecheck): 0 burla da classe. D2t (AC11) e o empréstimo da B-131 seguem vivos, como declarado.
+  Um achado low de redação (TEST-RF87-01): a frase do topo diz "no lugar de `Array.isArray`" e o terceiro exemplo
+  mantém `Array.isArray`; o que a frase afirma por execução é verdadeiro. Vai para o plano.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-14T13:36:03Z'
+base: 39552e2
+head: a062889
+branch: 'local/b129 (worktree wt-b129; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  f7e74ed (Draft), f119c06 (validação do @po), 436570e (teste: a fixture), a062889 (story InReview). Cadeia linear
+  sobre 39552e2. origin/main está em e3b035d (PR da B-128 e docs); git diff --name-only 39552e2 e3b035d não toca a
+  fixture, os dois consumidores, route.ts nem transform-laudo-data.ts.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Leitura e git no worktree; nenhum comando de build ou teste rodou dentro dele.'
+  copias: >-
+    Cópias git archive do repositório inteiro em /tmp/claude-0/s/033409223554/scratchpad/qa-b129/ (head = a062889,
+    base = 39552e2, reb = e3b035d mais a fixture de a062889 copiada por git show, mutA e mutB para mutantes), cada uma
+    com web/node_modules por link para o node_modules do repositório principal; Node v22.23.5 (CI 22.18.0). Mutantes
+    por script próprio (tools/h.py): troca de texto que falha se o trecho "De" não casar exatamente uma vez (casou
+    uma vez em todos), fonte e fixture restaurados ao fim de cada cenário. Suíte = npm test da raiz da cópia;
+    consumidores = os dois arquivos que importam a fixture (node --experimental-strip-types --test).
+
+diff_scope: >-
+  git diff --numstat 39552e2 HEAD: a story (+504 −0) e web/tests/unit/support/laudo-items-nao-lista.ts (+11 −0).
+  git diff -U0 da fixture: 11 linhas "+", 0 linhas "−". git diff --stat de web/src, .github, supabase,
+  lab-evolucao-items-nao-lista.test.ts e api-handlers-lab.test.ts: vazio. Os dois consumidores são os únicos
+  arquivos de web/tests e web/src que citam a fixture (grep).
+
+nada_afrouxou:
+  linhas_removidas: '0 na fixture; linhas 9 a 14 (comentário da REL-FIX-084) intactas.'
+  testes: '0 removido; 0 .skip(, .todo(, .only( nem opção skip/todo/only no diff; consumidores sem diff; 2455 → 2457, os dois novos são AC1/AC2 e AC4 da entrada nova.'
+  entradas: '18 entradas (script); as 17 antigas na mesma ordem; a nova entre "items com todas as chaves de métodos de lista" e "extracao_local: ''x''".'
+
+gates_run_by_qa:
+  lint: 'exit 0 (eslint src/ scripts/ tests/), sem mensagem.'
+  typecheck: 'exit 0 (tsc --noEmit), sem mensagem.'
+  test: '2457 tests, 2457 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK.".'
+  test_base_39552e2: '2455 tests, 2455 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK.".'
+  test_pos_rebase_e3b035d_mais_fixture: '2461 tests, 2461 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK." (esperado no CI depois do rebase: 2461).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  consumidores: '0/103 com a fixture nova (0/101 com a da base).'
+
+texto_dos_comentarios:
+  letra_a_letra: >-
+    Script (tools/texto.py): os dois blocos de código da subseção "Textos exatos e regra de parada do gate" da story
+    aparecem no arquivo exatamente uma vez cada (7 e 3 linhas); o bloco do topo logo depois da linha 14 ("// lançam
+    para essas entradas e não passam em silêncio.") e antes de "// Dados sintéticos"; a frase da lista entre "…
+    apareça na tabela." e "A guarda `isStoredResultadoIA` aceita todos…". A linha do AC1 aparece uma vez (linha 62).
+  frase_a_frase:
+    - 'acrescenta `items é um item solto`, o próprio item no lugar da lista (objeto com `parametro`, sem lista em volta): verdadeira (linha 62; items é o objeto, não lista).'
+    - 'Reescritas que … embrulham `items` numa lista sem descartar o item solto e procuram o parâmetro nela … devolvem esse item como evidência local e não passam em silêncio: verdadeira por execução. Os três exemplos (TF/EF, TFM/EFM, TN/EN) vivos em 2455 e mortos em 2457; 9 reescritas próprias da classe, todas mortas (abaixo). Tentativa de desmentir: 0 reescrita que retém o item e passa.'
+    - 'no lugar de `Array.isArray`: imprecisa para o terceiro exemplo, que mantém `Array.isArray` e embrulha só no ramo de fora (TEST-RF87-01). Não é afirmação que a execução desminta: a forma morre como a frase diz.'
+    - 'Esta entrada não pega embrulho que descarta o item solto: o resultado é o mesmo de tratar `items` como "sem evidência": verdadeira. D2t 0/2457 (lint 0, typecheck 0) e 0/2455. D1 (descarta pela falta de observation) cai 1/2455 e 1/2457 no mesmo teste "AC3: items em lista sem observation …", nunca num teste da entrada nova: quem pega é outro teste, não esta entrada, como a frase restrita diz.'
+    - 'A entrada … repete essa creatinina como o próprio `items` (o objeto do item, sem lista em volta): verdadeira; o objeto aparece 2 vezes no arquivo, linhas 55 (items parecido com lista) e 62, mesmo texto, µ U+00B5 nas duas.'
+    - 'para que uma leitura da tabela ou da exportação que embrulhe … a use como evidência local: frase de finalidade; as reescritas da tabela caem em AC1/AC2 [items é um item solto] e AC6, as da exportação em GET /api/lab/export [LAB-FIX-012 AC5].'
+    - 'Frase já existente "A guarda `isStoredResultadoIA` aceita todos": segue verdadeira; sonda na cópia da cabeça: isStoredResultadoIA(resultadoSintetico(e)) true para as 18 entradas.'
+  resultado: 'Nenhuma frase falsa que vá para o main.'
+
+valores_da_entrada: >-
+  Objeto { parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null } presente 2 vezes
+  na fixture (linhas 55 e 62), cópia literal do item de "items parecido com lista". Fora do ASCII na linha nova só
+  é (U+00E9) e µ (U+00B5, MICRO SIGN). Nenhuma afirmação clínica nova (valores de fixture).
+
+mutations:
+  exigidas_da_story: >-
+    As sete refeitas, cada uma sozinha, suíte, lint e typecheck antes e depois. Antes (fixture da base): TF, TC, TN,
+    TFM, EF, EN, EFM todas 0/2455, lint 0, typecheck 0 (vivas). Depois (fixture nova): TF, TC, TN, TFM 2/2457
+    (AC1/AC2 [items é um item solto] e AC6); EF, EN, EFM 1/2457 (GET /api/lab/export [LAB-FIX-012 AC5]); lint 0 e
+    typecheck 0 em todas; piso OK em todas.
+  proprias_do_qa_da_classe: >-
+    Embrulham items numa lista retendo o item solto e procuram parametro nela (I = result.extracao_local?.items).
+    Antes: 0/2455; depois: as de tabela 2/2457 (os mesmos dois testes), as de exportação 1/2457 (o mesmo teste).
+    Q1 tabela (Array.isArray(I) ? I : I == null ? [] : [I]).find(…): lint 0, tc 0, morta.
+    Q2 tabela const v: unknown = I; (Array.isArray(v) ? v : Object(v) === v ? [v] : []) as L, .find(…): lint 0, tc 0, morta.
+    Q3 tabela [I ?? []].flat().filter((item) => item.parametro === key)[0]: lint 0, tc 0, morta.
+    Q4 exportação IIFE com for (const item of [I ?? []].flat()) m.set(…): lint 0, tc 0, morta.
+    Q5 exportação new Map((Array.isArray(I) ? I : I == null ? [] : [I]).map(…)): lint 0, tc 0, morta.
+    Q6 exportação new Map([...[I ?? []].flat()].map(…)): lint 0, tc 0, morta.
+    Q8 exportação new Map(Object.values({ lista: I ?? [] }).flat().map(…)): lint 0, tc 0, morta.
+    Q9 tabela const v: unknown = I; Array.isArray(v) ? v : v && typeof v === 'object' && 'parametro' in v ? [v] : [], .find(…): lint 0, tc 0, morta.
+    Q10 exportação new Map(([] as L).concat(I || []).map(…)): lint 0, tc 0, morta.
+    Q7 tabela Array.prototype.flat.call([I ?? []]).find(…): typecheck 2 (TS18046, TS2339) antes e depois; não conta (o CI já reprova); morta 2/2457.
+    Burla da classe: 0.
+  controles:
+    D2t_AC11: 'tabela, [I ?? []].flat().filter((x) => (x as unknown) !== I).find(…): 0/2455 e 0/2457, lint 0, typecheck 0: segue viva, como o AC11 e a última frase do topo declaram.'
+    PC_fronteira_B_131: 'tabela, I?.find ? (Array.prototype.find.call(I, …) as T | undefined) : undefined: 0/2457, lint 0, typecheck 0: segue viva (o item solto não tem a chave find); é da B-131.'
+    D1: 'descarta sem observation: 1/2455 e 1/2457, o mesmo teste (AC3: items em lista sem observation …).'
+  antigos_mesma_contagem: >-
+    Consumidores, fixture da base / fixture nova, mesmos testes caindo: QA3 1/101 e 1/103; E1r 1/101 e 1/103; QA5
+    6/101 e 6/103; T4r 6/101 e 6/103. M1, M3, TAF, TSP e L1 a L3 não refeitos pelo @qa.
+
+caracteres_invisiveis: >-
+  Varredura por Python (Cc fora de \n, Cf, Zs fora de U+0020, Zl, Zp, Co e CR) na fixture, na story e neste gate,
+  depois das edições do @qa: 0, 0 e 0.
+pii: 'Nenhuma: dados sintéticos (creatinina, 2.1, µmol/L); nenhum nome, e-mail, CPF, telefone, UUID real, texto de laudo nem caminho de storage no diff, na story nem neste gate.'
+
+regra_de_parada:
+  pede_iteracao: >-
+    Nenhum achado. (1) frase falsa no main: nenhuma demonstrada por execução; (2) regressão: nenhuma (2457 = base + 2,
+    piso OK, lint, typecheck e check:migrations verdes); (3) teste removido, pulado ou afrouxado, ou linha existente
+    alterada: nenhum (numstat 11 0); (4) reescrita da classe viva com a fixture nova: 0 em 7 exigidas e 9 próprias
+    válidas.
+  vai_para_o_plano:
+    - 'TEST-RF87-01: redação "no lugar de `Array.isArray`" imprecisa para o terceiro exemplo (frase larga, conteúdo verificável verdadeiro) → plano, junto da B-131, que edita o mesmo comentário.'
+  fica_no_gate:
+    - 'D2t vivo (AC11, limite declarado) e PC vivo (fronteira com a B-131): esperados, não são achados.'
+    - 'Branch não rebaseada sobre e3b035d (COND-RF87-02).'
+
+ac_trace:
+  AC1: 'OK. 18 entradas, a linha exata uma vez, posição certa, µ U+00B5 e é U+00E9.'
+  AC2: 'OK. 2455 → 2457, piso OK; consumidores 101 → 103.'
+  AC3: 'OK. As sete vivas antes (0/2455, lint 0, typecheck 0) e mortas depois (2/2457 tabela, 1/2457 exportação), nos testes previstos.'
+  AC4: 'OK em parte refeita: QA3, E1r, QA5, T4r com a mesma contagem antes e depois. M1, M3, L1 a L3, TAF e TSP não refeitos pelo @qa (o @dev registrou).'
+  AC5: 'OK. Esperados literais sem mudança; consumidores sem diff; 0 skip, todo ou only.'
+  AC6: 'OK. numstat 11 0; linhas 9 a 14 intactas.'
+  AC7: 'OK. Os dois textos letra a letra, uma vez cada, nos lugares ditos.'
+  AC8: 'OK. Nenhuma entrada com chave de método mais length; nada em web/src, .github, supabase nem nos consumidores.'
+  AC9: 'OK. Dados sintéticos; invisíveis 0.'
+  AC10: 'OK. lint, typecheck, npm test (piso OK) e check:migrations verdes.'
+  AC11: 'OK. D2t 0/2457, typecheck 0.'
+
+seven_checks:
+  1_codigo: 'OK. Só dados de teste e comentário; web/src sem diff.'
+  2_testes: 'OK. Classe morta (16 reescritas válidas, 0 burla); antigos com a mesma contagem.'
+  3_acs: 'OK. AC1 a AC11.'
+  4_regressao: 'OK. 2455 → 2457; 2461 sobre e3b035d.'
+  5_desempenho: 'Não medido (+2 testes de milissegundos).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota.'
+  7_documentacao: 'OK com ressalva: TEST-RF87-01 (redação).'
+
+issues:
+  - id: TEST-RF87-01
+    severity: low
+    category: docs
+    owner: 'orquestrador (plano, linha B-131, nota de redação)'
+    blocking: false
+    finding: >-
+      O bloco do topo diz "Reescritas que, no lugar de `Array.isArray`, embrulham `items` numa lista …" e o terceiro
+      exemplo entre parênteses, `Array.isArray(items) ? items : items ? [items] : []`, mantém `Array.isArray` (embrulha
+      só no ramo de fora). A frase não é desmentida por execução (TN e EN morrem como ela diz); é a descrição da
+      classe que fica larga. Mesmo molde da frase da REL-FIX-084 nas linhas 11 e 12.
+    recommendation: >-
+      Na B-131, que já edita o comentário do topo da fixture, trocar "no lugar de `Array.isArray`, embrulham" por
+      "em vez de tratar como sem evidência o que não passa em `Array.isArray`, embrulham" (ou equivalente), sem mexer
+      nos exemplos; opcional.
+
+conditions:
+  - id: COND-RF87-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça mesclada; no "Quality Gates", o total da base do main mais 2 (hoje, sobre e3b035d,
+      2461, medido pelo @qa em cópia) e "Piso de cobertura: OK."; web/src, .github/ e supabase/ sem diff no PR.
+  - id: COND-RF87-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      A branch está sobre 39552e2 e o main andou para e3b035d: rebasear e refazer o gate local na cabeça rebaseada
+      (lint, typecheck, npm test com 2461 e "Piso de cobertura: OK.", check:migrations). Sem conflito esperado: e3b035d
+      não toca a fixture, os consumidores nem o código lido.
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'lint e typecheck sobre e3b035d mais a fixture: só npm test foi rodado nessa cópia.'
+  - 'M1, M3 (texto da REL-FIX-071), L1 a L3, TAF, TSP, TC0, EC, TOF, TCA, A2, A3 e D2, D3: não refeitos pelo @qa.'
+  - 'Mutantes antigos na suíte inteira, com lint e typecheck: só consumidores.'
+  - 'LaudoUploader.tsx:71 e demais pontos de leitura de extracao_local fora de route.ts e transform-laudo-data.ts: fora de escopo, não conferidos.'
+  - 'Contagem da B-131 sobre a nova base (2463 esperado): não medida.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main (COND-RF87-02), refazer o gate local e abrir o PR (COND-RF87-01).'
+  - 'Orquestrador: no fechamento, linha B-129 com closure_proposals.linha_b_129; B-131 com closure_proposals.nota_b_131 e, se quiser, closure_proposals.nota_b_131_redacao (TEST-RF87-01).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano. linha_b_129 parte do texto atual da linha
+    (docs/plano-conclusao-2026-12.md, linha que começa com "| B-129 |", igual em 39552e2 e e3b035d), com o estado e o
+    gate na frente, as seis trocas da coluna de descrição e a troca da coluna de critério da seção "Texto proposto
+    para o plano" da story (cada trecho "De" casou exatamente uma vez); responsáveis, dependência e estimativa iguais
+    aos atuais. 6 colunas, 7 barras, uma linha física (conferido por script, tools/linha.py).
+  linha_b_129: |-
+    | B-129 | **Implementada em 2026-12-14, aguardando CI do PR e merge** (story `REL-FIX-087`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, sem iteração do `@dev`, `docs/qa/gates/REL-FIX-087-fixture-items-nao-lista-uma-entrada-com-items-igual-a-um-item-solto-so-teste.yml`: AC1 a AC11 cumpridos; só a fixture (+11 −0, nenhuma linha existente alterada) e a story mudam, `web/src` e os dois consumidores sem diff; as sete reescritas exigidas refeitas pelo `@qa` (vivas antes, 0/2455 com `lint` 0 e `typecheck` 0; mortas depois, tabela 2/2457 e exportação 1/2457) e 9 reescritas próprias da classe com `typecheck` 0, todas mortas (0 burla); D2t (descarta, AC11) e o empréstimo da B-131 seguem vivos, como declarado; `npm test` 2457/2457 (base `39552e2`: 2455, +2; sobre `e3b035d` com a fixture: 2461), "Piso de cobertura: OK."; pendência low de redação no comentário, TEST-RF87-01). Testes da `LAB-FIX-012` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado do `@po` na validação da `REL-FIX-084` (B-122), medido em cópia de `39552e2`: reescritas da leitura de `extracao_local.items` que embrulham o valor em lista em vez de checar `Array.isArray` (`[items ?? []].flat()` na tabela, `extractLocalEvidence`, e na exportação, `route.ts:158-160`; `([] as L).concat(items ?? [])` na tabela, com `L` o tipo da lista (a forma `[].concat(items ?? [])` sem o tipo o `typecheck` já reprova)) passam a suíte inteira (0/2455 com as 17 entradas), `lint` e `typecheck`, porque nenhum formato da lista é um item solto. Com uma entrada `items` igual a um item solto (`{ parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null }`) só na cópia, as três caem (2, 1 e 2 testes na suíte de 2457) e o código de hoje segue verde (0/2457). Não lançam: usam o item solto como evidência local. Da mesma classe, também vivas hoje e mortas com a entrada: a forma normalizar (`Array.isArray(items) ? items : items ? [items] : []`, tabela e exportação) e `[items].flatMap((x) => x ?? [])` (tabela e exportação). Embrulho que descarta o item solto é equivalente para essa entrada e fica declarado no comentário. Só alcançável por dado antigo ou escrita direta no banco; o código de hoje trata certo. Proposta (story `REL-FIX-087`, GO 9/10 do `@po`): entrada `items é um item solto` com o item de `items parecido com lista`, mais dois comentários só acrescentados (+11 −0), +2 testes (2455 para 2457 em `39552e2`). Só a fixture muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-122 | 0,1 d | as reescritas exigidas na story `REL-FIX-087` (TF, EF, TC, TN, EN, TFM, EFM) morrem; mutantes da B-98 e da B-122 seguem morrendo; formas legítimas atrás de `Array.isArray` seguem verdes; testes anteriores verdes (base + 2); `lint`, `typecheck` e `test` verdes |
+  nota_b_131: >-
+    Na coluna de descrição da B-131, logo depois de "as três caem (2, 1 e 2 testes nos consumidores, 103)", acrescentar:
+    " (medido sobre as 17 entradas; depois da B-129 a fixture tem 18 entradas e a suíte medida pelo @qa da B-129 sobre
+    o main em e3b035d com essa fixture é 2461: o esperado da B-131 é base + 2, hoje 2463, e 105 nos consumidores; não
+    medido)". Critério "base + 2" não muda. (Corrige a proposta do @po, que dizia base 2457: o main andou com a B-128.)
+  nota_b_131_redacao: >-
+    Opcional (TEST-RF87-01): acrescentar à proposta da B-131 "e, no bloco da REL-FIX-087, trocar "no lugar de
+    `Array.isArray`, embrulham" por "em vez de tratar como sem evidência o que não passa em `Array.isArray`,
+    embrulham" (o terceiro exemplo mantém `Array.isArray`)".

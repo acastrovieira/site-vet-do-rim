@@ -12,6 +12,13 @@
 // `items` (`items.find(…)`, `items?.forEach?.(…)`, `items?.sort?.()`), com ou sem
 // guarda pela presença de um ou mais deles (`items?.push ?`, `'find' in items`),
 // lançam para essas entradas e não passam em silêncio.
+// Story REL-FIX-087 (B-129): acrescenta `items é um item solto`, o próprio item no lugar
+// da lista (objeto com `parametro`, sem lista em volta). Reescritas que, no lugar de
+// `Array.isArray`, embrulham `items` numa lista sem descartar o item solto e procuram o
+// parâmetro nela (`[items ?? []].flat()`, `[items].flatMap((x) => x ?? [])`,
+// `Array.isArray(items) ? items : items ? [items] : []`) devolvem esse item como evidência
+// local e não passam em silêncio. Esta entrada não pega embrulho que descarta o item
+// solto: o resultado é o mesmo de tratar `items` como "sem evidência".
 // Dados sintéticos: nenhum nome real, UUID real, texto de laudo ou caminho de storage.
 
 /** Marca "sem a chave `extracao_local`" (diferente de `extracao_local: undefined`). */
@@ -32,6 +39,9 @@ export const SEM_EXTRACAO_LOCAL = Symbol('sem-extracao-local')
  * objeto só (reescrita que exige chaves das duas famílias ao mesmo tempo).
  * O item do formato parecido com lista é uma creatinina com unidade diferente de
  * `mg/dL`, para que uma leitura que o trate como lista apareça na tabela.
+ * A entrada `items é um item solto` repete essa creatinina como o próprio `items` (o
+ * objeto do item, sem lista em volta), para que uma leitura da tabela ou da exportação
+ * que embrulhe `items` numa lista e procure nela a creatinina a use como evidência local.
  * A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem
  * evidência local".
  */
@@ -49,6 +59,7 @@ export const FORMATOS_NAO_LISTA: ReadonlyArray<readonly [rotulo: string, extraca
   ['items com chaves de métodos de lista', { reviewed: true, items: { find: 'x', map: 'x', filter: 'x', forEach: 'x', some: 'x', every: 'x', reduce: 'x', reduceRight: 'x', flatMap: 'x', flat: 'x', slice: 'x', at: 'x', entries: 'x', values: 'x', keys: 'x', findIndex: 'x', findLast: 'x', findLastIndex: 'x', includes: 'x', indexOf: 'x', join: 'x', concat: 'x', lastIndexOf: 'x', toReversed: 'x', toSorted: 'x', toSpliced: 'x', with: 'x' } }],
   ['items com chaves de métodos que alteram a lista', { reviewed: true, items: { copyWithin: 'x', fill: 'x', pop: 'x', push: 'x', reverse: 'x', shift: 'x', sort: 'x', splice: 'x', unshift: 'x' } }],
   ['items com todas as chaves de métodos de lista', { reviewed: true, items: { find: 'x', map: 'x', filter: 'x', forEach: 'x', some: 'x', every: 'x', reduce: 'x', reduceRight: 'x', flatMap: 'x', flat: 'x', slice: 'x', at: 'x', entries: 'x', values: 'x', keys: 'x', findIndex: 'x', findLast: 'x', findLastIndex: 'x', includes: 'x', indexOf: 'x', join: 'x', concat: 'x', lastIndexOf: 'x', toReversed: 'x', toSorted: 'x', toSpliced: 'x', with: 'x', copyWithin: 'x', fill: 'x', pop: 'x', push: 'x', reverse: 'x', shift: 'x', sort: 'x', splice: 'x', unshift: 'x' } }],
+  ['items é um item solto', { reviewed: true, items: { parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null } }],
   ["extracao_local: 'x'", 'x'],
   ['extracao_local: 7', 7],
   ['extracao_local: true', true],

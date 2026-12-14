@@ -792,6 +792,37 @@ Total: 32 formas derrubam só o `AC1`; as 9 legítimas, REAL e MIS ficam 3/3. Ig
 - O `ide-sync` inteiro (só a `loadConfig` recortada); outras versões do `js-yaml` e do `yaml` além de 4.3.2 e 2.9.0.
 - Os ataques de 181 formas e as amostras de 20000 edições do `@po` e do `@sm`: não refeitos (o arquivo é o mesmo que o `@po` mediu, conferido por `cmp`).
 
+## QA Results
+
+**Veredito: CONCERNS, com volta ao `@dev` (iteração 1 de no máximo 2), pela regra de parada, item 4 (burla da classe que o cabeçalho não declara), e item 1 na mesma iteração (frase da chave repetida).** Quinn (`@qa`), 2026-12-14, gate em `docs/qa/gates/REL-FIX-093-core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.yml`. Cabeça `a5bd776` sobre a base `c4a1944`; `origin/main` em `d471b5f` (nada em `.aiox-core/` nem no arquivo novo).
+
+**Como foi conferido.** Leitura do diff e **execução**, tudo em cópias `git archive` fora da árvore (`/tmp/claude-0/s/033409223554/scratchpad/qa-d08/`, `web/node_modules` por link só nas cópias, Node v22.23.5, `js-yaml` 4.3.2, `yaml` 2.9.0). Scripts próprios: `yamlProblem` carregada do arquivo de teste, `loadConfig` recortada do `ide-sync` e executada com o `js-yaml`, os 3 testes rodados numa árvore temporária com o `core-config.yaml` trocado, o guardrail de texto inteiro nas burlas. A árvore só ganha o gate e esta seção.
+
+| Conferência | Resultado |
+|---|---|
+| Diff `c4a1944..HEAD` | só o teste (`+168 -0`, igual a T1 por script, sha256 `c48e0cb6...`) e a story; 0 linha em `.aiox-core/`, `.claude/`, `web/src`, `package.json`, lockfile, `guardrails/`, `.github/`, `supabase/`, plano, STATUS; sem `skip`, `todo` ou `only` |
+| Gate local na cabeça | `lint` 0, `typecheck` 0, `npm test` **2544/2544** (base + 3), "Piso de cobertura: OK.", `check:migrations` PASS (45); `guardrails/` 1008/1008 em 25 arquivos |
+| Sobre o `main` `d471b5f` | `npm test` 2550/2550; com o arquivo novo **2553/2553** (base do `main` no momento + 3), "Piso de cobertura: OK." |
+| Frases do cabeçalho e nomes dos testes | conferem por execução, menos "chave repetida comparada como texto, como no `js-yaml`" (TEST-RF93-03); 24/24 amostras do `AC2` fazem o `ide-sync` cair no padrão; 10/10 do `AC3` o `js-yaml` lê; as 5 burlas declaradas e os 19 falsos positivos listados se confirmam |
+| AC9 (receitas do `@qa`) | 32/32 derrubam só o `AC1`; 9 legítimas, REAL e MIS 3/3 |
+| Mutantes da tabela (receitas do `@qa`) | 19/19 mortos; M8 vivo no `npm test`, como a linha da tabela previa |
+| Falso positivo | 0 no arquivo real; 0 em 27 edições plausíveis |
+| Ataque à classe | **8 famílias de burla não declaradas**: o `js-yaml` lança, o `ide-sync` cai no padrão com os sete alvos ligados e os 3 testes ficam verdes |
+
+**Achados** (detalhe, receitas e saídas no gate):
+
+- **TEST-RF93-01** (medium, pede iteração): par sem chave, `: valor` no lugar de `chave: valor` (nome apagado). Em bloco que o guardrail de texto não lê (`qa`) passa também nele (7/7). A mais plausível.
+- **TEST-RF93-02** (low, pede iteração): chave que não é escalar: mapa como chave repetida, alias como chave repetida, lista aninhada como chave (`? [[a]]`), `?` com coleção seguido de linha mais funda.
+- **TEST-RF93-03** (low, pede iteração): chaves `0b11` e `3`, data e data-hora: o `js-yaml` as acha repetidas e o teste não; desmente "como no `js-yaml`".
+- **TEST-RF93-04** (low, pede iteração): chave implícita de várias linhas em fluxo (`redirects: {aiox-developer` e `db-sage: data-engineer}` na linha seguinte).
+- **TEST-RF93-05** (low, não bloqueia): o `AC1` pode deixar de ler o arquivo real sem teste cair (M8 e M8c vivos). Furo real e barato; não aciona o item 5 (a tabela previa "só pelas formas do AC9"); recomendado na mesma iteração, senão D-12.
+- **TEST-RF93-06** (low, não bloqueia): mutantes do `@qa` vivos nas bordas de `badCharLine` (U+0008, U+000B, U+001F, U+FFFE e U+FFFF) e no número da linha.
+- **TEST-RF93-07** (low, não bloqueia): falsos positivos não listados em "Reprova a mais" (U+000D U+000D U+000A, `!!int 0b11`, `!<!> x`).
+
+**D4.** "pendência D-08" em `ide-config-e-agents-md.test.ts:18` e `:22` não é frase falsa desta story (o arquivo não é tocado; o resto das frases segue verdadeiro); tem dono na D-09 (texto do `@po` nesta story, com um ajuste do `@qa` no gate).
+
+**Não conferido:** CI e Node 22.18.0; o `ide-sync` inteiro e outras versões de `js-yaml` e `yaml`; as 20000 edições e as 181 formas do `@sm` e do `@po` (o `@qa` fez a sua amostra de 10000 e ataques dirigidos); CodeRabbit (CLI só no WSL do dono).
+
 ## Change Log
 
 | Data | Quem | O quê |
@@ -800,3 +831,4 @@ Total: 32 formas derrubam só o `AC1`; as 9 legítimas, REAL e MIS ficam 3/3. Ig
 | 2026-12-14 | `@architect` (Aria) | D1 decidida: teste em `web/tests/unit/core-config-yaml-valido.test.ts`, fora de `guardrails/`; conferido em cópia (2544/2544, piso OK, `guardrails/` 1008/1008, dentro da pasta `guardrails-sem-import` cai 2 de 3). ACs sem mudança |
 | 2026-12-14 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Afirmações do `@sm` conferidas por execução (protótipo igual ao da story, padrão sem aviso, 2544, `lint` e `typecheck` 0); nome do `AC2` do protótipo corrigido (frase falsa). Ataque: 181 formas e 2 × 20000 edições; o protótipo deixava 40 burlas (caractere não imprimível, U+000D em comentário, chave repetida com tipos diferentes, `<<` sem mapa, tag e diretiva) e 344 na amostra do pool do `@po`; regra endurecida (D9: `badCharLine`, `sameKey`, `merge`, `doc.warnings`) fecha 35 e as 344; 5 implausíveis e os falsos positivos declarados no cabeçalho. D1 fechada (`@architect`), D2 a D9 decididas; ACs, mutantes (19 medidos, todos mortos) e tarefas reescritos; T1 (arquivo inteiro, 168 linhas, sha256 conferido) e regra de parada do gate (máximo 2 iterações). Linha D-08 substituída, acréscimo na D-09 ("pendência D-08" do guardrail) e linha nova D-12 propostos. Protótipo do `@po`: `npm test` 2544/2544, pasta `guardrails` 1008/1008, `lint` 0, `typecheck` 0, "Piso de cobertura: OK." |
 | 2026-12-14 | `@dev` (Dex) | Implementada: arquivo de T1 extraído por script (sha256 conferido), vermelho com regra neutra (só `AC2` cai), verde 3/3; 32 formas derrubam só o `AC1` e as legítimas ficam 3/3; 19 mutantes mortos (M8 medido à parte); `lint` 0, `typecheck` 0, `npm test` 2541 -> 2544, "Piso de cobertura: OK.", `check:migrations` 0; `guardrails/` 1008/1008. Status: Ready → InReview |
+| 2026-12-14 | `@qa` (Quinn) | Gate CONCERNS, volta ao `@dev` (iteração 1; regra de parada, itens 4 e 1): 8 famílias de burla não declaradas (TEST-RF93-01 a 04); diff, T1, frases e nomes conferidos por execução; AC9 32/32 e 19/19 mutantes com receitas do `@qa`; 0 falso positivo no real; `npm test` 2544 sobre `c4a1944` e 2553 sobre o `main` `d471b5f`; QA Results e gate. Status não alterado (InReview) |

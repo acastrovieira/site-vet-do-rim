@@ -1,0 +1,235 @@
+schema: 1
+storyId: REL-FIX-091
+story: 'REL-FIX-091'
+title: 'Fixture items-nao-lista: uma entrada com as chaves de método, length e índice (só teste, item B-131)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante, sem iteração do @dev (nenhum achado cai na primeira lista da regra de parada da story).
+  AC1 a AC11 cumpridos, conferidos por execução em cópias git archive fora da árvore. Gate numérico na cabeça
+  c394081: lint 0, typecheck 0, npm test 2543/2543 (0 fail, 0 cancelled, 0 skipped, 0 todo) com "Piso de cobertura:
+  OK.", check:migrations PASS (45). Base c4a1944 medida: 2541/2541 (+2). Diff contra a base: só a fixture (+32 −10;
+  as 10 linhas removidas são comentário) e a story. Os textos (rótulo, entrada e quatro trechos de comentário) são
+  os da story caractere a caractere: a fixture esperada, reconstruída por script a partir da base e dos blocos da
+  story, é igual byte a byte à da cabeça. As sete reescritas exigidas, com receitas do @qa, vivas antes e mortas
+  depois nos testes nomeados; 7 reescritas próprias da classe válidas e a varredura das 36 chaves (72) mortas: 0
+  burla. Equivalentes declaradas, D2t e formas legítimas seguem vivas. Dois achados low de redação: TEST-RF91-01 (a
+  guarda pela chave simbólica Symbol.iterator, fora das 36 chaves, passa; é equivalente ao código para qualquer valor
+  JSON) e DOC-RF91-01 (o AC9 da story contradiz o texto fixado da edição 3 quanto ao µ). Nenhuma frase que vai para
+  o main é falsa por execução.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-14T18:17:30Z'
+base: c4a1944
+head: c394081
+branch: 'local/b131 (worktree wt-b131; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  41f0283 (Draft), 69bae2e (validação do @po, Ready), 6b19beb (teste: a fixture), c394081 (story InReview). Cadeia
+  linear sobre c4a1944, que é o origin/main local.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Leitura e git no worktree; nenhum comando de build ou teste rodou dentro dele; nenhum link criado nele.'
+  copias: >-
+    Cópias git archive do repositório inteiro (base = c4a1944, head = c394081) em
+    /tmp/claude-0/s/033409223554/scratchpad/qa-b131/work/, uma nova por cenário e apagada ao fim, com web/node_modules
+    por link para o node_modules do repositório principal só na cópia; Node v22.23.5 (CI 22.18.0). Harness e receitas
+    escritos pelo @qa (qa-b131/scripts/h.py e muts.py): troca de texto que falha se o trecho "De" não casar
+    exatamente uma vez (casou uma vez em todos). Suíte = npm test da raiz da cópia; consumidores = os dois arquivos
+    que importam a fixture (node --experimental-strip-types --test). Resultados em qa-b131/run.out e run2.out; logs
+    em qa-b131/logs/.
+
+diff_scope: >-
+  git diff --numstat c4a1944 c394081: a story (+633 −0) e web/tests/unit/support/laudo-items-nao-lista.ts (+32 −10).
+  git diff --stat c4a1944 c394081 de web/src, .github, supabase, .aiox-core, .claude, docs/plano-conclusao-2026-12.md,
+  docs/STATUS.md, lab-evolucao-items-nao-lista.test.ts e api-handlers-lab.test.ts: vazio.
+
+nada_afrouxou:
+  linhas_removidas: >-
+    10, todas comentário (script: nenhuma linha "−" fora de // ou *): 1 do bloco da REL-FIX-084 (edição 1, "em" →
+    "lido de"), 1 do mesmo bloco (fim da frase, que ganha as exceções), 6 do bloco da REL-FIX-087 (edição 2,
+    reembrulho com a correção do TEST-RF87-01) e 2 do JSDoc da lista (edição 4a).
+  linhas_acrescentadas: '32; só uma não é comentário: a entrada nova (688 caracteres, igual à do AC1).'
+  entradas: '19 (script); as 18 antigas iguais e na mesma ordem; a nova na posição 14, entre "items é um item solto" e "extracao_local: ''x''".'
+  testes: '0 removido; consumidores sem diff; 0 skip, todo ou only; 2541 → 2543, os dois novos são AC1/AC2 e AC4 da entrada nova.'
+
+gates_run_by_qa:
+  lint: 'exit 0 (cópia da cabeça c394081).'
+  typecheck: 'exit 0 (cópia da cabeça).'
+  test: '2543 tests, 2543 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK." (cópia da cabeça).'
+  test_base_c4a1944: '2541 tests, 0 fail; "Piso de cobertura: OK."; lint 0; typecheck 0.'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  consumidores: '0/105 com a fixture nova (0/103 com a da base).'
+  esperado_no_ci: 'base do main no momento + 2 (a B-130 e a B-124 entram no main antes; não medido sobre essa base).'
+
+texto_exato:
+  metodo: >-
+    Script (qa-b131/scripts/texts.py): extrai da story (c394081) os 8 blocos ts da subseção "(a) Textos exatos" e a
+    linha do AC1, aplica-os à fixture de c4a1944 (cada trecho "De" e cada âncora casou exatamente uma vez) e compara
+    com a fixture de c394081: iguais byte a byte (9680 caracteres).
+  rotulo: 'items parecido com lista e com todas as chaves de métodos de lista: uma vez como entrada; é = U+00E9.'
+  entrada: >-
+    688 caracteres; 36 chaves iguais às de "items com todas as chaves de métodos de lista", na mesma ordem, e iguais
+    ao conjunto de métodos de Array.prototype com chave de texto fora constructor e o que Object.prototype tem (node
+    v22.23.5: 36); depois length: 1 e 0: o objeto do item, que aparece 3 vezes no arquivo (2 na base), mesmo texto,
+    µ = U+00B5. Nenhum valor clínico novo.
+
+frases_que_vao_para_o_main:
+  edicao_1_bloco_REL_FIX_084:
+    - '"chamam um desses métodos lido de `items` …, com ou sem guarda pela presença …, lançam para essas entradas e não passam em silêncio": verdadeira. Consumidores, base/cabeça: Q2 8/10, QA5 6/8, M3 8/10, T4r 6/8 (tabela), QA3 1/1, E1r 1/1, M1 1/1 (exportação), QSORT (items?.sort?.()?.find, receita do @qa) 6/8; com a cabeça, os dois a mais são sempre AC1/AC2 e AC4 da entrada nova.'
+    - '"Ficam de fora as que dão o mesmo resultado do código para essas entradas, como …": verdadeira e de classe. Cada exemplo vivo com a fixture nova, suíte 0/2543, lint 0, typecheck 0: XTC (try/catch na exportação), FCL (call), FAPL (apply), FBND (bind), NEAPL (apply na exportação), NTYP2 e NETYP2 (typeof … === function lendo de items), HOW (Object.hasOwn). Receita própria da mesma classe: QTRY (tabela, try/catch que relança se items é lista) 0/2543, lint 0, typecheck 0, viva: dá o mesmo resultado do código para essas entradas, então está coberta pela classe declarada (não é exceção não declarada).'
+  edicao_2_bloco_REL_FIX_087:
+    - '"em vez de tratar como sem evidência o que não passa em `Array.isArray`, embrulham … devolvem esse item como evidência local e não passam em silêncio": verdadeira. TF, TFM, TN 2/103 e 2/105 (AC1/AC2 [items é um item solto] e AC6); EF, EFM, EN 1/103 e 1/105 (GET /api/lab/export [LAB-FIX-012 AC5]). O terceiro exemplo mantém Array.isArray e trata o ramo de fora: a redação nova cobre os três (fecha o TEST-RF87-01).'
+    - '"Esta entrada não pega embrulho que descarta o item solto": verdadeira; D2t 0/2543, lint 0, typecheck 0.'
+  edicao_3_bloco_novo_REL_FIX_091:
+    - '"as 36 chaves de `Array.prototype` (todas `x`) mais `length: 1` e o índice `0` com a creatinina de `items parecido com lista`": verdadeira (script e node, acima).'
+    - '"Reescritas que guardam pela presença de uma chave de método … e emprestam o método de `Array.prototype` … leem esse item como lista … e não passam em silêncio": verdadeira para as 36 chaves. As sete exigidas, sete próprias válidas e a varredura de 72 (guarda ''k'' in Object(items) na tabela, items?.k na exportação), todas vivas na base (consumidores 0/103) e mortas na cabeça (tabela 2/105, exportação 1/105). Ver TEST-RF91-01 para a chave simbólica.'
+    - '"(evidência local na tabela, unidade `µmol/L` na linha do CSV da exportação)": verdadeira. Log de h_EXE: a linha atual é 2025-09-30,Bioquímica Renal,Creatinina,"2,1",µmol/L,,,—,Cão,Lab Sintetico,bioquimica; log de h_E1T: a linha da tabela ganha as chaves de evidência (referenceMax: null …).'
+    - '"Esta entrada não pega guarda que exige método chamável …: … o resultado é o de tratar `items` como sem evidência": verdadeira; NTYP 0/2543 e NETYP 0/2543, lint 0, typecheck 0.'
+  edicao_4_jsdoc_da_lista:
+    - '(a) "nas entradas `items com todas as chaves …` … e `items parecido com lista e com todas as chaves de métodos de lista`, que repete as 36 junto com `length` e o índice `0`": verdadeira (script).'
+    - '(b) "repete essa creatinina no índice `0` de um objeto com `length: 1` e as 36 chaves, para que uma leitura que guarde pela presença de uma chave de método e empreste … leia esse item como lista": verdadeira (mesma medição da edição 3).'
+    - 'Frase existente "A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como sem evidência local": segue verdadeira para a entrada nova (transform-laudo-data.ts:142 devolve true quando items não é lista; GET /api/lab/export [LAB-FIX-012 AC5] verde na cabeça sem mutante).'
+  resultado: 'Nenhuma frase falsa que vá para o main.'
+
+mutations:
+  exigidas_AC3: >-
+    Receitas do @qa (I = result.extracao_local?.items). E1T: I?.find ? Array.prototype.find.call(I, …) : undefined.
+    E2T: typeof I === object && I !== null && push in I ? Reflect.apply(Array.prototype.find, I, […]) : undefined.
+    EXE: I?.map ? new Map(Array.prototype.map.call(I, …)) : vazio. NFILT: I?.filter ? Array.prototype.filter.call(I,
+    …)[0] : undefined. NSOME: I?.some ? Array.prototype.find.call(…) : undefined. NEFILT: I?.filter ? new
+    Map(Array.prototype.filter.call(I, () => true).map(…)) : vazio. NERED: I?.reduce ?
+    Reflect.apply(Array.prototype.reduce, I, [(m, it) => m.set(…), vazio]) : vazio. Antes (c4a1944): as sete 0/2541,
+    lint 0, typecheck 0, piso OK (vivas). Depois (c394081): E1T, E2T, NFILT, NSOME 2/2543 (AC1/AC2 [items parecido com
+    lista e com todas as chaves de métodos de lista] e AC6); EXE, NEFILT, NERED 1/2543 (GET /api/lab/export
+    [LAB-FIX-012 AC5]); lint 0 e typecheck 0 em todas.
+  proprias_do_qa_da_classe: >-
+    Consumidores base/cabeça, typecheck 0: QRHAS (Reflect.has(Object(I), flat), empresta findLast) 0/103 → 2/105;
+    QLIT (([] as T[]).find.call, guarda entries) 0/103 → 2/105; QTOSP (toSpliced in Object(I), findLast) 0/103 → 2/105;
+    QSLICE (exportação, guarda copyWithin, Array.prototype.slice.call) 0/103 → 1/105; QFCC (exportação, guarda
+    forEach, Function.prototype.call.call(Array.prototype.forEach, …)) 0/103 → 1/105; QFLATMAP (exportação, guarda
+    at !== undefined, flatMap) 0/103 → 1/105; QEKEYS (exportação, Object.keys(Object(I)).includes(splice), map)
+    0/103 → 1/105. QRHAS e QFCC também na suíte da base: 0/2541, lint 0, typecheck 0. Burla da classe: 0.
+    Descartadas por não valerem como burla: QHOP e QKEYS (guarda por chave própria; já caem na base, 3/103, porque
+    lista de verdade não tem a chave como própria), QAT (já cai na base, 4/103), QMULTI (typecheck 2).
+  varredura_36_chaves: 'Tabela (guarda k in Object(I), empresta find) e exportação (guarda I?.k, empresta map), 36 chaves cada: base 72 de 72 vivas (0/103); cabeça 72 de 72 mortas (tabela 2/105, exportação 1/105).'
+  equivalentes_AC11: 'Cabeça, suíte 0/2543, lint 0, typecheck 0, piso OK: NTYP, NETYP, NTYP2, NETYP2, XTC, HOW, FCL, FAPL, FBND, NEAPL, EQ2, D2t (vivas, como declarado).'
+  legitimas: 'L2 e L3 na cabeça: suíte 0/2543, lint 0, typecheck 0. L1 não refeita.'
+  antigos_AC4: 'Consumidores base/cabeça, mesmos testes mais AC1/AC2 e AC4 da entrada nova quando leem da chave x: QA3 1/1, E1r 1/1, M1 1/1, QA5 6/8, T4r 6/8, M3 8/10, Q2 8/10, TF 2/2, TN 2/2, TFM 2/2, EF 1/1, EN 1/1, EFM 1/1, D2t 0/0. Q4, TAF e TSP não refeitos.'
+  sondas_fora_da_classe: >-
+    QSYM (tabela, I?.[Symbol.iterator] ? Array.prototype.find.call(I, …) : undefined) e QESYM (exportação, o mesmo
+    com map): cabeça, suíte 0/2543, lint 0, typecheck 0 (vivas; ver TEST-RF91-01). QOV (Object.values) e QIDX
+    (items?.[0]): já caem na base por items parecido com lista (3/103) e na cabeça 4/105.
+
+caracteres_invisiveis: >-
+  Varredura por Python (Cc fora de \n, Cf, Zs fora de U+0020, Zl, Zp, Co e CR) na fixture, na story e neste gate,
+  depois das edições do @qa: 0, 0 e 0. Fora do ASCII na fixture: letras acentuadas, … (8), — (2, já na base, nas
+  constantes LINHA_CSV_*) e µ (4: linhas 76, 83 e 84 e o comentário da linha 33).
+pii: 'Nenhuma: dados sintéticos (creatinina, 2.1, µmol/L, x); nenhum nome, e-mail, CPF, telefone, UUID real, texto de laudo nem caminho de storage no diff, na story nem neste gate.'
+
+regra_de_parada:
+  pede_iteracao: >-
+    Nenhum achado. (1) frase falsa no main: nenhuma demonstrada por execução (TEST-RF91-01 é chave fora das 36 que o
+    bloco nomeia e reescrita equivalente ao código para qualquer valor JSON; ver o achado); (2) regressão: nenhuma
+    (2543 = 2541 + 2, piso OK, lint, typecheck e check:migrations verdes); (3) teste removido, pulado ou afrouxado,
+    entrada existente alterada, comentário fora das quatro edições ou texto diferente: nenhum (numstat 32 10, igual
+    byte a byte ao esperado); (4) reescrita da classe (36 chaves) viva com a fixture nova: 0 em 7 exigidas, 7 próprias
+    válidas e 72 da varredura.
+  vai_para_o_plano:
+    - 'TEST-RF91-01 → linha nova B-143 (closure_proposals.linha_b_143), só redação.'
+  fica_no_gate:
+    - 'DOC-RF91-01: redação do AC9 da story (texto do @po), proposta abaixo; não muda arquivo do main.'
+
+ac_trace:
+  AC1: 'OK. 19 entradas, a linha exata uma vez, posição certa, µ U+00B5 e é U+00E9.'
+  AC2: 'OK. 2541 → 2543, piso OK; consumidores 103 → 105.'
+  AC3: 'OK. As sete vivas antes (0/2541, lint 0, typecheck 0) e mortas depois (2/2543 tabela, 1/2543 exportação), nos testes previstos.'
+  AC4: 'OK no que foi refeito (ver mutations.antigos_AC4). Q4, TAF, TSP e L1 não refeitos.'
+  AC5: 'OK. Esperados literais sem mudança; consumidores sem diff; 0 skip, todo ou only.'
+  AC6: 'OK. numstat 32 10; nenhuma entrada existente alterada; repositório: só a fixture e a story.'
+  AC7: 'OK. Os quatro textos caractere a caractere (reconstrução igual byte a byte); nenhuma outra linha de comentário muda.'
+  AC8: 'OK. Uma entrada nova; nada em web/src, .github, supabase nem nos consumidores.'
+  AC9: 'OK quanto a PII e invisíveis (0). A frase "µ só na linha da entrada" não se cumpre ao pé da letra porque o texto fixado da edição 3 tem "unidade `µmol/L`" (linha 33), e — (U+2014) já existia no arquivo: defeito de redação do AC, não do arquivo (DOC-RF91-01).'
+  AC10: 'OK. lint, typecheck, npm test (piso OK) e check:migrations verdes.'
+  AC11: 'OK. Equivalentes, D2t e legítimas vivas na suíte, lint 0, typecheck 0.'
+
+seven_checks:
+  1_codigo: 'OK. Só dados de teste e comentário; web/src sem diff.'
+  2_testes: 'OK. Classe morta (7 exigidas, 7 próprias válidas, 72 da varredura; 0 burla); antigos com a contagem prevista.'
+  3_acs: 'OK. AC1 a AC11 (AC9 com nota de redação).'
+  4_regressao: 'OK. 2541 → 2543.'
+  5_desempenho: 'Não medido (+2 testes de milissegundos).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota.'
+  7_documentacao: 'OK com ressalvas: TEST-RF91-01 e DOC-RF91-01 (redação).'
+
+issues:
+  - id: TEST-RF91-01
+    severity: low
+    category: docs
+    owner: 'orquestrador (plano, linha nova B-143)'
+    blocking: false
+    finding: >-
+      O bloco novo diz "Reescritas que guardam pela presença de uma chave de método (…) e emprestam o método de
+      `Array.prototype` … não passam em silêncio". A guarda pela chave simbólica de Array.prototype, Symbol.iterator
+      (QSYM na tabela, QESYM na exportação), passa a suíte inteira com a fixture nova: 0/2543, lint 0, typecheck 0.
+      Não é frase falsa para a regra de parada: o bloco fala das "36 chaves de `Array.prototype`" nomeadas na frase
+      anterior, a regra 4 da story define a classe pelas 36, e a reescrita dá o mesmo resultado do código para
+      qualquer valor JSON (só texto e lista têm Symbol.iterator; em texto o empréstimo não acha parametro; sonda node
+      em 12 valores: iguais). Dado do banco não tem chave simbólica, então nenhuma entrada de fixture realista a
+      derruba. Mesmo molde no JSDoc da REL-FIX-084 ("cobrem todos os métodos de Array.prototype fora toString e
+      toLocaleString"), que não conta Symbol.iterator nem constructor (texto anterior, não desta story).
+    recommendation: 'Só redação, linha B-143: "uma dessas chaves de método" no bloco da REL-FIX-091 e "com chave de texto, fora constructor, toString e toLocaleString" no JSDoc.'
+  - id: DOC-RF91-01
+    severity: low
+    category: docs
+    owner: '@po (texto da story)'
+    blocking: false
+    finding: >-
+      O AC9 diz que o µ (U+00B5) aparece "só na linha da entrada, como já em :55 e :62", mas o texto da edição 3,
+      fixado pelo próprio @po e exigido caractere a caractere pelo AC7, traz "unidade `µmol/L`" num comentário (linha
+      33). O AC9 também não lista o — (U+2014), que o arquivo já tinha nas constantes LINHA_CSV_*. O arquivo está
+      certo (segue o texto fixado); o defeito é do AC. Contradição apontada pelo @dev no Dev Agent Record.
+    recommendation: >-
+      O @po (ou o orquestrador, se a story for fechada sem reabrir) troca no AC9 "`µ` (U+00B5, só na linha da
+      entrada, como já em `:55` e `:62`) e `…` (U+2026, que o arquivo já usa nos comentários)" por "`µ` (U+00B5, nas
+      três linhas de item e no comentário do bloco da `REL-FIX-091`, "unidade `µmol/L`"), `…` (U+2026) e `—` (U+2014,
+      que o arquivo já tinha em `LINHA_CSV_*`)". Não pede iteração do @dev.
+
+conditions:
+  - id: COND-RF91-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento (a B-130 e a B-124 entram antes) e refazer o gate local na cabeça rebaseada;
+      CI do PR verde com total = base do main no momento + 2 e "Piso de cobertura: OK."; web/src, .github/ e supabase/
+      sem diff no PR.
+
+not_executed:
+  - 'CI do PR e Node 22.18.0 (inclusive o número de métodos de Array.prototype nessa versão): sem push nem PR; só v22.23.5.'
+  - 'Gate sobre o main com a B-130 e a B-124: não medido (a branch está sobre c4a1944).'
+  - 'Q4, TAF, TSP, L1, NINF, NEPUSH, NEFE, NLEN, XTT e EQ3: não refeitos pelo @qa. Antigos, varredura e próprias da classe só nos consumidores (com typecheck), não na suíte inteira, exceto onde dito.'
+  - 'LaudoUploader.tsx:70-71 e outros pontos de leitura de extracao_local fora de route.ts e transform-laudo-data.ts: fora de escopo.'
+  - 'Gravadores de extracao_local e laudo real com items objeto: sem credencial.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebasear sobre o main do momento e refazer o gate local; abrir o PR (COND-RF91-01).'
+  - 'Orquestrador: no fechamento, linha B-131 com closure_proposals.linha_b_131 e linha nova com closure_proposals.linha_b_143.'
+  - '@po: redação do AC9 (DOC-RF91-01), sem iteração do @dev.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_131 parte do texto atual da linha
+    (docs/plano-conclusao-2026-12.md no origin/main c4a1944, linha que começa com "| B-131 |"), com o estado e o
+    resumo do gate na frente e as trocas do "Texto proposto para a linha B-131 do plano" da story (D8; cada trecho
+    "De" casou exatamente uma vez; dependência "B-122, B-129"); responsáveis, estimativa e critério iguais aos atuais.
+    linha_b_143 é linha nova (número livre). Cada uma: 6 colunas, 7 barras, uma linha física (conferido por script,
+    qa-b131/scripts/linha.py).
+  linha_b_131: |-
+    | B-131 | **Implementada em 2026-12-14, aguardando CI do PR e merge** (story `REL-FIX-091`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante, sem iteração do `@dev`, `docs/qa/gates/REL-FIX-091-fixture-items-nao-lista-uma-entrada-com-chaves-de-metodo-length-e-indice-so-teste.yml`: AC1 a AC11 cumpridos; só a fixture (+32 −10: a entrada `items parecido com lista e com todas as chaves de métodos de lista`, com as 36 chaves mais `length: 1` e o índice `0`, e os quatro trechos de comentário fixados pelo `@po`, letra a letra; as 10 linhas removidas são só comentário) e a story mudam, `web/src` e os dois consumidores sem diff; as sete reescritas exigidas refeitas pelo `@qa` com receitas próprias (vivas antes, 0/2541 com `lint` 0 e `typecheck` 0; mortas depois, tabela 2/2543 e exportação 1/2543), 7 próprias da classe com `typecheck` 0 e a varredura das 36 chaves na tabela e na exportação (72), todas mortas (0 burla); equivalentes declaradas e D2t seguem vivas, como os comentários dizem; `npm test` 2543/2543 sobre `c4a1944` (2541, +2; no CI vale a base do `main` no momento + 2), "Piso de cobertura: OK.", `check:migrations` PASS; pendências low de redação: TEST-RF91-01, guarda pela chave simbólica `Symbol.iterator`, equivalente para JSON, vai para a B-143; DOC-RF91-01, texto do AC9 da story). Testes da `LAB-FIX-012`, da `REL-FIX-043`, da `REL-FIX-071` e da `REL-FIX-084` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF84-03 (low, cobertura) do gate da `REL-FIX-084`, iteração 3 (`docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml`), medido em cópia de `d063b77` (`e3b035d` mais a `REL-FIX-087`) e conferido pelo `@po`: com as 18 entradas, reescritas que guardam pela presença de uma chave de método e emprestam o método de `Array.prototype` em vez de lê-lo de `items` passam a suíte inteira (0/2461), `lint` e `typecheck`: na tabela (`extractLocalEvidence`), `items?.find ? Array.prototype.find.call(items, …) : undefined` e a mesma com `'push' in items`; na exportação (`route.ts:158-160`), `items?.map ? new Map(Array.prototype.map.call(items, …)) : new Map()`. Não lançam: com um objeto que tenha a chave e também `length` e índices (por exemplo `{ find: 'x', length: 1, 0: item }`) leem o item solto como evidência local (tabela) ou como linha do CSV (exportação), como o Q4 da `REL-FIX-043`, que a entrada `items parecido com lista` derruba por não ter chave de método. Nenhum formato da lista junta chave de método com `length` e índices. Fora da frase do topo da fixture (o método não é lido de `items`, então as chaves `'x'` não o alcançam): cobertura, não iteração. Só alcançável por dado antigo ou escrita direta no banco; o código de hoje trata certo. Com uma entrada `{ find: 'x', map: 'x', push: 'x', length: 1, 0: <a creatinina de items parecido com lista> }` só na cópia, as três caem (2, 2 e 1 testes: tabela, tabela e exportação; consumidores 105) e L1 a L3, as reescritas equivalentes para JSON e a família da B-129 ficam como estão. Proposta: a entrada `items parecido com lista e com todas as chaves de métodos de lista` (as 36 chaves de método mais `length: 1` e o índice `0`; a de três chaves deixa vivas 66 reescritas da mesma classe) (+2 testes) e, no comentário do topo da fixture (story `REL-FIX-084`, AC16), trocar "chamam um desses métodos em `items`" por "chamam um desses métodos lido de `items`" e citar a entrada nova (leitura da frase fixada pelo `@po` em 2026-12-13, decisão pós-gate da iteração 3; a troca é parte da linha, não opcional) e corrigir a redação do bloco da `REL-FIX-087` (`TEST-RF87-01`) e declarar no bloco da `REL-FIX-084` as reescritas que dão o mesmo resultado do código. Só a fixture muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-122, B-129 | 0,1 d | as três reescritas morrem; o comentário do topo diz "lido de `items`"; os mutantes da B-98 e da B-122 seguem morrendo; formas legítimas atrás de `Array.isArray` e reescritas equivalentes para JSON seguem verdes; testes anteriores verdes (base + 2); `lint`, `typecheck` e `test` verdes |
+  linha_b_143: |-
+    | B-143 | Testes da `REL-FIX-091` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF91-01 (low, redação) do gate da `REL-FIX-091` (`docs/qa/gates/REL-FIX-091-fixture-items-nao-lista-uma-entrada-com-chaves-de-metodo-length-e-indice-so-teste.yml`): o bloco da `REL-FIX-091` diz que reescritas que "guardam pela presença de uma chave de método" e emprestam o método de `Array.prototype` não passam em silêncio; a guarda pela chave simbólica `Symbol.iterator` (`items?.[Symbol.iterator] ? Array.prototype.find.call(items, …) : undefined` na tabela e o mesmo com `Array.prototype.map.call` na exportação) passa a suíte inteira com a fixture da B-131 (0/2543, `lint` 0, `typecheck` 0, medido pelo `@qa` em cópia de `c394081`). Não é buraco: dá o mesmo resultado do código para qualquer valor JSON (só texto e lista têm `Symbol.iterator`; em texto o empréstimo não acha `parametro`), e dado vindo do banco não tem chave simbólica; o bloco, lido junto da frase anterior ("as 36 chaves de `Array.prototype`"), fala dessas 36. O JSDoc da lista (texto da `REL-FIX-084`, "cobrem todos os métodos de `Array.prototype` fora `toString` e `toLocaleString`") também não conta `Symbol.iterator` nem `constructor`. Proposta: só redação, sem entrada nova: no bloco da `REL-FIX-091`, "guardam pela presença de uma dessas chaves de método"; no JSDoc, "todos os métodos de `Array.prototype` com chave de texto, fora `constructor`, `toString` e `toLocaleString`"; e, se a story for reaberta, o texto do AC9 da `REL-FIX-091` (DOC-RF91-01: `µ` também no comentário do bloco novo e `—` já existente). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-131 | 0,05 d | os dois comentários dizem só o que a fixture garante; nenhuma entrada nem teste muda (base + 0); `lint`, `typecheck` e `test` verdes |

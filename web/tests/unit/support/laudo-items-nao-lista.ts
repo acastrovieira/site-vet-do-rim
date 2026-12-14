@@ -8,17 +8,32 @@
 // `filter` (reescritas `items?.map?.(…)` e `items?.filter?.(…)` não passam em silêncio).
 // Story REL-FIX-084 (B-122): acrescenta três entradas de `items` com chaves de
 // métodos de `Array.prototype`: os que não alteram a lista, os que alteram e todos
-// juntos. Reescritas que, no lugar de `Array.isArray`, chamam um desses métodos em
+// juntos. Reescritas que, no lugar de `Array.isArray`, chamam um desses métodos lido de
 // `items` (`items.find(…)`, `items?.forEach?.(…)`, `items?.sort?.()`), com ou sem
 // guarda pela presença de um ou mais deles (`items?.push ?`, `'find' in items`),
-// lançam para essas entradas e não passam em silêncio.
+// lançam para essas entradas e não passam em silêncio. Ficam de fora as que dão o mesmo
+// resultado do código para essas entradas, como `try/catch` em volta da chamada na
+// exportação, `items?.find?.call?.(…)` (e o mesmo com `apply` ou `bind`), guarda que
+// exige método chamável (`typeof items?.find === 'function'`) e guarda pela ausência da
+// chave na tabela (`Object.hasOwn(Object(items), 'find') ? undefined : items?.find?.(…)`).
 // Story REL-FIX-087 (B-129): acrescenta `items é um item solto`, o próprio item no lugar
-// da lista (objeto com `parametro`, sem lista em volta). Reescritas que, no lugar de
-// `Array.isArray`, embrulham `items` numa lista sem descartar o item solto e procuram o
-// parâmetro nela (`[items ?? []].flat()`, `[items].flatMap((x) => x ?? [])`,
-// `Array.isArray(items) ? items : items ? [items] : []`) devolvem esse item como evidência
-// local e não passam em silêncio. Esta entrada não pega embrulho que descarta o item
-// solto: o resultado é o mesmo de tratar `items` como "sem evidência".
+// da lista (objeto com `parametro`, sem lista em volta). Reescritas que, em vez de tratar
+// como "sem evidência" o que não passa em `Array.isArray`, embrulham `items` numa lista
+// sem descartar o item solto e procuram o parâmetro nela (`[items ?? []].flat()`,
+// `[items].flatMap((x) => x ?? [])`, `Array.isArray(items) ? items : items ? [items] : []`)
+// devolvem esse item como evidência local e não passam em silêncio. Esta entrada não pega
+// embrulho que descarta o item solto: o resultado é o mesmo de tratar `items` como
+// "sem evidência".
+// Story REL-FIX-091 (B-131): acrescenta `items parecido com lista e com todas as chaves de
+// métodos de lista`: as 36 chaves de `Array.prototype` (todas `'x'`) mais `length: 1` e o
+// índice `0` com a creatinina de `items parecido com lista`. Reescritas que guardam pela
+// presença de uma chave de método (`items?.find ?`, `'push' in items`, `items?.filter ?`) e
+// emprestam o método de `Array.prototype` em vez de lê-lo de `items`
+// (`Array.prototype.find.call(items, …)`, `Array.prototype.map.call(items, …)`) leem esse
+// item como lista (evidência local na tabela, unidade `µmol/L` na linha do CSV da
+// exportação) e não passam em silêncio. Esta entrada não pega guarda que exige método
+// chamável (`typeof items?.find === 'function'`): as chaves valem `'x'`, a guarda é falsa
+// e o resultado é o de tratar `items` como "sem evidência".
 // Dados sintéticos: nenhum nome real, UUID real, texto de laudo ou caminho de storage.
 
 /** Marca "sem a chave `extracao_local`" (diferente de `extracao_local: undefined`). */
@@ -35,13 +50,19 @@ export const SEM_EXTRACAO_LOCAL = Symbol('sem-extracao-local')
  * cobrem todos os métodos de `Array.prototype` fora `toString` e `toLocaleString`
  * (que `Object.prototype` já tem); todas as chaves têm valor `'x'` (verdadeiro e
  * não chamável). Método novo de `Array.prototype` entra à mão na entrada da sua família
- * e na entrada `items com todas as chaves de métodos de lista`, que repete as 36 num
- * objeto só (reescrita que exige chaves das duas famílias ao mesmo tempo).
+ * e nas entradas `items com todas as chaves de métodos de lista`, que repete as 36 num
+ * objeto só (reescrita que exige chaves das duas famílias ao mesmo tempo), e `items
+ * parecido com lista e com todas as chaves de métodos de lista`, que repete as 36 junto
+ * com `length` e o índice `0`.
  * O item do formato parecido com lista é uma creatinina com unidade diferente de
  * `mg/dL`, para que uma leitura que o trate como lista apareça na tabela.
  * A entrada `items é um item solto` repete essa creatinina como o próprio `items` (o
  * objeto do item, sem lista em volta), para que uma leitura da tabela ou da exportação
  * que embrulhe `items` numa lista e procure nela a creatinina a use como evidência local.
+ * A entrada `items parecido com lista e com todas as chaves de métodos de lista` repete
+ * essa creatinina no índice `0` de um objeto com `length: 1` e as 36 chaves, para que uma
+ * leitura que guarde pela presença de uma chave de método e empreste o método de
+ * `Array.prototype` leia esse item como lista.
  * A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem
  * evidência local".
  */
@@ -60,6 +81,7 @@ export const FORMATOS_NAO_LISTA: ReadonlyArray<readonly [rotulo: string, extraca
   ['items com chaves de métodos que alteram a lista', { reviewed: true, items: { copyWithin: 'x', fill: 'x', pop: 'x', push: 'x', reverse: 'x', shift: 'x', sort: 'x', splice: 'x', unshift: 'x' } }],
   ['items com todas as chaves de métodos de lista', { reviewed: true, items: { find: 'x', map: 'x', filter: 'x', forEach: 'x', some: 'x', every: 'x', reduce: 'x', reduceRight: 'x', flatMap: 'x', flat: 'x', slice: 'x', at: 'x', entries: 'x', values: 'x', keys: 'x', findIndex: 'x', findLast: 'x', findLastIndex: 'x', includes: 'x', indexOf: 'x', join: 'x', concat: 'x', lastIndexOf: 'x', toReversed: 'x', toSorted: 'x', toSpliced: 'x', with: 'x', copyWithin: 'x', fill: 'x', pop: 'x', push: 'x', reverse: 'x', shift: 'x', sort: 'x', splice: 'x', unshift: 'x' } }],
   ['items é um item solto', { reviewed: true, items: { parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null } }],
+  ['items parecido com lista e com todas as chaves de métodos de lista', { reviewed: true, items: { find: 'x', map: 'x', filter: 'x', forEach: 'x', some: 'x', every: 'x', reduce: 'x', reduceRight: 'x', flatMap: 'x', flat: 'x', slice: 'x', at: 'x', entries: 'x', values: 'x', keys: 'x', findIndex: 'x', findLast: 'x', findLastIndex: 'x', includes: 'x', indexOf: 'x', join: 'x', concat: 'x', lastIndexOf: 'x', toReversed: 'x', toSorted: 'x', toSpliced: 'x', with: 'x', copyWithin: 'x', fill: 'x', pop: 'x', push: 'x', reverse: 'x', shift: 'x', sort: 'x', splice: 'x', unshift: 'x', length: 1, 0: { parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null } } }],
   ["extracao_local: 'x'", 'x'],
   ['extracao_local: 7', 7],
   ['extracao_local: true', true],

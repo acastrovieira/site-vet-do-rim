@@ -162,3 +162,26 @@ post_merge:
     Gate CONCERNS, não bloqueante. TEST-RF71-01 (low) virou a linha B-122 do plano. COND-RF71-01 cumprida: CI do PR verde com a base do main mais 4 e piso OK; CI do main verde em 9b89b6d.
   nota: >-
     Os hashes citados neste gate são os da branch local e mudaram no transporte para a branch do PR, com o mesmo conteúdo.
+
+closure_rel_fix_084:
+  data: '<data do merge>'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #157 (39552e2), com o texto de closure_proposals do gate da REL-FIX-084 (escrito pelo @qa)'
+  item: 'TEST-RF71-01 (linha B-122 do plano)'
+  how: >-
+    B-122, story REL-FIX-084 (só teste, web/tests/unit/support/laudo-items-nao-lista.ts), em três iterações e três
+    rodadas de gate: FORMATOS_NAO_LISTA ganha três entradas de items com chaves de métodos de Array.prototype, todas
+    com valor 'x': 27 que não alteram a lista (fora toString e toLocaleString), 9 que alteram e as 36 juntas (+6
+    testes). QA3 (forEach na exportação), QA5 (guarda por some na tabela), as outras dez reescritas medidas na story,
+    as oito com sort, reverse, splice e guarda por push (TEST-RF84-01) e as três que exigem uma chave de cada família
+    (TEST-RF84-02) passam a morrer; M1 a M3, Q2, Q4 e E1 seguem morrendo; L1 a L3 e as reescritas equivalentes para
+    JSON seguem verdes. Gate
+    docs/qa/gates/REL-FIX-084-fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.yml (iteração
+    3, CONCERNS, não bloqueante); PR #157, merge 39552e2.
+  fecha: >-
+    TEST-RF71-01 (forEach e some sem Array.isArray passavam a suíte, lint e typecheck), para toda reescrita que chama
+    um método de Array.prototype lido de items, com ou sem guarda pela presença de um ou mais deles.
+  residual: >-
+    B-129 (família embrulhar em lista, [items ?? []].flat() e [].concat(items ?? []), achado do @po) e B-131
+    (TEST-RF84-03, low: guarda por presença com o método emprestado de Array.prototype, como items?.find ?
+    Array.prototype.find.call(items, …), que lê como lista um objeto com chave de método, length e índices).
+    Reescritas equivalentes para JSON (INFO-RF84-01) seguem verdes de propósito.

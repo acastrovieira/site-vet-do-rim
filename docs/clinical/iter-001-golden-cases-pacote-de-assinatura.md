@@ -1,6 +1,6 @@
 # ITER-001: pacote de assinatura dos golden cases (Δ creatinina e faixas de ureia e creatinina)
 
-Status: AGUARDANDO ASSINATURA DO DONO
+Status: ASSINADO PELO DONO em 2026-12-13, decisão "aprova" (17 linhas "confere", 14 "confere com observação", 3 "não confere" fora dos critérios de aceitação: R-02, R-03 e Δ-08). As respostas estão nas tabelas das seções 2, 3.1 e 3.3, no bloco da seção 6 e, literais, na seção 7. O texto das seções 1 a 5 é o de 2026-12-12, sem alteração além da última coluna das tabelas; as referências `arquivo:linha` das seções 1 a 6 valem para `1097db7`.
 
 - **Story:** [`ITER-001`](../stories/ITER-001.integridade-dado-clinico.md), AC4 e AC5; Definição de Pronto: "Golden cases dos AC4 e AC5 assinados" (`docs/stories/ITER-001.integridade-dado-clinico.md:87`). Item **B-03** de `docs/plano-conclusao-2026-12.md:63`.
 - **Preparado por:** `@analyst`, em 2026-12-12, sobre o `main` em `1097db7`. Este documento não tem autoridade do dono: só organiza o que o código faz hoje para o dono conferir.
@@ -25,15 +25,15 @@ Fonte clínica de todos os casos AC4: decisão D2 do dono (`docs/stories/ITER-00
 
 | ID | Espécie | Entrada: creatinina anterior → atual (mg/dL); intervalo | Δ | Saída do código hoje | Teste | Dono: confere / não confere / observação |
 |---|---|---|---|---|---|---|
-| AC4-01 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,29; 48 h | 0,29 | não qualifica (sem grau) | `web/tests/unit/aki-delta-golden.test.ts:20` | ( ) confere ( ) não confere. Obs.: |
-| AC4-02 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,30; 48 h | 0,30 | qualifica: grau I, Δ 0,30 | `web/tests/unit/aki-delta-golden.test.ts:21` | ( ) confere ( ) não confere. Obs.: |
-| AC4-03 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 0,90 → 1,20; 48 h | 0,30 | qualifica: grau I, Δ 0,30 | `web/tests/unit/aki-delta-golden.test.ts:22` | ( ) confere ( ) não confere. Obs.: |
-| AC4-04 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 0,70 → 1,00; 48 h | 0,30 | qualifica: grau I, Δ 0,30 | `web/tests/unit/aki-delta-golden.test.ts:23` | ( ) confere ( ) não confere. Obs.: |
-| AC4-05 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,31; 48 h | 0,31 | qualifica: grau I, Δ 0,31 | `web/tests/unit/aki-delta-golden.test.ts:24` | ( ) confere ( ) não confere. Obs.: |
-| AC4-06 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,30; 24 h | 0,30 | qualifica: grau I, Δ 0,30 | `web/tests/unit/aki-delta-golden.test.ts:25` | ( ) confere ( ) não confere. Obs.: |
-| AC4-07 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,30; 49 h | 0,30 | não qualifica (fora da janela de 48 h) | `web/tests/unit/aki-delta-golden.test.ts:26` | ( ) confere ( ) não confere. Obs.: |
-| AC4-08 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,50; 72 h | 0,50 | não qualifica (fora da janela de 48 h) | `web/tests/unit/aki-delta-golden.test.ts:27` | ( ) confere ( ) não confere. Obs.: |
-| AC4-09 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,30 → 1,00; 24 h | −0,30 | não qualifica (queda) | `web/tests/unit/aki-delta-golden.test.ts:28` | ( ) confere ( ) não confere. Obs.: |
+| AC4-01 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,29; 48 h | 0,29 | não qualifica (sem grau) | `web/tests/unit/aki-delta-golden.test.ts:20` | (x) confere ( ) não confere. Obs.: |
+| AC4-02 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,30; 48 h | 0,30 | qualifica: grau I, Δ 0,30 | `web/tests/unit/aki-delta-golden.test.ts:21` | (x) confere ( ) não confere. Obs.: |
+| AC4-03 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 0,90 → 1,20; 48 h | 0,30 | qualifica: grau I, Δ 0,30 | `web/tests/unit/aki-delta-golden.test.ts:22` | (x) confere ( ) não confere. Obs.: |
+| AC4-04 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 0,70 → 1,00; 48 h | 0,30 | qualifica: grau I, Δ 0,30 | `web/tests/unit/aki-delta-golden.test.ts:23` | (x) confere ( ) não confere. Obs.: |
+| AC4-05 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,31; 48 h | 0,31 | qualifica: grau I, Δ 0,31 | `web/tests/unit/aki-delta-golden.test.ts:24` | (x) confere ( ) não confere. Obs.: |
+| AC4-06 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,30; 24 h | 0,30 | qualifica: grau I, Δ 0,30 | `web/tests/unit/aki-delta-golden.test.ts:25` | (x) confere ( ) não confere. Obs.: |
+| AC4-07 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,30; 49 h | 0,30 | não qualifica (fora da janela de 48 h) | `web/tests/unit/aki-delta-golden.test.ts:26` | (x) confere ( ) não confere. Obs.: confere com observação. "confere com observação eu quero que a resposta seja não avaliavel (fora da janela de 48 horas)." Resultado escrito pelo dono para este caso: "Não avaliável por este par: intervalo > 48 h". Ver seção 7.1. |
+| AC4-08 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,00 → 1,50; 72 h | 0,50 | não qualifica (fora da janela de 48 h) | `web/tests/unit/aki-delta-golden.test.ts:27` | (x) confere ( ) não confere. Obs.: confere com observação. "confere com observação eu quero que a resposta seja não avaliavel (fora da janela de 48 horas)." Resultado escrito pelo dono para este caso: "Não avaliável por este par: intervalo > 48 h". Ver seção 7.1. |
+| AC4-09 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | 1,30 → 1,00; 24 h | −0,30 | não qualifica (queda) | `web/tests/unit/aki-delta-golden.test.ts:28` | (x) confere ( ) não confere. Obs.: confere com observação. "ja o 09 está fora dos criterios porque a creatinina reduziu sugere avaliar o motivo da melhora e pensar em azotemia pre renal." Resultado escrito pelo dono para este caso: "Não atende ao critério: houve queda". Ver seção 7.1. |
 
 Notas sobre a saída:
 
@@ -50,12 +50,12 @@ Fonte clínica de todos os casos AC5: decisão D1 do dono (`docs/stories/ITER-00
 
 | ID | Espécie | Entrada | Saída do código hoje | Teste | Dono: confere / não confere / observação |
 |---|---|---|---|---|---|
-| AC5-01 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | creatinina 2,1 mg/dL; laudo imprime 0,5–1,8 mg/dL | acima da faixa do laudo | `web/tests/unit/clinical-reference-single-source.test.ts:56` | ( ) confere ( ) não confere. Obs.: |
-| AC5-02 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | ureia 85 mg/dL; laudo imprime 21–60 mg/dL | acima da faixa do laudo | `web/tests/unit/clinical-reference-single-source.test.ts:57` | ( ) confere ( ) não confere. Obs.: |
-| AC5-03 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | creatinina 1,2 mg/dL; laudo imprime 0,5–1,8 mg/dL | dentro da faixa do laudo | `web/tests/unit/clinical-reference-single-source.test.ts:58` | ( ) confere ( ) não confere. Obs.: |
-| AC5-04 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | creatinina 2,1 mg/dL; laudo sem faixa impressa | sem classificação | `web/tests/unit/clinical-reference-single-source.test.ts:59` | ( ) confere ( ) não confere. Obs.: |
-| AC5-05 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | ureia 85 mg/dL; laudo sem faixa impressa | sem classificação | `web/tests/unit/clinical-reference-single-source.test.ts:60` | ( ) confere ( ) não confere. Obs.: |
-| AC5-06 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | ureia 85 mg/dL; faixa 21–60 mg/dL vinda de catálogo do sistema, não do laudo | sem classificação (motivo: faixa não veio do laudo) | `web/tests/unit/clinical-reference-single-source.test.ts:62-73` | ( ) confere ( ) não confere. Obs.: |
+| AC5-01 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | creatinina 2,1 mg/dL; laudo imprime 0,5–1,8 mg/dL | acima da faixa do laudo | `web/tests/unit/clinical-reference-single-source.test.ts:56` | (x) confere ( ) não confere. Obs.: |
+| AC5-02 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | ureia 85 mg/dL; laudo imprime 21–60 mg/dL | acima da faixa do laudo | `web/tests/unit/clinical-reference-single-source.test.ts:57` | (x) confere ( ) não confere. Obs.: |
+| AC5-03 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | creatinina 1,2 mg/dL; laudo imprime 0,5–1,8 mg/dL | dentro da faixa do laudo | `web/tests/unit/clinical-reference-single-source.test.ts:58` | (x) confere ( ) não confere. Obs.: |
+| AC5-04 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | creatinina 2,1 mg/dL; laudo sem faixa impressa | sem classificação | `web/tests/unit/clinical-reference-single-source.test.ts:59` | (x) confere ( ) não confere. Obs.: confere com observação. "04, 05 e 06 conferem mas com observação, qdo o laudo não tiver valor de referencia usar os valores de referencia da literatura e mostrar a fonte na observação valores de referencia da literatura , o laboratorio não fornecer valores de referencia." Ver seção 7.2. |
+| AC5-05 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | ureia 85 mg/dL; laudo sem faixa impressa | sem classificação | `web/tests/unit/clinical-reference-single-source.test.ts:60` | (x) confere ( ) não confere. Obs.: confere com observação. "04, 05 e 06 conferem mas com observação, qdo o laudo não tiver valor de referencia usar os valores de referencia da literatura e mostrar a fonte na observação valores de referencia da literatura , o laboratorio não fornecer valores de referencia." Ver seção 7.2. |
+| AC5-06 | não se aplica: a função não recebe espécie (espécie não foi variável testada) | ureia 85 mg/dL; faixa 21–60 mg/dL vinda de catálogo do sistema, não do laudo | sem classificação (motivo: faixa não veio do laudo) | `web/tests/unit/clinical-reference-single-source.test.ts:62-73` | (x) confere ( ) não confere. Obs.: confere com observação. "04, 05 e 06 conferem mas com observação, qdo o laudo não tiver valor de referencia usar os valores de referencia da literatura e mostrar a fonte na observação valores de referencia da literatura , o laboratorio não fornecer valores de referencia." Ver seção 7.2. |
 
 Notas:
 
@@ -68,13 +68,13 @@ Estes testes não têm entrada clínica; garantem que nenhuma faixa fixa volte a
 
 | ID | O que o teste garante | Teste | Dono: confere / não confere / observação |
 |---|---|---|---|
-| T-01 | O catálogo antigo não exporta mais `CANINE_REF`, `FELINE_REF` nem `getRefForSpecies` | `web/tests/unit/clinical-reference-single-source.test.ts:17-21` | ( ) confere ( ) não confere. Obs.: |
-| T-02 | Rótulo e categoria de cada exame continuam existindo (só os números saíram) | `web/tests/unit/clinical-reference-single-source.test.ts:23-34` | ( ) confere ( ) não confere. Obs.: |
-| T-03 | O texto da calculadora de IRA diz "≥ 0,3 mg/dL" nas 3 menções e nunca "> 0,3 mg/dL" | `web/tests/unit/guardrails/referencias-clinicas.test.ts:19-30` | ( ) confere ( ) não confere. Obs.: |
-| T-04 | Nenhum arquivo do laboratório declara faixa `min: N, max: N` fora da biblioteca versionada | `web/tests/unit/guardrails/referencias-clinicas.test.ts:283-290` | ( ) confere ( ) não confere. Obs.: |
-| T-05 | A biblioteca de faixas segue em rascunho (`draft-awaiting-clinical-approval`) e nenhum código a usa | `web/tests/unit/guardrails/referencias-clinicas.test.ts:292-299` | ( ) confere ( ) não confere. Obs.: |
-| T-06 | O app nunca lê `exam_result_items` (tabela onde a função SQL antiga gravava um status calculado com faixas próprias; desde a ITER-002 nada chama essa função, ver seção 3.2) | `web/tests/unit/guardrails/referencias-clinicas.test.ts:301-312` | ( ) confere ( ) não confere. Obs.: |
-| T-07 | O arquivo do catálogo antigo não contém mais `min:` nem `max:` numéricos | `web/tests/unit/guardrails/referencias-clinicas.test.ts:469-476` | ( ) confere ( ) não confere. Obs.: |
+| T-01 | O catálogo antigo não exporta mais `CANINE_REF`, `FELINE_REF` nem `getRefForSpecies` | `web/tests/unit/clinical-reference-single-source.test.ts:17-21` | (x) confere ( ) não confere. Obs.: confere com observação. "T 01 CONFERE COM OBSERVAÇÃO: VAMOS UTILIZAR A FONTE QUE TE FORNECI AGORA A POUCO" (a primeira resposta foi "NÃO CONFERE"; o dono mudou a marca depois da explicação). Ver seção 7.3. |
+| T-02 | Rótulo e categoria de cada exame continuam existindo (só os números saíram) | `web/tests/unit/clinical-reference-single-source.test.ts:23-34` | (x) confere ( ) não confere. Obs.: confere com observação. "T 02 CONFERE COM OBSERVAÇÃO : A BIBLIOTECA DEVE UTILIZAR A REFERENCIA DA FONTE QUE FORNECI AGORA A POUCO QUER O ARQUIVO PARA VC SALVAR AI?" Ver seção 7.3. |
+| T-03 | O texto da calculadora de IRA diz "≥ 0,3 mg/dL" nas 3 menções e nunca "> 0,3 mg/dL" | `web/tests/unit/guardrails/referencias-clinicas.test.ts:19-30` | (x) confere ( ) não confere. Obs.: |
+| T-04 | Nenhum arquivo do laboratório declara faixa `min: N, max: N` fora da biblioteca versionada | `web/tests/unit/guardrails/referencias-clinicas.test.ts:283-290` | (x) confere ( ) não confere. Obs.: confere com observação. "4 CONFERE COM OBSERVAÇÃO (QUANDO OS VALORES DE REFERENCIA DO LABORATORIO FOREM DIFERENTES DA LITERATURA DEVEMOS COLOCAR UMA OBSERVAÇÃO PARA MOSTRAR QUE ESTA SENDO UTILIZADO O VALOR DE REFERENCIA FORNECIDO PELO LABORATORIO E QUE DIFERE DA FONTE QUE UTILIZAMOS" Ver seção 7.3. |
+| T-05 | A biblioteca de faixas segue em rascunho (`draft-awaiting-clinical-approval`) e nenhum código a usa | `web/tests/unit/guardrails/referencias-clinicas.test.ts:292-299` | (x) confere ( ) não confere. Obs.: confere com observação. "T 05 CONFERE COM OBSERVAÇÃO, ASSIM QUE VC APRESENTAR O RESULTADO DA BIBLIOTECA BASEADA NAS REFERENCIAS E FONTES QUE TE PASSEI EU CONFIRO E CONFIRMO PARA DESBLOQUEAR ELA." Ver seção 7.3. |
+| T-06 | O app nunca lê `exam_result_items` (tabela onde a função SQL antiga gravava um status calculado com faixas próprias; desde a ITER-002 nada chama essa função, ver seção 3.2) | `web/tests/unit/guardrails/referencias-clinicas.test.ts:301-312` | (x) confere ( ) não confere. Obs.: "6 CONFERE, QUERO GRAVAR APENAS OS NUMEROS NO HISTORICO NÃO INTERPRETAÇÕES" (registrada como "confere", a marca que o dono escreveu; o que muda no histórico está na B-137 do plano). Ver seção 7.3. |
+| T-07 | O arquivo do catálogo antigo não contém mais `min:` nem `max:` numéricos | `web/tests/unit/guardrails/referencias-clinicas.test.ts:469-476` | (x) confere ( ) não confere. Obs.: confere com observação. "T 07 CONFERE COM OBSERVAÇÃO OS VALORES DE REFERENCIA SÃO EXPRESSOS EM UM FAIXA DE NORMALIDADE NÃO SE TRATA DE MIN OU MAX E SIM DE FAIXA DE DISTRUIBIÇÃO NORMAL" Ver seção 7.3. |
 
 ## 3. Faixas de referência e regras
 
@@ -84,10 +84,10 @@ No `/lab` e na exportação do laboratório, só uma: **a faixa impressa no pró
 
 | ID | Regra | Código | Fonte no repositório | Dono: confere / não confere / observação |
 |---|---|---|---|---|
-| R-01 | Faixa que não veio do laudo não classifica | `web/src/lib/lab/canonical-observation.ts:129-131` | D1 e D4 (`docs/stories/ITER-001.integridade-dado-clinico.md:65`, `:68`) | ( ) confere ( ) não confere. Obs.: |
-| R-02 | Faixa sem texto impresso, sem um dos limites, ou com mínimo maior que o máximo não classifica | `web/src/lib/lab/canonical-observation.ts:132-144` | sem fonte clínica no repositório (regra de segurança do software) | ( ) confere ( ) não confere. Obs.: |
-| R-03 | Unidade do resultado diferente da unidade da faixa: não classifica (não converte) | `web/src/lib/lab/canonical-observation.ts:145-151` | sem fonte clínica no repositório (regra de segurança do software) | ( ) confere ( ) não confere. Obs.: |
-| R-04 | Abaixo se valor < mínimo; acima se valor > máximo; valor igual a um limite conta como dentro | `web/src/lib/lab/canonical-observation.ts:152-158` | sem fonte no repositório para a inclusão dos limites | ( ) confere ( ) não confere. Obs.: |
+| R-01 | Faixa que não veio do laudo não classifica | `web/src/lib/lab/canonical-observation.ts:129-131` | D1 e D4 (`docs/stories/ITER-001.integridade-dado-clinico.md:65`, `:68`) | (x) confere ( ) não confere. Obs.: confere com observação. "01 CONFERE COM OBSERVAÇÃO NESSE CASO USAR A FAIXA DA LITERATURA DA BIBLIOTECA" Ver seção 7.4. |
+| R-02 | Faixa sem texto impresso, sem um dos limites, ou com mínimo maior que o máximo não classifica | `web/src/lib/lab/canonical-observation.ts:132-144` | sem fonte clínica no repositório (regra de segurança do software) | ( ) confere (x) não confere. Obs.: "02 NÃO CONFERE NESSES CASOS VAMOS UTILIZAR A FONTE DA NOSSA BIBLIOTECA E COLOCAR A REFERENCIA" Ver seção 7.4. |
+| R-03 | Unidade do resultado diferente da unidade da faixa: não classifica (não converte) | `web/src/lib/lab/canonical-observation.ts:145-151` | sem fonte clínica no repositório (regra de segurança do software) | ( ) confere (x) não confere. Obs.: "R 03 NÃO CONFERE EU ACHO MELHOR A GENTE CONVERTER PARA MG /DL E UTILIZAR ESSA UNIDADE COMO PADRÃO SENDO NECESSARIA A CONVERSÃO DE µmol/L em mg/dL ANTES DE COLOCAR NA TABELA E FAZER AS ANALISES, ASSIM PADRONIZAMOS AS UNIDADES E FACILITA A INTERPRETAÇÃO E MINIZA O RISCO DE ERROS, QUERO FAZER O MESMO PARA CONVERTER O NITROGENIO UREICO (BUN) EM UREIA PARA EVITAR O RISCO DE COMPARAR UM COM OUTRO SEM CRITERIO VAMOS PADRONIZAR A REFERENCIA PARA UREIA E CONVERTER OS RESULTADO APRESENTADO EM BUN" Ver seção 7.4. |
+| R-04 | Abaixo se valor < mínimo; acima se valor > máximo; valor igual a um limite conta como dentro | `web/src/lib/lab/canonical-observation.ts:152-158` | sem fonte no repositório para a inclusão dos limites | (x) confere ( ) não confere. Obs.: |
 
 Nota: a planilha laboratorial gratuita (`/ferramentas/planilha-laboratorial`) não usa estas regras. Ela compara o valor com a faixa que o próprio usuário digitou, com limites inclusivos e sem conferir unidade (`web/src/lib/lab-free/reference-status.ts:74-84`; `docs/clinical/homologacao-clinica-checklist-2026-11-19.md:15`). Não faz parte dos golden cases da ITER-001.
 
@@ -114,14 +114,14 @@ O catálogo TypeScript antigo (ureia 21–60 cão e 42–64 gato; creatinina 0,5
 
 | ID | Regra | Valor no código | Código | Fonte no repositório | Dono: confere / não confere / observação |
 |---|---|---|---|---|---|
-| Δ-01 | Aumento mínimo que qualifica | 0,3 mg/dL | `web/src/lib/aki-grading.ts:29` | D2 (`docs/stories/ITER-001.integridade-dado-clinico.md:66`); citação IRIS AKI 2026 sem transcrição (`web/src/components/ferramentas/IRACalculator.tsx:29`) | ( ) confere ( ) não confere. Obs.: |
-| Δ-02 | Comparação | "maior ou igual" (≥) | `web/src/lib/aki-grading.ts:60` | D2 (`docs/stories/ITER-001.integridade-dado-clinico.md:66`) | ( ) confere ( ) não confere. Obs.: |
-| Δ-03 | Janela | até 48 h, inclusive 48 h | `web/src/lib/aki-grading.ts:30`, `:59` | D2 (`docs/stories/ITER-001.integridade-dado-clinico.md:66`) | ( ) confere ( ) não confere. Obs.: |
-| Δ-04 | Intervalo de 0 h ou negativo não qualifica | intervalo > 0 | `web/src/lib/aki-grading.ts:58` | sem fonte no repositório (regra de segurança do software) | ( ) confere ( ) não confere. Obs.: |
-| Δ-05 | Queda de creatinina não qualifica | Δ negativo nunca atinge 0,3 | `web/src/lib/aki-grading.ts:60` | D2 fala em "aumento" (`docs/stories/ITER-001.integridade-dado-clinico.md:66`) | ( ) confere ( ) não confere. Obs.: |
-| Δ-06 | Tolerância de arredondamento do computador | 1e-9 mg/dL | `web/src/lib/aki-grading.ts:36` | decisão de implementação (`docs/stories/ITER-001.integridade-dado-clinico.md:213`), sem fonte clínica | ( ) confere ( ) não confere. Obs.: |
-| Δ-07 | Texto mostrado ao usuário na calculadora | "aumento ≥ 0,3 mg/dL em 48h"; "(≥ 0,3 mg/dL / 48h)"; "critério de Δ ≥ 0,3 mg/dL / 48h" | `web/src/components/ferramentas/IRACalculator.tsx:37`, `:141`, `:329` | D2 (`docs/stories/ITER-001.integridade-dado-clinico.md:66`) | ( ) confere ( ) não confere. Obs.: |
-| Δ-08 | Unidade | o número é interpretado como mg/dL pelo nome do campo; não há verificação nem conversão de unidade (um valor digitado em µmol/L seria lido como mg/dL) | `web/src/lib/aki-grading.ts:11-12` | sem fonte no repositório para outra unidade; a equivalência em µmol/L citada em `docs/clinical/fontes-faixas-referencia-2026-12.md:102` não está no código | ( ) confere ( ) não confere. Obs.: |
+| Δ-01 | Aumento mínimo que qualifica | 0,3 mg/dL | `web/src/lib/aki-grading.ts:29` | D2 (`docs/stories/ITER-001.integridade-dado-clinico.md:66`); citação IRIS AKI 2026 sem transcrição (`web/src/components/ferramentas/IRACalculator.tsx:29`) | (x) confere ( ) não confere. Obs.: |
+| Δ-02 | Comparação | "maior ou igual" (≥) | `web/src/lib/aki-grading.ts:60` | D2 (`docs/stories/ITER-001.integridade-dado-clinico.md:66`) | (x) confere ( ) não confere. Obs.: |
+| Δ-03 | Janela | até 48 h, inclusive 48 h | `web/src/lib/aki-grading.ts:30`, `:59` | D2 (`docs/stories/ITER-001.integridade-dado-clinico.md:66`) | (x) confere ( ) não confere. Obs.: |
+| Δ-04 | Intervalo de 0 h ou negativo não qualifica | intervalo > 0 | `web/src/lib/aki-grading.ts:58` | sem fonte no repositório (regra de segurança do software) | (x) confere ( ) não confere. Obs.: confere com observação. "04 CONFERE COM OBSERVÇÃO O SISTEMA DEVE OBRIGAR A INSERÇÃO DO TEMPO DE INTERVALO E O 0 NÃO PODE SER ACEITO COMO INTERVALO VALIDO NESSA SITUAÇÃO" Ver seção 7.5. |
+| Δ-05 | Queda de creatinina não qualifica | Δ negativo nunca atinge 0,3 | `web/src/lib/aki-grading.ts:60` | D2 fala em "aumento" (`docs/stories/ITER-001.integridade-dado-clinico.md:66`) | (x) confere ( ) não confere. Obs.: |
+| Δ-06 | Tolerância de arredondamento do computador | 1e-9 mg/dL | `web/src/lib/aki-grading.ts:36` | decisão de implementação (`docs/stories/ITER-001.integridade-dado-clinico.md:213`), sem fonte clínica | (x) confere ( ) não confere. Obs.: confere com observação. "06 CONFERE COM OBSERVAÇÃO OS VALORES DEVEM SER COM DUAS CASAS DECIMAIS E O CRITERIO É ARRENDONDAR A PARTIR DA TERCEIRA CASA DECIMAL SEMPRE PARA BAIXO"; perguntado se vale para os valores digitados, para a diferença ou para os dois: "06 PARA OS DOIS"; perguntado se o AC4-03 continua qualificando: "SIM QUALIFICA". Ver seção 7.5. |
+| Δ-07 | Texto mostrado ao usuário na calculadora | "aumento ≥ 0,3 mg/dL em 48h"; "(≥ 0,3 mg/dL / 48h)"; "critério de Δ ≥ 0,3 mg/dL / 48h" | `web/src/components/ferramentas/IRACalculator.tsx:37`, `:141`, `:329` | D2 (`docs/stories/ITER-001.integridade-dado-clinico.md:66`) | (x) confere ( ) não confere. Obs.: |
+| Δ-08 | Unidade | o número é interpretado como mg/dL pelo nome do campo; não há verificação nem conversão de unidade (um valor digitado em µmol/L seria lido como mg/dL) | `web/src/lib/aki-grading.ts:11-12` | sem fonte no repositório para outra unidade; a equivalência em µmol/L citada em `docs/clinical/fontes-faixas-referencia-2026-12.md:102` não está no código | ( ) confere (x) não confere. Obs.: "08 NÃO CONFERE OS VALORES DIGITADOS EM µmol/L DEVEM SER CONVERTIDOS PARA MG/DL SEMPRE" Ver seção 7.5. |
 
 ### 3.4 Cortes de grau da IRA (contexto; fora das decisões D1 e D2)
 
@@ -202,10 +202,147 @@ Ao assinar, o dono declara que conferiu as linhas marcadas "confere" nas **seç�
 
 | Campo | Preenchimento |
 |---|---|
-| Data | |
-| Nome | |
-| CRMV | |
-| Decisão | ( ) aprova ( ) aprova com ressalvas ( ) não aprova |
-| AC5 "por espécie" (`docs/stories/ITER-001.integridade-dado-clinico.md:78`) | ( ) aceito que está atendido, porque a classificação não depende de espécie ( ) exijo golden cases por espécie |
-| Ressalvas (IDs das linhas e motivo) | |
-| Itens da seção 4 que o dono quer transformar em story | |
+| Data | 2026-12-13 |
+| Nome | Anderson de Castro Vieira (gravado com autorização do dono, dada no chat) |
+| CRMV | ES 0839 (gravado com autorização do dono, dada no chat) |
+| Decisão | (x) aprova ( ) aprova com ressalvas ( ) não aprova. Resposta literal: "1 aprova" |
+| AC5 "por espécie" (`docs/stories/ITER-001.integridade-dado-clinico.md:78`) | (x) aceito que está atendido, porque a classificação não depende de espécie ( ) exijo golden cases por espécie. Resposta literal: "2 aceito" |
+| Ressalvas (IDs das linhas e motivo) | O dono não ditou este campo. As ressalvas são as que ele escreveu linha a linha: "confere com observação" em AC4-07, AC4-08, AC4-09, AC5-04, AC5-05, AC5-06, T-01, T-02, T-04, T-05, T-07, R-01, Δ-04 e Δ-06; "não confere" em R-02, R-03 e Δ-08. O motivo de cada uma é o texto literal na célula da linha e na seção 7 |
+| Itens da seção 4 que o dono quer transformar em story | Todos (1 a 16). Resposta literal: "todos eles mas tambem ja traga as decisões que ja tinhamos registradas ate aqui" |
+
+## 7. Respostas do dono, transcritas do chat (2026-12-13)
+
+Registrado pelo orquestrador da sessão, conforme a "Decisão do `@po` sobre o registro da assinatura (B-03, F-09)" da story `ITER-001`. A única fonte são as mensagens do dono no chat da sessão; os blocos abaixo trazem o texto como ele escreveu, sem correção. As perguntas e explicações do orquestrador aparecem resumidas, fora dos blocos. Antes da conferência, o orquestrador verificou que `git diff 1097db7 origin/main` nos quatro arquivos da regra de parada do `@po` (`aki-grading.ts`, `canonical-observation.ts`, `aki-delta-golden.test.ts`, `clinical-reference-single-source.test.ts`) estava vazio (`origin/main` em `39552e2`) e rodou o comando da seção 5: 9 testes, 9 passando, 0 falhando.
+
+Nada do que o dono pediu aqui muda o código nesta entrega: as observações e os "não confere" viram linhas novas do plano de conclusão.
+
+### 7.1 Seção 2.1 (AC4-01 a AC4-09)
+
+Primeira resposta:
+
+```text
+1 confere , 2 confere, 3 confere, 4 confere, 5 confere, 6 confere, 7 precisa ajustar, 8 precisa ajustar e 9 precisa ajustar:
+Creatinina (mg/dL)	Intervalo	Δ (mg/dL)	Resultado do critério de aumento
+1,00 → 1,30	49 h	+0,30	Não avaliável por este par: intervalo > 48 h
+1,00 → 1,50	72 h	+0,50	Não avaliável por este par: intervalo > 48 h
+1,30 → 1,00	24 h	−0,30	Não atende ao critério: houve queda
+
+Para a calculadora: use a data e a hora reais das coletas, sem arredondar o intervalo. Se faltar horário e não der pra confirmar a janela, marque «intervalo indeterminado». Se houver uma coleta intermediária, avalie outro par válido em vez de estimar quando ocorreu a subida. O consenso recomenda usar o mesmo analisador nas dosagens seriadas. Em nenhum desses cenários a saída deve ser «IRA excluída».
+```
+
+O orquestrador perguntou qual marca vale para AC4-07, AC4-08 e AC4-09 ("confere com observação" ou "não confere"), informando o que o código faz hoje nesses casos. Segunda resposta, seguida da mesma tabela e do mesmo parágrafo "Para a calculadora" da primeira:
+
+```text
+confere com observação eu quero que a resposta seja não avaliavel (fora da janela de 48 horas).
+o problema e devido a coleta e intervalo e não porque o paciente não tem ira no 07 e no 08 so não da pra gente afirmar devido ao intervalo de coleta entre as amostras. ja o 09 está fora dos criterios porque a creatinina reduziu sugere avaliar o motivo da melhora e pensar em azotemia pre renal.
+```
+
+Na conferência da Δ-06 (seção 7.5), o orquestrador perguntou se o AC4-03 (0,90 → 1,20 em 48 h) continua "confere", isto é, deve qualificar. Resposta:
+
+```text
+SIM QUALIFICA
+```
+
+### 7.2 Seção 2.2 (AC5-01 a AC5-06)
+
+```text
+01, 02, 03 conferem
+04, 05 e 06 conferem mas com observação, qdo o laudo não tiver valor de referencia usar os valores de referencia da literatura e mostrar a fonte na observação valores de referencia da literatura , o laboratorio não fornecer valores de referencia.
+```
+
+### 7.3 Seção 2.3 (T-01 a T-07)
+
+Primeira resposta:
+
+```text
+01 NÃO CONFERE PRECISAMOS SIM DE UMA REFERENCIA NA NOSSA BIBLIOTECA PARA UTILIZAR QDO O LABORATORIO NÃO USAR A DELE USA A LITERATURA PARA ENCONTRAR ESSA FAIXA DE REFERENCIA SE PRECISAR TE ENVIO AQUI A FAIXA DE REFERENCIA E VOCE ANEXA A FONTE 
+2 NÃO ENTENDI O QUE SIGNIFICA ISSO, O QUE E ROTULO E O QUE CATEGORIA DE CADA EXAME E PORQUE OS NUMEROS SAIRAM? ME EXPLICA MELHOR ISSO.
+3 CONFERE
+4 CONFERE COM OBSERVAÇÃO (QUANDO OS VALORES DE REFERENCIA DO LABORATORIO FOREM DIFERENTES DA LITERATURA DEVEMOS COLOCAR UMA OBSERVAÇÃO PARA MOSTRAR QUE ESTA SENDO UTILIZADO O VALOR DE REFERENCIA FORNECIDO PELO LABORATORIO E QUE DIFERE DA FONTE QUE UTILIZAMOS 
+5 NÃO SEI TE DIZER SE CONFERE OU NAO CONFERE ME EXPLICA MELHOR SOBRE ISSO
+6 CONFERE, QUERO GRAVAR APENAS OS NUMEROS NO HISTORICO NÃO INTERPRETAÇÕES 
+7 NÃO SEI DO QUE SE TRATA ME EXPLICA MELHOR SOBRE ESSA QUESTÃO
+```
+
+O orquestrador explicou T-01, T-02, T-05 e T-07 com o que está no repositório (a T-01 trava só o catálogo antigo sem fonte, não a biblioteca versionada) e perguntou de novo as quatro marcas. Segunda resposta:
+
+```text
+01 VAMOS USAR ESSA LITERATURA COMO REFERENCIA PARA BIOQUIMICA SERICA QUANDO NÃO HOUVER O VALOR DE REFERENCIA DO LABORATORIO E QUANDO OS VALORES DA REFERENCIA DO LABORATORIO FOREM DIFERENTES DEVEMOS SINALIZAR ESSA OBSERVAÇÃO, SEGUE A CITAÇÃO DA FONTE:
+KANEKO, J. J.; HARVEY, J. W.; BRUSS, M. L. (ed.). Clinical biochemistry of domestic animals. 6. ed. San Diego: Academic Press, 2008. 928 p. ISBN 978-0-12-370491-7.
+
+ESSA SERA A FONTE DE REFERENCIA MESTRA PARA USAR NA BIBLIOTECA QUANDO NÃO TIVERMOS O VALOR DE REFENCIA DO LABORATORIO
+```
+
+A mensagem não trazia marca; o orquestrador perguntou de novo. O dono perguntou sobre a T-02:
+
+```text
+T 02 CERTO MAS ISSO SERVE PARA QDO O EXAME NÃO FOI REALIZADO OU O RESULTADO NÃO FOI APRESENTADO NÉ DAI FICA EM BRANCO O VALOR MAS PERMANECEM OS ROTULOS E CATEGORIAS CORRETO?
+```
+
+O orquestrador respondeu que a T-02 não testa isso (ela garante que a lista de exames manteve rótulo e categoria depois de as faixas saírem) e que o comportamento da tela para exame sem resultado não foi conferido. Resposta final:
+
+```text
+T 01 CONFERE COM OBSERVAÇÃO: VAMOS UTILIZAR A FONTE QUE TE FORNECI AGORA A POUCO
+T 02 CONFERE COM OBSERVAÇÃO : A BIBLIOTECA DEVE UTILIZAR A REFERENCIA DA FONTE QUE FORNECI AGORA A POUCO QUER O ARQUIVO PARA VC SALVAR AI?
+T 05 CONFERE COM OBSERVAÇÃO, ASSIM QUE VC APRESENTAR O RESULTADO DA BIBLIOTECA BASEADA NAS REFERENCIAS E FONTES QUE TE PASSEI EU CONFIRO E CONFIRMO PARA DESBLOQUEAR ELA.
+T 07 CONFERE COM OBSERVAÇÃO OS VALORES DE REFERENCIA SÃO EXPRESSOS EM UM FAIXA DE NORMALIDADE NÃO SE TRATA DE MIN OU MAX E SIM DE FAIXA DE DISTRUIBIÇÃO NORMAL
+```
+
+Sobre o arquivo oferecido na T-02: o orquestrador respondeu para não enviar o arquivo agora e que a obra não será gravada no repositório, que é público. Nenhum número da fonte citada foi trazido para o repositório nesta entrega.
+
+### 7.4 Seção 3.1 (R-01 a R-04)
+
+```text
+01 CONFERE COM OBSERVAÇÃO NESSE CASO USAR A FAIXA DA LITERATURA DA BIBLIOTECA
+02 NÃO CONFERE NESSES CASOS VAMOS UTILIZAR A FONTE DA NOSSA BIBLIOTECA E COLOCAR A REFERENCIA
+R 03 NÃO CONFERE EU ACHO MELHOR A GENTE CONVERTER PARA MG /DL E UTILIZAR ESSA UNIDADE COMO PADRÃO SENDO NECESSARIA A CONVERSÃO DE µmol/L em mg/dL ANTES DE COLOCAR NA TABELA E FAZER AS ANALISES, ASSIM PADRONIZAMOS AS UNIDADES E FACILITA A INTERPRETAÇÃO E MINIZA O RISCO DE ERROS, QUERO FAZER O MESMO PARA CONVERTER O NITROGENIO UREICO (BUN) EM UREIA PARA EVITAR O RISCO DE COMPARAR UM COM OUTRO SEM CRITERIO VAMOS PADRONIZAR A REFERENCIA PARA UREIA E CONVERTER OS RESULTADO APRESENTADO EM BUN
+R 04 CONFERE
+```
+
+O dono não escreveu que R-02 ou R-03 bloqueiam a story.
+
+### 7.5 Seção 3.3 (Δ-01 a Δ-08)
+
+Primeira resposta:
+
+```text
+01 CONFERE
+02 CONFERE
+03 CONFERE
+04 CONFERE COM OBSERVÇÃO O SISTEMA DEVE OBRIGAR A INSERÇÃO DO TEMPO DE INTERVALO E O 0 NÃO PODE SER ACEITO COMO INTERVALO VALIDO NESSA SITUAÇÃO
+05 CONFERE
+06 CONFERE COM OBSERVAÇÃO OS VALORES DEVEM SER COM DUAS CASAS DECIMAIS E O CRITERIO É ARRENDONDAR A PARTIR DA TERCEIRA CASA DECIMAL SEMPRE PARA BAIXO
+```
+
+O orquestrador pediu as marcas de Δ-07 e Δ-08 e perguntou se o arredondamento da Δ-06 vale para os valores digitados, para a diferença calculada ou para os dois. Segunda resposta:
+
+```text
+06 PARA OS DOIS
+07 CONFERE
+08 NÃO CONFERE OS VALORES DIGITADOS EM µmol/L DEVEM SER CONVERTIDOS PARA MG/DL SEMPRE
+```
+
+O dono não escreveu que Δ-08 bloqueia a story. A confirmação do AC4-03 ("SIM QUALIFICA") está na seção 7.1.
+
+### 7.6 Seções 3.2 e 3.4 (mostradas como contexto, fora da assinatura)
+
+```text
+NOS VAMOS PRECISAR MODIFICAR ESSA TABELAS E AJUSTAR A LITERATURA E NOVAS DECISÃOES QUE REPASSAMOS AGORA A POUCO MAS QUE FICARAM PARA UM PROXIMO STORY, PORQUE TEMOS DIVERGENCIAS ENTRE AS LITERATURAS QUE EU USO E AS TABELAS QUE VC ME MOSTROU AGORA
+```
+
+### 7.7 Seção 4 (mostrada como contexto) e seção 6
+
+Pergunta: quais itens da seção 4, de 1 a 16, viram story.
+
+```text
+todos eles mas tambem ja traga as decisões que ja tinhamos registradas ate aqui
+```
+
+Perguntas: 1, decisão geral; 2, AC5 "por espécie"; 3, como a assinatura fica gravada no repositório, que é público (com nome e CRMV, só com nome, ou sem nome e sem CRMV).
+
+```text
+1 aprova
+2 aceito
+3 Anderson de Castro Vieira
+CRMV ES 0839
+```

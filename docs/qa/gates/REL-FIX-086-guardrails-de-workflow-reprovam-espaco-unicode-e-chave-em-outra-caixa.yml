@@ -1,0 +1,252 @@
+schema: 1
+storyId: REL-FIX-086
+story: 'REL-FIX-086'
+title: 'Guardrails de workflow: espaço Unicode que o YAML não lê como espaço, chave em outra caixa e as lacunas de teste da REL-FIX-079 (só teste, item B-126)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS com retorno: pede a iteração 2 do @dev pela regra de parada da story (item 1, frase que vai para o main e
+  fica falsa). Todo o resto foi conferido por execução própria e está certo: gate local verde (lint 0, typecheck 0,
+  npm test 2528/2528 com "Piso de cobertura: OK.", base 39552e2 remedida em 2455/2455, +73; check:migrations PASS);
+  diff só no arquivo de teste e na story, 243 linhas + e 4 -, exatamente as quatro da D2; os 544 nomes da base
+  presentes, sem repetição; textos K1 a K9, M1, M2, nomes de teste e mensagens de asserção letra a letra iguais aos da
+  story; vermelho antes do verde 59/617 pelo motivo certo; 19 mutantes da tabela com a mesma contagem da story (MC13
+  vivo, equivalente); 0 caractere invisível literal; os 7 workflows passam. O achado SEC-RF86-01 (low, classe da
+  SEC-RF79-02): a chave em outra caixa escrita como chave explícita com comentário de fim de linha ("? NODE-VERSION
+  # c" e ": '18.0.0'" embaixo, depois de node-version: '22.18.0') deixa o arquivo 617/617 na cabeça e 544/544 na
+  base, e PyYAML 6.0.3, libyaml e yaml 2.9.0 leem duas chaves. O C1 (item (x)) diz que caseKeyProblems reprova "em
+  todo workflow" a chave em outra grafia "com ou sem aspas e como `? chave`", e a lista do "NÃO é lido" não traz essa
+  forma: frase desmentida por medição. Conserto de uma expressão regular (medido: aceitar o comentário depois do nome
+  não deixa nenhum dos 617 testes vermelho) ou declarar o limite no C1 e no K5; a escolha cabe ao @po.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-14T12:40:00Z'
+base: 39552e2
+head: f9b5c1b
+branch: 'local/b126 (worktree wt-b126, sobre 39552e2, origin/main com o PR 157); sem push, sem PR'
+commits_reviewed: >-
+  8d94e53 (story Draft), 77bbd03 (story validada), 5386c81 (teste) e f9b5c1b (story InReview, Dev Agent Record).
+story_status_transition: >-
+  [AUTO-DECISION] Status da story não alterado (InReview): o @qa só preenche QA Results e o Change Log (motivo:
+  instrução da missão). Com o retorno, a story volta ao @dev para a iteração 2 depois da decisão do @po sobre o
+  conserto (regex ou limite declarado).
+attribution_note: >-
+  [AUTO-DECISION] O pedido trazia anexos de outras skills (diagnóstico SYNAPSE, CodeRabbit, checklist-runner) que não
+  fazem parte da missão de gate → não executados (motivo: fora da missão; a CLI do CodeRabbit só existe no WSL do
+  dono).
+
+environment:
+  node: 'v22.23.5'
+  leitores: >-
+    PyYAML 6.0.3 com o leitor em Python (SafeLoader) e com o libyaml (CSafeLoader), e o pacote yaml 2.9.0 de
+    web/node_modules (parseDocument, toJS), só em scripts de sonda do @qa, fora da pasta de guardrails. O python3 -I
+    desta máquina carrega o PyYAML 6.0.1 do sistema, sem libyaml (deu os mesmos totais nas 36 formas); por isso as
+    leituras com 6.0.3 e libyaml rodaram sem -I, sobre entradas JSON geradas pelo próprio @qa.
+  copias: >-
+    git archive de f9b5c1b (gate, sondas no ci.yml e mutantes, em cópias separadas) e de 39552e2 (gate da base e
+    sondas), fora da árvore, web/node_modules por link só nas cópias. Formas postas só no ci.yml das cópias e
+    restauradas a cada caso (comparação de conteúdo no fim); mutantes por trecho único com contagem 1 conferida por
+    script, arquivo isolado rodado inteiro com limite de 300 s, restaurado e conferido por SHA-256. Nada foi alterado
+    na árvore além deste gate e da seção QA Results e do Change Log da story.
+
+gates_run_by_qa:
+  lint: 'exit 0 (npm run lint da raiz da cópia da cabeça: eslint src/ scripts/ tests/).'
+  typecheck: 'exit 0 (npm run typecheck: tsc --noEmit).'
+  test: '2528/2528 (fail 0, cancelled 0, skipped 0, todo 0), "Piso de cobertura: OK.".'
+  base: '39552e2 remedida pelo @qa: npm test 2455/2455, "Piso de cobertura: OK."; +73.'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s)".'
+  arquivo_isolado: 'cabeça 617/617; base 544/544.'
+  pasta_guardrails: 'cabeça 997/997; base 924/924.'
+
+diff_scope: >-
+  git diff --stat 39552e2 HEAD: só web/tests/unit/guardrails/ci-workflows.test.ts e a story; nada em .github/,
+  web/src, supabase/ nem .aiox-core/. git diff -U0 do arquivo de teste: 243 linhas + e 4 -, nos hunks -13, -840,
+  -2450 e -2475; as quatro linhas - são, letra a letra, o "antes" da D2 (workflowFiles com o filtro, comentário da
+  shellValue, CONTINUATION_BREAKS com 'g', workflowContinuationProblems sem o parâmetro files), e o C1 entra só como
+  inserção depois da linha 787; nenhuma das quatro está dentro de test(. Nomes de teste (saída TAP do arquivo
+  isolado): base 544, cabeça 617, 0 repetido, 0 nome da base ausente. Nenhum skip, todo nem only. Os blocos ts da
+  story (trocas 1 a 3, bloco do fim, C1 e C2) estão no arquivo como trechos contíguos, e K1 a K9 também;
+  UNICODE_SPACE_FIX e CASE_KEY_FIX concatenados são iguais a M1 e M2; os 9 nomes de teste soltos e as 16 mensagens
+  de asserção da story estão no arquivo (conferido por script).
+
+red_green:
+  vazio: 'unicodeSpaceProblems e caseKeyProblems devolvendo []: 56/617 (50 burlas e 4 falsos positivos, todos por "nenhuma linha acusada", nenhum pela asserção de guards; 2 mensagens por "Missing expected exception"); 0 teste antigo vermelho.'
+  t3: 'o vazio mais CONTINUATION_BREAKS, workflowContinuationProblems e a linha 13 como na base: 59/617, igual à story (AC3 50, AC5 4, AC6 3, AC8 2: o do .yaml por deepEqual e o do filtro por ReferenceError); ficam verdes os 10 controles, os 2 dos 7 workflows, o da shellValue e o do Q13.'
+  verde: 'cabeça 617/617.'
+
+mutations:
+  resumo: >-
+    27 aplicados um por vez no arquivo isolado (617 testes): 19 da tabela da story e 8 próprios. Nenhum timeout.
+  da_tabela: >-
+    MU1 4, MU2 10, MU11 1, MU16 1, MC3 17, MC5 1, MC6 1 (nv-chave-explicita), MC7 1, MC8 3, MC14 3, MS1 2, MS2 54,
+    MM1 1, MQ9 1, MQ13 1, MQ13b 1, MQ17 1, MQ17b 1 (de 617): mortos, cada um com a contagem e o primeiro teste da
+    tabela da story. MC13 0/617: vivo, equivalente (node_version não está em CASE_KEY_NAMES). Os trechos são do @qa,
+    escritos a partir da coluna "Mutação" (o mut.json do @po não foi usado).
+  proprios_do_qa:
+    mortos: 'QA2 YAML_NOT_SPACE_ALL sem a flag g (1); QA3 chars só com o primeiro rótulo (1); QA6 sem a aspa de fecho (1, pc-entre-aspas); QA8 rótulo <U+...> em minúsculas (20).'
+    QA1_equivalente: 'VIVO 0/617, equivalente provado: dividir por /\r?\n/ em unicodeSpaceProblems só tira o CR do fim da linha, que não está nos 18 e que o trim() já apaga do texto; as linhas e os números são os mesmos.'
+    QA5_lacuna: 'VIVO 0/617: em caseKeyProblems, cortar a 120 antes de aparar; nenhuma linha acusada de chave passa de 120 caracteres nas fontes. Lacuna de cobertura sem frase falsa (TEST-RF86-01).'
+    QA7_lacuna: 'VIVO 0/617: recuo da chave só por espaço (sem TAB); nenhuma fonte com TAB no recuo. O código acusa (o AC2 manda); com TAB no recuo PyYAML e libyaml recusam (ScannerError) e o yaml 2.9.0 lê duas chaves com 1 erro. Lacuna de cobertura (TEST-RF86-01).'
+    QA4_conserto: 'Não é mutante, é a prova do conserto do SEC-RF86-01: CASE_KEY aceitando "#" depois do nome deixa 0/617 vermelho (nenhum teste de hoje contraria o conserto).'
+
+ataques:
+  leitores_refeitos: >-
+    As 36 formas da tabela (1) da story (pc e nv, cada um dos 18 antes de "#"), lidas pelo @qa: yaml 2.9.0 lê o texto
+    nas 36, sem erro; PyYAML 6.0.3 em Python e com libyaml leem o texto em 32 e recusam 4 (U+000B e U+000C). TAB antes
+    de "#": yaml 2.9.0 e libyaml leem o literal, PyYAML em Python dá ScannerError (pc e shell:). shell: bash com
+    U+00A0 e "# c": os três leem o texto inteiro. Chaves com U+0131, U+017F, U+FB05, U+FB06, maiúsculas e mistura com
+    U+017F: os três leem duas chaves. Batem com o C1, o K3 e o M2.
+  classe_a_espaco_unicode: >-
+    /\s/ sobre 0 a 0x10FFFF no Node 22.23.5: 25 pontos de código; menos espaço, TAB, LF, CR, U+2028, U+2029 e U+FEFF,
+    os 18 de YAML_NOT_SPACE (U+180E, U+0085, U+200B, U+2060 e U+00AD não casam). Burlas do @qa no ci.yml da cópia,
+    todas acusadas pelo REL-FIX-086 (AC7): U+3000 entre "persist-credentials:" e "false"; U+000C no fim de
+    "node-version: 22.18.0" (sem "#"; o trim() do G3 aceitaria); U+2007 abrindo o recuo de node-version; U+1680 antes
+    de "#" num shell: por passo do e2e-public; U+205F antes de "#" em defaults.run.shell; U+00A0 depois da aspa de
+    fecho de node-version. 0 burla da classe (i).
+  classe_b_grafia_da_chave: >-
+    Varredura de 0x80 a 0x10FFFF: os únicos pontos de código cujo toUpperCase só tem letras dos dois nomes são U+00DF
+    (dá SS, que os nomes não têm em sequência), U+0131, U+017F, U+FB05 e U+FB06, todos \p{L}; o K de Kelvin (U+212A)
+    não muda com toUpperCase (só o toLowerCase dá k, e os nomes não têm k): fora da classe. Burlas do @qa acusadas:
+    chave explícita entre aspas simples com U+017F no lugar dos dois "s" de persist; persi, U+FB05 e
+    "-credentials: true"; PERSI, U+017F e "T-CREDENTIALS: true"; a chave node-vers, U+0131 e "on" entre aspas duplas
+    com espaço antes do ":"; Persist-Credentials com TAB depois do ":". 0 burla da forma que o AC2 lê (ii).
+  fora_da_forma_do_AC2: >-
+    "? PERSIST-CREDENTIALS # c" e ": true" depois de persist-credentials: false; "? NODE-VERSION # c" e
+    ": '18.0.0'" depois de node-version: '22.18.0'; a chave explícita entre aspas simples com U+0131 seguida de
+    "# c". Cabeça 617/617 nas três, base 544/544 nas duas primeiras; PyYAML 6.0.3, libyaml e yaml 2.9.0 leem duas
+    chaves, sem erro (SEC-RF86-01). Chave em escalar dobrado ("? >-" e PERSIST-CREDENTIALS embaixo): acusada
+    (REL-FIX-073 e REL-FIX-086). Chave explícita em duas linhas ("? PERSIST-" e "CREDENTIALS"): passa, mas os três
+    leem "PERSIST- CREDENTIALS" (não é a chave): não é burla.
+  b_123_conferida: >-
+    shell: bash seguido de CR, U+2028 ou U+2029 e "# c", num passo novo do e2e-public (depois do setup-node) e em
+    defaults.run: base 544/544 e cabeça 617/617 nas seis; yaml 2.9.0 lê "bash" com o separador e o comentário (com
+    CR, "bash" e CR, 1 erro); PyYAML 6.0.3 e libyaml leem "bash". U+0085 no mesmo lugar já reprova (G5 no passo,
+    REL-FIX-002 em defaults.run). O texto proposto para a linha B-123 descreve o que de fato passa hoje.
+  fora_do_conjunto_conferido: >-
+    No ci.yml da cópia da cabeça, antes de "#" nas linhas 42 (pc) e 47 (nv): U+200B, U+2060, U+180E e U+00AD
+    reprovam (G2 ou G3 entre os vermelhos); CR, U+2028 e U+2029 reprovam pelo REL-FIX-079 (AC4); U+FEFF pelo
+    REL-FIX-073; U+0085 reprova (G2 e G3; na janela do REL-FIX-079 por leitura do código, DUP_KEY_BREAK).
+  falso_positivo: >-
+    Os 7 workflows reais passam os dois testes do AC7 (617/617, 0 achado). Mensagens reais, com a forma no ci.yml da
+    cópia: ".github/workflows/ci.yml:48: node-version: '22.18.0'<U+00A0># c (<U+00A0>)" e, para a ligadura, a linha
+    43 com a chave como escrita entre aspas no fim; cada uma seguida do conserto uma vez; dizem arquivo, linha,
+    caractere ou chave e conserto.
+
+ac_trace:
+  AC1: 'CUMPRIDO. Linha física por LF, 18 caracteres, rótulos em caixa alta, distintos e em ordem; MU1, MU2, MU11, MU16, QA2, QA3, QA8 mortos; QA1 equivalente.'
+  AC2: 'CUMPRIDO no que define (recuo, ? e aspa opcionais, letras e hífens, aspa, : ou fim); MC3, MC5, MC6, MC7, MC8, MC14, QA6 mortos, MC13 equivalente. A forma com comentário fica de fora do AC2 e é negada pelo C1: SEC-RF86-01.'
+  AC3: 'CUMPRIDO. 50 burlas dentro da fonte, guards aceitos hoje (vazio: 54 por "nenhuma linha acusada", 0 por guards); shell-NBSP verde.'
+  AC4: 'CUMPRIDO. 10 controles passam.'
+  AC5: 'CUMPRIDO. 4 falsos positivos fixados; 0 nos 7 workflows.'
+  AC6: 'CUMPRIDO. Três testes; MU11, MM1, MQ9 mortos; mensagens reais conferidas.'
+  AC7: 'CUMPRIDO. 0 achado nos 7 workflows; MC3 morto.'
+  AC8: 'CUMPRIDO. MQ13, MQ13b, MQ17, MQ17b mortos.'
+  AC9: 'NÃO CUMPRIDO só no C1 e no K5: textos letra a letra iguais aos da story, mas o C1 (e o K5, que remete aos limites do item (x)) afirma a reprovação de "? chave" que a medição desmente (SEC-RF86-01). Os demais textos conferidos e não desmentidos.'
+  AC10: 'CUMPRIDO. 243 + e 4 -, as da D2; 544 nomes; 617, 997, 2528.'
+  AC11: 'CUMPRIDO. Imports node:assert/strict, node:fs, node:path, node:test, sem mudança; guardrails-sem-import verde dentro da pasta (997/997).'
+  AC12: 'CUMPRIDO. Diff só no teste e na story; 0 caractere invisível literal no teste, na story e neste gate (varredura Python: Cc fora o LF, Cf, Zl, Zp, Zs fora o U+0020, CR); sem PII.'
+  AC13: 'CUMPRIDO no worktree: lint 0, typecheck 0, npm test 2528/2528 = 2455 + 73, "Piso de cobertura: OK.". CI do PR não rodado.'
+
+seven_checks:
+  1_codigo: 'OK. Detectores curtos, por acréscimo; as quatro trocas são as da D2.'
+  2_testes: 'CONCERNS (low). 19 de 19 mutantes da tabela com a contagem da story; 2 lacunas próprias low (QA5, QA7).'
+  3_acs: 'CONCERNS. AC1 a AC8 e AC10 a AC13 cumpridos; AC9 com uma frase do C1 desmentida (SEC-RF86-01).'
+  4_regressao: 'OK. 544 testes antigos com os mesmos nomes e verdes; suíte inteira verde.'
+  5_desempenho: 'N/A. Só teste (arquivo isolado em cerca de 1 s).'
+  6_seguranca: 'CONCERNS. SEC-RF79-01 fechada na classe (i); SEC-RF79-02 fechada na forma do AC2 e aberta na chave explícita com comentário (SEC-RF86-01, low, teórico). Como o runner do GitHub Actions lê as formas: não conferido.'
+  7_documentacao: 'CONCERNS. C1 e K5 com a frase do SEC-RF86-01; Dev Agent Record bate com o medido.'
+
+stop_rule_application:
+  SEC-RF86-01: >-
+    PEDE ITERAÇÃO (item 1 da regra: frase que vai para o main e fica falsa, desmentida por medição). Não é o item 4
+    (ii), porque a forma tem comentário e o AC2 lê só ":" ou fim; mas o C1 promete reprovar "em todo workflow" a
+    chave "como `? chave`" e a lista do "NÃO é lido" não declara a exceção.
+  TEST-RF86-01: 'NÃO PEDE ITERAÇÃO (item 1 do "não pede": cobertura que falta, sem frase falsa). Pendência do gate; pode entrar na iteração 2 se o @po quiser, sem linha nova no plano.'
+  INFO-RF86-01: 'NÃO PEDE ITERAÇÃO (equivalentes e observações).'
+  B-123: 'NÃO PEDE ITERAÇÃO (burla de outra classe, item 4 do "não pede"): texto da linha B-123 conferido por execução; vai para o plano como proposto.'
+
+issues:
+  - id: SEC-RF86-01
+    severity: low
+    category: security
+    owner: '@po (escolha do conserto) e @dev (iteração 2)'
+    blocking: true
+    status: open
+    finding: >-
+      caseKeyProblems lê o nome seguido de aspa opcional, espaços e ":" ou fim de linha (CASE_KEY). A chave explícita
+      com comentário de fim de linha não casa: "? NODE-VERSION # c" e ": '18.0.0'" depois de node-version: '22.18.0'
+      (ci.yml:47 da cópia), ou "? PERSIST-CREDENTIALS # c" e ": true" depois de persist-credentials: false (ci.yml:42),
+      ou a mesma forma entre aspas com U+0131: cabeça 617/617, base 544/544; PyYAML 6.0.3, libyaml e yaml 2.9.0 leem
+      duas chaves, sem erro. O C1 diz que o teste reprova, em todo workflow, a chave em outra grafia "com ou sem aspas
+      e como `? chave`", e o K5 remete aos limites do item (x), que não trazem esta forma. Efeito no runner não
+      conferido (como o SEC-RF79-02).
+    recommendation: >-
+      Opção A (falha fechada, recomendada): CASE_KEY passa a aceitar comentário depois do nome, por exemplo trocar o
+      fim da expressão por (?:[ \t]*(?::|$)|[ \t]+#) (o "#" colado ao nome é parte do escalar para o YAML, por isso
+      [ \t]+); fontes B de chave explícita com comentário (pc e nv) e um mutante que derrube a alternativa; o C1 e o
+      AC2 passam a citar a forma. Medido: aceitar "#" depois do nome deixa 0/617 vermelho. Opção B: declarar o limite
+      no C1 e manter a forma aberta. Qualquer uma muda texto exato e contagem (decisão do @po antes do @dev).
+  - id: TEST-RF86-01
+    severity: low
+    category: tests
+    owner: '@po (incluir ou não na iteração 2)'
+    blocking: false
+    status: open
+    finding: 'Mutantes próprios vivos, não equivalentes: QA5 (caseKeyProblems corta a 120 antes de aparar; nenhuma fonte com linha de chave longa) e QA7 (recuo da chave sem TAB; nenhuma fonte com TAB no recuo, que o yaml 2.9.0 lê como duas chaves com 1 erro).'
+    recommendation: 'Uma fonte B com TAB no recuo da chave em outra caixa e um caso de mensagem de chave com mais de 120 caracteres; ou deixar como pendência.'
+  - id: INFO-RF86-01
+    severity: info
+    category: tests
+    owner: '-'
+    blocking: false
+    status: open
+    finding: >-
+      QA1 e MC13 equivalentes. O K de Kelvin fica fora da classe (prova por varredura). A primeira frase de M1 explica a
+      regra pelo caso medido; para U+00A0 depois de uma aspa de fecho (node-version: '22.18.0', U+00A0, "# c"), o
+      PyYAML e o libyaml recusam e o yaml 2.9.0 lê o literal com 1 erro: a regra acusa do mesmo jeito (falha fechada),
+      e a frase não promete nada sobre essa forma. Nota do @dev sobre o MC6 sem contagem na primeira passada: aqui
+      1/617 na primeira execução.
+    recommendation: 'Nenhuma ação.'
+
+conditions:
+  - id: COND-RF86-01
+    owner: '@po / @dev'
+    blocking: true
+    status: open
+    condition: 'Iteração 2 do SEC-RF86-01 (opção A ou B), com novo gate do @qa; números (617, 997, 2528, 243 +) remedidos.'
+  - id: COND-RF86-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Depois do gate da iteração 2: branch rebaseada sobre o main do dia, gate local refeito, CI do PR verde com o
+      total do "Quality Gates" igual à base do main mais os testes novos e "Piso de cobertura: OK."; .github/ e
+      web/src sem diff no PR.
+
+not_executed:
+  - 'CI do PR, rebase, E2E, build e check:predeploy: não rodados.'
+  - 'Os 21 mutantes da tabela fora dos 19 escolhidos (MU3 a MU10, MU12 a MU15, MU18, MU19, MC1, MC2, MC4, MC9, MC10, MC12, MQ17c): não refeitos pelo @qa.'
+  - 'Mutantes rodados só no arquivo isolado; suíte inteira, eslint e tsc por mutante: não.'
+  - 'Como o runner do GitHub Actions lê as formas (espaço Unicode, chave em outra grafia, chave explícita com comentário, separador no shell:) e qual valor entrega às ações: não conferido. Código do actions/checkout e do actions/setup-node: não relido.'
+  - 'Comparação em massa (formas geradas): não feita nesta revisão.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão; não executados.'
+
+next_steps:
+  - '@po: escolher A ou B para o SEC-RF86-01 (e se o TEST-RF86-01 entra), com texto exato.'
+  - '@dev: iteração 2; @qa: gate da iteração 2.'
+  - 'Orquestrador: depois do gate da iteração 2, usar closure_proposals (números e estado da B-126 atualizados).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano. Cada linha tem 6 colunas e exatamente 7 barras verticais,
+    numa linha física (conferido por script). Partem do texto atual das linhas 173 (B-123) e 176 (B-126) de
+    docs/plano-conclusao-2026-12.md do worktree. Na B-126: estado no começo da descrição, como pedido, mais as nove
+    trocas do @po ("Texto proposto para o plano" da story), com uma adaptação: "(Ready, validada" virou "(validada",
+    porque o estado já diz implementada. Como o gate pede iteração 2, a linha só vale depois do gate dela: trocar
+    "CONCERNS com retorno, cabeça f9b5c1b, iteração 2 ... pedida" pelo resultado e remedir 617, 997, 2528, 243 e 73.
+    A B-123 é o texto do @po sem mudança, conferido por execução (ataques.b_123_conferida).
+  linha_b_126: |-
+    | B-126 | **Implementada em 2026-12-14, aguardando CI do PR e merge** (story `REL-FIX-086`, GO 9/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-086-guardrails-de-workflow-reprovam-espaco-unicode-e-chave-em-outra-caixa.yml`: CONCERNS com retorno, cabeça `f9b5c1b`, iteração 2 do `@dev` pedida pelo achado SEC-RF86-01 (a chave em outra caixa como `? chave` com comentário de fim de linha, por exemplo `? NODE-VERSION # c`, passa nos 617 testes e os três leitores leem duas chaves, e o comentário do item (x) diz que `? chave` reprova); só `web/tests/unit/guardrails/ci-workflows.test.ts` (243 linhas `+`, 4 `-`, as da D2) e a story mudam, `.github/` e `web/src` sem diff; `npm test` 2528/2528 no worktree (base 2455, medida pelo `@qa`; +73), "Piso de cobertura: OK.", lint e typecheck 0). Guardrails de texto dos workflows, achados do gate da `REL-FIX-079` (B-121) que não são continuação, só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts` (gate `docs/qa/gates/REL-FIX-079-guardrails-de-workflow-reprovam-continuacao-de-valor-em-persist-credentials-e-node-version.yml`, medido pelo `@qa` em cópia de `b8469e7`; decisão do `@po` pós-gate na story `REL-FIX-079`). (1) SEC-RF79-01 (média, anterior à B-121: passa também em `dbbffd5`): G2 e G3 da `REL-FIX-004` tiram o comentário de fim de linha por espaço seguido de `#`, mas o espaço do JavaScript inclui espaços Unicode que o YAML não trata como espaço; `persist-credentials: false` seguido de U+00A0 e `# c` na mesma linha, no primeiro checkout do `ci.yml`, é lido pelo PyYAML 6.0.3, pelo libyaml e pelo `yaml` 2.9.0, sem erro, como o texto `false`, U+00A0, `# c`, e `node-version: 22.18.0` seguido de U+202F, `#`, duas barras verticais e `<19` como esse texto inteiro; os testes de `tests/unit/guardrails` passam (908/908; 843/843 em `dbbffd5`; 924/924 em `39552e2`, refeito pelo `@sm` e pelo `@po` na `REL-FIX-086`); medidos os 18 nas duas chaves em `39552e2` (story `REL-FIX-086`): o `yaml` 2.9.0 lê o texto nas 36 formas, sem erro, e o PyYAML 6.0.3, em Python puro e com libyaml, lê o texto em 32 e recusa as 4 com U+000B e U+000C; efeito prático não demonstrado (o `actions/checkout` só liga a persistência com `true`; como o `actions/setup-node` trata o texto não foi conferido); a `shellValue` do G5 tira o comentário do mesmo jeito (medido na `REL-FIX-086`: `shell: bash`, U+00A0 e `# c` num passo do job em contêiner `e2e-public` passa nos testes e os leitores leem o texto inteiro; em `defaults.run` o teste da `REL-FIX-002` já reprova). (2) SEC-RF79-02 (low, teórico): a chave em outra caixa ao lado da certa (`PERSIST-CREDENTIALS: true` depois de `persist-credentials: false`) deixa os 908 testes verdes; os leitores de YAML leem duas chaves, e a página de metadados de ação em `docs.github.com` diz que o nome do input vira variável de ambiente em maiúsculas; qual valor o runner entrega não foi conferido. (3) TEST-RF79-01 (low): mutantes vivos do detector da `REL-FIX-079`: texto aparado só no começo, comentário sem espaço depois de `#` contado como conteúdo, varredor que lê só arquivos `.yml` (o código de hoje varre `.yml` e `.yaml`; falta o teste que derrube o mutante). (4) TEST-RF79-02 (low, achado do `@dev`): a linha acusada só com espaços e U+00A0 sai vazia na mensagem. Conserto candidato (o `@po` pós-gate da `REL-FIX-079` prefere a forma larga; a story da B-126 mede as duas antes): reprovar, em todo `.github/workflows/*.yml` e `.yaml`, qualquer espaço que o `\s` do JavaScript case e o YAML não trate como espaço (U+000B, U+000C, U+00A0, U+1680, U+2000 a U+200A, U+202F, U+205F, U+3000; o U+FEFF já é acusado pela `REL-FIX-073`), o que cobre também a `shellValue` do G5 sem medir guardrail a guardrail (varredura do `@po` em `b8469e7`: 0 desses caracteres nos 7 workflows, cujo texto fora do ASCII é só letra acentuada, U+00B7, U+2713 e U+2717), ou, se a forma larga der falso positivo medido, a forma estreita do gate (só nas linhas que G2 e G3 leem); e a chave `persist-credentials` ou `node-version` escrita em outra grafia que, em maiúsculas, dá o mesmo nome (outra caixa, ou U+0131, U+017F, U+FB05 e U+FB06 no lugar de letras ASCII), em qualquer linha (D5 do `@po` na `REL-FIX-086`); controle com `#nota`, fonte com espaço no fim da linha acusada e fonte em arquivo `.yaml`; mostrar os espaços Unicode como `<U+XXXX>` na mensagem (muda a mensagem da D1; aprovado pelo `@po` pós-gate da `REL-FIX-079`); sem afrouxar os testes de hoje (quatro linhas existentes trocadas, nenhuma dentro de teste: D2 do `@po` na `REL-FIX-086`). Mesmo arquivo que a B-123: uma de cada vez, a B-126 primeiro. Story `REL-FIX-086` (validada pelo `@po` em 2026-12-14, GO 9/10; texto medido: arquivo 544 → 617, pasta 924 → 997, `npm test` 2455 → 2528; 40 mutantes, 39 mortos e 1 equivalente; CR, U+2028 e U+2029 antes do `#` do `shell:` ficam na B-123). Média prioridade (pelo (1): o caractere fica na linha que o guardrail aprova e se parece com espaço ao ler o diff, então a revisão do PR, a defesa de fundo, dificilmente o vê; não sobe para alta porque o efeito no runner não foi demonstrado e o `actions/checkout` só liga a persistência com `true`) | `@sm` `@po` `@dev` `@qa` | B-121 | 0,2 d (palpite, não medido; D7 do `@po` na `REL-FIX-086`) | as formas de (1) e (2) reprovam com mensagem que diz o arquivo, a linha e o conserto, e cada uma é aceita pelos testes de hoje; os três mutantes de (3) morrem; a mensagem de (4) mostra o caractere; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; no CI do PR, o total do "Quality Gates" é o da base do main mais 73 e "Piso de cobertura: OK."; lint, typecheck e test verdes |
+  linha_b_123: |-
+    | B-123 | Guardrails de texto dos workflows, continuação de valor em outras chaves que os testes leem só na linha (achado do `@po` na validação da `REL-FIX-079`, B-121, D6), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@po` em cópia de `79157ae` (PyYAML 6.0.3; arquivo 529/529 com o protótipo do `@sm`): o item `- project: chromium-tablet-smoke` do include de `e2e-cross-browser` no `ci.yml`, seguido de uma linha mais recuada com `x`, é lido como `chromium-tablet-smoke x` e o G4 da `REL-FIX-004` passa; `shell: bash` de `defaults.run` do job `e2e-public`, seguido de uma linha mais recuada com `-e {0}`, é lido como `bash -e {0}` e o teste da `REL-FIX-002` (`defaults.run.shell: bash`) passa. O `shell:` por passo (G5) não foi medido; como o GitHub Actions lê esses valores não foi conferido. Conserto candidato: estender a regra da `REL-FIX-079` (janela até a primeira linha seguinte que não seja em branco nem comentário; separador CR, U+0085, U+2028 ou U+2029 reprova; recuo maior que o da chave reprova) a `project:` depois de `- ` e a `shell:`, com fontes e mutantes próprios, sem afrouxar os testes de hoje. Medido pelo `@po` na validação da `REL-FIX-086` (cópia de `8d94e53`): `shell: bash` seguido, na mesma linha, de CR, U+2028 ou U+2029 e `# c`, num passo do job `e2e-public` e em `defaults.run`, passa nos testes de hoje (544/544) e com a `REL-FIX-086` (617/617); o `yaml` 2.9.0 lê o valor com o separador e o comentário (com CR, com 1 erro), e o PyYAML 6.0.3 e o libyaml leem `bash`; a regra estendida deve reprovar essas formas (na `REL-FIX-079` o separador na linha da chave já entra na janela) e atualizar o comentário da `shellValue` (D4 da `REL-FIX-086`). Depois da B-126, com rebase, herdando `scanWorkflows`, `YAML_NOT_SPACE` e `SOURCES_086`. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-121 | 0,15 d (palpite, não medido) | a continuação de `- project:` e de `shell:`, e CR, U+2028 ou U+2029 antes do `#` do `shell:`, reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |

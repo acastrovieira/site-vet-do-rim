@@ -32,10 +32,14 @@
 // REL-FIX-095): chave com aspas simples ou duplas, `? chave`, âncora `&a` ou tag `!!str` ou `!t` antes
 // da chave, ponto no nome e `<<`, em cada um dos seis níveis, com o bloco e a linha na mensagem; BOM
 // ou diretiva `%YAML 1.2` no começo e o arquivo inteiro em fluxo, com o bloco `(raiz)` e a linha; corpo do
-// alvo em fluxo na linha de baixo, com o bloco e a linha; alvo em fluxo na linha do nome, com o bloco
-// e o nome do alvo, sem a linha; `ide`, `ide.configs`, `ideSync` ou `ideSync.targets` lido em fluxo,
-// só o bloco que falta (por exemplo `core-config.yaml sem ide.configs`); U+000D sozinho (amostras do
-// AC4), só o número da linha.
+// alvo em fluxo na linha de baixo, com o bloco e a linha. Coleção em fluxo (`{`, `[`, `{` seguido de
+// comentário ou `{` com outro `{` dentro) depois de `ide:`, `configs:`, `ideSync:`, `targets:` ou do
+// nome do alvo `codex` (71 formas, em LF e em CRLF): numa linha, ou em várias com o fecho (`}` ou `]`)
+// mais fundo que a chave, o nível dá só o bloco que falta (por exemplo `core-config.yaml sem
+// ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias linhas com o fecho no
+// recuo da chave, o bloco de cima e a linha do fecho (amostras F3 e G1 no AC4); com o fecho mais raso
+// que a chave, o bloco do recuo do fecho e a linha. U+000D sozinho (amostras do AC4), só o número da
+// linha.
 // As amostras dos testes REL-FIX-085 e REL-FIX-095 partem de um recorte do core-config.yaml embutido
 // aqui (CORE_CONFIG_RECORTE), não do arquivo real; o arquivo real segue lido pelos dois testes da
 // REL-FIX-078, pelo AC5 e pelo teste REL-FIX-095 (os dois leitores o aprovam e `claude-code` está nos
@@ -392,6 +396,17 @@ test('REL-FIX-085 AC4: raiz, ide e ideSync seguem a mesma regra; linhas partidas
     { id: 'P7b', text: variant(SQUADS, `${SQUADS}\n"ide\\u0053ync": {}`), expect: ['bloco (raiz):', '"ide\\u0053ync": {}'] },
     // TEST-RF85-05 (mutante Q23): reprova só por divergência, `gemini` ligado no `ideSync` e `false` em `ide.configs`.
     { id: 'DIV gemini ligado só no ideSync', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: true\n'), expect: ['gemini: ideSync true x ide.configs false'] },
+    // TEST-RF95-01: nível e alvo em fluxo de várias linhas com o `}` no recuo da chave dão o bloco de cima e a linha do `}`.
+    {
+      id: 'F3 ide.configs em fluxo, } no recuo da chave',
+      text: variant(section('  configs:\n', 'mcp:\n'), '  configs: {\n    vscode: false,\n    claude-code: true\n  }\n'),
+      expect: ['bloco ide: fora de "chave: valor" sem aspas:   }'],
+    },
+    {
+      id: 'G1 alvo codex em fluxo, } no recuo do nome',
+      text: variant('    codex:\n      enabled: false\n      path: .codex/agents\n      format: full-markdown-yaml\n', '    codex: {\n      enabled: false, path: .codex/agents, format: full-markdown-yaml\n    }\n'),
+      expect: ['bloco ideSync.targets: fora de "chave: valor" sem aspas:     }'],
+    },
   ]
   assert.deepEqual(unrejected(samples), [])
 })
@@ -457,6 +472,12 @@ test('REL-FIX-095: alvo ligado em ideSync.targets sem chave em ide.configs repro
       expect: ['gemini: ligado em ideSync.targets sem chave em ide.configs'],
     },
     { id: 'A2 kimi ligado', text: variant('    kimi:\n      enabled: false\n', '    kimi:\n      enabled: true\n'), expect: ['kimi: ligado em ideSync.targets sem chave em ide.configs'] },
+    // QA-RF95-R1: divergência e alvo ligado sem chave juntos; a mensagem traz as duas.
+    {
+      id: 'DIV e A2 juntos',
+      text: variant('    kimi:\n      enabled: false\n', '    kimi:\n      enabled: true\n', variant(GEMINI_TARGET, '    gemini:\n      enabled: true\n')),
+      expect: ['gemini: ideSync true x ide.configs false', 'kimi: ligado em ideSync.targets sem chave em ide.configs'],
+    },
   ]
   assert.deepEqual(unrejected(samples), [])
   // Estado, não divergência: passam.

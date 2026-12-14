@@ -39,15 +39,23 @@
 // o bloco `(raiz)` e a linha; corpo do alvo `codex` em fluxo na linha de baixo, com o `{` no recuo do
 // corpo (numa linha, ou em duas com a segunda no mesmo recuo), com o bloco do alvo e a primeira linha
 // do fluxo. Coleção em fluxo (`{`, `[`, `{` seguido de comentário ou `{` com outro `{` dentro) depois
-// de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex` (334 formas medidas neste
-// domínio, LF e CRLF contados à parte): numa linha, o nível dá só o bloco que falta (por exemplo
+// de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex`, medida na story
+// REL-FIX-095 (546 formas do `@po`, cada uma em LF e em CRLF, e 334 da sonda do `@qa`, LF e CRLF
+// contados à parte). Com a abertura na mesma linha da chave (depois de um espaço, dois espaços, TAB,
+// espaço e TAB, âncora `&a` ou tag `!t`): numa linha, o nível dá só o bloco que falta (por exemplo
 // `core-config.yaml sem ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias
 // linhas com o miolo mais fundo que a chave, dá o mesmo quando o fecho (`}` ou `]`) fica mais fundo
 // que a chave, o bloco de cima e a linha do fecho quando o fecho fica no recuo da chave (amostras F3 e
 // G1 no AC4), e o bloco lido que começa na coluna do fecho e a linha do fecho quando o fecho fica mais
-// raso que a chave numa dessas colunas (coluna 0: `(raiz)`; coluna 2, abaixo do alvo: `ideSync`).
-// Outras posições do miolo ou do fecho (por exemplo o fecho numa coluna sem bloco, como 1 ou 3, ou o
-// miolo no recuo da chave ou mais raso) dão outras mensagens, não descritas aqui (pendência da D-13).
+// raso que a chave numa dessas colunas (coluna 0: `(raiz)`; coluna 2, abaixo do alvo: `ideSync`). Com
+// `{` ou `[` e o fluxo inteiro numa linha só, logo abaixo da chave e mais fundo que ela (recuo da chave
+// mais 1 ou mais 2): se depois dos dois-pontos da chave não há nada, ou há dois espaços, um TAB ou um
+// comentário, o nível dá o próprio bloco e a linha do fluxo (por exemplo `bloco ide.configs:` e a
+// linha) e o alvo dá o bloco do alvo e a linha do fluxo; se há âncora `&a` ou tag `!t`, dá o mesmo que
+// com a abertura na linha da chave, numa linha. Outras posições do miolo, do fecho ou do fluxo na linha
+// de baixo (por exemplo o fecho numa coluna sem bloco, como 1 ou 3, o miolo no recuo da chave ou mais
+// raso, o fluxo da linha de baixo no recuo da chave, mais raso ou em várias linhas) dão outras
+// mensagens, não descritas aqui (pendência da D-13).
 // U+000D sozinho nas posições das amostras do AC4 (num comentário, no recuo de um alvo, no fim de
 // `format:` e no lugar de cada U+000A), só o número da linha.
 // As amostras dos testes REL-FIX-085 e REL-FIX-095 partem de um recorte do core-config.yaml embutido

@@ -1229,6 +1229,24 @@ Não refeitos nesta iteração: as formas do AC9, os ataques (181 formas, ediç�
 
 **Não conferido:** CI e Node 22.18.0; o `ide-sync` inteiro e outras versões de `js-yaml` e `yaml`; as 20000 edições e as 181 formas do `@sm` e do `@po` (o `@qa` fez a sua amostra de 10000 e ataques dirigidos); CodeRabbit (CLI só no WSL do dono).
 
+### Re-gate da iteração 2 (final)
+
+**Veredito: PASS.** Quinn (`@qa`), 2026-12-14, cabeça `b39b3e7`, gate atualizado no mesmo arquivo. Nenhum item da regra de parada da iteração 2. Conferido por execução em cópias `git archive` fora da árvore (`/tmp/claude-0/s/033409223554/scratchpad/qa-d08/cp2`, `main2`, `main2plus`; saídas em `it2/`).
+
+| Conferência | Resultado |
+|---|---|
+| Arquivo contra T1-it2 | igual ao bloco da story (script), 235 linhas, sha256 `5ee961fd...` confere; contra `54ba1ca` `+88 -21`, nenhuma linha de amostra ou asserção antiga ausente |
+| Diff contra `c4a1944` | teste `+235 -0`, story e gate; nada em `.aiox-core/`, `.claude/`, `guardrails/`, `web/src`, `package.json`, lockfile, `.github/`, `supabase/`, plano, STATUS |
+| Gate local | `lint` 0, `typecheck` 0, arquivo isolado 3/3, `npm test` **2544/2544**, "Piso de cobertura: OK.", `check:migrations` PASS (45), `guardrails/` 1008/1008 |
+| Sobre o `main` `a347f49` | 2552/2552; com o arquivo novo **2555/2555** (base + 3), "Piso de cobertura: OK." |
+| Achados do 1º gate | 01, 02, 04, 05 e 06 fechados (as receitas do 1º gate derrubam o `AC1`; M8 morre pelo `AC1`); 03 e 07 declarados com frase verdadeira |
+| Frases | nenhuma falsa como escrita: 38/38 do `AC2` caem no padrão, 13/13 do `AC3` o `js-yaml` lê, as 6 que passam e as do lado seguro se confirmam, 31 variações das formas enumeradas reprovam |
+| Mutantes da tabela (receitas do `@qa`) | 34/34 mortos |
+| Amostra de 10000 do `@qa` | 66 burlas, todas `!!merge` em escalar (declarada) |
+| Falso positivo | 0 no arquivo real; 0 em 27 edições plausíveis |
+
+Resíduos low para a D-12, sem frase falsa: QA-RF93-R1 (U+0000, U+000C e U+0080 a U+0084 sem amostra: mutantes vivos fora da tabela) e QA-RF93-R2 (`{a: 1, : b}` e `{*k : 1}` reprovam e o `js-yaml` lê, da família já declarada). Não conferido: CI, Node 22.18.0, CodeRabbit, `ide-sync` inteiro, as amostras grandes do `@sm` e do `@po`.
+
 ## Change Log
 
 | Data | Quem | O quê |
@@ -1240,3 +1258,4 @@ Não refeitos nesta iteração: as formas do AC9, os ataques (181 formas, ediç�
 | 2026-12-14 | `@qa` (Quinn) | Gate CONCERNS, volta ao `@dev` (iteração 1; regra de parada, itens 4 e 1): 8 famílias de burla não declaradas (TEST-RF93-01 a 04); diff, T1, frases e nomes conferidos por execução; AC9 32/32 e 19/19 mutantes com receitas do `@qa`; 0 falso positivo no real; `npm test` 2544 sobre `c4a1944` e 2553 sobre o `main` `d471b5f`; QA Results e gate. Status não alterado (InReview) |
 | 2026-12-14 | `@po` (Pax) | Iteração 2 decidida e fixada (InReview → InProgress). Reproduzidos os achados do 1º gate com o arquivo de T1. Fecha TEST-RF93-01 (par sem chave, pelo analisador do `yaml`), 02 (chave que não é escalar), 04 (chave sem `?` em duas linhas, também `:` na linha seguinte), 05 (M8) e 06 (bordas e número da linha); declara 03 (`0b11`/`3`, data/data-hora) e 07 (falsos positivos). Cabeçalho reescrito por enumeração, com amostra por forma, e comparação com o `js-yaml` declarada como por amostras (pendência da D-12). Ataque ao conserto: 181 formas 5 → 4 burlas; 2 × 20000 edições 0 burla; 10000 do `@qa` 730 → 66 (todas `!!merge`, declarada); 27 edições plausíveis 0 falso positivo; arquivo real 3/3; 34 mutantes mortos. T1-it2 com 235 linhas, sha256 `5ee961fdc571...`; `lint` 0, `typecheck` 0, `npm test` 2544/2544 sobre `c4a1944`. Regra de parada da iteração 2 sem iteração 3. Textos de D-08, D-09 (ajuste do `@qa`) e D-12 atualizados |
 | 2026-12-14 | `@dev` (Dex) | Iteração 2: arquivo trocado por T1-it2 extraído por script (sha256 conferido, igual ao protótipo do `@po`); isolado 3/3; numstat `235 0` contra `c4a1944` e `88 21` contra `54ba1ca`; 34 mutantes mortos; `lint` 0, `typecheck` 0, `npm test` 2544/2544, "Piso de cobertura: OK."; `guardrails/` 1008/1008. Status: InProgress → InReview |
+| 2026-12-14 | `@qa` (Quinn) | Re-gate da iteração 2: PASS. Arquivo igual a T1-it2 (sha256 conferido); TEST-RF93-01, 02, 04, 05, 06 fechados, 03 e 07 declarados com frase verdadeira; 34/34 mutantes; 0 falso positivo no real e em 27 edições; `npm test` 2544 sobre `c4a1944` e 2555 sobre o `main` `a347f49` (2552 + 3). Status não alterado (InReview) |

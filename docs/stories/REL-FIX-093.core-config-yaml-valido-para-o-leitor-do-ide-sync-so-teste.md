@@ -1,6 +1,6 @@
 # REL-FIX-093 — `core-config.yaml` lido como YAML de verdade: o que o `ide-sync` não consegue carregar passa a reprovar (só teste)
 
-**Status:** Ready (2026-12-14; GO 9/10 do `@po`, ver "Validação do `@po`"; "Decisões do `@po`" e "Textos exatos e regra de parada do gate" prevalecem sobre o Desenho, os ACs antigos e o protótipo do `@sm`; antes: Draft)
+**Status:** InReview (2026-12-14; implementada pelo `@dev`, ver "Dev Agent Record"; antes: Ready, GO 9/10 do `@po`, ver "Validação do `@po`"; "Decisões do `@po`" e "Textos exatos e regra de parada do gate" prevalecem sobre o Desenho, os ACs antigos e o protótipo do `@sm`; antes: Draft)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **D-08** de `docs/plano-conclusao-2026-12.md:215` (o que sobra da `REL-FIX-085`, D-07): achados `P3b`, `P18` e `P19` da story de origem (`docs/stories/REL-FIX-085.guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.md`, tabela do ataque do `@po`, `:259-277`) e `TEST-RF85-02` (`low`) do gate `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml` (`:267-289`; o caso "CR sozinho antes de um alvo" do `TEST-RF85-03` também foi apontado para a D-08 no gate, `:290-315`; ver Divergência 6). Story anterior da mesma família: `docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md` (Done, no `main`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -294,13 +294,13 @@ Um mutante `slice(0, 1)` sobre os documentos foi descartado como equivalente pel
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story (sobretudo "Decisões do `@po`" e "Textos exatos e regra de parada do gate"), as linhas D-08 e D-09 do plano e `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (cabeçalho, `:1-30`).
-- [ ] Base: `npm test` (o total do momento), `lint`, `typecheck`, pasta `guardrails` (1008), arquivo do guardrail (7); cópia `git archive HEAD` fora da árvore, `web/node_modules` por link (nunca deixar link na árvore).
-- [ ] **Vermelho (AC11):** os três testes com `yamlProblem` neutra; ver só o `AC2` cair.
-- [ ] **Verde:** o arquivo de T1 letra a letra; 3/3; `npm test` base + 3; conferir por script que o arquivo é igual a T1 (sha256 em T1).
-- [ ] AC9: as 32 formas e as legítimas aplicadas ao arquivo real em cópia; registrar a tabela.
-- [ ] AC10: os mutantes, um por vez; registrar `falhou/total`; apagar a cópia.
-- [ ] AC7, AC8, AC12 e AC13; marcar as caixas, File List real, Dev Agent Record e Change Log.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story (sobretudo "Decisões do `@po`" e "Textos exatos e regra de parada do gate"), as linhas D-08 e D-09 do plano e `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (cabeçalho, `:1-30`).
+- [x] Base: `npm test` (o total do momento), `lint`, `typecheck`, pasta `guardrails` (1008), arquivo do guardrail (7); cópia `git archive HEAD` fora da árvore, `web/node_modules` por link (nunca deixar link na árvore).
+- [x] **Vermelho (AC11):** os três testes com `yamlProblem` neutra; ver só o `AC2` cair.
+- [x] **Verde:** o arquivo de T1 letra a letra; 3/3; `npm test` base + 3; conferir por script que o arquivo é igual a T1 (sha256 em T1).
+- [x] AC9: as 32 formas e as legítimas aplicadas ao arquivo real em cópia; registrar a tabela.
+- [x] AC10: os mutantes, um por vez; registrar `falhou/total`; apagar a cópia.
+- [x] AC7, AC8, AC12 e AC13; marcar as caixas, File List real, Dev Agent Record e Change Log.
 
 ## Riscos
 
@@ -343,7 +343,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/core-config-yaml-valido.test.ts` | **novo**, igual a T1 (`git diff --no-index --numstat /dev/null` do arquivo de T1 dá `168 0`; esperado 168 adições e 0 remoções no `git diff --numstat` contra a base; o protótipo de 123 linhas do `@sm` foi substituído) |
+| `web/tests/unit/core-config-yaml-valido.test.ts` | **novo** (real: `54ba1ca`, `168 0`, sha256 igual ao de T1), igual a T1 (`git diff --no-index --numstat /dev/null` do arquivo de T1 dá `168 0`; esperado 168 adições e 0 remoções no `git diff --numstat` contra a base; o protótipo de 123 linhas do `@sm` foi substituído) |
 | `docs/stories/REL-FIX-093.core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
 Total esperado do `npm test`: **base do `main` no momento + 3** (isolado sobre `c4a1944`: 2541 + 3 = 2544, medido). Nenhum arquivo de `.aiox-core/`, `.claude/CLAUDE.md`, `web/src`, `.github/`, `supabase/`, `web/package.json` nem `web/package-lock.json`.
@@ -733,6 +733,65 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 - Mapa como chave repetida (`{a: 1}` e `"[object Object]"`): não medido; a frase do cabeçalho fala só de lista.
 - CI (Node 22.18.0), CodeRabbit, E2E: não executados. Máquina compartilhada: tempos não valem como medida.
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-14, `dev-develop-story` em modo YOLO, worktree `wt-d08`, branch `local/d08`, sobre `10808f2` (base `c4a1944`). Node v22.23.5; `web/node_modules` por link temporário (removido antes de cada commit e no fim). Formas e mutantes só em cópia `git archive HEAD` fora da árvore (`/tmp/claude-0/s/033409223554/scratchpad/dev-d08/cp`), com os scripts do `@po` (`mutants.mjs`, `forms.mjs`, `rule.mjs`) copiados e apontados para a minha cópia e para o arquivo extraído de T1.
+
+**IDS:** REUSE do arquivo de T1 (extraído da story por script, sem redigitar) e dos scripts de medição do `@po`; CREATE só do arquivo de teste previsto (D1 do `@architect`). Nenhuma outra criação.
+
+**Commit do teste:** `54ba1ca` (`web/tests/unit/core-config-yaml-valido.test.ts`, `git show --numstat`: `168 0`).
+
+### Medidas
+
+| Medida | Resultado |
+|---|---|
+| Base (`npm test` da raiz, antes do arquivo) | 2541/2541, `fail 0`, "Piso de cobertura: OK." |
+| T1 extraído da story por script | 168 linhas, sha256 `c48e0cb6e889dc28a5d0a37db48bd257e40bc4c333b64db68c7883dca00f7c3b` (igual ao da story); arquivo criado com o mesmo sha256 e igual byte a byte a `po-d08/proto2.test.ts` (`cmp`) |
+| Vermelho (AC11): T1 com `if (text !== null) return undefined` no começo de `yamlProblem` | 1 de 3 cai: só `REL-FIX-093 AC2` (`# pass 2`, `# fail 1`) |
+| Verde: T1 letra a letra | 3/3; `grep -c '^test('` = 3 |
+| `npm run lint` | saída 0 |
+| `npm run typecheck` | saída 0 |
+| `npm test` (da raiz) | **2544/2544** (base + 3), `fail 0`, `skipped 0`, `todo 0`, "Piso de cobertura: OK."; os três `REL-FIX-093 AC*` na saída |
+| `npm run check:migrations` | saída 0, "Migration integrity PASS: 45 active file(s)" |
+| Pasta `web/tests/unit/guardrails` | 25 arquivos, 1008/1008; `ide-config-e-agents-md.test.ts` segue com 7 testes e sem diff |
+| Imports do arquivo novo (AC8) | `node:assert/strict`, `node:fs`, `node:path`, `node:test`, `yaml` (`isScalar`, `parseAllDocuments`) |
+| Invisíveis (AC12, Python: `Cf`, `Zs` fora de U+0020, `Zl`, `Zp`, CR) | 0 no arquivo de teste; 0 na story (varredura final) |
+| Diff contra `c4a1944` (AC7) | só `web/tests/unit/core-config-yaml-valido.test.ts` (`168 0`) e esta story |
+
+### AC9: formas aplicadas ao `core-config.yaml` real (cópia)
+
+Colunas: `js-yaml` 4.3.2 (`yaml.load`); `ide-sync` = `loadConfig` recortada do arquivo real e executada com esse `js-yaml`; teste = os 3 testes do arquivo de T1 numa árvore temporária com o texto trocado.
+
+| Formas | `js-yaml` | `ide-sync` | teste |
+|---|---|---|---|
+| REAL, CRLF, P8, P9, P10, P11, P16, P17, P20, QK | ok | 1 ligado | 3/3 |
+| MIS (da D-09) | ok | 2 ligados | 3/3 |
+| P5 | ok | 2 ligados | 2/3, cai só `AC1` |
+| P1, P1d, P2, P3, P3b, P4, P5b, CRcodex, P6, P7, P18, P19, ALVO0, Z1, Z2, Z2p, Z3, Z4, Z4b, Z5, Z6, K1, K2, T1, T2, T3, G1, C1, C2, C3, CRc (31) | lança | padrão (aviso), 7 ligados | 2/3, cai só `AC1` |
+
+Total: 32 formas derrubam só o `AC1`; as 9 legítimas, REAL e MIS ficam 3/3. Igual à tabela do `@po` (`final2-forms.txt`).
+
+### AC10: mutantes (um por vez, em cópia)
+
+| # | Resultado | Cai |
+|---|---|---|
+| M0, M1, M2, M3, M4, M5, M7, M9, M10, M11, M12, M13, M15, M16, M17, M18, M19 | falhou 1/3 | `AC2` |
+| M14 | falhou 2/3 | `AC2` e `AC3` (U+0085 e TAB dentro de valor com aspas) |
+| M20 | falhou 1/3 | `AC3` (CRLF no arquivo todo) |
+
+19 de 19 mortos. **M8** (do `@qa`, a story dizia "não medido"), medido como `const real = RECORTE` no `AC1`: o teste fica 3/3 sobre o arquivo real e as 43 formas acima ficam todas 3/3; ou seja, só o procedimento do AC9 o detecta (as 32 formas deixam de derrubar o `AC1`), como a tabela previa.
+
+### Desvios
+
+- Nenhum no arquivo (igual a T1). Acréscimo de medida: M8 medido (acima).
+- As tarefas pediam "apagar a cópia" depois dos mutantes: a cópia fica em `/tmp/claude-0/s/033409223554/scratchpad/dev-d08/` (fora da árvore) como evidência para o `@qa`; os diretórios temporários de cada mutante e forma foram apagados pelos scripts.
+
+### Não conferido
+
+- CI (Node 22.18.0), CodeRabbit (CLI só no WSL do dono), E2E: não executados.
+- O `ide-sync` inteiro (só a `loadConfig` recortada); outras versões do `js-yaml` e do `yaml` além de 4.3.2 e 2.9.0.
+- Os ataques de 181 formas e as amostras de 20000 edições do `@po` e do `@sm`: não refeitos (o arquivo é o mesmo que o `@po` mediu, conferido por `cmp`).
+
 ## Change Log
 
 | Data | Quem | O quê |
@@ -740,3 +799,4 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 | 2026-12-14 | `@sm` (River) | Story em Draft: base `c4a1944` medida (2541), 34 formas, protótipo (3 testes, `+123 -0`, 2544), 6 mutantes, 8 decisões para o `@po`. Nada aplicado na árvore além desta story |
 | 2026-12-14 | `@architect` (Aria) | D1 decidida: teste em `web/tests/unit/core-config-yaml-valido.test.ts`, fora de `guardrails/`; conferido em cópia (2544/2544, piso OK, `guardrails/` 1008/1008, dentro da pasta `guardrails-sem-import` cai 2 de 3). ACs sem mudança |
 | 2026-12-14 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Afirmações do `@sm` conferidas por execução (protótipo igual ao da story, padrão sem aviso, 2544, `lint` e `typecheck` 0); nome do `AC2` do protótipo corrigido (frase falsa). Ataque: 181 formas e 2 × 20000 edições; o protótipo deixava 40 burlas (caractere não imprimível, U+000D em comentário, chave repetida com tipos diferentes, `<<` sem mapa, tag e diretiva) e 344 na amostra do pool do `@po`; regra endurecida (D9: `badCharLine`, `sameKey`, `merge`, `doc.warnings`) fecha 35 e as 344; 5 implausíveis e os falsos positivos declarados no cabeçalho. D1 fechada (`@architect`), D2 a D9 decididas; ACs, mutantes (19 medidos, todos mortos) e tarefas reescritos; T1 (arquivo inteiro, 168 linhas, sha256 conferido) e regra de parada do gate (máximo 2 iterações). Linha D-08 substituída, acréscimo na D-09 ("pendência D-08" do guardrail) e linha nova D-12 propostos. Protótipo do `@po`: `npm test` 2544/2544, pasta `guardrails` 1008/1008, `lint` 0, `typecheck` 0, "Piso de cobertura: OK." |
+| 2026-12-14 | `@dev` (Dex) | Implementada: arquivo de T1 extraído por script (sha256 conferido), vermelho com regra neutra (só `AC2` cai), verde 3/3; 32 formas derrubam só o `AC1` e as legítimas ficam 3/3; 19 mutantes mortos (M8 medido à parte); `lint` 0, `typecheck` 0, `npm test` 2541 -> 2544, "Piso de cobertura: OK.", `check:migrations` 0; `guardrails/` 1008/1008. Status: Ready → InReview |

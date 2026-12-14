@@ -1,6 +1,6 @@
 # REL-FIX-096 — Guardrail do `dependabot.yml` depois da `REL-FIX-082`: amostras para o código novo (texto sem `updates:`, duas linhas distintas na junção, comentário `#c` sem espaço e CR antes de comentário) e o comentário de `analyze` que diz de onde vem `kept` (só teste)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-127** de `docs/plano-conclusao-2026-12.md:177` (linha que começa com `| B-127 |`): achados `TEST-RF82-01`, `TEST-RF82-02` e `TEST-RF82-03` (todos low, cobertura; `docs/qa/gates/REL-FIX-082-guardrail-dependabot-numero-da-juncao-com-cr-e-ls-e-mensagem-do-g1-inteira-so-teste.yml`, `issues:` em `:219`, `:232` e `:244`). Decisão do `@po` pós-gate da `REL-FIX-082`: a B-120 mescla como está e as três pendências vão para a B-127.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: três testes pequenos, medidos, e um trecho de comentário). Baixa prioridade.
@@ -318,10 +318,10 @@ Aplicar por troca de texto numa cópia do **repositório inteiro** (`git archive
 ## Tarefas
 
 - [x] `@po` fixa o texto do AC5 e as mensagens (seção "Textos exatos e regra de parada do gate").
-- [ ] `@dev` aplica o diff exato da seção "Textos exatos" (três testes no fim de `dependabot.test.ts`, AC1 a AC3).
-- [ ] `@dev` corrige o comentário de `analyze` (AC5).
-- [ ] `@dev` mede os 15 mutantes da tabela antes e depois e registra falhas/total por mutante.
-- [ ] `@dev` roda `lint`, `typecheck` e `test` da raiz; registra a contagem da suíte.
+- [x] `@dev` aplica o diff exato da seção "Textos exatos" (três testes no fim de `dependabot.test.ts`, AC1 a AC3).
+- [x] `@dev` corrige o comentário de `analyze` (AC5).
+- [x] `@dev` mede os 15 mutantes da tabela antes e depois e registra falhas/total por mutante.
+- [x] `@dev` roda `lint`, `typecheck` e `test` da raiz; registra a contagem da suíte.
 
 ## Riscos
 
@@ -353,10 +353,55 @@ Aplicar por troca de texto numa cópia do **repositório inteiro** (`git archive
 
 Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/` nem `.claude/CLAUDE.md`. Sem PII (amostras sintéticas). Sem service role, sem cron, sem produção. Migrations intactas. Artigo IV: cada AC rastreia a um subitem da B-127 ou a um achado `TEST-RF82-0x`.
 
-## File List (prevista)
+## File List
 
 - `web/tests/unit/guardrails/dependabot.test.ts` (3 testes novos no fim; trecho do comentário de `analyze`)
 - `docs/stories/REL-FIX-096.guardrail-dependabot-amostras-do-codigo-novo-da-082-texto-sem-updates-duas-linhas-na-juncao-e-comentario-so-teste.md` (esta story)
+
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), modo YOLO. **Árvore:** worktree `wt-b127`, branch `local/b127`, cabeça de partida `077b338` (base `a7d9ba8`). Node v22.23.5.
+
+**Aplicação.** O diff foi extraído por script do bloco `diff` da seção "Textos exatos" desta story (sem redigitar); o extraído é byte a byte igual ao `story.diff` do material do `@po` (mesmo SHA-256 do arquivo de diff). `git apply --check` e `git apply` na árvore passaram. SHA-256 de `web/tests/unit/guardrails/dependabot.test.ts` depois do diff: `58a302638dee63c5108360f52775b1743a9d201c5c1efabe45d2b0c324c7e558` (igual ao fixado). `git diff --numstat`: `71 1`. Commit do teste: `24fa50c`.
+
+**IDS.** ADAPT: arquivo de teste existente; nenhum arquivo novo. Texto vem inteiro do diff do `@po`.
+
+**Medido (saída de comando desta sessão):**
+
+| O quê | Onde | Resultado |
+|---|---|---|
+| Arquivo isolado, base | cópia `git archive` de `077b338` sem o diff | 28/28 |
+| Arquivo isolado, com o diff | árvore (link temporário de `web/node_modules`) | 31/31, 0 falhas |
+| `npm test` da raiz, base | cópia `git archive` de `077b338` (base `a7d9ba8`) | 2673/2673, "Piso de cobertura: OK." |
+| `npm test` da raiz, com o diff | árvore | 2676/2676 (+3), 0 falhas, "Piso de cobertura: OK." |
+| `npm run lint` | árvore | exit 0 |
+| `npm run typecheck` | árvore | exit 0 |
+| `npm run check:migrations` | árvore | PASS, 45 arquivos ativos |
+| Caracteres invisíveis literais no arquivo | script (U+0000 a U+001F menos LF, U+007F, U+0085, U+00A0, U+2028, U+2029, U+FEFF, U+200B) | 0 |
+
+**Mutantes (vermelho antes do verde)**, troca de texto casando exatamente uma vez, em cópias `git archive` (base sem o diff; com o diff), arquivo isolado, falhas/total:
+
+| Id | Base | Com o diff | Testes que falham com o diff |
+|---|---|---|---|
+| Q3 | 0/28 | 1/31 | REL-FIX-096 AC1 |
+| Q8 | 0/28 | 1/31 | REL-FIX-096 AC2 |
+| Q9 | 0/28 | 1/31 | REL-FIX-096 AC2 |
+| Q18 | 0/28 | 1/31 | REL-FIX-096 AC3 |
+| Q22 | 0/28 | 1/31 | REL-FIX-096 AC3 |
+| K1 | 1/28 | 2/31 | REL-FIX-072 AC3, REL-FIX-096 AC3 |
+| K2 | 0/28 | 1/31 | REL-FIX-096 AC3 |
+| K3 | 0/28 | 1/31 | REL-FIX-096 AC3 |
+| K4 | 0/28 | 1/31 | REL-FIX-096 AC3 |
+| W1 | 0/28 | 1/31 | REL-FIX-096 AC3 |
+| W2 | 1/28 | 3/31 | REL-FIX-082 AC1, AC2; REL-FIX-096 AC2; REL-FIX-096 AC3 |
+| W3 | 3/28 | 4/31 | REL-FIX-010 AC3 G2; REL-FIX-029 AC5; REL-FIX-072 AC3; REL-FIX-096 AC3 |
+| Q8b | 0/28 | 1/31 | REL-FIX-096 AC2 |
+| Q9b | 1/28 | 2/31 | REL-FIX-044 AC1, AC2; REL-FIX-096 AC2 |
+| Q9c | 1/28 | 2/31 | REL-FIX-044 AC1, AC2; REL-FIX-096 AC2 |
+
+Os 15 batem com a tabela "Mutantes". Os cinco da linha B-127 (Q3, Q8, Q9, Q18, Q22) vivos na base e mortos com o diff. K5 a K8 (fora da tabela) não foram medidos pelo `@dev`.
+
+**Desvios:** nenhum. **Não conferido pelo `@dev`:** CI do PR e Node 22.18.0 do CI; `check:predeploy`; CodeRabbit (N/A, CLI só no WSL do dono); total da suíte sobre o `main` no momento do merge; qual linha dispara cada falha dentro de AC3 por mutante (só o teste que cai).
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -401,3 +446,4 @@ Lidos: a linha B-127 (`docs/plano-conclusao-2026-12.md:177`), o gate `docs/qa/ga
 |---|---|---|---|
 | 2026-12-14 | 0.1 | Draft inicial (B-127); cinco mutantes reproduzidos vivos (0/28) e mortos com os três testes (1/31) | River (`@sm`) |
 | 2026-12-14 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Desenho A; diff exato, frases, 15 mutantes com o teste que mata cada um, totais (31/31; 2673 + 3; numstat 71 e 1), regra de parada e textos das linhas B-127 e B-145 fixados | Pax (`@po`) |
+| 2026-12-14 | 0.3.0 | Implementada: diff exato aplicado por script (SHA-256 conferido), arquivo 31/31, suíte 2676/2676, 15 mutantes conforme a tabela, lint/typecheck/check:migrations verdes. Status: Ready → InReview | Dex (`@dev`) |

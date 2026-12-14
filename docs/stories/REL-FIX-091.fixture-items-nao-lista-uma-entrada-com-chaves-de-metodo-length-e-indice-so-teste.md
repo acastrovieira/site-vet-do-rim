@@ -624,6 +624,31 @@ Nenhum desvio dos textos exatos: rótulo, entrada e comentários são os da stor
 | `web/tests/unit/support/laudo-items-nao-lista.ts` | entrada nova e quatro edições de comentário; `numstat` +32 −10 |
 | `docs/stories/REL-FIX-091.fixture-items-nao-lista-uma-entrada-com-chaves-de-metodo-length-e-indice-so-teste.md` | status InReview, caixas, Dev Agent Record, Change Log |
 
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-14. **Gate:** `docs/qa/gates/REL-FIX-091-fixture-items-nao-lista-uma-entrada-com-chaves-de-metodo-length-e-indice-so-teste.yml`. **Decisão: CONCERNS**, não bloqueante; **sem iteração do `@dev`** (nenhum achado cai na primeira lista da regra de parada).
+
+Conferência independente, por execução, em cópias `git archive` do repositório inteiro (base `c4a1944`, cabeça `c394081`), fora da árvore, com `web/node_modules` por link só na cópia; harness e receitas do `@qa` (`/tmp/claude-0/s/033409223554/scratchpad/qa-b131/`). Node v22.23.5.
+
+| Verificação | Resultado |
+|---|---|
+| Diff `c4a1944..c394081` | só a fixture (+32 −10) e a story; `web/src`, os dois consumidores, `.github/`, `supabase/`, `.aiox-core/`, `.claude/`, plano e STATUS sem diff |
+| Linhas removidas | 10, todas comentário (edições 1, 2 e 4a); as 18 entradas antigas iguais e na mesma ordem; a nova na posição certa |
+| Textos exatos | fixture reconstruída por script a partir da base e dos blocos da story: igual byte a byte à da cabeça; entrada de 688 caracteres; 36 chaves iguais às de `items com todas as chaves de métodos de lista` e às de `Array.prototype`; objeto do item é cópia literal (3 ocorrências) |
+| Gate na cabeça | `lint` 0, `typecheck` 0, `npm test` 2543/2543 (0 fail, 0 skipped, 0 todo), "Piso de cobertura: OK.", `check:migrations` PASS (45); base `c4a1944`: 2541 (+2). No CI: base do `main` no momento + 2 |
+| AC3, receitas do `@qa` | E1T, E2T, EXE, NFILT, NSOME, NEFILT, NERED: antes 0/2541, `lint` 0, `typecheck` 0 (vivas); depois tabela 2/2543 (`AC1/AC2 [items parecido com lista e com todas as chaves de métodos de lista]`, `AC6`) e exportação 1/2543 (`GET /api/lab/export [LAB-FIX-012 AC5]`) |
+| Classe, além das sete | 7 reescritas próprias válidas (`Reflect.has`, `Reflect.apply`, `[].find.call`, `Function.prototype.call.call`, `slice`, `flatMap`, `Object.keys`) e a varredura das 36 chaves (72): vivas na base (0/103), mortas na cabeça (2/105 ou 1/105). Burla: 0 |
+| Equivalentes (AC11) | NTYP, NETYP, NTYP2, NETYP2, XTC, HOW, FCL, FAPL, FBND, NEAPL, EQ2, D2t, L2, L3: suíte 0/2543, `lint` 0, `typecheck` 0 |
+| Frases para o `main` | as quatro edições verdadeiras por execução, inclusive a classe de exceções da edição 1 (receita própria QTRY viva e coberta pela classe) e a correção do `TEST-RF87-01`; a linha do CSV sai com `µmol/L` (log do EXE) |
+| Invisíveis e PII | 0 na fixture, na story e no gate; dados sintéticos |
+
+Achados (ambos low, redação, não bloqueantes):
+
+- **TEST-RF91-01**: a guarda pela chave simbólica `Symbol.iterator` com empréstimo de `Array.prototype` passa (0/2543, `lint` 0, `typecheck` 0). Fica fora das 36 chaves que o bloco nomeia e dá o mesmo resultado do código para qualquer valor JSON; não é frase falsa. Vai para a linha nova **B-143** (só redação).
+- **DOC-RF91-01**: o AC9 diz `µ` "só na linha da entrada", mas o texto fixado da edição 3 traz "unidade `µmol/L`" num comentário, e o `—` já existia no arquivo. O defeito é do AC, não do arquivo; a correção do texto é do `@po` (proposta no gate).
+
+Não conferido: CI e Node 22.18.0; gate sobre o `main` com a B-130 e a B-124; Q4, TAF, TSP, L1 e os controles NINF, NEPUSH, NEFE, NLEN, XTT, EQ3; CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE e `checklist-runner` (fora da missão).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -631,3 +656,4 @@ Nenhum desvio dos textos exatos: rótulo, entrada e comentários são os da stor
 | 2026-12-14 | 0.1 | Story criada em Draft a partir da linha B-131, do `TEST-RF84-03` e `INFO-RF84-03` (gate da `REL-FIX-084`) e do `TEST-RF87-01` (gate da `REL-FIX-087`); base 2461 em `d063b77` (`lint` 0, `typecheck` 0, consumidores 103); as três reescritas da linha vivas (0/2461) e mortas com a entrada (2, 2 e 1; suíte 2463, consumidores 105); varredura das 36 chaves: a entrada do plano (3) deixa 66 vizinhas vivas, a de 36 mata todas; equivalentes declaradas; mutantes antigos, B-129 e legítimas medidos; quatro edições de comentário com texto exato e sustentação | `@sm` (River) |
 | 2026-12-14 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 a D8 decididas (B, 36 chaves; edições 1 a 4; AC3 com sete mutantes); edição 1 com exceção de classe e exemplos medidos (FAPL, FBND, NEAPL, NTYP2, NETYP2 novos); edição 3 diz a unidade `µmol/L`; `numstat` +32 −10 (+25 −4 sem a edição 2); base no `main` `c4a1944` (B-129 mesclada) 2541 → 2543, isolado em `d063b77` 2461 → 2463, regra base + 2; medição refeita por execução; texto da linha B-131 proposto; B-143 não usada | `@po` (Pax) |
 | 2026-12-14 | 0.3 | Implementada: entrada do AC1 e edições 1 a 4 (byte a byte iguais ao protótipo do `@po`), `numstat` +32 −10; AC3: as sete vivas antes (0/2541) e mortas depois (2/2543 ou 1/2543), `lint` 0, `typecheck` 0; AC11 sete equivalentes vivas (0/2543); AC4 com os números da story; gate: `lint` 0, `typecheck` 0, `npm test` 2543/0 com piso OK, `check:migrations` PASS. Status: Ready → InReview | `@dev` (Dex) |
+| 2026-12-14 | 0.4 | Gate do `@qa`: CONCERNS, não bloqueante, sem iteração do `@dev`. Refeito por execução: diff só fixture (+32 −10, removidas só comentário) e story; textos iguais byte a byte; `lint` 0, `typecheck` 0, `npm test` 2543/2543 com piso OK (base 2541), `check:migrations` PASS; as sete do AC3 vivas antes e mortas depois, 7 próprias da classe e 72 da varredura mortas, equivalentes vivas. Achados low TEST-RF91-01 (chave `Symbol.iterator`, vai para a B-143) e DOC-RF91-01 (texto do AC9). Status mantido em InReview | `@qa` (Quinn) |

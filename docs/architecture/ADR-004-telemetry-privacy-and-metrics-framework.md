@@ -9,18 +9,18 @@
 
 ## 0. Estado de implementação (revisado em 2026-12-01)
 
-As regras de privacidade (tiers, proibição de PII e de valores clínicos em eventos, opt-in) continuam valendo. O que o texto original descreve como implementado diverge do código:
+As regras de privacidade (tiers, proibição de PII e de valores clínicos em eventos, opt-in) continuam valendo. O que o texto original descreve como implementado diverge do código (evidências com arquivo e linha reconferidas em 2026-12-14, tarefa D-11 do plano de conclusão):
 
 | Afirmação do ADR | Estado real | Evidência |
 |---|---|---|
-| §5: tracking centralizado em `web/src/lib/telemetry.ts` | O arquivo não existe. Eventos são enviados direto com `posthog.capture()` no componente | `web/src/components/ferramentas/TFGCalculator.tsx:288-292` |
+| §5: tracking centralizado em `web/src/lib/telemetry.ts` | O arquivo não existe. Eventos são enviados direto com `posthog.capture()` no componente | `web/src/components/ferramentas/IRISStagingModel.tsx:256-261` (até a `ITER-005`, `TFGCalculator.tsx:288-292`; o arquivo saiu na unificação da tela de IRIS) |
 | §5: toda chamada passa por `sanitizeEventPayload()` | A função não existe em `web/src/`. Não há filtro central; a proteção vem da escolha manual das propriedades e de `mask_personal_data_properties: true` | `web/src/components/providers/PostHogProvider.tsx:36` |
-| Diagrama §2: "PostHog (Self-hosted ou EU Cloud)" | Usa PostHog US Cloud por padrão (`NEXT_PUBLIC_POSTHOG_HOST` pode sobrescrever) e a CSP libera `us.i.posthog.com` e `app.posthog.com` | `web/src/components/providers/PostHogProvider.tsx:30`; `web/src/lib/security-headers.ts:2` |
+| Diagrama §2: "PostHog (Self-hosted ou EU Cloud)" | Usa PostHog US Cloud por padrão (`NEXT_PUBLIC_POSTHOG_HOST` pode sobrescrever) e a CSP libera `us.i.posthog.com` e `app.posthog.com` | `web/src/components/providers/PostHogProvider.tsx:30`; `web/src/lib/security-headers.ts:51` |
 | Tier 1 fail-closed: SDK não inicializa sem "Aceitar" | Implementado: só inicializa com consentimento `accepted`, chave presente e rota permitida; fora disso chama `opt_out_capturing()` | `web/src/components/providers/PostHogProvider.tsx:21-39` |
 | Tier 1: `/lab/*` protegido | Implementado por exclusão: `/auth`, `/lab`, `/portal`, `/admin`, `/dashboard` nunca carregam analytics | `web/src/lib/analytics-consent.ts:7-11` |
 | Session replay com `maskAllInputs` | Session replay desligado (`disable_session_recording: true`); autocapture e pageview automáticos também desligados | `web/src/components/providers/PostHogProvider.tsx:32-35` |
-| Matriz §3 (`tfg_calculator_computed`, `manual_exam_saved`, ...) | Nenhum desses eventos existe. O único evento emitido é `iris_staging_used` com `species`, `stage`, `requires_auth` (sem valores de exame) | `web/src/components/ferramentas/TFGCalculator.tsx:288-292` |
-| Tier 0 em "Datadog / Vercel / Supabase Logs" | Não há integração com Datadog. Tier 0 = logs da Vercel/Supabase e telemetria de segurança em memória por instância (`recordSecurityEvent()`), sem PII | `web/src/lib/security-telemetry.ts:1-11`, `:225`; [runbook de alertas](../runbooks/observabilidade-alertas-seguranca.md) |
+| Matriz §3 (`tfg_calculator_computed`, `manual_exam_saved`, ...) | Nenhum desses eventos existe. O único evento emitido é `iris_staging_used`, hoje só com `species` e `stage` (sem valores de exame; `requires_auth` saiu na `ITER-005`, ramo A) | `web/src/components/ferramentas/IRISStagingModel.tsx:256-261` |
+| Tier 0 em "Datadog / Vercel / Supabase Logs" | Não há integração com Datadog. Tier 0 = logs da Vercel/Supabase e telemetria de segurança em memória por instância (`recordSecurityEvent()`), sem PII | `web/src/lib/security-telemetry.ts:1-11`, `:231`; [runbook de alertas](../runbooks/observabilidade-alertas-seguranca.md) |
 | Tier 2 (k ≥ 50, BI) | Não implementado; nenhum relatório agregado existe | ausência de código em `web/src/` |
 
 **Pendências derivadas (sem story ainda):** decidir US × EU/self-hosted (afeta transferência internacional na LGPD e a política em `web/src/app/legal/privacidade/page.tsx:100`); criar o utilitário central com allowlist de propriedades antes de adicionar novos eventos.

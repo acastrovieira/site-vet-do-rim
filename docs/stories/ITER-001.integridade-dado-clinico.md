@@ -160,7 +160,7 @@ Nenhuma de D5 a D19 contradiz D1, D2 ou D4. Três pontos ficaram com dúvida de 
 
 ### Dono (humano)
 - [x] Responder D1 a D4
-- [ ] Assinar os golden cases dos AC4 e AC5
+- [x] Assinar os golden cases dos AC4 e AC5
 
 ## Dev Notes
 
@@ -219,7 +219,7 @@ Executados em `web/tests/unit/clinical-reference-single-source.test.ts`.
 | Ureia 85 mg/dL, laudo sem faixa impressa | sem classificação |
 | Qualquer valor, qualquer espécie | nenhuma faixa por espécie vinda do código é aplicada |
 
-**Assinatura do dono:** _pendente_ (nome e data). As decisões D1 e D2 foram dadas na sessão; falta a conferência destas tabelas.
+**Assinatura do dono:** Anderson de Castro Vieira, CRMV ES 0839, em 2026-12-13, no chat da sessão do orquestrador. Decisão: "aprova". AC5 "por espécie": "aceito". Linhas "não confere": R-02, R-03 e Δ-08 (fora dos ACs 4 e 5; o dono não escreveu que bloqueiam). Linhas com observação: AC4-07, AC4-08, AC4-09, AC5-04, AC5-05, AC5-06, T-01, T-02, T-04, T-05, T-07, R-01, Δ-04 e Δ-06. Respostas linha a linha no pacote [`docs/clinical/iter-001-golden-cases-pacote-de-assinatura.md`](../clinical/iter-001-golden-cases-pacote-de-assinatura.md), seção 6, com o texto literal na seção 7; código conferido: `1097db7`. Nome e CRMV gravados com autorização do dono, dada no chat. Registro feito pelo orquestrador, por transcrição das respostas do dono, conforme a "Decisão do `@po` sobre o registro da assinatura (B-03, F-09)".
 
 ## Dev Agent Record
 
@@ -482,3 +482,4 @@ Por grupo: AC4 (16 linhas) com 12 "confere" e 4 com observação (AC4-07, AC4-08
 | 2026-12-01 | 0.6.0 | QA gate CONCERNS na rodada 7. Status: InProgress → InReview, aguardando assinatura dos golden cases pelo dono. Parser 1.2.3; escopo do parser de texto congelado | @qa (Quinn) |
 | 2026-12-13 | 0.6.1 | Decisão do `@po` sobre o F-09 do gate do pacote de assinatura (B-03): quem registra a assinatura e com que fonte, formato com e sem nome, regra de parada por desfecho, QA-9 decidido (atendido à luz de D1), ordem até o Done e alcance do WAIVED. Definição de Pronto: "nome e data do dono" passa a "data e identificação do dono" (nome só com autorização do dono). Status sem mudança: `InReview` | @po (Pax) |
 | 2026-12-13 | 0.6.2 | Decisões novas do dono na conferência dos golden cases (B-03) registradas como D5 a D19, com o texto literal dele, a relação com D1, D2 e D4 e a ressalva de que não mudam o código desta story (vão para as linhas novas do plano, B-132 em diante). Regra de parada aplicada ao resultado de 2026-12-13 (seção da decisão do `@po`, item 6): desfecho B, 17 "confere", 14 "confere com observação", 3 "não confere" no terceiro grupo (R-02, R-03, Δ-08) sem pedido de bloqueio; AC4-03 confirmado ("SIM QUALIFICA"). Três perguntas ao dono, sem bloqueio (intervalo sem horário, alcance das duas casas decimais, T-07). Assinatura não gravada aqui (cabe ao orquestrador). Status sem mudança: `InReview` | @po (Pax) |
+| 2026-12-13 | 0.6.3 | Assinatura do dono registrada na seção "Golden cases" (desfecho B da decisão do `@po` sobre o F-09): decisão "aprova", AC5 "por espécie" "aceito", 17 linhas "confere", 14 "confere com observação" e 3 "não confere" fora dos ACs (R-02, R-03, Δ-08); nome e CRMV gravados com autorização do dono; checkbox do dono marcado; respostas literais no pacote, seções 6 e 7. Status inalterado (`InReview`), aguardando o gate do `@qa` (rodada 8) | orquestrador (transcrição das respostas do dono no chat) |

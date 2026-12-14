@@ -1043,6 +1043,38 @@ Aplicado por script o bloco `diff` de "Diff exato da iteração 2 contra `f1be0a
 
 **Não conferido:** runner do GitHub Actions, outras versões dos leitores, CI do PR, E2E, build, `check:predeploy`, CodeRabbit e o total com a B-124 (fora do `origin/main` local).
 
+### Re-gate (iteração 2, `@qa`, 2026-12-14, cabeça `b644900`)
+
+**Decisão: CONCERNS, escalada ao orquestrador** (a iteração 2 era a última; não há iteração 3). **Não libera a mescla.** Status mantido em InReview.
+
+**Burla nova da mesma classe (SEC-RF92-03, low).** Ela já passava na base e segue aberta na cabeça. Num passo novo no fim de `e2e-public`, a linha `      - - shell: bash` (passo escrito como lista aninhada) seguida de `            -e {0}` deixa o arquivo 737/737 na cabeça e 624/624 na base.
+- O G5 lê o valor: com `sh` no lugar, a base reprova pelo G5 (623/624).
+- PyYAML 6.0.3, libyaml e `yaml` 2.9.0 leem o passo como `[{shell: "bash -e {0}"}]`, sem erro.
+- Também passam `-   - shell: bash` com continuação e `- - shell: bash` com U+2028 e `# c` (o `yaml` lê o separador e o comentário dentro do valor, sem erro).
+- `CONTINUATION_KEY` aceita um só `-` antes da chave.
+
+Por causa dela, as quatro frases corrigidas da DOC-RF92-01 voltam a ficar falsas (DOC-RF92-02).
+- **Conserto candidato**, medido só em cópia: `((?:-[ \t]+)*)` no lugar de `(-[ \t]+)?`. Arquivo 737/737; as 5 formas da burla, as 13 da iteração 1 e as 21 reais reprovam.
+- **Ressalva:** um passo em forma de lista provavelmente não é aceito pelo GitHub Actions (runner não conferido).
+
+**Conferido e certo:**
+
+| Item | Medido |
+|---|---|
+| Diff | 254 `+` e 15 `-` contra `5d7b0cc`; 114 `+` e 18 `-` contra `f1be0af`, igual byte a byte ao bloco da story |
+| Nomes | 737 distintos; os 624 e os 708 presentes; os 29 novos iguais à lista |
+| SEC-RF92-01, SEC-RF92-02, TEST-RF92-01 | fechados: as 13 burlas reprovam (AC12 ou `REL-FIX-079 (AC4)` real) |
+| 21 formas reais | 599/737 e 702/737 (base 624/624) |
+| Pedidas | TAB e `? shell`: reprova; PyYAML e libyaml recusam, `yaml` lê `bash -e {0}` com erro. `- - ? shell`: reprova; os três leem `bash -e {0}`. `{ ? shell : bash }` em fluxo: passa sem continuação, os três leem `bash`; com continuação ou separador já reprova (`REL-FIX-073 (AC1)`) |
+| Limite declarado | confirmado: TAB no recuo da linha de continuação passa e nenhum leitor junta o valor |
+| Mutantes | 38 de 38 com as contagens da story; próprios: 6 mortos, Q1 e Q6 vivos (TEST-RF92-02, fontes que faltam) |
+| Regressão | 0 contra `5d7b0cc` e 0 contra `f1be0af` (corpus de 91.630 fontes); 0 falso positivo nos 7 workflows |
+| Gate local | `lint` 0, `typecheck` 0, `npm test` 2652/2652 (+113) com "Piso de cobertura: OK.", `check:migrations` PASS; pasta 1121/1121 |
+| `main` | `d471b5f`: 2550; com o arquivo da cabeça, 2663/2663 (2550 + 113) |
+| Invisíveis e PII | 0 |
+
+**Não conferido:** runner do GitHub Actions, CI do PR, E2E, build, `check:predeploy`, CodeRabbit, o conserto candidato fora do arquivo isolado e o total com a B-131.
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -1053,3 +1085,4 @@ Aplicado por script o bloco `diff` de "Diff exato da iteração 2 contra `f1be0a
 | 2026-12-14 | `@qa` (Quinn) | Gate iteração 1: CONCERNS com retorno ao `@dev` (regra de parada: SEC-RF92-01 chave explícita `? shell` com continuação, SEC-RF92-02 TAB no recuo da chave, DOC-RF92-01 quatro frases falsas). Refeito: 21 formas reais, 22/22 mutantes, 60/708 antes do conserto, 2623/2623 (2629/2629 sobre `0e92097`), `lint` e `typecheck` 0, `check:migrations` PASS, 0 regressão, 0 falso positivo. Status mantido em InReview. |
 | 2026-12-14 | `@po` (Pax) | Decisão sobre o gate do `@qa` (iteração 1, CONCERNS): fechar SEC-RF92-01 (chave explícita, regra larga em todo workflow, detector `explicitKeyProblems` e teste real AC12) e SEC-RF92-02 (TAB no recuo da linha da chave ou depois do `-` reprova a linha); DOC-RF92-01 corrigida (quatro frases); TEST-RF92-01 morto (fontes de TAB antes dos dois-pontos e aspas simples). Conserto atacado: só o TAB no recuo da linha de continuação passa e não junta o valor em nenhum leitor (limite declarado, B-144). Medido no candidato: 737/737, 1121/1121, 2652/2652, `lint` e `typecheck` 0, 38/38 mutantes, 0 perdida no corpus de 91.630 fontes, numstat 254/15 contra `5d7b0cc` e 114/18 contra `f1be0af`. Seção "Iteração 2" fixada; Status: InReview → InProgress (volta ao `@dev`, iteração 2 de 2). |
 | 2026-12-14 | `@dev` (Dex) | Iteração 2: diff exato aplicado por script sobre `f1be0af` (arquivo idêntico ao candidato do `@po`). Vermelho 7/737 com o código antigo da continuação; verde 737/737, pasta 1121/1121; `npm test` 2652/2652 com "Piso de cobertura: OK."; `lint` e `typecheck` 0; `check:migrations` PASS; numstat 254/15 contra `5d7b0cc` e 114/18 contra `f1be0af`; 38/38 mutantes mortos; 0 falso positivo; 0 invisível literal. Status: InProgress → InReview. |
+| 2026-12-14 | `@qa` (Quinn) | Re-gate da iteração 2: CONCERNS, escalada ao orquestrador (SEC-RF92-03: passo como lista aninhada, `- - shell: bash` com continuação, verde na base e na cabeça, lido como `bash -e {0}` pelos três leitores; DOC-RF92-02). SEC-RF92-01, SEC-RF92-02 e TEST-RF92-01 fechados; 38/38 mutantes; 2652/2652 (2663/2663 sobre `d471b5f`); `lint` e `typecheck` 0; `check:migrations` PASS; 0 regressão; 0 falso positivo. Status mantido em InReview. |

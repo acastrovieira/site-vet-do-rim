@@ -1021,9 +1021,38 @@ Gate: CONCERNS → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-
 
 **Não conferido:** CI, Node 22.18.0, `npm test` sobre o `main`, os scripts do `@po`, `ide-sync`, CodeRabbit.
 
+### Gate Status (re-gate da iteração 3)
+
+Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml (substituído pelo re-gate da rodada extra abaixo)
+
+### Re-gate da rodada extra (T1-it4) — Review Date: 2026-12-14 — Reviewed By: Quinn (`@qa`)
+
+**Decisão: PASS.** Cabeça `08ab231`, base `63ff7ef`. Rodei em cópia `git archive` em `/tmp/claude-0/s/033409223554/scratchpad/qa-d09/head4`, com o link `web/node_modules` só na cópia. As sondas são minhas; não usei os scripts do `@po`.
+
+- **Texto e escopo:** o sha256 `fed15dd6…c81b` confere, e o diff da story aplicado a `2206cad` dá o mesmo. O código sem comentários é igual ao de `80a507f`. Numstat do guardrail: `39 21` contra `80a507f` e `112 19` contra `63ff7ef`. Só o guardrail e a story mudaram.
+- **TEST-RF95-03 fechado:** Y1 a Y4 dão o bloco do nível e a linha do fluxo, como a frase nova diz.
+- **Frase da coleção em fluxo, dentro do domínio que declara (LF e CRLF contados à parte):**
+  - abertura na linha da chave, com os 6 separadores: 1092 de 1092;
+  - fluxo numa linha na linha de baixo, recuo + 1 e + 2, com 6 variações depois dos dois-pontos e 5 fluxos: 600 de 600;
+  - formas vizinhas (linhas antigas abaixo do fluxo; comentário entre a chave e o fluxo): 400 de 400;
+  - sonda de 766: 334 de 334 no domínio.
+- **Demais frases:** 336 de 336.
+- **Mutantes:** os 9 morrem.
+- **Números:** arquivo isolado 8/8; com o teste da D-08, 11/11. `npm test` 2556/2556 (`63ff7ef` 2555 + 1), "Piso de cobertura: OK.". `lint` 0, `typecheck` 0, `check:migrations` PASS.
+- **Execução do `npm test` descartada:** a primeira rodou ao mesmo tempo que outra minha na mesma cópia, e a saída se misturou ("FALHOU" no piso). A execução válida é a segunda, rodada sozinha.
+
+**Observações fora do domínio (não contam, pela regra do orquestrador):**
+
+1. `configs:# c` não é comentário de YAML; o `js-yaml` lança.
+2. "dão outras mensagens", lido literalmente, não vale para algumas formas declaradas fora, que dão uma mensagem já descrita. A redação já estava no T1-it3.
+
+`[AUTO-DECISION]` Status não alterado pelo `@qa` (segue InReview), como nos gates anteriores.
+
+**Não conferido:** as 546 formas do `@po`, CI, Node 22.18.0, `npm test` sobre o `main`, `ide-sync`, CodeRabbit.
+
 ### Gate Status
 
-Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml
+Gate: PASS → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml
 
 ## Change Log
 
@@ -1041,3 +1070,4 @@ Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-a
 | 2026-12-14 | Re-gate final do `@qa` (iteração 3): FAIL na leitura estrita por TEST-RF95-03 (coleção em fluxo na linha de baixo de `ide:`, `configs:`, `ideSync:` ou `targets:` dá o bloco do nível e a linha, e a frase não fixa o `{` na linha da chave); o resto confere (sha256 `f5e46c6f...`, 334/334 no domínio, 336 formas do cabeçalho, 9/9 mutantes, 2556/2556, lint, typecheck, check:migrations); TEST-RF95-02 fechado. Sem iteração do `@dev`: escala ao orquestrador e ao dono. Status não alterado pelo `@qa`. |
 | 2026-12-14 | `@po`, rodada extra **autorizada pelo dono no chat** (fora do limite de 2 iterações), só para o TEST-RF95-03: T1-it4 fixado (subseção "Iteração 4 do texto (T1-it4)"), só comentário; abertura do fluxo na linha da chave (6 separadores) e fluxo numa linha na linha de baixo, mais fundo que a chave, descrito; 546 formas do `@po` e as sondas do `@qa` (766 e X/Y) conferidas no domínio; sha256 `fed15dd6...`, +112 -19 contra `63ff7ef`; 8/8, 2556/2556 com piso, lint e typecheck 0; 9 mutantes mortos; textos das linhas D-09 e D-13. Status InReview → InProgress. |
 | 2026-12-14 | `@dev`, rodada extra autorizada pelo dono: T1-it4 aplicado por `git apply` (sha256 `fed15dd6...` conferido), commit `6884287`; numstat `13 5` contra `2206cad` e `112 19` contra `63ff7ef`; código sem comentário igual ao de `80a507f`; 8/8; 2556/2556 "Piso de cobertura: OK."; lint e typecheck 0. Status InProgress → InReview. |
+| 2026-12-14 | Re-gate do `@qa` da rodada extra (T1-it4): PASS; TEST-RF95-03 fechado (Y1 a Y4 dão o que a frase nova diz; 2092 formas do `@qa` no domínio novo, mais 334 de antes, todas certas); sha256 `fed15dd6...`, só comentário; 9/9 mutantes; 2556/2556 com piso; lint, typecheck, check:migrations. Status não alterado pelo `@qa`. |

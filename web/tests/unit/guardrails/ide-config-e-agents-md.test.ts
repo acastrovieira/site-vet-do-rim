@@ -15,18 +15,31 @@
 // parte a linha nele, o pacote `yaml` não); recuo só de espaço; linha ignorável só `[ \t]*(#.*)?`.
 // Segue sem ver (limite declarado): YAML inválido em linha mais funda que os níveis lidos e fora de
 // `ide.configs` e `ideSync.targets` (chave repetida em `mcp`, linha funda sob um escalar; o `ide-sync`
-// cai no padrão com tudo ligado; pendência D-08); alvo só em `ideSync.targets`, sem chave em
-// `ide.configs` (RF78-04, aceito); âncora ou alias em valor: em `enabled` do corpo do alvo e nos
-// valores de `ide.configs` reprovam por `readBoolean`; nos demais valores lidos (`path`, `format`,
-// `source` e valores da raiz, de `ide` e de `ideSync`) passam, como passam aspas abertas, `? x` como
-// valor e U+0085 ou U+3000 depois do valor (pendência D-08); YAML 1.1 além do que o `js-yaml` aceita.
-// Custo (reprova por desenho, com o bloco e a linha na mensagem): chave com aspas legítima em
-// qualquer dos seis níveis, `? chave`, âncora ou tag antes da chave, ponto no nome, arquivo ou nível
-// lido em fluxo (`{}`), diretiva `%YAML`, BOM no começo, `<<` legítimo nos níveis lidos e U+000D
-// sozinho em qualquer ponto (também o arquivo com U+000D no lugar de cada U+000A).
-// As amostras dos testes REL-FIX-085 partem de um recorte do core-config.yaml embutido aqui
-// (CORE_CONFIG_RECORTE), não do arquivo real; o arquivo real segue lido pelos dois testes da
-// REL-FIX-078 e pelo AC5 (os dois leitores o aprovam e `claude-code` está nos dois mapas).
+// cai no padrão com tudo ligado; ver `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê
+// o arquivo com um leitor de YAML e declara os limites dele no cabeçalho); âncora ou alias em valor:
+// em `enabled` do corpo do alvo e nos valores de `ide.configs` reprovam por `readBoolean`; nos demais
+// valores lidos (`path`, `format`, `source` e valores da raiz, de `ide` e de `ideSync`) passam, como
+// passam aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor (ver
+// `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e
+// declara os limites dele no cabeçalho); YAML 1.1 além do que o `js-yaml` aceita.
+// REL-FIX-095 (D-09), RF78-04 reaberto: alvo ligado em `ideSync.targets` sem chave em `ide.configs`
+// reprova, no arquivo real e nas amostras do teste REL-FIX-095 (alvo novo ligado, `gemini` tirado de
+// `ide.configs` e ligado, `kimi` ligado); o teste (a) só compara alvo com chave nos dois. Passam, por
+// serem estado e não divergência (amostras no mesmo teste): alvo desligado sem chave em `ide.configs`
+// (no recorte, `kimi`), chave em `ide.configs` sem alvo (no recorte, `vscode`, `zed` e
+// `claude-desktop`; também uma chave nova `true`) e `claude-code` desligado nos dois.
+// Custo (reprova por desenho), medido forma a forma com `rejection` sobre o recorte (story
+// REL-FIX-095): chave com aspas simples ou duplas, `? chave`, âncora `&a` ou tag `!!str` ou `!t` antes
+// da chave, ponto no nome e `<<`, em cada um dos seis níveis, com o bloco e a linha na mensagem; BOM
+// ou diretiva `%YAML 1.2` no começo e o arquivo inteiro em fluxo, com o bloco `(raiz)` e a linha; corpo do
+// alvo em fluxo na linha de baixo, com o bloco e a linha; alvo em fluxo na linha do nome, com o bloco
+// e o nome do alvo, sem a linha; `ide`, `ide.configs`, `ideSync` ou `ideSync.targets` lido em fluxo,
+// só o bloco que falta (por exemplo `core-config.yaml sem ide.configs`); U+000D sozinho (amostras do
+// AC4), só o número da linha.
+// As amostras dos testes REL-FIX-085 e REL-FIX-095 partem de um recorte do core-config.yaml embutido
+// aqui (CORE_CONFIG_RECORTE), não do arquivo real; o arquivo real segue lido pelos dois testes da
+// REL-FIX-078, pelo AC5 e pelo teste REL-FIX-095 (os dois leitores o aprovam e `claude-code` está nos
+// dois mapas).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -237,16 +250,24 @@ function section(start: string, end: string): string {
   return begin < 0 ? '' : CORE_CONFIG_RECORTE.slice(begin, CORE_CONFIG_RECORTE.indexOf(end, begin + start.length))
 }
 
-// Veredito sobre um texto: a primeira reprovação dos dois leitores ou a divergência que o teste (a)
-// acusaria; '' quando o texto passa.
+// REL-FIX-095 (D-09, RF78-04): alvos ligados em `ideSync.targets` sem chave em `ide.configs`; alvo
+// com a chave fica com o teste (a).
+function unpairedEnabled(configs: Map<string, boolean>, targets: Map<string, boolean>): string[] {
+  return [...targets.keys()]
+    .filter((name) => targets.get(name) === true && !configs.has(name))
+    .map((name) => `${name}: ligado em ideSync.targets sem chave em ide.configs`)
+}
+
+// Veredito sobre um texto: a primeira reprovação dos dois leitores, ou a divergência que o teste (a)
+// acusaria e o alvo ligado sem chave que o teste REL-FIX-095 acusaria; '' quando o texto passa.
 function rejection(text: string): string {
   try {
     const configs = ideConfigs(text)
     const targets = ideSyncTargets(text)
-    return [...targets.keys()]
+    const divergent = [...targets.keys()]
       .filter((name) => configs.has(name) && targets.get(name) !== configs.get(name))
       .map((name) => `${name}: ideSync ${targets.get(name)} x ide.configs ${configs.get(name)}`)
-      .join('; ')
+    return [...divergent, ...unpairedEnabled(configs, targets)].join('; ')
   } catch (error) {
     return error instanceof Error ? error.message : String(error)
   }
@@ -366,8 +387,11 @@ test('REL-FIX-085 AC4: raiz, ide e ideSync seguem a mesma regra; linhas partidas
     { id: 'P6', text: variant('    vscode: false\n', '    vscode: false\n    \u{00A0}# x\n'), expect: ['bloco ide.configs:', '\\u{a0}# x'] },
     { id: 'P6b', text: variant(GEMINI_TARGET, `${GEMINI_TARGET}\u{00A0}\n`), expect: ['bloco (raiz):', '\\u{a0}'] },
     { id: 'P7', text: variant(SQUADS, `${SQUADS}\n? ideSync\n: {}`), expect: ['bloco (raiz):', '? ideSync'] },
-    // `S` aqui são os seis caracteres do escape de YAML entre aspas duplas (vira `S`).
+    // `\u0053` aqui são seis caracteres (barra invertida, `u`, `0053`): o escape de YAML entre aspas
+    // duplas da letra S.
     { id: 'P7b', text: variant(SQUADS, `${SQUADS}\n"ide\\u0053ync": {}`), expect: ['bloco (raiz):', '"ide\\u0053ync": {}'] },
+    // TEST-RF85-05 (mutante Q23): reprova só por divergência, `gemini` ligado no `ideSync` e `false` em `ide.configs`.
+    { id: 'DIV gemini ligado só no ideSync', text: variant(GEMINI_TARGET, '    gemini:\n      enabled: true\n'), expect: ['gemini: ideSync true x ide.configs false'] },
   ]
   assert.deepEqual(unrejected(samples), [])
 })
@@ -419,4 +443,34 @@ test('REL-FIX-085 AC5: o core-config.yaml real e as formas legítimas passam com
     }
   })
   assert.deepEqual(problems, [])
+})
+
+// --- REL-FIX-095 (D-09): RF78-04 reaberto. ---------------------------------------------------------
+
+test('REL-FIX-095: alvo ligado em ideSync.targets sem chave em ide.configs reprova; o core-config.yaml real passa', () => {
+  assert.deepEqual(unpairedEnabled(ideConfigs(), ideSyncTargets()), [])
+  const samples: Sample[] = [
+    { id: 'A alvo novo zed2 ligado', text: variant(REDIRECTS, `    zed2:\n      enabled: true\n${REDIRECTS}`), expect: ['zed2: ligado em ideSync.targets sem chave em ide.configs'] },
+    {
+      id: 'B gemini tirado de ide.configs e ligado',
+      text: variant(GEMINI_TARGET, '    gemini:\n      enabled: true\n', variant(GEMINI_CONFIG, '')),
+      expect: ['gemini: ligado em ideSync.targets sem chave em ide.configs'],
+    },
+    { id: 'A2 kimi ligado', text: variant('    kimi:\n      enabled: false\n', '    kimi:\n      enabled: true\n'), expect: ['kimi: ligado em ideSync.targets sem chave em ide.configs'] },
+  ]
+  assert.deepEqual(unrejected(samples), [])
+  // Estado, não divergência: passam.
+  const state: Array<[string, string]> = [
+    ['recorte (kimi desligado sem chave; vscode, zed e claude-desktop sem alvo)', CORE_CONFIG_RECORTE],
+    [
+      'C claude-code desligado nos dois',
+      variant('    claude-code: true\n', '    claude-code: false\n', variant('    claude-code:\n      enabled: true\n', '    claude-code:\n      enabled: false\n')),
+    ],
+    ['D chave zed2: true em ide.configs sem alvo', variant(GEMINI_CONFIG, `${GEMINI_CONFIG}    zed2: true\n`)],
+  ]
+  const flagged = state.flatMap(([id, text]) => {
+    const message = rejection(text)
+    return message === '' ? [] : [`${id}: ${message}`]
+  })
+  assert.deepEqual(flagged, [])
 })

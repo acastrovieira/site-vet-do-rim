@@ -1,10 +1,11 @@
 # REL-FIX-086 — Guardrails de workflow: espaço Unicode que o YAML não lê como espaço, chave em outra caixa e as lacunas de teste da `REL-FIX-079` (só teste)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-14
 **Base da medição:** worktree `wt-b126`, branch `local/b126`, base `39552e2` (`origin/main`, PR #157 mesclado). Node v22.23.5; `web/node_modules` do repositório principal por link (removido no fim). Medido por mim na base: `ci-workflows.test.ts` isolado **544/544**; pasta `web/tests/unit/guardrails/*.test.ts` **924/924**; `npm test` do `web/` **2455/2455** com "Piso de cobertura: OK." (a raiz só delega: `package.json:11-13`). Com o protótipo desta story aplicado na cópia: arquivo **612/612**, pasta **992/992**, `npm test` **2523/2523** com "Piso de cobertura: OK.", `eslint` do `web/` e `tsc --noEmit` com saída 0, `guardrails-sem-import.test.ts` 3/3 (544 + 68; 924 + 68; 2455 + 68). `git diff -U0` do arquivo de teste contra a base: **229 linhas `+` e 4 `-`** (as 4 estão no AC10 e na D2).
+**Medição do `@po` (prevalece; D5 e textos exatos):** o texto desta story depois das decisões do `@po`, aplicado por script a partir dos blocos `ts` numa cópia `git archive HEAD` de `8d94e53`: arquivo **617/617**, pasta **997/997**, `npm test` do `web/` **2528/2528** com "Piso de cobertura: OK.", `npm run lint` e `npm run typecheck` **da raiz** com saída 0, `guardrails-sem-import.test.ts` 3/3; `git diff -U0` do arquivo **243 linhas `+` e 4 `-`** (544 + 73; 924 + 73; 2455 + 73). Base refeita: 544/544, 924/924, 2455/2455. Os números do `@sm` abaixo (612, 992, 2523, 229 `+`) são do protótipo anterior à D5.
 **Origem:** item **B-126** de `docs/plano-conclusao-2026-12.md:176` (achados `SEC-RF79-01`, `SEC-RF79-02`, `TEST-RF79-01` e `TEST-RF79-02` do gate `docs/qa/gates/REL-FIX-079-guardrails-de-workflow-reprovam-continuacao-de-valor-em-persist-credentials-e-node-version.yml`, `issues:` em `:251-309`; decisão do `@po` pós-gate no mesmo gate, `po_pos_gate:` em `:393-403`, e na story `docs/stories/REL-FIX-079.guardrails-de-workflow-reprovam-continuacao-de-valor-em-persist-credentials-e-node-version.md`). Modelos de formato: `REL-FIX-079` e `REL-FIX-085`.
-**Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** a linha B-126 diz **0,15 d** (palpite, não medido); ver D7. Média prioridade (pelo `SEC-RF79-01`).
+**Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,2 d** (palpite, não medido; a linha B-126 dizia 0,15 d; D7 do `@po`). Média prioridade (pelo `SEC-RF79-01`).
 **Dependência:** `REL-FIX-079` (B-121, Done, PR #150, merge `1d4348e`, no `main`). A **B-123** (continuação de `- project:` e `shell:`) mexe no mesmo arquivo e vem **depois** desta (plano `:173` e `:176`: "uma de cada vez, a B-126 primeiro"); a fronteira está em "Fronteira com a B-123".
 **Numeração:** `REL-FIX-086` indicada pelo orquestrador (`docs/stories/` termina em `REL-FIX-085`).
 **Sem banco, sem migration, sem E2E, sem tela, sem `web/src`, sem `.github/` e sem `.aiox-core/`.** Muda um arquivo de teste: `web/tests/unit/guardrails/ci-workflows.test.ts`. Nenhum workflow muda: as formas entram como **amostras de texto em memória**.
@@ -53,10 +54,10 @@ Forma `pc`: a linha 42 (`          persist-credentials: false`, primeiro `checko
 | U+2009 (thin space) | `\u{2009}` | T / T / T | T / T / T |
 | U+200A (hair space) | `\u{200A}` | T / T / T | T / T / T |
 | U+202F (narrow no-break space) | `\u{202F}` | T / T / T | T / T / T |
-| U+205F (medium mathematical space) | `\u{205F}` | T / T / T | T / L / T |
+| U+205F (medium mathematical space) | `\u{205F}` | T / T / T | T / T / T |
 | U+3000 (ideographic space) | `\u{3000}` | T / T / T | T / T / T |
 
-Totais das 36 formas: o `yaml` 2.9.0 lê `T` nas 36, sem erro; o PyYAML lê `T` em 32 e recusa 4 (`ReaderError`, U+000B e U+000C); o libyaml lê `T` em 31, `L` em 1 (**`node-version` com U+205F: lê `22.18.0`**) e recusa 4. A linha B-126 só medira U+00A0, U+1680, U+2000, U+202F, U+205F e U+3000; os outros 12 (U+2001 a U+200A, U+000B e U+000C) estão medidos aqui.
+Totais das 36 formas: o `yaml` 2.9.0 lê `T` nas 36, sem erro; o PyYAML lê `T` em 32 e recusa 4 (`ReaderError`, U+000B e U+000C); o libyaml lê `T` em 32 e recusa 4 (*correção do `@po`*: o `@sm` registrara `L` no `nv` com U+205F; refeito pelo `@po` com o script de leitura do próprio `@sm` e com o do `@po`, o libyaml lê `22.18.0`, U+205F, `# || <19`, ou seja `T`). A linha B-126 só medira U+00A0, U+1680, U+2000, U+202F, U+205F e U+3000; os outros 12 (U+2001 a U+200A, U+000B e U+000C) estão medidos aqui.
 
 **`shell:` (G5; a linha B-126 diz "não medido").** `shellValue(' bash\u{00A0}# c')` devolve `bash` (também com U+202F e com U+3000 depois de aspas). No `ci.yml` da cópia, um passo do job `e2e-public` (job em contêiner, `CONTAINER_JOBS`, `:210`) com a linha `        shell: bash\u{00A0}# c` deixa o arquivo **544/544** e a pasta **924/924**; o PyYAML lê o `shell` do passo como `bash`, U+00A0, `# c` e o `yaml` 2.9.0 igual (0 erro). Com `        shell: sh\u{00A0}# bash` (controle) o G5 lê `sh` e o arquivo fica 543/544. **`defaults.run.shell`** com a mesma forma: o teste da `REL-FIX-002` (comparação exata) reprova (543/544 e 923/924); então o U+00A0 antes de `#` **não** é burla ali, só no `shell:` por passo.
 
@@ -112,7 +113,7 @@ A regra reprova a **forma**, não lê o valor (decisão das `REL-FIX-025` a `085
 | **C:** trocar `\s+#` por `[ \t]+#` em G2, G3, `shellValue` e nas cópias | fecha na origem | edita 3 testes antigos e as 2 cópias presas por texto ao teste `REL-FIX-073 (D4, TEST-RF73-03)` (`:2267-2268`): 7 linhas `-` em testes, contra "sem afrouxar os testes de hoje" e o resto do TEST-RF73-03 |
 | **D:** proibir pelo ESLint ou por `.editorconfig` | mais perto de quem digita | fora do escopo (só teste; nada em `.github/` nem em configuração) |
 
-**Recomendação: A.** O conjunto exclui o que o YAML lê como espaço ou quebra de linha (espaço, TAB, LF), as quebras que a `REL-FIX-079` e os detectores de linha já tratam (CR, U+2028, U+2029) e o U+FEFF (R4 da `REL-FIX-073`). A mensagem de (4) passa a mostrar os 18 como `<U+XXXX>` (edita a constante `CONTINUATION_BREAKS`, `:2450`; D2).
+**Recomendação: A.** O conjunto exclui o que o YAML lê como espaço ou quebra de linha (espaço, TAB, LF), as quebras que a `REL-FIX-079` já trata nas duas chaves (CR, U+2028, U+2029; no `shell:` elas passam hoje, medido pelo `@po`: B-123) e o U+FEFF (R4 da `REL-FIX-073`). A mensagem de (4) passa a mostrar os 18 como `<U+XXXX>` (edita a constante `CONTINUATION_BREAKS`, `:2450`; D2).
 
 ### (2): a chave em outra caixa
 
@@ -122,7 +123,7 @@ A regra reprova a **forma**, não lê o valor (decisão das `REL-FIX-025` a `085
 | **B:** repetição de chave sem diferença de caixa em todo `with:` de `checkout` e `setup-node` | cobre qualquer input | precisa reconhecer o bloco (`stepWith`, `:809`), o que é a fragilidade que G2 e G3 já têm; mais código; só as duas chaves têm guardrail |
 | **C:** `dupKeyProblems` comparar sem diferença de caixa | uma linha | edita um detector antigo (`:1787-1789`) e muda a regra da `REL-FIX-039` para todo mapa (em `env`, `Path` e `PATH` seriam repetição); hoje 0 mapa assim nos 7, mas é regra mais larga que o achado |
 
-**Recomendação: A**, sem aspas obrigatórias, aceitando `? chave` (a forma explícita medida).
+**Recomendação: A**, sem aspas obrigatórias, aceitando `? chave` (a forma explícita medida). *Ajuste do `@po` (D5):* o nome é lido como letras de qualquer alfabeto e hífens (`[\p{L}-]+`, flag `u`) e comparado em maiúsculas (`toUpperCase`), porque `pers`, U+0131, `st-credentials: true`, `per`, U+017F, `ist-credentials: true`, `persi`, U+FB06, `-credentials: true` e `node-ver`, U+017F, `ion: '18.0.0'` passavam no protótipo do `@sm` (612/612) e no `main` (544/544), e o `toUpperCase` do JavaScript leva as três grafias a `PERSIST-CREDENTIALS` e `NODE-VERSION` (medido; o que o runner faz não foi conferido).
 
 ### (3): as três lacunas de teste
 
@@ -132,11 +133,11 @@ A regra reprova a **forma**, não lê o valor (decisão das `REL-FIX-025` a `085
 
 ### Fronteira com a B-123
 
-A B-123 (plano `:173`) estende a regra de continuação da `REL-FIX-079` a `- project:` do include de `e2e-cross-browser` e a `shell:` (`defaults.run` e o por passo, G5). Esta story **não** acrescenta chave a `CONTINUATION_KEY` (`:2448`), **não** trata continuação de `shell:` nem de `- project:`, **não** mexe no G4. O que esta story toca no `shell:` é só o espaço Unicode antes de `#` (a `shellValue`, medido acima), que a regra larga cobre sem tocar a chave. O que a B-123 herda: a função `scanWorkflows` (varredura com lista de arquivos), a constante `YAML_NOT_SPACE` e a tabela de fontes (`SOURCES_086`) como modelo; e deve ser feita **depois** (rebase sobre esta; as duas editam a vizinhança de `:2448-:2475`).
+A B-123 (plano `:173`) estende a regra de continuação da `REL-FIX-079` a `- project:` do include de `e2e-cross-browser` e a `shell:` (`defaults.run` e o por passo, G5). Esta story **não** acrescenta chave a `CONTINUATION_KEY` (`:2448`), **não** trata continuação de `shell:` nem de `- project:`, **não** mexe no G4. O que esta story toca no `shell:` é só o espaço Unicode antes de `#` (a `shellValue`, medido acima), que a regra larga cobre sem tocar a chave. *Medido pelo `@po`:* CR, U+2028 ou U+2029 antes do `#` de `shell:` (passo e `defaults.run`) passam no `main` e com esta story; é separador, da B-123 (texto proposto para a linha B-123 em "Texto proposto para o plano"). O que a B-123 herda: a função `scanWorkflows` (varredura com lista de arquivos), a constante `YAML_NOT_SPACE` e a tabela de fontes (`SOURCES_086`) como modelo; e deve ser feita **depois** (rebase sobre esta; as duas editam a vizinhança de `:2448-:2475`).
 
 ## Texto do código e das fontes (texto exato, medido)
 
-As quatro trocas e o bloco do fim estão nos arquivos de teste que rodei (612/612). O `@dev` copia o texto e ajusta só o que o `lint` pedir. **Nenhum caractere invisível literal:** os 18 caracteres vão como escape `\u{XXXX}` do TypeScript, e a expressão regular usa a flag `u`, porque a forma `\uXXXX` de quatro dígitos **virou caractere literal ao colar** (aconteceu, ao preparar esta story, em dois arquivos de rascunho; a varredura do AC12 é obrigatória).
+As quatro trocas e o bloco do fim estão nos arquivos de teste que rodei (612/612 do `@sm`; 617/617 com o texto do `@po`). O `@dev` copia o texto e ajusta só o que o `lint` pedir. **Nenhum caractere invisível literal:** os 18 caracteres vão como escape `\u{XXXX}` do TypeScript, e a expressão regular usa a flag `u`, porque a forma `\uXXXX` de quatro dígitos **virou caractere literal ao colar** (aconteceu, ao preparar esta story, em dois arquivos de rascunho; a varredura do AC12 é obrigatória).
 
 **Troca 1** (`:13`; 1 linha `-`, 3 `+`):
 
@@ -150,9 +151,10 @@ const workflowFiles = workflowFilesOf(readdirSync(workflowsDir))
 
 ```ts
 // REL-FIX-086 (B-126, SEC-RF79-01): os espaços que o `\s` do JavaScript casa e o YAML não lê como espaço. É o `\s`
-// menos espaço, tabulação e LF (o YAML os lê como espaço ou quebra de linha), menos CR, U+2028 e U+2029 (quebras de linha
-// que a REL-FIX-079 e os detectores de linha já tratam) e menos U+FEFF (R4 da REL-FIX-073). `CONTINUATION_BREAKS` passa a
-// mostrar esses caracteres como `<U+XXXX>` na mensagem da REL-FIX-079 (TEST-RF79-02).
+// menos espaço, tabulação e LF (o YAML os lê como espaço ou quebra de linha), menos CR, U+2028 e U+2029 (a REL-FIX-079
+// os reprova na janela de `persist-credentials:` e `node-version:`; no `shell:`, pendência B-123) e menos U+FEFF (R4 da
+// REL-FIX-073). `CONTINUATION_BREAKS` passa a mostrar esses caracteres como `<U+XXXX>` na mensagem da REL-FIX-079
+// (TEST-RF79-02).
 const YAML_NOT_SPACE = /[\u{000B}\u{000C}\u{00A0}\u{1680}\u{2000}-\u{200A}\u{202F}\u{205F}\u{3000}]/u
 const YAML_NOT_SPACE_ALL = new RegExp(YAML_NOT_SPACE.source, 'gu')
 const CONTINUATION_BREAKS = new RegExp(`${DUP_KEY_BREAK.source}|${YAML_NOT_SPACE.source}`, 'gu')
@@ -164,7 +166,7 @@ const CONTINUATION_BREAKS = new RegExp(`${DUP_KEY_BREAK.source}|${YAML_NOT_SPACE
 const workflowContinuationProblems = (readFile: (file: string) => string, files: string[] = workflowFiles) => files.flatMap((file) => continuationProblems(file, readFile(file)))
 ```
 
-**Troca 4** (`:840`, comentário da `shellValue`; 1 linha `-`, 2 `+`): ver "Texto exato dos comentários".
+**Troca 4** (`:840`, comentário da `shellValue`; 1 linha `-`, 3 `+`, texto do `@po`, D4): ver "Texto exato dos comentários".
 
 **Bloco do fim** (depois do último teste da `REL-FIX-079`, `:2603`):
 
@@ -172,8 +174,8 @@ const workflowContinuationProblems = (readFile: (file: string) => string, files:
 // REL-FIX-086 (B-126; SEC-RF79-01, SEC-RF79-02, TEST-RF79-01 e TEST-RF79-02 do gate da REL-FIX-079). Dois detectores por
 // acréscimo, sem ler o valor: `unicodeSpaceProblems` reprova, em toda linha dos workflows, um dos 18 caracteres de
 // `YAML_NOT_SPACE` (G2, G3 e a `shellValue` do G5 tiram o comentário de fim de linha por `\s+#` e o YAML não trata esses
-// caracteres como espaço); `caseKeyProblems` reprova `persist-credentials` e `node-version` escritos com letra em outra
-// caixa. Limites no item (x) acima.
+// caracteres como espaço); `caseKeyProblems` reprova `persist-credentials` e `node-version` escritos de outro jeito que,
+// em maiúsculas (`toUpperCase`), dá o mesmo nome: outra caixa, U+0131, U+017F, U+FB05 ou U+FB06. Limites no item (x) acima.
 const unicodeLabel = (char: string) => `<U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}>`
 type UnicodeSpaceProblem = { file: string, line: number, text: string, chars: string[] }
 
@@ -186,24 +188,26 @@ function unicodeSpaceProblems(file: string, source: string): UnicodeSpaceProblem
 }
 
 const CASE_KEY_NAMES = ['persist-credentials', 'node-version']
-const CASE_KEY = /^[ \t]*(?:\?[ \t]+)?["']?([A-Za-z-]+)["']?[ \t]*(?::|$)/
+const CASE_KEY = /^[ \t]*(?:\?[ \t]+)?["']?([\p{L}-]+)["']?[ \t]*(?::|$)/u
 type CaseKeyProblem = { file: string, line: number, key: string, text: string }
 
 function caseKeyProblems(file: string, source: string): CaseKeyProblem[] {
   return source.split('\n').flatMap((text, index) => {
     const key = CASE_KEY.exec(text)?.[1]
-    if (key === undefined || key === key.toLowerCase() || !CASE_KEY_NAMES.includes(key.toLowerCase())) return []
+    if (key === undefined || CASE_KEY_NAMES.includes(key) || !CASE_KEY_NAMES.some((name) => name.toUpperCase() === key.toUpperCase())) return []
     return [{ file, line: index + 1, key, text: text.trim().slice(0, 120) }]
   })
 }
 
 const scanWorkflows = <P>(detector: (file: string, source: string) => P[], readFile: (file: string) => string, files: string[] = workflowFiles) => files.flatMap((file) => detector(file, readFile(file)))
 
-const UNICODE_SPACE_FIX = 'espaço que o YAML não lê como espaço (REL-FIX-086, B-126): o JavaScript o trata como espaço (`\\s`) e o YAML como parte do texto, '
-  + 'então um guardrail que tira o comentário de fim de linha aprova a linha e o YAML lê o valor com o comentário dentro. '
+const UNICODE_SPACE_FIX = 'espaço que o YAML não lê como espaço (REL-FIX-086, B-126): o `\\s` do JavaScript trata o caractere como espaço e o YAML não, '
+  + 'então um guardrail que tira o comentário de fim de linha por `\\s+#` aprova a linha e um leitor de YAML lê o valor com o comentário dentro. '
+  + 'A regra vale para toda linha do workflow (comentário, `name:` e corpo de `run:` inclusive). '
   + 'Conserto: troque cada <U+XXXX> por um espaço comum (U+0020) ou apague o caractere.'
-const CASE_KEY_FIX = 'chave de input com outra caixa (REL-FIX-086, B-126): os guardrails de texto leem só a chave em minúsculas e o YAML lê as duas como chaves diferentes. '
-  + 'Conserto: escreva a chave em minúsculas e uma vez só.'
+const CASE_KEY_FIX = 'chave de input escrita em outra caixa ou com letra que, em maiúsculas, vira a da chave (REL-FIX-086, B-126): '
+  + 'os guardrails de texto leem só "persist-credentials" e "node-version" em minúsculas ASCII e o YAML lê a outra grafia como outra chave. '
+  + 'Conserto: escreva a chave em minúsculas ASCII e uma vez só.'
 
 function assertNoUnicodeSpaces(problems: UnicodeSpaceProblem[]) {
   assert.ok(
@@ -223,12 +227,13 @@ test('REL-FIX-086 (AC7): nenhum workflow tem espaço Unicode que o YAML não lê
   assertNoUnicodeSpaces(scanWorkflows(unicodeSpaceProblems, readWorkflow))
 })
 
-test('REL-FIX-086 (AC7): nenhum workflow tem persist-credentials nem node-version escrito com letra em outra caixa', () => {
+test('REL-FIX-086 (AC7): nenhum workflow tem persist-credentials nem node-version em outra grafia que, em maiúsculas, dá o mesmo nome', () => {
   assertNoCaseKeys(scanWorkflows(caseKeyProblems, readWorkflow))
 })
 
-// Fontes: o ci.yml real (ou o arquivo `file`) com as linhas ao fim, em memória. B = burla (reprova; G2, G3 e a chave
-// repetida de hoje aceitam a amostra), C = controle (passa), FP = falso positivo aceito e fixado (reprova).
+// Fontes: o ci.yml real (ou o arquivo `file`) com as linhas ao fim, em memória. B = burla (reprova; nas com `guards`, a
+// cópia de G2 ou G3 e a chave repetida de hoje aceitam a amostra; a `shell-NBSP` tem o teste da `shellValue`), C =
+// controle (passa), FP = falso positivo aceito e fixado (reprova).
 const UNICODE_SPACES = [0x000B, 0x000C, 0x00A0, 0x1680, ...Array.from({ length: 11 }, (_, i) => 0x2000 + i), 0x202F, 0x205F, 0x3000]
 type Source086 = { id: string, group: 'B' | 'C' | 'FP', detector: 'space' | 'case', lines: string[], guards: FoldedGuard[], chars?: string[], file?: string }
 const label086 = (cp: number) => `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`
@@ -251,6 +256,7 @@ const SOURCES_086: Source086[] = [
   { id: 'U+200B-no-comentario', group: 'C', detector: 'space', lines: ['      # a\u{200B}b', '      - name: Depois', '        run: echo ok'], guards: [] },
   { id: 'U+00A0-em-comentario', group: 'FP', detector: 'space', lines: ['      # nota\u{00A0}aqui', '      - name: Depois', '        run: echo ok'], guards: [], chars: ['<U+00A0>'] },
   { id: 'U+00A0-em-run', group: 'FP', detector: 'space', lines: ['      - name: Depois', '        run: echo\u{00A0}ok'], guards: [], chars: ['<U+00A0>'] },
+  { id: 'U+202F-em-name', group: 'FP', detector: 'space', lines: ['      - name: Etapa 1\u{202F}de 2', '        run: echo ok'], guards: [], chars: ['<U+202F>'] },
   { id: 'pc-MAIUSCULA-depois', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          PERSIST-CREDENTIALS: true'], guards: ['G2', 'DUP'] },
   { id: 'pc-Capitalizada-antes', group: 'B', detector: 'case', lines: [...FOLDED_CO, '          Persist-Credentials: true', DUP_PC], guards: ['G2', 'DUP'] },
   { id: 'pc-entre-aspas', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          "PERSIST-CREDENTIALS": true'], guards: ['G2', 'DUP'] },
@@ -258,9 +264,13 @@ const SOURCES_086: Source086[] = [
   { id: 'nv-MAIUSCULA-antes', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          NODE-VERSION: '18.0.0'", "          node-version: '22.18.0'"], guards: ['G3', 'DUP'] },
   { id: 'nv-chave-explicita', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", '          ? NODE-VERSION', "          : '18.0.0'"], guards: ['G3', 'DUP'] },
   { id: 'staging-caixa', group: 'B', detector: 'case', file: 'staging.yml', lines: [...FOLDED_CO, DUP_PC, '          PERSIST-CREDENTIALS: true'], guards: ['G2', 'DUP'] },
+  { id: 'pc-i-sem-ponto', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          pers\u{0131}st-credentials: true'], guards: ['G2', 'DUP'] },
+  { id: 'pc-ligadura-st', group: 'B', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          persi\u{FB06}-credentials: true'], guards: ['G2', 'DUP'] },
+  { id: 'nv-s-longo', group: 'B', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          node-ver\u{017F}ion: '18.0.0'"], guards: ['G3', 'DUP'] },
   { id: 'minuscula-exata', group: 'C', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", "          cache: 'npm'"], guards: [] },
   { id: 'NODE_VERSION-env', group: 'C', detector: 'case', lines: ['      - name: Env extra', '        env:', '          NODE_VERSION: 22', '        run: echo ok'], guards: [] },
   { id: 'chave-parecida-caixa', group: 'C', detector: 'case', lines: [...FOLDED_NODE, '          Node-Version-File: .nvmrc'], guards: [] },
+  { id: 'hifen-U+2010', group: 'C', detector: 'case', lines: [...FOLDED_CO, DUP_PC, '          persist\u{2010}credentials: true'], guards: [] },
   { id: 'comentario-com-a-chave', group: 'C', detector: 'case', lines: [...FOLDED_NODE, '          # Node-Version: 18'], guards: [] },
   { id: 'corpo-de-run-Node-Version', group: 'FP', detector: 'case', lines: ['      - name: Run extra', '        run: |', '          Node-Version: x'], guards: [] },
 ]
@@ -373,9 +383,9 @@ test('REL-FIX-086 (AC8): a lista de arquivos de workflow aceita .yml e .yaml, or
 | `FOLDED_NODE` (`:2139`) | `      - name: Node extra` (6), `        uses: <setup-node do ci.yml, fixado por SHA>` (8) e `        with:` (8) |
 | `CONT_PAD` (`:2493`) | 12 espaços |
 
-### Fontes (59: 47 burlas, 9 controles, 3 falsos positivos fixados), hoje e depois
+### Fontes (64: 50 burlas, 10 controles, 4 falsos positivos fixados), hoje e depois
 
-Cada fonte é acrescentada ao fim do `ci.yml` (ou do `staging.yml`) **em memória**. **Hoje:** os sete detectores de texto (`usesProblems`, `escapeKeyProblems`, `yamlRefProblems`, `dupKeyProblems`, `foldedFormProblems`, `tagProblems`, `continuationProblems`) devolvem **0** nas 59 fontes e, nas 46 burlas com `guards`, a cópia de G2 ou G3 e a de chave repetida **aceitam** (medido por sonda na base: 59 fontes, 0 acusação, 46 de 46 aceitas por G2, G3 e chave repetida); a `shell-NBSP` não tem `guards` (a asserção é a `shellValue`, linha do AC3). **Depois:** o detector novo devolve o que a coluna diz.
+Cada fonte é acrescentada ao fim do `ci.yml` (ou do `staging.yml`) **em memória**. **Hoje:** os sete detectores de texto (`usesProblems`, `escapeKeyProblems`, `yamlRefProblems`, `dupKeyProblems`, `foldedFormProblems`, `tagProblems`, `continuationProblems`) devolvem **0** nas 64 fontes e, nas 49 burlas com `guards`, a cópia de G2 ou G3 e a de chave repetida **aceitam** (medido por sonda na base: 59 fontes, 0 acusação, 46 de 46 aceitas por G2, G3 e chave repetida; refeito pelo `@po` com as 64: 0 acusação dos sete detectores, 49 de 49 aceitas); a `shell-NBSP` não tem `guards` (a asserção é a `shellValue`, linha do AC3). **Depois:** o detector novo devolve o que a coluna diz.
 
 | Fonte | Grupo | Linhas depois das de `FOLDED_*` / texto exato | Depois |
 |---|---|---|---|
@@ -391,6 +401,7 @@ Cada fonte é acrescentada ao fim do `ci.yml` (ou do `staging.yml`) **em memóri
 | `U+200B-no-comentario` | C | `      # a\u{200B}b`, `      - name: Depois`, `        run: echo ok` | `[]` (limite declarado: o `\s` não o casa; G2 e G3 já reprovam a linha) |
 | `U+00A0-em-comentario` | FP | `      # nota\u{00A0}aqui`, `      - name: Depois`, `        run: echo ok` | 1 entrada (falso positivo aceito) |
 | `U+00A0-em-run` | FP | `      - name: Depois` e `        run: echo\u{00A0}ok` | 1 entrada (idem) |
+| `U+202F-em-name` (`@po`) | FP | `      - name: Etapa 1\u{202F}de 2` (6 espaços) e `        run: echo ok` | 1 entrada, `chars` = `<U+202F>` (falso positivo aceito; sustenta o "em `name:`" do C1) |
 | `pc-MAIUSCULA-depois` | B | `FOLDED_CO`, `DUP_PC` e `          PERSIST-CREDENTIALS: true` | 1 entrada, chave `PERSIST-CREDENTIALS` |
 | `pc-Capitalizada-antes` | B | `FOLDED_CO`, `          Persist-Credentials: true` e `DUP_PC` | 1 entrada |
 | `pc-entre-aspas` | B | `FOLDED_CO`, `DUP_PC` e `          "PERSIST-CREDENTIALS": true` | 1 entrada |
@@ -398,13 +409,17 @@ Cada fonte é acrescentada ao fim do `ci.yml` (ou do `staging.yml`) **em memóri
 | `nv-MAIUSCULA-antes` | B | `FOLDED_NODE`, `          NODE-VERSION: '18.0.0'` e `          node-version: '22.18.0'` | 1 entrada |
 | `nv-chave-explicita` | B | `FOLDED_NODE`, `          node-version: '22.18.0'`, `          ? NODE-VERSION` e `          : '18.0.0'` | 1 entrada (a linha do `? `) |
 | `staging-caixa` | B | em `staging.yml`: `FOLDED_CO`, `DUP_PC` e `          PERSIST-CREDENTIALS: true` | 1 entrada, arquivo `staging.yml` |
+| `pc-i-sem-ponto` (`@po`) | B | `FOLDED_CO`, `DUP_PC` e `          pers\u{0131}st-credentials: true` | 1 entrada (D5; `main` 544/544 e protótipo do `@sm` 612/612 com a forma no `ci.yml`) |
+| `pc-ligadura-st` (`@po`) | B | `FOLDED_CO`, `DUP_PC` e `          persi\u{FB06}-credentials: true` | 1 entrada (D5; idem com U+FB06 e U+FB05) |
+| `nv-s-longo` (`@po`) | B | `FOLDED_NODE`, `          node-version: '22.18.0'` e `          node-ver\u{017F}ion: '18.0.0'` | 1 entrada (D5; idem) |
 | `minuscula-exata` | C | `FOLDED_NODE`, `          node-version: '22.18.0'` e `          cache: 'npm'` | `[]` |
 | `NODE_VERSION-env` | C | `      - name: Env extra`, `        env:`, `          NODE_VERSION: 22` e `        run: echo ok` | `[]` (sublinhado não é a chave) |
 | `chave-parecida-caixa` | C | `FOLDED_NODE` e `          Node-Version-File: .nvmrc` | `[]` (o nome tem de acabar nos dois-pontos) |
+| `hifen-U+2010` (`@po`) | C | `FOLDED_CO`, `DUP_PC` e `          persist\u{2010}credentials: true` | `[]` (em maiúsculas não dá o nome; limite declarado no C1) |
 | `comentario-com-a-chave` | C | `FOLDED_NODE` e `          # Node-Version: 18` | `[]` |
 | `corpo-de-run-Node-Version` | FP | `      - name: Run extra`, `        run: \|` e `          Node-Version: x` | 1 entrada (falso positivo aceito) |
 
-Os testes de hoje que o AC3 e o AC4 nomeiam: o arquivo real de hoje com a forma posta nas linhas 42 e 47 já foi medido na tabela (1) e (2) (544/544 e 924/924); as 59 fontes acima são acrescentadas ao fim (a medição de "hoje" é a das sondas, 0 acusação).
+Os testes de hoje que o AC3 e o AC4 nomeiam: o arquivo real de hoje com a forma posta nas linhas 42 e 47 já foi medido na tabela (1) e (2) (544/544 e 924/924); as 64 fontes acima são acrescentadas ao fim (a medição de "hoje" é a das sondas, 0 acusação).
 
 ## Texto exato dos comentários (limites declarados)
 
@@ -415,27 +430,31 @@ Cada comentário novo ou alterado, com o que afirma e como foi conferido. **Fras
 ```ts
 //     REL-FIX-086 (B-126; SEC-RF79-01, SEC-RF79-02, TEST-RF79-01 e TEST-RF79-02 do gate da REL-FIX-079): o teste
 //     REL-FIX-086 (AC7) (`unicodeSpaceProblems`) reprova, em todo `.github/workflows/*.yml` e `.yaml` e em TODA linha
-//     (comentário e corpo de `run:` inclusive), um destes 18 caracteres: U+000B, U+000C, U+00A0, U+1680, U+2000 a U+200A,
-//     U+202F, U+205F e U+3000. O `\s` do JavaScript os trata como espaço e o YAML não: G2, G3 e a `shellValue` (G5) tiram o
-//     comentário de fim de linha por `\s+#`, então `persist-credentials: false`, U+00A0 e `# c` na mesma linha passa nos
-//     três e o `yaml` 2.9.0 lê o valor com o caractere e o comentário dentro (medido na story, nas 36 formas com `pc` e
-//     `nv`; o PyYAML 6.0.3 lê assim em 32 e recusa as 4 com U+000B e U+000C). Não muda G2, G3 nem a `shellValue`, que
-//     seguem lendo por `\s`: o que os protege é este teste, e ele vale também para todo guardrail deste arquivo que leia
-//     workflow por `\s`, sem medir um a um. NÃO é reprovado: a tabulação (o `yaml` 2.9.0 e o libyaml a leem como separador
-//     do comentário e o PyYAML em Python puro recusa; os testes de hoje aceitam), U+0085, CR, U+2028 e U+2029 (a
-//     REL-FIX-079 os trata na janela da chave) e U+FEFF (R4 da REL-FIX-073); nem caracteres que o `\s` não casa (U+200B,
-//     U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles (medido na story). Falso positivo aceito (falha alto;
-//     conserto: trocar por espaço comum ou apagar): um desses caracteres em comentário, em `name:` ou em corpo de `run:`
-//     (hoje 0 nos 7 workflows). O teste REL-FIX-086 (AC7) (`caseKeyProblems`) reprova, em todo workflow, a chave
-//     `persist-credentials` ou `node-version` escrita com letra em outra caixa (`PERSIST-CREDENTIALS: true`,
-//     `Node-Version: '18.0.0'`), com ou sem aspas e como `? chave`: o PyYAML 6.0.3 e o `yaml` 2.9.0 leem duas chaves, G2 e G3
-//     leem só a minúscula e a chave repetida compara a caixa. Qual valor o runner entrega ao `actions/checkout` e ao
-//     `actions/setup-node` com as duas chaves NÃO foi conferido, e a regra reprova a forma de qualquer modo. NÃO é lido:
-//     outro input em outra caixa (`Cache:`), `- Node-Version:` em item de lista e o valor. Falso positivo aceito: linha de
-//     corpo de `run: |` que abra com `Node-Version:` ou `persist-credentials:` em outra caixa. Desde a REL-FIX-086 a linha
-//     acusada pela REL-FIX-079 mostra esses caracteres como `<U+XXXX>`, e a frase acima sobre recuo que começa por
-//     U+00A0, U+3000, U+000B ou U+000C passou a ter dono: essas formas reprovam no teste REL-FIX-086 (AC7), e só a
-//     tabulação no recuo segue sem leitura.
+//     (comentário, `name:` e corpo de `run:` inclusive), um destes 18 caracteres: U+000B, U+000C, U+00A0, U+1680,
+//     U+2000 a U+200A, U+202F, U+205F e U+3000. O `\s` do JavaScript os trata como espaço e o YAML não: G2, G3 e a
+//     `shellValue` (G5) tiram o comentário de fim de linha por `\s+#`, então `persist-credentials: false`, U+00A0 e `# c`
+//     na mesma linha passa nos três e o `yaml` 2.9.0 lê o valor com o caractere e o comentário dentro (medido na
+//     story, nas 36 formas com `persist-credentials` e `node-version`; o PyYAML 6.0.3 lê assim em 32 e recusa as 4 com
+//     U+000B e U+000C). Não muda G2, G3 nem a `shellValue`, que seguem lendo por `\s`: o que os protege desses 18 é este
+//     teste, e ele vale para todo guardrail deste arquivo que leia workflow por `\s`, sem medir um a um. NÃO é
+//     reprovado aqui: a tabulação (o `yaml` 2.9.0 e o libyaml a leem como separador do comentário e o PyYAML em Python
+//     puro recusa; os testes de hoje aceitam); U+FEFF (R4 da REL-FIX-073); U+0085, CR, U+2028 e U+2029, que a
+//     REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:`, mas que, antes do `#` de um `shell:` (por
+//     passo ou em `defaults.run`), CR, U+2028 e U+2029 ainda passam e o `yaml` 2.9.0 lê o valor com eles (pendência
+//     B-123); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
+//     Falso positivo aceito (falha alto; conserto: trocar por espaço comum ou apagar): um desses caracteres em
+//     comentário, em `name:` ou em corpo de `run:` (hoje 0 nos 7 workflows). O teste REL-FIX-086 (AC7)
+//     (`caseKeyProblems`) reprova, em todo workflow, a chave `persist-credentials` ou `node-version` escrita de outro
+//     jeito que, em maiúsculas (`toUpperCase`), dá o mesmo nome: outra caixa (`PERSIST-CREDENTIALS: true`,
+//     `Node-Version: '18.0.0'`) ou U+0131 no lugar de `i`, U+017F no lugar de `s`, U+FB05 ou U+FB06 no lugar de
+//     `st`; com ou sem aspas e como `? chave`. O PyYAML 6.0.3 e o `yaml` 2.9.0 leem duas chaves, G2 e G3 leem só a minúscula ASCII e a chave
+//     repetida compara o texto. Qual valor o runner entrega ao `actions/checkout` e ao `actions/setup-node` com as duas
+//     chaves NÃO foi conferido, e a regra reprova a forma de qualquer modo. NÃO é lido: outro input (`Cache:`), grafia
+//     que em maiúsculas não dá o nome (hífen U+2010, U+0130), `- Node-Version:` em item de lista e
+//     o valor. Falso positivo aceito: linha de corpo de `run: |` que abra com uma dessas grafias e `:`. Desde a
+//     REL-FIX-086 a linha acusada pela REL-FIX-079 mostra os 18 caracteres como `<U+XXXX>`, e a frase acima sobre recuo
+//     que começa por U+00A0, U+3000, U+000B ou U+000C passou a ter dono: essas formas reprovam no teste REL-FIX-086
+//     (AC7), e só a tabulação no recuo segue sem leitura.
 ```
 
 | Afirmação do C1 | Sustento |
@@ -443,24 +462,28 @@ Cada comentário novo ou alterado, com o que afirma e como foi conferido. **Fras
 | os 18 caracteres e que o `\s` os casa | `/\s/` sobre 0 a 0x10FFFF (25 pontos de código; menos os 7 excluídos, 18; igual à lista da linha B-126) |
 | G2, G3 e `shellValue` tiram o comentário por `\s+#` | `:898`, `:914`, `:842` |
 | o `yaml` 2.9.0 lê o valor com o caractere nas 36 formas; o PyYAML lê assim em 32 e recusa 4 (U+000B e U+000C) | tabela (1): `yaml` `T` 36; PyYAML `T` 32 e `R` 4 |
-| a tabulação não é reprovada, e como é lida | tabela (1), fora do conjunto: libyaml e `yaml` literal, PyYAML Python puro recusa; arquivo 544/544 |
+| a tabulação não é reprovada, e como é lida | tabela (1), fora do conjunto: libyaml e `yaml` literal, PyYAML Python puro recusa; arquivo 544/544 (refeito pelo `@po`, também no `shell:`: `yaml` e libyaml `bash`, PyYAML `ScannerError`) |
 | U+200B, U+2060, U+180E e U+00AD já reprovam em G2 e G3 | tabela (1), fora do conjunto: 490/544 e 507/544, com o G2 ou o G3 entre os vermelhos (sondas) |
-| "hoje 0 nos 7 workflows" | levantamento (0 linha; 1493 linhas) |
-| os dois leitores leem duas chaves, G2 e G3 só a minúscula e a chave repetida compara a caixa | tabela (2); `:898`, `:912`, `:1787-1789` |
+| "hoje 0 nos 7 workflows" e os falsos positivos em comentário, `name:` e `run:` | levantamento (0 linha; 1493 linhas; refeito pelo `@po`); fontes FP `U+00A0-em-comentario`, `U+202F-em-name`, `U+00A0-em-run` e `corpo-de-run-Node-Version` |
+| os dois leitores leem duas chaves, G2 e G3 só a minúscula ASCII e a chave repetida compara o texto | tabela (2); `:898`, `:912`, `:1787-1789`; para U+0131, U+017F, U+FB05 e U+FB06, sondas do `@po` (PyYAML 6.0.3, libyaml e `yaml` 2.9.0 leem duas chaves; `main` 544/544) |
+| `toUpperCase` leva U+0131, U+017F, U+FB05 e U+FB06 às letras do nome; U+2010 e U+0130 não | sonda do `@po` no Node 22.23.5 (`'pers\u{0131}st-credentials'.toUpperCase()` = `PERSIST-CREDENTIALS`; idem U+017F, U+FB05, U+FB06; com U+2010 sai `PERSIST`, U+2010, `CREDENTIALS`; com U+0130 sai `PERS`, U+0130, `ST-CREDENTIALS`); fontes `pc-i-sem-ponto`, `pc-ligadura-st`, `nv-s-longo` e `hifen-U+2010` |
+| U+0085, CR, U+2028 e U+2029 reprovados pela REL-FIX-079 na janela das duas chaves; no `shell:` CR, U+2028 e U+2029 antes do `#` passam e o `yaml` 2.9.0 lê o valor com eles | sondas do `@po` no `ci.yml` da cópia: `persist-credentials` e `node-version` com cada um antes de `#`: 485/544 (CR, U+2028, U+2029), 449/544 e 466/544 (U+0085); `shell: bash`, o caractere e `# c` num passo do `e2e-public` e em `defaults.run`: 544/544 (CR, U+2028, U+2029) e 543/544 (U+0085); `yaml` 2.9.0 lê `bash`, U+2028, `# c` (0 erro) e `bash` com CR (1 erro); PyYAML lê `bash` |
+| U+FEFF não entra (R4 da REL-FIX-073) | sondas do `@po`: U+FEFF antes de `#` nas duas chaves 495/544; no `shell:` 495/544 e 494/544 |
 | "qual valor o runner entrega ... NÃO foi conferido" | verdade: não conferido (ver "Não conferido") |
 | a frase de `:774-776` sobre recuo com U+00A0, U+3000, U+000B ou U+000C "passou a ter dono" | fontes `recuo-U+00A0-pc` e `recuo-U+00A0-nv` (reprovam pelo detector novo) e o AC1 (os 18 em qualquer linha); só o NBSP foi posto na fonte, os outros três seguem o mesmo `YAML_NOT_SPACE` |
 | "a linha acusada pela REL-FIX-079 mostra esses caracteres como `<U+XXXX>`" | `CONTINUATION_BREAKS` (troca 2) e o teste `REL-FIX-086 (AC6)` da mensagem da `REL-FIX-079` |
 
 O parágrafo da `REL-FIX-079` (`:765-787`) **não é editado**: a frase dele sobre o recuo com U+00A0 etc. continua verdadeira para o detector dele; o C1 diz que o conjunto passou a reprová-la.
 
-**C2: comentário da `shellValue`** (`:840`; troca 4: 1 linha `-` e 2 `+`):
+**C2: comentário da `shellValue`** (`:840`; troca 4: 1 linha `-` e 3 `+`; texto do `@po`, D4):
 
 ```ts
-// Valor de `shell:` como o YAML o leria numa linha de bloco ou num item em fluxo, desde que a linha não tenha espaço Unicode
-// (o teste REL-FIX-086 (AC7) o reprova nos workflows; o `\s` da função o trataria como espaço).
+// Valor de `shell:` numa linha de bloco ou num item em fluxo, lido por texto (não é um leitor de YAML). O `\s` daqui trata
+// como espaço os 18 caracteres de `YAML_NOT_SPACE` (o teste REL-FIX-086 (AC7) os reprova nos workflows) e CR, U+2028 e
+// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; pendência B-123).
 ```
 
-Sustento: a `shellValue` não muda; para linha com U+00A0, U+202F ou U+3000 antes de `#` ela devolve `bash` (sonda), e o YAML lê `bash`, o caractere e `# c` (tabela (1), `shell:`). A frase de hoje ("como o YAML o leria") é falsa para essas linhas; a nova diz a condição.
+Sustento: a `shellValue` não muda; para linha com U+00A0, U+202F ou U+3000 antes de `#` ela devolve `bash` (sonda), e o YAML lê `bash`, o caractere e `# c` (tabela (1), `shell:`). Com CR, U+2028 ou U+2029 antes do `#` ela também devolve `bash` (o `\s` do JavaScript os casa) e o `yaml` 2.9.0 lê o valor com eles (sondas do `@po`, tabela do C1); a B-123 é a linha que estende a regra da `REL-FIX-079` ao `shell:`. "lido por texto (não é um leitor de YAML)": a função é `replace`, `match` e `split` (`:841-846`). A frase de hoje ("como o YAML o leria") é falsa para essas linhas; a nova não promete leitura de YAML e diz onde o `\s` diverge. *O texto do `@sm` ("desde que a linha não tenha espaço Unicode") ficava falso para CR, U+2028 e U+2029; trocado (D4).*
 
 **C3 a C6: comentários dentro do código novo** (texto exato nos blocos acima): o da troca 1 (`workflowFilesOf`: "Arquivos de workflow lidos: `.yml` e `.yaml`, em ordem; ..."), o da troca 2 (os 18 caracteres e a mensagem), o do início do bloco do fim ("Dois detectores por acréscimo ...") e os três do meio do bloco (`// Fontes: ...`, `// TEST-RF79-02 e TEST-RF79-01 (Q09) ...`, `// TEST-RF79-01 (Q13) ...`, `// TEST-RF79-01 (Q17) ...`). Sustento: o `:13` já tem os dois sufixos (medido: `.yaml` é varrido); o `\s` menos os 7 é o conjunto (medido); os dois detectores e a regra são os do bloco.
 
@@ -471,77 +494,78 @@ Sustento: a `shellValue` não muda; para linha com U+00A0, U+202F ou U+3000 ante
 Todos em `web/tests/unit/guardrails/ci-workflows.test.ts` (e na story); amostras sintéticas; caractere invisível só por escape `\u{…}`.
 
 1. **AC1 (detector de espaço Unicode).** `unicodeSpaceProblems(file, source)` lê por **linha física** (divisão só por LF). Para cada linha que tenha um dos 18 caracteres (`YAML_NOT_SPACE`), devolve uma entrada `{ file, line (de 1), text, chars }`: `text` = a linha com cada um deles trocado por `<U+XXXX>` (quatro dígitos hexadecimais em caixa alta), aparada nos dois lados e cortada a 120; `chars` = os rótulos distintos, na ordem em que aparecem. Vale para **toda** linha (comentário e corpo de `run:` inclusive) de todo `workflowFiles`. **Não** acusa espaço, TAB, CR, U+0085, U+2028, U+2029, U+FEFF, U+200B, U+2060, U+180E nem U+00AD. Fica vermelho com MU1 a MU16, MU18, MU19, MS1 e MS2.
-2. **AC2 (detector de caixa).** `caseKeyProblems(file, source)` lê por linha física (LF); depois do recuo (espaços e TAB), de um `? ` opcional e de uma aspa simples ou dupla opcional, lê letras e hifens, a aspa de fecho opcional, espaços opcionais e `:` ou o fim da linha; se o nome em minúsculas é `persist-credentials` ou `node-version` **e** o nome não é igual a ele mesmo em minúsculas, devolve `{ file, line, key, text }` (`key` = o nome como escrito; `text` = a linha aparada, cortada a 120). Fica vermelho com MC1 a MC10 e MC12 (MC13 é equivalente, declarado).
-3. **AC3 (burlas).** As 47 fontes de burla reprovam: o detector acusa **ao menos uma linha dentro da fonte** e **nenhuma fora dela**, no arquivo da fonte (`ci.yml` ou `staging.yml`); nas de espaço, `chars` é exatamente o rótulo do caractere; as com `guards` têm de ser **aceitas hoje** pela cópia de G2 ou G3 e pela chave repetida (asserção dentro do teste). Mais o teste da `shellValue` (`shell-NBSP`): `shellValue(' bash\u{00A0}# c')` devolve `bash`.
-4. **AC4 (controles).** Os 9 controles passam (`[]`).
-5. **AC5 (falsos positivos aceitos e fixados).** `U+00A0-em-comentario`, `U+00A0-em-run` e `corpo-de-run-Node-Version` reprovam (a regra é de texto; o limite é declarado no C1); nenhum aparece em workflow de hoje.
+2. **AC2 (detector de caixa; D5 do `@po`).** `caseKeyProblems(file, source)` lê por linha física (LF); depois do recuo (espaços e TAB), de um `? ` opcional e de uma aspa simples ou dupla opcional, lê letras de qualquer alfabeto e hífens (`[\p{L}-]+`, flag `u`), a aspa de fecho opcional, espaços opcionais e `:` ou o fim da linha; se o nome **não** é exatamente `persist-credentials` nem `node-version` **e** o nome em maiúsculas (`toUpperCase`) é igual a um deles em maiúsculas, devolve `{ file, line, key, text }` (`key` = o nome como escrito; `text` = a linha aparada, cortada a 120). Acusa outra caixa e U+0131, U+017F, U+FB05 e U+FB06 no lugar das letras ASCII. Fica vermelho com MC1 a MC10, MC12 e MC14 (MC13 é equivalente, declarado).
+3. **AC3 (burlas).** As 50 fontes de burla reprovam: o detector acusa **ao menos uma linha dentro da fonte** e **nenhuma fora dela**, no arquivo da fonte (`ci.yml` ou `staging.yml`); nas de espaço, `chars` é exatamente o rótulo do caractere; as com `guards` têm de ser **aceitas hoje** pela cópia de G2 ou G3 e pela chave repetida (asserção dentro do teste). Mais o teste da `shellValue` (`shell-NBSP`): `shellValue(' bash\u{00A0}# c')` devolve `bash`.
+4. **AC4 (controles).** Os 10 controles passam (`[]`).
+5. **AC5 (falsos positivos aceitos e fixados).** `U+00A0-em-comentario`, `U+00A0-em-run`, `U+202F-em-name` e `corpo-de-run-Node-Version` reprovam (a regra é de texto; o limite é declarado no C1); nenhum aparece em workflow de hoje.
 6. **AC6 (mensagens).** Três testes. (a) A falha de `assertNoUnicodeSpaces` sobre três linhas lista `.github/workflows/ci.yml:<linha>: <texto aparado a 120, com <U+XXXX>> (<chars separados por vírgula e espaço>)` seguida de `\n`, na ordem, **antes** do conserto (`Conserto: troque`), uma vez só; sem caractere cru da lista; os caracteres repetidos na linha saem uma vez; texto cortado a 120 (118 `z` mais `# ` e espaço). (b) A de `assertNoCaseKeys` lista `.github/workflows/ci.yml:<linha>: <texto aparado> (chave "<chave>")` seguida de `\n`, na ordem, e o conserto (`Conserto: escreva`) uma vez, depois delas. (c) A mensagem da `REL-FIX-079`: a linha acusada só com 12 espaços e U+00A0 sai com o texto `<U+00A0>` (hoje vazio) e a linha `|| <19` com três espaços no fim sai `|| <19`. Fica vermelho com MU11 a MU14, MU18, MU19, MC9, MC10, MC12, MM1 e MQ9.
-7. **AC7 (os 7 workflows reais).** `assertNoUnicodeSpaces(scanWorkflows(unicodeSpaceProblems, readWorkflow))` e `assertNoCaseKeys(scanWorkflows(caseKeyProblems, readWorkflow))` verdes **sem editar workflow** (0 achado, medido). Fica vermelho com MC3 e MC8.
+7. **AC7 (os 7 workflows reais).** `assertNoUnicodeSpaces(scanWorkflows(unicodeSpaceProblems, readWorkflow))` e `assertNoCaseKeys(scanWorkflows(caseKeyProblems, readWorkflow))` verdes **sem editar workflow** (0 achado, medido). Fica vermelho com MC3.
 8. **AC8 (lacunas do `TEST-RF79-01`).** Três testes: o `#nota` e o `#` mais recuados que a chave, entre ela e a irmã, passam para as duas chaves (Q13, Q13b); `workflowContinuationProblems(read, [...workflowFiles, 'extra.yaml'])` acusa a continuação de `extra.yaml` na linha 2 (Q17); `workflowFilesOf(['b.yaml', 'a.yml', 'c.txt', 'a.yml.bak', 'node.js.yml'])` devolve `['a.yml', 'b.yaml', 'node.js.yml']` (Q17b e a ordem). O Q09 é a segunda asserção do teste (c) do AC6.
-9. **AC9 (comentários).** O C1 entra como linhas `+` depois de `:787`; o C2 troca `:840`; os comentários do código novo são os dos blocos. Nenhum outro comentário muda.
-10. **AC10 (nada removido, pulado nem afrouxado).** `git diff -U0` do arquivo contra `39552e2`: **só 4 linhas `-`**, as da troca 1 (`:13`), da troca 4 (`:840`), da troca 2 (`:2450`) e da troca 3 (`:2475`), todas código ou comentário, **nenhuma dentro de um teste ou asserção**; medido no protótipo: **229 `+` e 4 `-`**. Nenhum `skip`, `todo` nem `only`; os 544 nomes de teste de hoje seguem, sem repetição; as contagens só crescem: arquivo **544 → 612**, pasta **924 → 992**, `npm test` **2455 → 2523** (**2455 + 68**; medir de novo antes de começar, se outra story entrar antes).
+9. **AC9 (comentários e frases).** O C1 entra como linhas `+` depois de `:787`; o C2 troca `:840`; os comentários do código novo, as mensagens (`UNICODE_SPACE_FIX`, `CASE_KEY_FIX`) e os nomes de teste são os dos blocos, **letra a letra** (ver "Textos exatos e regra de parada do gate"). Nenhum outro comentário muda. Se o `lint` pedir quebra de linha diferente, só a quebra muda, não as palavras.
+10. **AC10 (nada removido, pulado nem afrouxado).** `git diff -U0` do arquivo contra `39552e2`: **só 4 linhas `-`**, as da troca 1 (`:13`), da troca 4 (`:840`), da troca 2 (`:2450`) e da troca 3 (`:2475`), todas código ou comentário, **nenhuma dentro de um teste ou asserção**; medido no texto do `@po`: **243 `+` e 4 `-`** (o protótipo do `@sm` dava 229). Nenhum `skip`, `todo` nem `only`; os 544 nomes de teste de hoje seguem, sem repetição; as contagens só crescem: arquivo **544 → 617**, pasta **924 → 997**, `npm test` **2455 → 2528** (**2455 + 73**; medir de novo antes de começar, se outra story entrar antes).
 11. **AC11 (regra da casa).** O arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path` e `node:test`; sem `console.`, sem escrever em disco; o pacote `yaml` e o PyYAML **não** entram (só nas sondas); `guardrails-sem-import.test.ts` verde sem edição.
 12. **AC12 (escopo e higiene).** `git diff --stat 39552e2` mostra só `web/tests/unit/guardrails/ci-workflows.test.ts` e esta story (mais o gate do `@qa` e o plano, do orquestrador). Nada em `.github/`, `web/src`, `supabase/`, `.aiox-core/` nem em outro teste. **Nenhum caractere invisível literal** no arquivo de teste e na story (varredura por categoria: Cc fora o LF, Cf, Zl, Zp, Zs fora o U+0020, e CR; os escapes ficam como escape; o protótipo e esta story dão 0, medido).
-13. **AC13 (gate de saída).** Da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes ("Piso de cobertura: OK."); `npm test` = base + 68 (protótipo: 2523/2523). No CI do PR, o total do "Quality Gates" é o da base do `main` mais 68 e "Piso de cobertura: OK.".
+13. **AC13 (gate de saída).** Da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes ("Piso de cobertura: OK."); `npm test` = base + 73 (texto do `@po`: 2528/2528). No CI do PR, o total do "Quality Gates" é o da base do `main` mais 73 e "Piso de cobertura: OK.".
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
-Medidos por mim no protótipo (612 testes; cada mutante um por vez, trecho único com contagem 1 conferida por script; arquivo isolado e restaurado). Todos têm 0 vermelho no código real.
+Refeitos pelo `@po` sobre o texto desta story depois das decisões (617 testes; cada mutante um por vez, trecho único com contagem 1 conferida por script, arquivo isolado rodado inteiro e restaurado; os trechos são os do `@sm`, com a classe `[\p{L}-]` e a flag `u` da D5). Todos têm 0 vermelho no código real. **40 mutantes: 39 mortos e 1 vivo equivalente (MC13).** O MC8 do `@sm` (comparar com `toUpperCase`) virou a regra (D5); o MC8 novo compara em minúsculas e o MC14 volta a classe a `[A-Za-z-]`: os dois só morrem pelas fontes novas `pc-i-sem-ponto`, `pc-ligadura-st` e `nv-s-longo`.
 
 | # | Mutação (trecho trocado, contagem 1) | Vermelhos | Morre por |
 |---|---|---|---|
-| **MU1** | sem U+000B e U+000C | 4/612 | `AC3: space U+000B-pc`; `AC3: space U+000B-nv` |
-| **MU2** | sem U+00A0 | 10/612 | `AC3: space U+00A0-pc`; `AC3: space U+00A0-nv` |
-| **MU3** | sem U+1680 | 2/612 | `AC3: space U+1680-pc`; `AC3: space U+1680-nv` |
-| **MU4** | faixa perde U+200A | 2/612 | `AC3: space U+200A-pc`; `AC3: space U+200A-nv` |
-| **MU5** | faixa perde U+2000 | 2/612 | `AC3: space U+2000-pc`; `AC3: space U+2000-nv` |
-| **MU6** | sem U+202F | 3/612 | `AC3: space U+202F-pc`; `AC3: space U+202F-nv` |
-| **MU7** | sem U+205F | 2/612 | `AC3: space U+205F-pc`; `AC3: space U+205F-nv` |
-| **MU8** | sem U+3000 | 3/612 | `AC3: space U+3000-pc`; `AC3: space U+3000-nv` |
-| **MU9** | com U+200B | 1/612 | `AC4: space U+200B-no-comentario` |
-| **MU10** | com tabulacao | 1/612 | `AC4: space tabulacao-pc` |
-| **MU11** | texto cru (sem <U+XXXX>) | 1/612 | `AC6: a falha do espaço Unicode lista arquivo, linha, tex` |
-| **MU12** | sem o corte em 120 (espaco) | 1/612 | `AC6: a falha do espaço Unicode lista arquivo, linha, tex` |
-| **MU13** | sem trim (espaco) | 1/612 | `AC6: a falha do espaço Unicode lista arquivo, linha, tex` |
-| **MU14** | sem Set (espaco) | 1/612 | `AC6: a falha do espaço Unicode lista arquivo, linha, tex` |
-| **MU18** | conserto repetido por problema (espaco) | 1/612 | `AC6: a falha do espaço Unicode lista arquivo, linha, tex` |
-| **MU19** | sem o conserto (espaco) | 1/612 | `AC6: a falha do espaço Unicode lista arquivo, linha, tex` |
-| **MC1** | sem persist-credentials | 5/612 | `AC3: case pc-MAIUSCULA-depois`; `AC3: case pc-Capitalizada-antes` |
-| **MC2** | sem node-version | 5/612 | `AC3: case nv-Capitalizada-depois`; `AC3: case nv-MAIUSCULA-antes` |
-| **MC3** | sem a guarda da minuscula exata | 13/612 | `AC7: nenhum workflow tem persist-credentials nem node-ve`; `AC3: case pc-MAIUSCULA-depois` |
-| **MC4** | sem aspas na chave | 1/612 | `AC3: case pc-entre-aspas` |
-| **MC5** | sem chave explicita ? | 1/612 | `AC3: case nv-chave-explicita` |
-| **MC6** | sem fim de linha como fecho | 1/612 | `AC3: case nv-chave-explicita` |
-| **MC7** | sem ancora ^ (chave em qualquer lugar) | 1/612 | `AC4: case comentario-com-a-chave (controle, ci.yml) pass` |
-| **MC8** | so a caixa alta (compara com toUpperCase) | 14/612 | `AC7: nenhum workflow tem persist-credentials nem node-ve`; `AC3: case pc-MAIUSCULA-depois` |
-| **MC9** | linha contada de 0 (caixa) | 1/612 | `AC6: a falha da chave em outra caixa lista arquivo, linh` |
-| **MC10** | sem trim (caixa) | 1/612 | `AC6: a falha da chave em outra caixa lista arquivo, linh` |
-| **MC12** | sem o conserto (caixa) | 1/612 | `AC6: a falha da chave em outra caixa lista arquivo, linh` |
-| **MC13** | a regra aceita chave com sublinhado (NODE_VERSION) | 0/612 | **vivo, equivalente** |
-| **MM1** | mensagem da 079: CONTINUATION_BREAKS volta ao de antes | 1/612 | `AC6: a mensagem da REL-FIX-079 mostra o espaço Unicode c` |
-| **MQ9** | trimStart na mensagem da 079 | 1/612 | `AC6: a mensagem da REL-FIX-079 mostra o espaço Unicode c` |
-| **MQ13** | CONTINUATION_SKIP exige espaco depois de # | 1/612 | `AC8: comentário "\#nota" e "\#" mais recuados que a chav` |
-| **MQ13b** | CONTINUATION_SKIP: # sozinho conta | 1/612 | `AC8: comentário "\#nota" e "\#" mais recuados que a chav` |
-| **MQ17** | varredor da 079 so le .yml | 1/612 | `AC8: o varredor da REL-FIX-079 acusa a continuação num a` |
-| **MQ17b** | filtro da lista so .yml | 1/612 | `AC8: a lista de arquivos de workflow aceita .yml e .yaml` |
-| **MQ17c** | filtro da lista sem sort | 1/612 | `AC8: a lista de arquivos de workflow aceita .yml e .yaml` |
-| **MU15** | linha contada de 0 (espaco) | 2/612 | `AC5: space U+00A0-em-comentario (falso positivo fixado, `; `AC6: a falha do espaço Unicode lista arquivo, linha, tex` |
-| **MU16** | arquivo acusado sempre ci.yml (espaco) | 1/612 | `AC3: space staging-espaco` |
-| **MS1** | scanWorkflows so ci.yml por padrao | 2/612 | `AC3: space staging-espaco`; `AC3: case staging-caixa` |
-| **MS2** | scanWorkflows sem o arquivo no problema (readFile errado) | 50/612 | `AC3: space U+000B-pc`; `AC3: space U+000B-nv` |
+| **MU1** | sem U+000B e U+000C | 4/617 | `AC3: space U+000B-pc`; `AC3: space U+000B-nv` |
+| **MU2** | sem U+00A0 | 10/617 | `AC3: space U+00A0-pc`; `AC3: space U+00A0-nv` |
+| **MU3** | sem U+1680 | 2/617 | `AC3: space U+1680-pc`; `AC3: space U+1680-nv` |
+| **MU4** | faixa perde U+200A | 2/617 | `AC3: space U+200A-pc`; `AC3: space U+200A-nv` |
+| **MU5** | faixa perde U+2000 | 2/617 | `AC3: space U+2000-pc`; `AC3: space U+2000-nv` |
+| **MU6** | sem U+202F | 4/617 | `AC3: space U+202F-pc`; `AC3: space U+202F-nv` |
+| **MU7** | sem U+205F | 2/617 | `AC3: space U+205F-pc`; `AC3: space U+205F-nv` |
+| **MU8** | sem U+3000 | 3/617 | `AC3: space U+3000-pc`; `AC3: space U+3000-nv` |
+| **MU9** | com U+200B | 1/617 | `AC4: space U+200B-no-comentario` |
+| **MU10** | com tabulação | 1/617 | `AC4: space tabulacao-pc` |
+| **MU11** | texto cru (sem <U+XXXX>) | 1/617 | `AC6: a falha do espaço Unicode lista arquivo, linha, texto c` |
+| **MU12** | sem o corte em 120 (espaço) | 1/617 | `AC6: a falha do espaço Unicode lista arquivo, linha, texto c` |
+| **MU13** | sem trim (espaço) | 1/617 | `AC6: a falha do espaço Unicode lista arquivo, linha, texto c` |
+| **MU14** | sem Set (espaço) | 1/617 | `AC6: a falha do espaço Unicode lista arquivo, linha, texto c` |
+| **MU15** | linha contada de 0 (espaço) | 3/617 | `AC5: space U+00A0-em-comentario (falso positivo fixado, ci.y`; `AC5: space U+202F-em-name (falso positivo fixado, ci.yml) re` |
+| **MU16** | arquivo acusado sempre ci.yml (espaço) | 1/617 | `AC3: space staging-espaco` |
+| **MU18** | conserto repetido por problema (espaço) | 1/617 | `AC6: a falha do espaço Unicode lista arquivo, linha, texto c` |
+| **MU19** | sem o conserto (espaço) | 1/617 | `AC6: a falha do espaço Unicode lista arquivo, linha, texto c` |
+| **MC1** | sem persist-credentials | 7/617 | `AC3: case pc-MAIUSCULA-depois`; `AC3: case pc-Capitalizada-antes` |
+| **MC2** | sem node-version | 6/617 | `AC3: case nv-Capitalizada-depois`; `AC3: case nv-MAIUSCULA-antes` |
+| **MC3** | sem a guarda da minúscula exata | 17/617 | `AC7: nenhum workflow tem persist-credentials nem node-versio`; `AC3: case pc-MAIUSCULA-depois` |
+| **MC4** | sem aspas na chave | 1/617 | `AC3: case pc-entre-aspas` |
+| **MC5** | sem chave explícita ? | 1/617 | `AC3: case nv-chave-explicita` |
+| **MC6** | sem fim de linha como fecho | 1/617 | `AC3: case nv-chave-explicita` |
+| **MC7** | sem âncora ^ (chave em qualquer lugar) | 1/617 | `AC4: case comentario-com-a-chave` |
+| **MC8** | compara em minúsculas (toLowerCase) | 3/617 | `AC3: case pc-i-sem-ponto`; `AC3: case pc-ligadura-st` |
+| **MC9** | linha contada de 0 (caixa) | 1/617 | `AC6: a falha da chave em outra caixa lista arquivo, linha, t` |
+| **MC10** | sem trim (caixa) | 1/617 | `AC6: a falha da chave em outra caixa lista arquivo, linha, t` |
+| **MC12** | sem o conserto (caixa) | 1/617 | `AC6: a falha da chave em outra caixa lista arquivo, linha, t` |
+| **MC13** | a regra aceita chave com sublinhado (NODE_VERSION) | 0/617 | **vivo, equivalente** |
+| **MC14** | nome só com letras ASCII | 3/617 | `AC3: case pc-i-sem-ponto`; `AC3: case pc-ligadura-st` |
+| **MM1** | mensagem da 079: CONTINUATION_BREAKS volta ao de antes | 1/617 | `AC6: a mensagem da REL-FIX-079 mostra o espaço Unicode como ` |
+| **MQ9** | trimStart na mensagem da 079 | 1/617 | `AC6: a mensagem da REL-FIX-079 mostra o espaço Unicode como ` |
+| **MQ13** | CONTINUATION_SKIP exige espaço depois de # | 1/617 | `AC8: comentário "\#nota" e "\#" mais recuados que a chave, e` |
+| **MQ13b** | CONTINUATION_SKIP: # sozinho conta | 1/617 | `AC8: comentário "\#nota" e "\#" mais recuados que a chave, e` |
+| **MQ17** | varredor da 079 só lê .yml | 1/617 | `AC8: o varredor da REL-FIX-079 acusa a continuação num arqui` |
+| **MQ17b** | filtro da lista só .yml | 1/617 | `AC8: a lista de arquivos de workflow aceita .yml e .yaml, or` |
+| **MQ17c** | filtro da lista sem sort | 1/617 | `AC8: a lista de arquivos de workflow aceita .yml e .yaml, or` |
+| **MS1** | scanWorkflows só ci.yml por padrão | 2/617 | `AC3: space staging-espaco`; `AC3: case staging-caixa` |
+| **MS2** | scanWorkflows sem o arquivo no problema (readFile errado) | 54/617 | `AC3: space U+000B-pc`; `AC3: space U+000B-nv` |
 
-Os mutantes `MQ9`, `MQ13`, `MQ13b`, `MQ17` e `MQ17b` são os `Q09`, `Q13`, `Q13b`, `Q17` e `Q17b` da tabela (3) de hoje (**544/544 vivos na base**). `MQ17c` (a lista sem `.sort()`) é extra. **`MC13` é equivalente:** aceitar `_` no nome da chave não muda o resultado, porque `node_version` não está em `CASE_KEY_NAMES` (a `NODE_VERSION-env` é o controle). `DUP_KEY_BREAK` é constante compartilhada: não mutá-la aqui (afeta `dupKeyProblems` e `foldedFormProblems`).
+Os mutantes `MQ9`, `MQ13`, `MQ13b`, `MQ17` e `MQ17b` são os `Q09`, `Q13`, `Q13b`, `Q17` e `Q17b` da tabela (3) de hoje (**544/544 vivos na base**). `MQ17c` (a lista sem `.sort()`) é extra. **`MC13` é equivalente** (refeito: 0/617): aceitar `_` no nome da chave não muda o resultado, porque `node_version` não está em `CASE_KEY_NAMES` (a `NODE_VERSION-env` é o controle). `DUP_KEY_BREAK` é constante compartilhada: não mutá-la aqui (afeta `dupKeyProblems` e `foldedFormProblems`).
 
-**Vermelho antes do verde (T3):** com os testes escritos **antes** (detectores devolvendo `[]`, `CONTINUATION_BREAKS`, `workflowContinuationProblems` e `:13` como estão): **55 vermelhos de 612** (47 burlas, 3 falsos positivos, as 3 mensagens e os 2 do AC8 que dependem de código novo, Q17 e Q17b); ficam verdes os 9 controles, os 2 testes dos 7 workflows, o da `shellValue` e o Q13.
+**Vermelho antes do verde (T3):** com os testes escritos **antes** (detectores devolvendo `[]`, `CONTINUATION_BREAKS`, `workflowContinuationProblems` e `:13` como estão): **59 vermelhos de 617** (50 burlas, 4 falsos positivos, as 3 mensagens e os 2 do AC8 que dependem de código novo, Q17 e Q17b); ficam verdes os 10 controles, os 2 testes dos 7 workflows, o da `shellValue` e o Q13 (medido pelo `@po`; o `@sm` media 55 de 612).
 
 ## Tarefas (ordem TDD)
 
 - [ ] **T1.** Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-079` (`issues:` `SEC-RF79-01`, `SEC-RF79-02`, `TEST-RF79-01`, `TEST-RF79-02`; `po_pos_gate`) e, em `ci-workflows.test.ts`, `:13`, `:723-787` (item (x)), `:840-846` e `:890-922` (G2, G3, `shellValue`), `:1760-1795` (`dupKeyProblems`), `:2121-2140` (`foldedGuardAccepts` e as constantes), `:2437-2603` (o bloco da `REL-FIX-079`).
 - [ ] **T2.** Base: medir o arquivo (544), a pasta (924) e o `npm test` (2455) na cabeça do worktree **antes** de editar; cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link.
-- [ ] **T3 (vermelho).** Escrever as fontes, os testes das mensagens e os dois do AC8 (e só as constantes `YAML_NOT_SPACE`, `scanWorkflows`, `unicodeLabel` e as funções devolvendo `[]`); ver **55 vermelhos de 612** (AC3, AC5, AC6, AC8).
-- [ ] **T4 (verde).** Implementar `unicodeSpaceProblems` e `caseKeyProblems` (AC1, AC2), as trocas 1 a 3, e ver 612/612; os 7 workflows com 0 achado (AC7).
+- [ ] **T3 (vermelho).** Escrever as fontes, os testes das mensagens e os dois do AC8 (e só as constantes `YAML_NOT_SPACE`, `scanWorkflows`, `unicodeLabel` e as funções devolvendo `[]`); ver **59 vermelhos de 617** (AC3, AC5, AC6, AC8).
+- [ ] **T4 (verde).** Implementar `unicodeSpaceProblems` e `caseKeyProblems` (AC1, AC2), as trocas 1 a 3, e ver 617/617; os 7 workflows com 0 achado (AC7).
 - [ ] **T5 (comentários).** C1 e C2 (AC9); registrar as linhas `+` e `-` (AC10).
-- [ ] **T6 (mutantes).** Aplicar os 39 mutantes da tabela (um por vez, em cópia do repositório inteiro, contagem 1 por script); registrar `falhou/total` e o nome; `MC13` fica vivo e equivalente; apagar a cópia (AC1 a AC8).
+- [ ] **T6 (mutantes).** Aplicar os 40 mutantes da tabela (um por vez, em cópia do repositório inteiro, contagem 1 por script); registrar `falhou/total` e o nome; `MC13` fica vivo e equivalente; apagar a cópia (AC1 a AC8).
 - [ ] **T7.** Conferir AC10 a AC13 (`git diff -U0`, contagens, workflows sem diff, varredura de invisíveis, `lint`, `typecheck` e `test` da raiz); marcar caixas, File List, Dev Agent Record e Change Log.
 
 ## Riscos
@@ -550,10 +574,11 @@ Os mutantes `MQ9`, `MQ13`, `MQ13b`, `MQ17` e `MQ17b` são os `Q09`, `Q13`, `Q13b
 2. **Quatro linhas `-` fora de teste.** As trocas 1 a 4 editam código e comentário de teste da `REL-FIX-079` e do arquivo-base; os 544 testes de hoje seguem verdes (medido no protótipo). Se o `@po` preferir 0 linha `-` (D2), o Q17 e o Q17b ficam vivos, a mensagem do (4) não muda e o comentário da `shellValue` fica como está.
 3. **Falso positivo da regra larga.** Um dos 18 caracteres digitado sem querer (copiado de uma página) em comentário, `name:` ou `run:` reprova o arquivo. A falha diz o caractere como `<U+XXXX>`, a linha e o conserto (trocar por espaço comum). Hoje 0 nos 7 workflows.
 4. **Caractere invisível ao escrever as fontes.** A forma `\uXXXX` de quatro dígitos vira caractere literal ao colar (também ao preparar esta story); o protótipo usa `\u{…}` e a flag `u`. A varredura do AC12 é obrigatória.
-5. **Os leitores discordam.** U+000B e U+000C (PyYAML e libyaml recusam, o `yaml` 2.9.0 lê o texto), U+205F depois de `node-version` (o libyaml lê o literal) e o TAB (o PyYAML em Python puro recusa). A regra reprova os 18 de qualquer modo (falha fechada); o que o runner do GitHub faz **não foi conferido**.
-6. **A regra de caixa mira só duas chaves.** Outro input em outra caixa (`Cache:`, `Token:`) não é lido; só essas duas têm guardrail.
-7. **`CONTINUATION_BREAKS` agora é `'gu'`.** Muda a flag da expressão que a `REL-FIX-079` usa no `shown`; o `replace` com `g` e `u` troca CR, U+0085, U+2028 e U+2029 como antes (os 544 testes de hoje, entre eles o AC3 da `REL-FIX-079` com o `<U+2028>`, seguem verdes no protótipo).
-8. **O protótipo não é a implementação.** O `@dev` escreve a dele e mede.
+5. **Os leitores discordam.** U+000B e U+000C (PyYAML e libyaml recusam, o `yaml` 2.9.0 lê o texto) e o TAB (o PyYAML em Python puro recusa). A regra reprova os 18 de qualquer modo (falha fechada); o que o runner do GitHub faz **não foi conferido**. *(Correção do `@po`: o libyaml lê o texto, não o literal, com U+205F depois de `node-version`.)*
+6. **A regra de caixa mira só duas chaves.** Outro input em outra caixa (`Cache:`, `Token:`) não é lido; só essas duas têm guardrail. Grafias que em maiúsculas dão o nome (U+0131, U+017F, U+FB05, U+FB06) entram (D5); as que não dão (U+2010, U+0130) ficam fora, declaradas.
+7. **Separadores no `shell:` (medido pelo `@po`).** CR, U+2028 ou U+2029 antes do `#` de um `shell:` (por passo e em `defaults.run`) passam no `main` e com esta story, e o `yaml` 2.9.0 lê o valor com eles. Não é a classe desta story (é separador, não espaço Unicode): vai para a B-123, que estende ao `shell:` a regra da `REL-FIX-079`; o C1 e o C2 dizem isso.
+8. **`CONTINUATION_BREAKS` agora é `'gu'`.** Muda a flag da expressão que a `REL-FIX-079` usa no `shown`; o `replace` com `g` e `u` troca CR, U+0085, U+2028 e U+2029 como antes (os 544 testes de hoje, entre eles o AC3 da `REL-FIX-079` com o `<U+2028>`, seguem verdes no protótipo).
+9. **O protótipo não é a implementação.** O `@dev` escreve a dele e mede.
 
 ## Fora de escopo
 
@@ -561,7 +586,7 @@ Os mutantes `MQ9`, `MQ13`, `MQ13b`, `MQ17` e `MQ17b` são os `Q09`, `Q13`, `Q13b
 - **Ler** o valor, ou saber o que o runner faz com o texto (a regra reprova a forma).
 - A **B-123**: continuação de `- project:` (G4) e de `shell:` (`defaults.run` e por passo, G5); a chave `shell:` e a `- project:` não entram em `CONTINUATION_KEY` aqui.
 - Editar G2, G3, a `shellValue`, `dupKeyProblems` ou a cópia `foldedGuardAccepts` (TEST-RF73-03 segue declarado no item (x)); trocar `\s+#` por `[ \t]+#` (alternativa C do (1)).
-- Reprovar TAB, U+0085, CR, U+2028 e U+2029 em geral, U+200B, U+2060, U+180E, U+00AD e outros invisíveis que o `\s` não casa (G2 e G3 já reprovam a linha com eles; medido); reprovar TAB em recuo (limite declarado da `REL-FIX-079`).
+- CR, U+2028 e U+2029 antes do `#` de `shell:` (B-123, medido pelo `@po`). Reprovar TAB, U+0085, CR, U+2028 e U+2029 em geral, U+200B, U+2060, U+180E, U+00AD e outros invisíveis que o `\s` não casa (G2 e G3 já reprovam a linha com eles; medido); reprovar TAB em recuo (limite declarado da `REL-FIX-079`).
 - Outros inputs em outra caixa, outros YAML (`.github/actions/`, `dependabot.yml`, ruleset).
 - Editar o plano, os gates ou `docs/STATUS.md` (do orquestrador e do `@qa`).
 
@@ -605,7 +630,7 @@ Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencia
 2. **Q17 não é um furo hoje:** a linha escreve "só arquivos `.yml` varridos"; `workflowFiles` (`:13`) já inclui `.yaml` e um `.yaml` com continuação reprova (medido). O que falta é matar o mutante (D2, D3).
 3. **`shellValue` (G5):** a linha diz "não medido"; medido: lê `bash` com U+00A0, U+202F e U+3000, e o passo com `shell: bash\u{00A0}# c` passa o arquivo (544/544); o `defaults.run.shell` com a mesma forma já reprova na `REL-FIX-002` (543/544).
 4. **U+2001 a U+200A, U+000B e U+000C:** a linha só mediu seis caracteres e dizia o `\s` casar os outros "não medidos"; medidos os 18: todos passam o arquivo (544/544) e o `yaml` 2.9.0 lê o texto em todos.
-5. **Leitores:** a linha diz PyYAML, libyaml e `yaml` leem o texto nas formas medidas; com U+000B e U+000C o libyaml também recusa (não só o PyYAML) e com U+205F depois de `node-version` o libyaml lê o literal `22.18.0`.
+5. **Leitores:** a linha diz PyYAML, libyaml e `yaml` leem o texto nas formas medidas; com U+000B e U+000C o libyaml também recusa (não só o PyYAML). *(Correção do `@po`: com U+205F depois de `node-version` o libyaml lê o texto, como os outros; o "literal" registrado pelo `@sm` não se reproduziu.)*
 6. **Edição de linha existente:** a linha pede mostrar os espaços como `<U+XXXX>` e "os três mutantes de (3) morrem", "sem afrouxar os testes de hoje"; isso só se obtém trocando 4 linhas de código ou comentário (D2), o que a linha não diz.
 7. **`with:` de checkout e setup-node:** a linha pede a chave repetida "no `with:` de checkout e setup-node"; o desenho recomendado não reconhece o `with:` (a chave em outra caixa reprova em qualquer linha), porque sozinha já reprova em G2 e G3 (D5).
 8. **Linha 47 do `ci.yml`:** a linha escreve `node-version: 22.18.0` sem aspas; o `ci.yml` real tem aspas simples e a forma com aspas fechadas seguidas de texto é YAML inválido; por isso a forma `nv` troca a linha inteira (como na `REL-FIX-079`).
@@ -630,8 +655,325 @@ Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencia
 `[AUTO-DECISION]` Escapes `\u{…}` com a flag `u` → motivo: `\uXXXX` de quatro dígitos virou caractere literal ao colar.
 `[AUTO-DECISION]` Texto da story gerado a partir dos arquivos rodados → motivo: sem digitar de novo, sem divergência entre story e protótipo.
 
+## Validação do `@po` (2026-12-14)
+
+Base conferida: `local/b126` em `8d94e53` (story Draft sobre `39552e2`, `origin/main`). Cópias `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link só nas cópias, Node 22.23.5; leitores só em scripts de sonda fora da árvore: PyYAML 6.0.3 em Python puro (`SafeLoader`) e com libyaml (`CSafeLoader`), e o pacote `yaml` 2.9.0 de `web/node_modules`. Blocos `ts` da story aplicados **por script** à base (as quatro trocas, o C1, o C2 e o bloco do fim), sem digitar de novo; formas postas só no `ci.yml` **das cópias** e restauradas a cada caso; mutantes por trecho único (contagem 1 conferida) com o arquivo restaurado. Nenhum workflow, teste ou código da árvore foi tocado.
+
+### Checklist de 10 pontos
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título | claro: espaço Unicode, chave em outra caixa, lacunas da `REL-FIX-079`, só teste | 1 |
+| 2 | Descrição | problema em linguagem simples e no código, com `arquivo:linha` conferidos; duas frases erradas: o libyaml "lê o literal" com U+205F (não se reproduziu: lê o texto) e, no C1 e no C2 do `@sm`, "CR, U+2028 e U+2029 a REL-FIX-079 já trata" e "como o YAML o leria, desde que a linha não tenha espaço Unicode", falsas para o `shell:` (medido abaixo). Corrigidas | 0,5 |
+| 3 | ACs testáveis | AC1 a AC13 testáveis, cada um com mutante que o derruba; o AC2 deixava burla conhecida da classe (U+0131, U+017F, U+FB05, U+FB06 no nome da chave). Corrigido (D5) | 0,5 |
+| 4 | Escopo | só `ci-workflows.test.ts` e a story; nada em `.github/`, `web/src`, `supabase/`; fronteira com a B-123 explícita | 1 |
+| 5 | Dependências | `REL-FIX-079` no `main`; B-123 depois desta, no mesmo arquivo | 1 |
+| 6 | Estimativa | 0,2 d (D7), palpite declarado | 1 |
+| 7 | Valor | fecha SEC-RF79-01 (média) e as três lacunas low com custo de falso positivo declarado e fixado | 1 |
+| 8 | Riscos | reais e com ação (mesmo arquivo, quatro linhas `-`, falso positivo, invisíveis, leitores que discordam, separadores no `shell:`) | 1 |
+| 9 | Critério de pronto | AC1 a AC13, 40 mutantes com o teste que os mata, vermelho antes do verde medido, gate de saída, varredura de invisíveis, regra de parada | 1 |
+| 10 | Alinhamento com o plano | cobre o critério da linha B-126: (1) e (2) reprovam com arquivo, linha e conserto e são aceitas pelos testes de hoje; os mutantes de (3) morrem; (4) mostra o caractere; 0 falso positivo nos 7 workflows; nada afrouxado. Desvio declarado: a regra de caixa não reconhece o `with:` (D5) e quatro linhas existentes mudam (D2) | 1 |
+
+**Nota: 9/10. Decisão: GO**, com as decisões abaixo já aplicadas no texto exato, nos ACs, nas fontes, nos mutantes e nas tarefas.
+
+Template e executor: formato da casa (`REL-FIX-079`, `REL-FIX-085`), executor `@dev`, gate `@qa`, diferentes. CodeRabbit: `coderabbit_integration.enabled: true` no `core-config.yaml`, mas a CLI só roda no WSL do dono; mesma prática das stories anteriores (revisão manual do `@qa`).
+
+### Afirmações do `@sm` refeitas por execução
+
+| Caso | Resultado do `@po` | Confere? |
+|---|---|---|
+| base: arquivo, pasta e `npm test` do `web/` | **544/544**, **924/924**, **2455/2455** com "Piso de cobertura: OK." | sim |
+| 36 formas de espaço Unicode (linhas 42 e 47 do `ci.yml` da cópia) | arquivo **544/544** nas 36 | sim |
+| leitura das 36 formas | `yaml` 2.9.0: texto nas 36, 0 erro; PyYAML em Python puro: texto em 32, `ReaderError` nas 4 com U+000B e U+000C; libyaml: **texto em 32** e recusa 4 | **não** no `nv` com U+205F e libyaml (o `@sm` registrou o literal; refeito com o script do `@sm` e com o meu: `22.18.0`, U+205F, `# \|\| <19`). Corrigido na tabela (1), no risco 5 e na divergência 5 |
+| `shell:` por passo e `defaults.run` com U+00A0 antes de `#` | passo: 544/544, os dois leitores leem o texto; controle `sh` e U+00A0 e `# bash`: 543/544; `defaults.run`: 543/544 | sim |
+| 8 formas de caixa e os dois controles | refeitas as de `PERSIST-CREDENTIALS` e `'Persist-Credentials'`: 544/544, duas chaves nos três leitores | sim |
+| 7 workflows | 7 arquivos, 1493 linhas, **0** dos 18, **0** chave em outra grafia (também com a regra da D5), nenhum caractere invisível; fora do ASCII só os 15 pontos de código listados | sim |
+| Q09, Q13, Q13b, Q17, Q17b na base | **544/544** cada (vivos) | sim |
+| protótipo do `@sm` | arquivo **612/612**, pasta **992/992**, `npm test` **2523/2523** com "Piso de cobertura: OK.", `eslint` e `tsc` 0; `git diff -U0` **229 `+` e 4 `-`** | sim |
+| `/\s/` sobre 0 a 0x10FFFF | 25 pontos de código; menos espaço, TAB, LF, CR, U+2028, U+2029 e U+FEFF, os 18 | sim |
+
+### Ataque ao desenho
+
+**(a) Burlas da mesma classe.** Cada forma posta no `ci.yml` da cópia, no `main` (544 testes), com o protótipo do `@sm` (612) e com o texto do `@po` (617), e lida pelos três leitores.
+
+| Forma | `main` | `@sm` | `@po` | Leitores | Conclusão |
+|---|---|---|---|---|---|
+| `persist-credentials: false` seguida de linha `pers`, U+0131, `st-credentials: true` | 544/544 | **612/612** | 600/617 | três leitores: duas chaves | burla da classe da caixa: fechada pela D5 |
+| idem com U+017F (`per`, U+017F, `ist-`), U+FB05 e U+FB06 (`persi`, ligadura, `-credentials`); `node-ver`, U+017F, `ion: '18.0.0'` antes ou depois de `node-version` | 544/544 | **612/612** | 600/617 | duas chaves | idem (o `toUpperCase` do JavaScript leva as quatro a `PERSIST-CREDENTIALS`/`NODE-VERSION`; o que o runner faz não foi conferido) |
+| `persist`, U+2010, `credentials: true`; `pers`, U+0130, `st-credentials: true` | 544/544 | 612/612 | 617/617 | duas chaves | em maiúsculas não dá o nome: fora da classe (controle `hifen-U+2010`; limite no C1) |
+| chave com escape: `"PERSIST\x2DCREDENTIALS": true`, `"PERSIST\u002DCREDENTIALS": true`, `"persist\x2dcredentials": true` | 483/544 | 551/612 | — | o YAML decodifica o escape | **já reprova** (detector de escape em chave da casa) |
+| âncora `&a PERSIST-CREDENTIALS: true`; tag `!!str PERSIST-CREDENTIALS: true` | 428/544 e 518/544 | 496/612 e 586/612 | — | duas chaves | **já reprova** |
+| TAB antes de `#` (`pc`, `nv`, `shell:` por passo) | 544/544 | 612/612 | — | `yaml` e libyaml: literal; PyYAML puro: `ScannerError` | não é burla (o valor é o literal); fica fora (D6) |
+| U+FEFF antes de `#` (`pc`, `nv`, `shell:` por passo e em `defaults.run`) | 495/544, 495/544 e 494/544 | 563/612 e 562/612 | — | — | **já reprova** (R4 da `REL-FIX-073`) |
+| U+0085 antes de `#` | `pc` 449/544, `nv` 466/544, `shell:` 543/544 | — | — | — | **já reprova** |
+| CR, U+2028 ou U+2029 antes de `#` em `persist-credentials`/`node-version` | 485/544 | 552/612 | — | — | **já reprova** (`REL-FIX-079`) |
+| **CR, U+2028 ou U+2029 antes de `#` em `shell: bash`** (passo do `e2e-public` e `defaults.run`) | **544/544** | **612/612** | **617/617** | `yaml` 2.9.0: `bash`, o separador e `# c` (CR com 1 erro); PyYAML e libyaml: `bash` | **burla aberta, de outra classe** (separador, não espaço Unicode): é a continuação/separador do `shell:` da **B-123**; o C1 e o C2 passam a dizer isso (D6) |
+| U+200B, U+2060, U+180E, U+00AD antes de `#` | `pc` 490/544, `nv` 507/544 | — | — | — | **já reprova** (G2 e G3) |
+
+O conjunto de 18 é exatamente o `\s` menos o que o YAML lê como espaço ou quebra (espaço, TAB, LF) e menos os separadores e o U+FEFF, que têm dono; os 18 em **qualquer** linha cobrem também os outros pontos em que um guardrail lê por `\s` (`trim()` do G3 com U+00A0 no fim, U+00A0 depois de `:` ou no recuo). Não achei caractere que o `\s` trate como espaço e o YAML como parte do texto fora dos 18 e dos já tratados. Uma execução do arquivo da base com `shell: bash`, U+2028 e `# c` travou uma vez (processo parado à mão); refeita três vezes, terminou em cerca de 1 s com 544/544: não se reproduziu e fica só registrada.
+
+**(b) Falsos positivos plausíveis da regra larga.** Um espaço não separável colado de documentação num `name:` (`Etapa 1`, U+202F, `de 2`), num comentário ou no corpo de um `run:` reprova o arquivo. Aceito: hoje são 0 nas 1493 linhas; a mensagem dá arquivo, linha, o caractere como `<U+XXXX>` e o conserto de uma linha, e passa a dizer que a regra vale para toda linha (comentário, `name:` e `run:`), para quem cair num falso positivo entender que não é engano; no `run:`, o caractere também quebraria o comando no shell (o `bash` não o trata como separador; não medido no runner). Fonte nova `U+202F-em-name` fixa o caso do `name:`. A regra da caixa: o corpo de `run: |` que abra com `Node-Version:` já estava fixado; com a D5 vale também para as grafias U+0131/U+017F/ligadura, sem caso novo nos 7 workflows.
+
+### Não executado pelo `@po`
+
+`npm run check:predeploy`; CI do PR; E2E; CodeRabbit. Como o runner do GitHub Actions lê as formas e qual valor entrega às ações com duas chaves (inclusive se o nome do input em maiúsculas junta `persist-credentials` e a grafia com U+0131 ou U+017F): não conferido. O código do `actions/checkout` e do `actions/setup-node` não foi relido. Rodei da raiz, no texto do `@po`, `npm run lint` e `npm run typecheck` (0) e o `npm test` do `web/` (a raiz delega).
+
+## Decisões do `@po` (prevalecem sobre "Decisões abertas" e sobre o texto do `@sm`)
+
+- **D1 — Regra larga (A): os 18 caracteres em toda linha de todo workflow.** Motivo: falha fechada com uma expressão; cobre G2, G3, a `shellValue` e todo `\s` do arquivo sem medir um a um; 0 achado nos 7 workflows; os falsos positivos plausíveis (comentário, `name:`, `run:`) são raros, fixados e têm conserto de uma linha dito na mensagem. A estreita deixaria cada guardrail futuro com a própria cópia. Ajuste: `UNICODE_SPACE_FIX` ganha a frase "A regra vale para toda linha do workflow (comentário, `name:` e corpo de `run:` inclusive)." e a fonte FP `U+202F-em-name`.
+- **D2 — Quatro linhas `-` autorizadas, só estas, linha por linha** (nenhuma dentro de teste ou asserção; a regra "só `+`" era o AC9 da `REL-FIX-079`, não regra geral, e esta story não consegue (3) e (4) sem elas):
+  1. `:13`, antes: `const workflowFiles = readdirSync(workflowsDir).filter((name) => name.endsWith('.yml') || name.endsWith('.yaml')).sort()`; depois: as três linhas da troca 1 (comentário, `const workflowFilesOf = (names: string[]) => names.filter((name) => name.endsWith('.yml') || name.endsWith('.yaml')).sort()` e `const workflowFiles = workflowFilesOf(readdirSync(workflowsDir))`). Necessária para matar o Q17b sem prender o código por texto. Mesmo valor: o teste de hoje que fixa a lista dos 7 arquivos (`:37`) segue verde.
+  2. `:840`, antes: `` // Valor de `shell:` como o YAML o leria numa linha de bloco ou num item em fluxo. ``; depois: as três linhas do C2 (texto do `@po`). Necessária: a frase de hoje é falsa para as linhas com os 18 caracteres e com CR, U+2028 ou U+2029 antes do `#` (medido). Só comentário.
+  3. `:2450`, antes: `const CONTINUATION_BREAKS = new RegExp(DUP_KEY_BREAK.source, 'g')`; depois: as cinco linhas de comentário da troca 2, `const YAML_NOT_SPACE = ...`, `const YAML_NOT_SPACE_ALL = ...` e `` const CONTINUATION_BREAKS = new RegExp(`${DUP_KEY_BREAK.source}|${YAML_NOT_SPACE.source}`, 'gu') ``. Necessária para o (4). A constante só é usada no `replace` do texto mostrado (`:2462`): muda a mensagem, não o que reprova.
+  4. `:2475`, antes: `const workflowContinuationProblems = (readFile: (file: string) => string) => workflowFiles.flatMap((file) => continuationProblems(file, readFile(file)))`; depois: a linha da troca 3 (parâmetro `files` com padrão `workflowFiles`). Necessária para o Q17. As três chamadas de hoje passam um argumento só e leem a mesma lista.
+  Nenhum teste existente fica mais fraco: os 544 nomes da base estão no texto do `@po`, sem repetição, e os 544 passam (617/617); as asserções antigas não mudam (as quatro linhas não estão dentro de `test(`); o detector da `REL-FIX-079` reprova o mesmo conjunto (só o texto da mensagem mostra mais caracteres). Qualquer outra linha `-` é regressão para o gate.
+- **D3 — `workflowFilesOf` (sim).** Motivo: o único jeito medido de matar o Q17b sem amarrar por texto (a crítica do TEST-RF73-03); custo: a linha 1 da D2.
+- **D4 — Editar o comentário da `shellValue`, com o texto do `@po`.** O texto do `@sm` ("como o YAML o leria ..., desde que a linha não tenha espaço Unicode") ficava falso para CR, U+2028 e U+2029 antes do `#` (medido: a função devolve `bash`, o `yaml` 2.9.0 lê o separador e o comentário). O novo diz que a leitura é por texto e onde o `\s` diverge, com a B-123 como dono.
+- **D5 — Regra A da caixa, com o nome lido em qualquer alfabeto e comparado em maiúsculas.** `CASE_KEY` passa a `[\p{L}-]+` com a flag `u`, e a condição vira "não é exatamente o nome e, em maiúsculas, é igual ao nome em maiúsculas". Motivo: o protótipo do `@sm` deixava passar quatro grafias medidas (U+0131, U+017F, U+FB05, U+FB06) que os leitores leem como outra chave e que o `toUpperCase` do JavaScript leva ao nome; a página citada no gate diz que o input vira variável com o nome em maiúsculas (não refeito; o runner não foi conferido); falhar fechado é reprovar. Mesmo custo de código (uma comparação). Fontes novas: `pc-i-sem-ponto`, `pc-ligadura-st`, `nv-s-longo` (B) e `hifen-U+2010` (C). Mutantes novos: MC8 (comparar em minúsculas) e MC14 (classe ASCII), mortos por elas. Sem reconhecer o `with:`: sozinha a chave em outra grafia já reprova em G2 e G3, então só o par é novo.
+- **D6 — Fora do conjunto: TAB, CR, U+0085, U+2028, U+2029 e U+FEFF.** Medido: TAB não é burla (literal ou recusa); U+FEFF e U+0085 já reprovam em toda forma medida; CR, U+2028 e U+2029 já reprovam nas duas chaves da `REL-FIX-079`, mas **passam no `shell:`** (passo e `defaults.run`): é separador, classe da B-123, que estende a regra da `REL-FIX-079` ao `shell:`. O C1, o comentário da troca 2 e o C2 dizem isso; texto para a B-123 em "Texto proposto para o plano".
+- **D7 — Estimativa 0,2 d** (palpite, não medido). Motivo: 73 testes, 40 mutantes, quatro linhas existentes; o texto está pronto e medido.
+- **D8 — Manter `pc` e `nv` para cada um dos 18 (36 fontes).** Motivo: G2 e G3 leem de jeitos diferentes (`match` com `$` contra `replace` e `trim`) e cada metade é um teste barato gerado por laço; o motivo do `@sm` ligado ao U+205F no libyaml não se sustenta (não se reproduziu), mas o resto basta.
+- **D9 — Ordem: esta primeiro, a B-123 depois, com rebase.** A B-123 herda `scanWorkflows`, `YAML_NOT_SPACE` e `SOURCES_086`, e ganha as formas de separador no `shell:` medidas aqui e a obrigação de atualizar o C2.
+
+`[AUTO-DECISION]` D1 → regra larga com a frase "vale para toda linha" na mensagem (motivo: falha fechada; 0 achado; falso positivo raro com conserto dito).
+`[AUTO-DECISION]` D2 → quatro linhas `-`, exatamente as quatro (motivo: (3) e (4) impossíveis só com `+`; nenhuma dentro de teste; 544 nomes e asserções intactos).
+`[AUTO-DECISION]` D3, D4 → sim, com o C2 reescrito (motivo: frase do `@sm` falsa para separadores, medido).
+`[AUTO-DECISION]` D5 → `[\p{L}-]+` e comparação em maiúsculas (motivo: quatro burlas medidas da classe passavam).
+`[AUTO-DECISION]` D6 → separadores no `shell:` para a B-123 (motivo: outra classe; a B-123 já é a extensão da regra de separador ao `shell:`).
+`[AUTO-DECISION]` D7 → 0,2 d; D8 → 36 fontes; D9 → B-126 antes da B-123.
+
+## Textos exatos e regra de parada do gate
+
+### (a) Textos exatos
+
+Gerados por script a partir dos blocos `ts` desta story (os mesmos que rodei: 617/617), para que não haja segunda cópia digitada. O `@dev` copia letra a letra; se o `lint` pedir outra quebra de linha, muda só a quebra. Cada frase tem o sustento na tabela depois dos textos; o que não foi conferido está escrito como "NÃO foi conferido" ou não é afirmado.
+
+**Comentários novos ou alterados (texto exato):**
+
+K1 (troca 1, `:13`):
+
+```text
+// Arquivos de workflow lidos: `.yml` e `.yaml`, em ordem; função à parte para o teste REL-FIX-086 (AC8, Q17b) conferir o filtro.
+```
+
+K2 (troca 2, `:2450`):
+
+```text
+// REL-FIX-086 (B-126, SEC-RF79-01): os espaços que o `\s` do JavaScript casa e o YAML não lê como espaço. É o `\s`
+// menos espaço, tabulação e LF (o YAML os lê como espaço ou quebra de linha), menos CR, U+2028 e U+2029 (a REL-FIX-079
+// os reprova na janela de `persist-credentials:` e `node-version:`; no `shell:`, pendência B-123) e menos U+FEFF (R4 da
+// REL-FIX-073). `CONTINUATION_BREAKS` passa a mostrar esses caracteres como `<U+XXXX>` na mensagem da REL-FIX-079
+// (TEST-RF79-02).
+```
+
+K3 (C2, troca 4, `:840`):
+
+```text
+// Valor de `shell:` numa linha de bloco ou num item em fluxo, lido por texto (não é um leitor de YAML). O `\s` daqui trata
+// como espaço os 18 caracteres de `YAML_NOT_SPACE` (o teste REL-FIX-086 (AC7) os reprova nos workflows) e CR, U+2028 e
+// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; pendência B-123).
+```
+
+K4 (C1, depois de `:787`):
+
+```text
+//     REL-FIX-086 (B-126; SEC-RF79-01, SEC-RF79-02, TEST-RF79-01 e TEST-RF79-02 do gate da REL-FIX-079): o teste
+//     REL-FIX-086 (AC7) (`unicodeSpaceProblems`) reprova, em todo `.github/workflows/*.yml` e `.yaml` e em TODA linha
+//     (comentário, `name:` e corpo de `run:` inclusive), um destes 18 caracteres: U+000B, U+000C, U+00A0, U+1680,
+//     U+2000 a U+200A, U+202F, U+205F e U+3000. O `\s` do JavaScript os trata como espaço e o YAML não: G2, G3 e a
+//     `shellValue` (G5) tiram o comentário de fim de linha por `\s+#`, então `persist-credentials: false`, U+00A0 e `# c`
+//     na mesma linha passa nos três e o `yaml` 2.9.0 lê o valor com o caractere e o comentário dentro (medido na
+//     story, nas 36 formas com `persist-credentials` e `node-version`; o PyYAML 6.0.3 lê assim em 32 e recusa as 4 com
+//     U+000B e U+000C). Não muda G2, G3 nem a `shellValue`, que seguem lendo por `\s`: o que os protege desses 18 é este
+//     teste, e ele vale para todo guardrail deste arquivo que leia workflow por `\s`, sem medir um a um. NÃO é
+//     reprovado aqui: a tabulação (o `yaml` 2.9.0 e o libyaml a leem como separador do comentário e o PyYAML em Python
+//     puro recusa; os testes de hoje aceitam); U+FEFF (R4 da REL-FIX-073); U+0085, CR, U+2028 e U+2029, que a
+//     REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:`, mas que, antes do `#` de um `shell:` (por
+//     passo ou em `defaults.run`), CR, U+2028 e U+2029 ainda passam e o `yaml` 2.9.0 lê o valor com eles (pendência
+//     B-123); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
+//     Falso positivo aceito (falha alto; conserto: trocar por espaço comum ou apagar): um desses caracteres em
+//     comentário, em `name:` ou em corpo de `run:` (hoje 0 nos 7 workflows). O teste REL-FIX-086 (AC7)
+//     (`caseKeyProblems`) reprova, em todo workflow, a chave `persist-credentials` ou `node-version` escrita de outro
+//     jeito que, em maiúsculas (`toUpperCase`), dá o mesmo nome: outra caixa (`PERSIST-CREDENTIALS: true`,
+//     `Node-Version: '18.0.0'`) ou U+0131 no lugar de `i`, U+017F no lugar de `s`, U+FB05 ou U+FB06 no lugar de
+//     `st`; com ou sem aspas e como `? chave`. O PyYAML 6.0.3 e o `yaml` 2.9.0 leem duas chaves, G2 e G3 leem só a minúscula ASCII e a chave
+//     repetida compara o texto. Qual valor o runner entrega ao `actions/checkout` e ao `actions/setup-node` com as duas
+//     chaves NÃO foi conferido, e a regra reprova a forma de qualquer modo. NÃO é lido: outro input (`Cache:`), grafia
+//     que em maiúsculas não dá o nome (hífen U+2010, U+0130), `- Node-Version:` em item de lista e
+//     o valor. Falso positivo aceito: linha de corpo de `run: |` que abra com uma dessas grafias e `:`. Desde a
+//     REL-FIX-086 a linha acusada pela REL-FIX-079 mostra os 18 caracteres como `<U+XXXX>`, e a frase acima sobre recuo
+//     que começa por U+00A0, U+3000, U+000B ou U+000C passou a ter dono: essas formas reprovam no teste REL-FIX-086
+//     (AC7), e só a tabulação no recuo segue sem leitura.
+```
+
+K5 (início do bloco do fim):
+
+```text
+// REL-FIX-086 (B-126; SEC-RF79-01, SEC-RF79-02, TEST-RF79-01 e TEST-RF79-02 do gate da REL-FIX-079). Dois detectores por
+// acréscimo, sem ler o valor: `unicodeSpaceProblems` reprova, em toda linha dos workflows, um dos 18 caracteres de
+// `YAML_NOT_SPACE` (G2, G3 e a `shellValue` do G5 tiram o comentário de fim de linha por `\s+#` e o YAML não trata esses
+// caracteres como espaço); `caseKeyProblems` reprova `persist-credentials` e `node-version` escritos de outro jeito que,
+// em maiúsculas (`toUpperCase`), dá o mesmo nome: outra caixa, U+0131, U+017F, U+FB05 ou U+FB06. Limites no item (x) acima.
+```
+
+K6 (antes de `UNICODE_SPACES`):
+
+```text
+// Fontes: o ci.yml real (ou o arquivo `file`) com as linhas ao fim, em memória. B = burla (reprova; nas com `guards`, a
+// cópia de G2 ou G3 e a chave repetida de hoje aceitam a amostra; a `shell-NBSP` tem o teste da `shellValue`), C =
+// controle (passa), FP = falso positivo aceito e fixado (reprova).
+```
+
+K7 (antes do teste da mensagem da REL-FIX-079):
+
+```text
+// TEST-RF79-02 e TEST-RF79-01 (Q09): a linha acusada pela REL-FIX-079 só com espaços e U+00A0 sai com o caractere
+// mostrado (antes saía vazia) e o texto é aparado nos dois lados.
+```
+
+K8 (antes do teste do Q13):
+
+```text
+// TEST-RF79-01 (Q13): comentário sem espaço depois de `#` (e `#` sozinho) entre a chave e a irmã não é continuação.
+```
+
+K9 (antes do teste do Q17):
+
+```text
+// TEST-RF79-01 (Q17): o varredor da REL-FIX-079 lê o arquivo `.yaml` da lista que recebe; `workflowFilesOf` guarda o filtro.
+```
+
+**Mensagens de falha dos detectores (texto exato que sai no CI):**
+
+M1 (`assertNoUnicodeSpaces`): uma linha por problema, `.github/workflows/<arquivo>:<linha>: <texto aparado a 120, com <U+XXXX>> (<rótulos separados por vírgula e espaço>)`, e depois, uma vez:
+
+```text
+espaço que o YAML não lê como espaço (REL-FIX-086, B-126): o `\s` do JavaScript trata o caractere como espaço e o YAML não, então um guardrail que tira o comentário de fim de linha por `\s+#` aprova a linha e um leitor de YAML lê o valor com o comentário dentro. A regra vale para toda linha do workflow (comentário, `name:` e corpo de `run:` inclusive). Conserto: troque cada <U+XXXX> por um espaço comum (U+0020) ou apague o caractere.
+```
+
+M2 (`assertNoCaseKeys`): uma linha por problema, `.github/workflows/<arquivo>:<linha>: <texto aparado a 120> (chave "<chave como escrita>")`, e depois, uma vez:
+
+```text
+chave de input escrita em outra caixa ou com letra que, em maiúsculas, vira a da chave (REL-FIX-086, B-126): os guardrails de texto leem só "persist-credentials" e "node-version" em minúsculas ASCII e o YAML lê a outra grafia como outra chave. Conserto: escreva a chave em minúsculas ASCII e uma vez só.
+```
+
+M3 (mensagem da `REL-FIX-079`, `CONTINUATION_FIX` sem mudança): a linha acusada passa a mostrar também os 18 caracteres como `<U+XXXX>` (troca 2), aparada nos dois lados; a frase `Conserto: apague a linha de continuação (ou o caractere, mostrado como <U+XXXX>) ...` já existia.
+
+**Nomes de teste novos (texto exato):**
+
+```text
+REL-FIX-086 (AC7): nenhum workflow tem espaço Unicode que o YAML não lê como espaço
+REL-FIX-086 (AC7): nenhum workflow tem persist-credentials nem node-version em outra grafia que, em maiúsculas, dá o mesmo nome
+REL-FIX-086 (AC3): shell-NBSP: a shellValue de hoje (G5) lê "bash" em "shell: bash", U+00A0 e "# c"
+REL-FIX-086 (AC6): a falha do espaço Unicode lista arquivo, linha, texto com <U+XXXX> aparado a 120, os caracteres e o conserto uma vez
+REL-FIX-086 (AC6): a falha da chave em outra caixa lista arquivo, linha, texto aparado, a chave e o conserto uma vez
+REL-FIX-086 (AC6): a mensagem da REL-FIX-079 mostra o espaço Unicode como <U+XXXX> e apara o texto nos dois lados
+REL-FIX-086 (AC8): comentário "#nota" e "#" mais recuados que a chave, entre ela e a irmã, passam
+REL-FIX-086 (AC8): o varredor da REL-FIX-079 acusa a continuação num arquivo .yaml da lista
+REL-FIX-086 (AC8): a lista de arquivos de workflow aceita .yml e .yaml, ordenada, e nada mais
+REL-FIX-086 (AC${ac}): ${detector} ${id} (${'burla' | 'controle' | 'falso positivo fixado'}, ${file}) ${'reprova' | 'passa'}   [laço sobre SOURCES_086: 64 nomes]
+```
+
+**Mensagens das asserções dos testes novos (texto exato):**
+
+```text
+${id}: controle reprovado
+${id}: ${guard} de hoje já reprova a amostra (a burla tem de enganar o guardrail de hoje)
+${id}: nenhuma linha acusada
+${id}: problema acusado em ${problem.file}, fora do arquivo da fonte
+${id}: linha ${problem.line} acusada fora da fonte (linhas ${start + 1} a ${start + lines.length})
+${id}: caracteres acusados
+esperava AssertionError, veio ${String(error)}
+mensagem sem a primeira linha: ${message}
+mensagem sem a segunda linha (caracteres repetidos saem uma vez): ${message}
+mensagem sem a terceira linha (texto cortado a 120): ${message}
+mensagem sem aparar a 120 caracteres: ${message}
+mensagem com espaço Unicode cru: ${message}
+conserto repetido ou ausente: ${message}
+mensagem sem a segunda linha: ${message}
+linhas fora de ordem ou conserto antes delas: ${message}
+${key.trim()} e ${note}
+```
+
+**Sustento de cada frase** (o que a frase afirma e o que a sustenta; "sonda" = execução do `@po` em cópia, descrita em "Validação do `@po`"):
+
+| Texto | Afirmação | Sustento |
+|---|---|---|
+| K1 | lê `.yml` e `.yaml`, em ordem; função à parte para o teste do Q17b | `workflowFilesOf` da troca 1; teste `REL-FIX-086 (AC8): a lista ...` e mutantes MQ17b e MQ17c (1/617 cada) |
+| K2 | os 18 = `\s` menos espaço, TAB, LF, CR, U+2028, U+2029 e U+FEFF | `/\s/` sobre 0 a 0x10FFFF: 25 pontos de código (sonda) |
+| K2 | CR, U+2028 e U+2029: a `REL-FIX-079` os reprova na janela de `persist-credentials:` e `node-version:`; no `shell:`, pendência B-123 | sondas: 485/544 nas duas chaves; 544/544 no `shell:`; linha B-123 (texto proposto abaixo) |
+| K2 | U+FEFF é do R4 da `REL-FIX-073` | sondas: 495/544 e 494/544 com U+FEFF antes de `#` |
+| K2, M3 | `CONTINUATION_BREAKS` mostra os 18 como `<U+XXXX>` | teste `REL-FIX-086 (AC6): a mensagem da REL-FIX-079 ...`; mutante MM1 (1/617) |
+| K3 | a `shellValue` lê por texto, não é leitor de YAML | `:841-846` (`replace`, `match`, `split`) |
+| K3 | o `\s` dela trata como espaço os 18 e CR, U+2028 e U+2029 antes do `#`; o `yaml` 2.9.0 lê o valor com eles | teste `shell-NBSP` e sondas (passo do `e2e-public` com cada um: `shellValue` dá `bash`; `yaml` 2.9.0 lê `bash`, o caractere e `# c`) |
+| K3 | o teste REL-FIX-086 (AC7) reprova os 18 nos workflows | AC1, AC7 e as 36 fontes `U+XXXX-pc`/`-nv` |
+| K4 | frases do C1 sobre os 18, G2, G3, `shellValue`, leitores, TAB, U+200B etc., falsos positivos, caixa e o "passou a ter dono" | tabela "Afirmação do C1" (com as linhas novas do `@po`) |
+| K4 | "U+0131 no lugar de `i`, U+017F no lugar de `s`, U+FB05 ou U+FB06 no lugar de `st`" e "hífen U+2010, U+0130" fora | sonda do `toUpperCase` (tabela do C1); fontes `pc-i-sem-ponto`, `pc-ligadura-st`, `nv-s-longo`, `hifen-U+2010` |
+| K4 | "Qual valor o runner entrega ... NÃO foi conferido" | verdade: não conferido |
+| K5 | dois detectores por acréscimo, sem ler o valor; as grafias que, em maiúsculas, dão o nome | bloco do fim; mutantes MU1 a MU19, MC1 a MC14 |
+| K6 | B com `guards` aceitas pela cópia de G2 ou G3 e pela chave repetida de hoje; `shell-NBSP` com teste próprio | asserção `foldedGuardAccepts` no laço (49 de 49 aceitas, sonda); teste `REL-FIX-086 (AC3): shell-NBSP ...` |
+| K7 | a linha só com espaços e U+00A0 sai com o caractere (antes vazia) e o texto é aparado nos dois lados | teste `REL-FIX-086 (AC6): a mensagem da REL-FIX-079 ...`; mutantes MM1 e MQ9 |
+| K8 | `#nota` e `#` entre a chave e a irmã não são continuação | teste do AC8; MQ13 e MQ13b (1/617 cada) |
+| K9 | o varredor lê o `.yaml` da lista; `workflowFilesOf` guarda o filtro | testes do AC8; MQ17 e MQ17b |
+| M1 | o `\s` trata o caractere como espaço e o YAML não; o guardrail que tira o comentário por `\s+#` aprova a linha e um leitor de YAML lê o valor com o comentário dentro | tabela (1): `yaml` 2.9.0 lê o texto nas 36 formas, G2 e G3 aprovam (544/544) |
+| M1 | "A regra vale para toda linha do workflow (comentário, `name:` e corpo de `run:` inclusive)" | fontes FP `U+00A0-em-comentario`, `U+202F-em-name`, `U+00A0-em-run` |
+| M1 | conserto: trocar por U+0020 ou apagar | depois do conserto a linha volta a ser a de hoje (controles `espaco-comum-pc`, `espaco-comum-nv`) |
+| M2 | os guardrails de texto leem só as duas chaves em minúsculas ASCII; o YAML lê a outra grafia como outra chave | `:898`, `:912`; tabela (2) e sondas do `@po` (três leitores: duas chaves) |
+| M2 | conserto: minúsculas ASCII e uma vez só | controle `minuscula-exata`; a chave repetida em minúscula já reprova (REL-FIX-039, tabela (2)) |
+| nomes de teste | cada nome diz o que o teste confere | um teste por nome; os 64 do laço trazem grupo, arquivo e resultado da própria fonte |
+| asserções | cada mensagem descreve a condição que falhou | a mensagem está na própria asserção |
+
+### (b) Regra de parada do gate
+
+Vale para o gate do `@qa` desta story e para o `@po` pós-gate. Máximo de **2 iterações** do `@dev` depois do primeiro gate; se a terceira revisão ainda pedir iteração, o `@qa` escala ao orquestrador, que decide (mescla com pendência ou devolve ao `@po`).
+
+**Pede nova iteração do `@dev`** (gate FAIL, ou CONCERNS com retorno):
+
+1. **Frase que vai para o `main` e fica falsa:** um comentário, mensagem de falha, nome de teste ou mensagem de asserção do arquivo de teste que o `@qa` desminta por medição ou leitura do código. Também: texto diferente do de "(a) Textos exatos" além de quebra de linha.
+2. **Regressão contra o `main`:** algum dos 544 testes de hoje vermelho, ausente, renomeado ou repetido; total do arquivo, da pasta ou do `npm test` diferente de base + 73 sem motivo anotado; "Piso de cobertura" falho; `lint` ou `typecheck` com erro; algum dos 7 workflows acusado.
+3. **Teste removido, pulado ou afrouxado:** qualquer linha `-` além das quatro da D2, ou uma delas com texto diferente do autorizado; `skip`, `todo` ou `only`; asserção antiga alterada; fonte da tabela ausente ou com grupo trocado.
+4. **Burla da classe que a story diz fechar:** (i) uma linha de workflow com um dos 18 caracteres que `unicodeSpaceProblems` não acusa; (ii) uma chave escrita na forma que o AC2 lê (recuo, `? ` e aspa opcionais, letras e hífens, aspa, `:` ou fim) cujo `toUpperCase()` é `PERSIST-CREDENTIALS` ou `NODE-VERSION`, diferente do nome em minúsculas ASCII, que não é acusada; (iii) um dos mutantes Q09, Q13, Q13b, Q17, Q17b vivo, ou qualquer mutante da tabela vivo, exceto o MC13; (iv) a mensagem da `REL-FIX-079` com o texto vazio para a linha só de espaços e um dos 18; (v) caractere invisível literal no arquivo de teste ou na story.
+
+**Não pede iteração** (vai para "Pendências" do gate ou para linha nova do plano, sem bloquear a mescla):
+
+1. Cobertura que falta **sem frase falsa**: uma fonte a mais que o `@qa` gostaria, uma forma do mesmo detector já acusada por outro caminho.
+2. Mutante vivo **fora da classe** (em código antigo, em constante compartilhada como `DUP_KEY_BREAK`) ou **equivalente** provado (o MC13 já é).
+3. **Limites declarados** no C1 e nos riscos: TAB; U+0085, CR, U+2028 e U+2029 no `shell:` (B-123); outro input em outra grafia (`Cache:`); grafia que em maiúsculas não dá o nome (U+2010, U+0130); `- Node-Version:` em item de lista; corpo de `run:` (falsos positivos fixados); outros arquivos YAML (`.github/actions/`, `dependabot.yml`); o que o runner faz com cada forma (não conferido).
+4. Burla de **outra classe** (continuação de `shell:` ou de `- project:`, B-123; formas que só o runner distingue).
+5. Diferença de número que não muda o critério (por exemplo, outra story entrou no `main` antes e a base mudou): anotar, sem iterar.
+
+## Pendências registradas
+
+- **B-123** (existente, baixa): passa a incluir, medido aqui, CR, U+2028 ou U+2029 antes do `#` de `shell:` (passo e `defaults.run`), que passam hoje e com esta story, e a atualização do comentário da `shellValue` (C2). Texto em "Texto proposto para o plano". Sem linha nova.
+- **Sem B-140:** nenhuma decisão desta validação gerou pendência com linha própria. Os limites declarados (TAB, outro input em outra grafia, grafias que em maiúsculas não dão o nome, `- Node-Version:` em lista, outros YAML) seguem só no C1, sem linha, como na `REL-FIX-079`.
+- **Não conferido, sem linha própria:** como o runner do GitHub Actions lê os 18 caracteres, os separadores e as chaves em outra grafia, e qual valor entrega às ações; o código do `actions/checkout` e do `actions/setup-node`. Registrado: uma execução da base com `shell: bash`, U+2028 e `# c` travou uma vez e não se reproduziu em três tentativas.
+
+## Texto proposto para o plano
+
+O orquestrador edita `docs/plano-conclusao-2026-12.md`; trocar o trecho da esquerda pelo da direita.
+
+**Linha B-126** (frases corrigidas):
+
+- "os testes de `tests/unit/guardrails` passam (908/908; 843/843 em `dbbffd5`)" → "os testes de `tests/unit/guardrails` passam (908/908; 843/843 em `dbbffd5`; 924/924 em `39552e2`, refeito pelo `@sm` e pelo `@po` na `REL-FIX-086`)".
+- "medidos U+00A0, U+1680, U+2000, U+202F, U+205F e U+3000 (com U+000B e U+000C o PyYAML recusa e o `yaml` 2.9.0 lê o texto)" → "medidos os 18 nas duas chaves em `39552e2` (story `REL-FIX-086`): o `yaml` 2.9.0 lê o texto nas 36 formas, sem erro, e o PyYAML 6.0.3, em Python puro e com libyaml, lê o texto em 32 e recusa as 4 com U+000B e U+000C".
+- "a `shellValue` do G5 tira o comentário do mesmo jeito (não medido)" → "a `shellValue` do G5 tira o comentário do mesmo jeito (medido na `REL-FIX-086`: `shell: bash`, U+00A0 e `# c` num passo do job em contêiner `e2e-public` passa nos testes e os leitores leem o texto inteiro; em `defaults.run` o teste da `REL-FIX-002` já reprova)".
+- "só arquivos `.yml` varridos" → "varredor que lê só arquivos `.yml` (o código de hoje varre `.yml` e `.yaml`; falta o teste que derrube o mutante)".
+- "e chave de input repetida sem diferença de caixa no `with:` de checkout e setup-node" → "e a chave `persist-credentials` ou `node-version` escrita em outra grafia que, em maiúsculas, dá o mesmo nome (outra caixa, ou U+0131, U+017F, U+FB05 e U+FB06 no lugar de letras ASCII), em qualquer linha (D5 do `@po` na `REL-FIX-086`)".
+- "sem afrouxar os testes de hoje. Mesmo arquivo que a B-123" → "sem afrouxar os testes de hoje (quatro linhas existentes trocadas, nenhuma dentro de teste: D2 do `@po` na `REL-FIX-086`). Mesmo arquivo que a B-123".
+- Antes de " Média prioridade (pelo (1):", acrescentar: " Story `REL-FIX-086` (Ready, validada pelo `@po` em 2026-12-14, GO 9/10; texto medido: arquivo 544 → 617, pasta 924 → 997, `npm test` 2455 → 2528; 40 mutantes, 39 mortos e 1 equivalente; CR, U+2028 e U+2029 antes do `#` do `shell:` ficam na B-123)."
+- Na coluna de estimativa da linha B-126: "0,15 d (palpite, não medido)" → "0,2 d (palpite, não medido; D7 do `@po` na `REL-FIX-086`)".
+- Na coluna de critério da linha B-126: "é o da base do main mais os testes novos" → "é o da base do main mais 73".
+
+**Linha B-123** (ajuste):
+
+- Antes de " Baixa prioridade |" da linha B-123, acrescentar: " Medido pelo `@po` na validação da `REL-FIX-086` (cópia de `8d94e53`): `shell: bash` seguido, na mesma linha, de CR, U+2028 ou U+2029 e `# c`, num passo do job `e2e-public` e em `defaults.run`, passa nos testes de hoje (544/544) e com a `REL-FIX-086` (617/617); o `yaml` 2.9.0 lê o valor com o separador e o comentário (com CR, com 1 erro), e o PyYAML 6.0.3 e o libyaml leem `bash`; a regra estendida deve reprovar essas formas (na `REL-FIX-079` o separador na linha da chave já entra na janela) e atualizar o comentário da `shellValue` (D4 da `REL-FIX-086`). Depois da B-126, com rebase, herdando `scanWorkflows`, `YAML_NOT_SPACE` e `SOURCES_086`."
+- Na coluna de critério da linha B-123: "a continuação de `- project:` e de `shell:` reprova com mensagem" → "a continuação de `- project:` e de `shell:`, e CR, U+2028 ou U+2029 antes do `#` do `shell:`, reprovam com mensagem".
+
+**Linha nova:** nenhuma (a B-140 não é usada por esta story).
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Story criada em Draft a partir da linha B-126 do plano e do gate da `REL-FIX-079` (SEC-RF79-01, SEC-RF79-02, TEST-RF79-01, TEST-RF79-02): 36 formas de espaço Unicode e 8 de caixa medidas em PyYAML, libyaml e `yaml` 2.9.0; protótipo descartável (612/612, 2523/2523); 39 mutantes; 9 decisões para o `@po`; 8 divergências com o plano. |
+| 2026-12-14 | `@po` (Pax) | Validação: GO 9/10, Draft → Ready. Refeito por execução em cópia de `8d94e53`: base 544/544, 924/924, 2455/2455; 36 formas de espaço Unicode, `shell:` e caixa; 7 workflows (0 achado); Q09, Q13, Q13b, Q17, Q17b vivos; protótipo do `@sm` 612/612. Corrigido: libyaml lê o texto com U+205F (não o literal). Ataque ao desenho: U+0131, U+017F, U+FB05 e U+FB06 no nome da chave passavam (D5: `[\p{L}-]+` e comparação em maiúsculas); CR, U+2028 e U+2029 antes do `#` do `shell:` passam (outra classe, B-123; C1, troca 2 e C2 corrigidos). D1 a D9 decididas; D2 autoriza exatamente as quatro linhas `-`. Fontes 59 → 64, testes +68 → +73 (617, 997, 2528), 243 `+` e 4 `-`, 40 mutantes (39 mortos, MC13 equivalente), vermelho antes do verde 59/617. Seções novas: validação, decisões, textos exatos e regra de parada (máximo 2 iterações), pendências, texto para o plano (B-126 e B-123; sem B-140) |

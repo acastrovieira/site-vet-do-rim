@@ -671,6 +671,37 @@ Varredura por Python nos dois arquivos tocados (categorias `Cf`, `Zs` fora de U+
 
 `[AUTO-DECISION]` Montar os testes a partir das linhas `+` do `po.diff` em vez de redigitar → motivo: os textos são exatos e o protótipo do `@po` é a referência validada; cada amostra e comentário foi conferido contra os `AC1` a `AC4` e o T5, e o L10/L11 foram tirados da story por script.
 
+## QA Results
+
+**Veredito: CONCERNS, não bloqueante, sem iteração do `@dev`.** Quinn (`@qa`), 2026-12-14, gate em `docs/qa/gates/REL-FIX-088-guardrail-dos-componentes-pacote-proibido-dentro-de-expressao-no-argumento-do-carregador-so-teste.yml`. Cabeça `26cb366` sobre a base `39552e2` (`origin/main` andou para `1ec3377` só em `docs/`).
+
+**Como foi conferido.** Leitura do diff e **execução**, tudo em cópias `git archive` fora da árvore (`web/node_modules` por link, Node v22.23.5): gate local na cópia da cabeça e `npm test` na cópia da base; sonda (trecho no fim de uma cópia do arquivo de teste que chama `errorUseProblems` sobre fontes dadas) na cabeça e na base; plantio como arquivo real em `src/components/zz/` (`tsc --noEmit -p .`, `eslint` da pasta e varredura real `REL-FIX-027 AC8/AC10`); mutantes um por vez (arquivo mais `guardrails-sem-import`, 41 testes). A árvore só ganha o gate e esta seção.
+
+| Ponto | Resultado do `@qa` |
+|---|---|
+| Gate local (AC14) | `lint` 0; `typecheck` 0; `npm test` **2459/2459**, 0 fail, 0 skipped, 0 todo, "Piso de cobertura: OK."; base `39552e2` medida: **2455/2455** (+4); `check:migrations` PASS (45) |
+| Escopo e nada afrouxou (AC7, AC12) | só o arquivo de teste (+112 -1) e a story; a única linha `-` é o L10, e a troca "De" → "Para" do T1 aplicada ao L10 da base dá o da cabeça (script); `test(` 34 → 38, os 34 nomes iguais e na mesma ordem; 0 `skip`, `todo`, `only` |
+| Textos (T1 a T5) | L10, L11, constantes, regra com comentário, seis comentários e nove rótulos iguais letra a letra aos da story (script) |
+| Frase a frase | cada afirmação do L10, do L11, da mensagem e dos comentários dos testes tentada desmentir por execução: **nenhuma frase falsa**. "todas passavam no guardrail antes": 0 de 165 na base; 165 de 165 com exatamente um `LOADER_ARGUMENT_PROBLEM` na cabeça |
+| Vermelho antes do verde (AC11) | sem a regra, com o L10 da base e sem o L11: 39/41, caem `AC1` ("a1 … não acusado por …") e `AC4` ("L11 fora do comentário de limites") |
+| Mutantes da tabela (AC10) | 21 refeitos (M1 a M15, M13b, M17, M21, M22, M23, M27): 20 mortos pela mensagem da regra (M4 3/41, M13 2/41, os outros 1/41), M7 vivo e equivalente |
+| Mutantes próprios (15) | 9 mortos (seta concisa, meio, cauda e cabeça de template, template sem substituição, chamador entre parênteses, prefixo, `.tsx`, `src/app`); vivos fora da tabela: texto cru do template, só um argumento e chamada opcional (TEST-RF88-01, a regra acusa as testemunhas hoje), receptor por colchetes (sem burla: o `LOADER_PROBLEM` acusa) e dois de comentário do L11 (TEST-RF88-03) |
+| Ataque à classe | 23 formas × 11 chamadores (253) e 3 avulsas, todas acusadas pela regra nova (0 na base); 3 plantadas com `tsc` 0 e `eslint` 0, acusadas pela varredura real; **0 burla** |
+| Falso positivo (AC9) | 0 achado da regra nova em 427 arquivos de `src` (248) e `tests` (179); varredura real verde |
+| B-139 (limites) | as quatro formas plantadas: ajudante, expressão regular e texto JSX com `tsc` 0 e `eslint` 0, tipo de importação com TS2307; nenhuma acusada. O texto da linha descreve o que passa hoje; a abertura foi corrigida no gate ("em quatro formas") |
+| Invisíveis e PII (AC13) | 0 nos dois arquivos e no gate; sem PII |
+
+**Achados (todos low, regra de parada aplicada; nenhum pede iteração):**
+- **TEST-RF88-01** (testes): três mutantes vivos fora da tabela por falta de amostra no `AC1` (`` import(`react-error-boundar\u{79}${''}`) ``, `import(cond ? pacote : './x', {})`, `require?.(…)`/`module.require?.(…)`); a regra está certa hoje. Mutante vivo fora da tabela → **plano** (B-139, item 5).
+- **TEST-RF88-02** (documentação): o texto do pacote como pedaço de um caminho local (`` import(`./${'react-error-boundary'}-docs`) ``, `import('./x/' + 'react-error-boundary')`) reprova e não está entre os custos listados no L11; a frase do L11 segue verdadeira. Frase larga mas verdadeira → **plano** (B-139, item 6).
+- **TEST-RF88-03** (documentação): o `AC4` desta story diz que cada termo aparece uma vez no L11; `LOADER_ARGUMENT_PROBLEM` aparece 2 vezes e `B-139` 3, e tirar uma ocorrência deixa o `AC4` verde. Não é T1 a T6 nem comentário novo → **plano** (B-139, item 7).
+
+**Linhas para o plano:** `closure_proposals.linha_b_128` (conclusão) e `closure_proposals.linha_b_139` (texto do `@po` com a abertura corrigida e os itens 5 a 7) no gate, 6 colunas e 7 barras cada, uma linha física. O ajuste da B-130 é o da seção "Texto proposto para o plano", sem mudança.
+
+**Condições:** COND-RF88-01 (CI do PR verde, base mais 4, "Piso de cobertura: OK.") e COND-RF88-02 (rebasear sobre o `main` e refazer o gate local).
+
+**Não conferido pelo `@qa`:** CI e Node 22.18.0; os mutantes de comentário M16, M18, M19, M20, M24, M25 e M26; o plantio das 33 formas do `AC1` (feito pelo `@sm` e pelo `@po`); `next build`, Turbopack, navegador e E2E; CodeRabbit (CLI só no WSL do dono).
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -678,3 +709,4 @@ Varredura por Python nos dois arquivos tocados (categorias `Cf`, `Zs` fora de U+
 | 2026-12-14 | `@sm` (River) | Rascunho (Draft) do item B-128 a partir da linha do plano e da `REL-FIX-083`: reprodução por execução em cópia de `39552e2` (6 formas da linha, 29 formas irmãs em 87 arquivos reais e 145 fontes de sonda, 21 de controle e limite), alternativas A a E, protótipo da regra recomendada e dos quatro testes (`npm test` 2459/2459, pasta 928, arquivo 38), texto exato dos comentários (L10 editado, L11 novo), 20 mutantes e dez decisões do `@po`. |
 | 2026-12-14 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Afirmações centrais conferidas por execução (6 formas, 87 plantadas, 0/145 → 145/145, 2455 → 2459). Ataque: burla real do template com substituição (cabeça, meio, cauda; `tsc` e `eslint` verdes) fechada pela D3 (predicado com `ts.isTemplateLiteralToken`, a30 a a33); expressão regular e texto JSX declarados (B-139); enum e objeto fora do argumento declarados (L8); c8 mata o M13b. Decisões D1 a D10; ACs 1 a 4, 7, 10 e 11, tabela de fontes, mutantes (28, M7 equivalente) e tarefas ajustados; textos exatos (T1 a T6) e regra de parada do gate (máximo 2 iterações); linha nova B-139 e ajustes da B-128 e da B-130 propostos. Protótipo do `@po`: `npm test` 2459/2459, pasta 928, arquivo 41/41, `lint` 0, `typecheck` 0. |
 | 2026-12-14 | `@dev` (Dex) | Implementada em TDD (commit `95c5cee`): vermelho 39/41 (caem `AC1` e `AC4`), verde 41/41; arquivo `+112 -1`, igual ao protótipo do `@po`, textos T1 a T5 letra a letra, sem desvio. Gate: `lint` 0, `typecheck` 0, `npm test` 2459/2459 com "Piso de cobertura: OK.", pasta `guardrails` 928/928, `check:migrations` PASS. Sonda 0/165 → 165/165; 0 achado no código real. Mutantes: 27 de 28 mortos, M7 vivo e equivalente. Invisíveis: 0 nos dois arquivos. Status: Ready → InReview. |
+| 2026-12-14 | `@qa` (Quinn) | QA gate **CONCERNS**, não bloqueante, sem iteração (`docs/qa/gates/REL-FIX-088-guardrail-dos-componentes-pacote-proibido-dentro-de-expressao-no-argumento-do-carregador-so-teste.yml`): gate local na cabeça `26cb366` (`lint` 0, `typecheck` 0, `npm test` 2459/2459 com "Piso de cobertura: OK.", base 2455, `check:migrations` PASS); vermelho 39/41 refeito; 21 mutantes da tabela (20 mortos, M7 equivalente) e 15 próprios; 0 burla em 421 fontes da classe; 0 falso positivo real; nenhuma frase falsa; achados low TEST-RF88-01 a 03 para a B-139; linhas B-128 e B-139 prontas em `closure_proposals`. Status sem mudança (InReview). |

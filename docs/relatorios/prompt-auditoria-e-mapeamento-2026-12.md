@@ -120,3 +120,15 @@ Entradas que já existem e não devem ser redescobertas como novidade (cite e si
 - A sessão de auditoria não toca na branch `claude/modest-dijkstra-56jew1` nem no plano; a atualização do plano com o que o dono aprovar é feita pela sessão do orquestrador.
 - Nenhuma mudança de código. As correções começam depois que o dono marcar as decisões, pelo fluxo normal (`@sm`, `@po`, `@dev`, `@qa`, orquestrador), um PR por item.
 - Cada sugestão chega com o porquê, o custo, o risco de fazer e o risco de não fazer; a decisão é sempre do dono.
+
+## Notas da conferência independente (não fazem parte do bloco)
+
+O bloco acima é o registro do texto entregue ao dono em 2026-12-14 e não foi alterado depois. A conferência do `@qa` apontou o que segue; quem usar o bloco deve levar em conta:
+
+1. **Abertura do PR (Passo 5).** O `.claude/CLAUDE.md` reserva `git push` e a criação de PR ao `@devops`. O pedido de abrir o PR, no bloco, é do dono; a sessão de auditoria cumpre esse passo pelo `@devops`, só na branch que recebeu, e não mescla sem o dono dizer.
+2. **Numeração das linhas propostas (item 4 das entregas).** A sessão do orquestrador continua usando a numeração do plano (B-139 já está em uso; a próxima livre muda a cada item). Para não repetir número, a auditoria usa números provisórios (`PROV-01`, `PROV-02`, ...); o número definitivo é dado pelo orquestrador quando o dono aprovar.
+3. **Pendências do dono mais antigas.** O handoff "13b" não repete o §3.3 do [handoff de 2026-12-13](handoff-2026-12-13-orquestrador.md) (D-10, D-11 item 1, F-07, A-06 e as demais). A auditoria lê os dois.
+4. **Condições "se o `main` ainda não tiver".** Depois do PR que trouxe este arquivo, o `main` já tem o handoff "13b", as linhas B-132 em diante e as seções 6 e 7 do pacote; se a branch `claude/modest-dijkstra-56jew1` não existir mais, o `git fetch` dela falha e basta o `main`.
+5. **"Só nomes" nas consultas de produção.** Quer dizer nomes de tabela, função ou política; nunca nome de pessoa, de animal ou de clínica.
+6. **Escopo proibido.** Além do que o bloco lista, a auditoria não altera o resto de `.claude/` nem documentos existentes em `docs/`: só cria os relatórios novos.
+7. **Story.** A auditoria não parte de uma story em `docs/stories/`; se o dono quiser uma, o `@sm` a abre antes.

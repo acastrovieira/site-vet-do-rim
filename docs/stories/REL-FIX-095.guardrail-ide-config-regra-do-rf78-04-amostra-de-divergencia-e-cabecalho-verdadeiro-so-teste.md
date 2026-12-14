@@ -713,9 +713,36 @@ Link removido antes do commit. QA6 medido com a forma de `po-d09/scripts/mutants
 
 **Não conferido:** CI, Node 22.18.0, `npm test` sobre o `main`, `ide-sync`/`loadConfig`, CodeRabbit, diagnóstico SYNAPSE e `checklist-runner`.
 
+### Gate Status (1º gate)
+
+Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml (substituído pelo re-gate abaixo)
+
+### Re-gate da iteração 2 — Review Date: 2026-12-14 — Reviewed By: Quinn (`@qa`)
+
+**Decisão: CONCERNS, sem devolução.** Cabeça `5aa2a0c`, base `63ff7ef`. Rodei tudo em cópias `git archive` em `/tmp/claude-0/s/033409223554/scratchpad/qa-d09/`, com o link `web/node_modules` só nas cópias.
+
+- **Texto igual ao T1-it2:** o diff da story aplicado sobre `7504213` dá o sha256 `6ab6038b…219b`, igual ao da cabeça. Numstat do guardrail: `92 17` contra `63ff7ef` e `25 4` contra `7504213`. Fora isso, só a story mudou.
+- **Nada afrouxado:** sem `skip`, `todo` ou `only`. Nomes dos testes iguais; os 2 testes da `REL-FIX-078` com o mesmo texto (agora em `:155` e `:167`). Nenhuma amostra nem asserção antiga sumiu.
+- **TEST-RF95-01 fechado:** F2 a F5, G1 e G2 dão a mensagem da frase nova. Minha sonda tem 766 formas (5 chaves, 4 aberturas, miolo em 4 recuos, fecho em cada coluna, LF e CRLF). No alcance da frase, 334 de 334 conferem, e LF e CRLF dão a mesma mensagem.
+- **QA-RF95-R1 fechado:** QA6 dá 7/8.
+- **Mutantes:** os 9 da tabela morrem (Q23 6/8, Q23b 6/8, R1 6/8, R2 6/8, R3 7/8, R5 7/8, R8 7/8, R11 7/8, QA6 7/8).
+- **Arquivo real:** os resultados são iguais aos do 1º gate. Não há falso positivo novo.
+- **Números:** arquivo isolado 8/8; com o teste da D-08, 11/11. `npm test` 2556/2556 (`63ff7ef` 2555 + 1), "Piso de cobertura: OK.". `lint` 0, `typecheck` 0, `check:migrations` PASS (45).
+
+**Sobra TEST-RF95-02 (low, D-13).** 220 das 766 formas não seguem a frase do fecho. Todas são lidas pelo `js-yaml` 4.3.2 e recusadas pelo `yaml` 2.9.0. São duas classes:
+
+1. Fecho mais raso que a chave numa coluna sem bloco (1 ou 3). Exemplo: `configs` com `}` na coluna 1 dá `bloco ide: recuo fora do nível:  }`.
+2. Miolo no recuo da chave ou mais raso.
+
+`[AUTO-DECISION]` Não tratei TEST-RF95-02 como frase falsa → motivo: a frase fala do fecho e não do miolo, e "o bloco do recuo do fecho" supõe um bloco naquela coluna. As formas são recusadas pelo `yaml`, e o orquestrador mandou forma fora da enumeração para a D-13. Numa leitura estrita, "mais raso que a chave" inclui a coluna 1. Se o orquestrador ler assim, é o item (a) e a iteração 2 de 2 do `@dev`.
+
+`[AUTO-DECISION]` Status não alterado pelo `@qa` (segue InReview), como no 1º gate.
+
+**Não conferido:** CI, Node 22.18.0, `npm test` sobre o `main`, a matriz de 71 formas do `@po` (substituída pela minha), `ide-sync`, CodeRabbit.
+
 ### Gate Status
 
-Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml
+Gate: CONCERNS → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml
 
 ## Change Log
 
@@ -727,3 +754,4 @@ Gate: FAIL → docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-a
 | 2026-12-14 | QA Gate FAIL (`@qa`, iteração 1): devolvida por TEST-RF95-01 (duas frases da frase de custo falsas para fluxo de várias linhas com `}` no recuo da chave); o resto confere (sha256 do T1, 8/8 mutantes, 2556/2556, lint, typecheck, check:migrations). Status não alterado pelo `@qa` (ver QA Results). |
 | 2026-12-14 | `@po`, retorno do 1º gate (TEST-RF95-01): T1-it2 fixado (subseção "Iteração 2 do texto (T1-it2)": as duas frases de custo qualificadas pela posição do fecho, 71 formas medidas em LF e CRLF; amostras F3, G1 e "DIV e A2 juntos"; sha256 `6ab6038b...`, +92 -17 contra `63ff7ef`; 2556/2556; 9 mutantes mortos com QA6); textos das linhas D-09 e D-13. Status InReview → InProgress (iteração 1 de 2 do `@dev`). |
 | 2026-12-14 | `@dev`, iteração 1 de 2: T1-it2 aplicado por `git apply` (sha256 `6ab6038b...` conferido), commit `80a507f`; numstat `25 4` contra `7504213` e `92 17` contra `63ff7ef`; 8/8; 9 mutantes mortos; 2556/2556 "Piso de cobertura: OK."; lint e typecheck 0. Status InProgress → InReview. |
+| 2026-12-14 | Re-gate do `@qa` (iteração 2): CONCERNS, sem devolução; TEST-RF95-01 e QA-RF95-R1 fechados (sha256 `6ab6038b...`, 9/9 mutantes, 334/334 formas no alcance, 2556/2556, lint, typecheck, check:migrations); TEST-RF95-02 low para a D-13. Status não alterado pelo `@qa`. |

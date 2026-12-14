@@ -1,6 +1,6 @@
 # REL-FIX-093 — `core-config.yaml` lido como YAML de verdade: o que o `ide-sync` não consegue carregar passa a reprovar (só teste)
 
-**Status:** InProgress (2026-12-14; 1º gate do `@qa` CONCERNS, volta ao `@dev`; o `@po` fixou a iteração 2 em "Textos exatos e regra de parada do gate" → "Iteração 2", que prevalece; não há iteração 3; antes: InReview, implementada pelo `@dev`; antes: Ready, GO 9/10 do `@po`; antes: Draft)
+**Status:** InReview (2026-12-14; iteração 2 implementada pelo `@dev`, ver "Dev Agent Record" → "Iteração 2"; antes: InProgress, 1º gate do `@qa` CONCERNS, volta ao `@dev`; o `@po` fixou a iteração 2 em "Textos exatos e regra de parada do gate" → "Iteração 2", que prevalece; não há iteração 3; antes: InReview, implementada pelo `@dev`; antes: Ready, GO 9/10 do `@po`; antes: Draft)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **D-08** de `docs/plano-conclusao-2026-12.md:215` (o que sobra da `REL-FIX-085`, D-07): achados `P3b`, `P18` e `P19` da story de origem (`docs/stories/REL-FIX-085.guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.md`, tabela do ataque do `@po`, `:259-277`) e `TEST-RF85-02` (`low`) do gate `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml` (`:267-289`; o caso "CR sozinho antes de um alvo" do `TEST-RF85-03` também foi apontado para a D-08 no gate, `:290-315`; ver Divergência 6). Story anterior da mesma família: `docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md` (Done, no `main`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -343,7 +343,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/core-config-yaml-valido.test.ts` | **novo** (real: `54ba1ca`, `168 0`, sha256 igual ao de T1), igual a T1 (`git diff --no-index --numstat /dev/null` do arquivo de T1 dá `168 0`; esperado 168 adições e 0 remoções no `git diff --numstat` contra a base; o protótipo de 123 linhas do `@sm` foi substituído) |
+| `web/tests/unit/core-config-yaml-valido.test.ts` | **novo** (real: `54ba1ca`, `168 0`, sha256 igual ao de T1; iteração 2: `e0c2e3d`, `88 21` contra `54ba1ca`, `235 0` contra `c4a1944`, sha256 igual ao de T1-it2), igual a T1 (`git diff --no-index --numstat /dev/null` do arquivo de T1 dá `168 0`; esperado 168 adições e 0 remoções no `git diff --numstat` contra a base; o protótipo de 123 linhas do `@sm` foi substituído) |
 | `docs/stories/REL-FIX-093.core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
 Total esperado do `npm test`: **base do `main` no momento + 3** (isolado sobre `c4a1944`: 2541 + 3 = 2544, medido). Nenhum arquivo de `.aiox-core/`, `.claude/CLAUDE.md`, `web/src`, `.github/`, `supabase/`, `web/package.json` nem `web/package-lock.json`.
@@ -1179,6 +1179,25 @@ Total: 32 formas derrubam só o `AC1`; as 9 legítimas, REAL e MIS ficam 3/3. Ig
 - O `ide-sync` inteiro (só a `loadConfig` recortada); outras versões do `js-yaml` e do `yaml` além de 4.3.2 e 2.9.0.
 - Os ataques de 181 formas e as amostras de 20000 edições do `@po` e do `@sm`: não refeitos (o arquivo é o mesmo que o `@po` mediu, conferido por `cmp`).
 
+### Iteração 2 (`@dev`)
+
+Dex (`@dev`), 2026-12-14, sobre `9b58a62` (base `c4a1944`). Commit do teste: `e0c2e3d`.
+
+| Medida | Resultado |
+|---|---|
+| T1-it2 extraído da story por script | 235 linhas, sha256 `5ee961fdc571e974d83033c61f835c4afe1c4bacb8ba6e96228f7d3221768049` (igual ao da story); igual byte a byte a `po-d08/it2/proto3.test.ts` (`cmp`); arquivo no worktree com o mesmo sha256 |
+| Arquivo isolado | 3/3 |
+| Numstat do teste contra `c4a1944` | `235 0` |
+| Numstat do teste contra `54ba1ca` | `88 21` |
+| Mutantes M0 a M34 da tabela da iteração 2 (`mutants2.mjs` do `@po`, apontado para a minha cópia e para o arquivo extraído) | 34 de 34 mortos; M14 cai 2/3 (`AC2` e `AC3`), M20 e M25 caem só o `AC3`, M8 cai só o `AC1`, os outros 30 caem só o `AC2`; igual à tabela |
+| `npm run lint` | saída 0 |
+| `npm run typecheck` | saída 0 |
+| `npm test` (da raiz; árvore = `c4a1944` mais a story e o teste) | **2544/2544** (2541 + 3), `fail 0`, `skipped 0`, `todo 0`, "Piso de cobertura: OK." |
+| Pasta `guardrails/` | 25 arquivos, 1008/1008 |
+| Invisíveis (Python) | 0 no teste e na story |
+
+Não refeitos nesta iteração: as formas do AC9, os ataques (181 formas, edições, receitas do `@qa`) e as 27 edições plausíveis (números do `@po`, com o mesmo arquivo, conferido por `cmp`); `npm test` sobre o `main` atual; CI, CodeRabbit. Desvios: nenhum.
+
 ## QA Results
 
 **Veredito: CONCERNS, com volta ao `@dev` (iteração 1 de no máximo 2), pela regra de parada, item 4 (burla da classe que o cabeçalho não declara), e item 1 na mesma iteração (frase da chave repetida).** Quinn (`@qa`), 2026-12-14, gate em `docs/qa/gates/REL-FIX-093-core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.yml`. Cabeça `a5bd776` sobre a base `c4a1944`; `origin/main` em `d471b5f` (nada em `.aiox-core/` nem no arquivo novo).
@@ -1220,3 +1239,4 @@ Total: 32 formas derrubam só o `AC1`; as 9 legítimas, REAL e MIS ficam 3/3. Ig
 | 2026-12-14 | `@dev` (Dex) | Implementada: arquivo de T1 extraído por script (sha256 conferido), vermelho com regra neutra (só `AC2` cai), verde 3/3; 32 formas derrubam só o `AC1` e as legítimas ficam 3/3; 19 mutantes mortos (M8 medido à parte); `lint` 0, `typecheck` 0, `npm test` 2541 -> 2544, "Piso de cobertura: OK.", `check:migrations` 0; `guardrails/` 1008/1008. Status: Ready → InReview |
 | 2026-12-14 | `@qa` (Quinn) | Gate CONCERNS, volta ao `@dev` (iteração 1; regra de parada, itens 4 e 1): 8 famílias de burla não declaradas (TEST-RF93-01 a 04); diff, T1, frases e nomes conferidos por execução; AC9 32/32 e 19/19 mutantes com receitas do `@qa`; 0 falso positivo no real; `npm test` 2544 sobre `c4a1944` e 2553 sobre o `main` `d471b5f`; QA Results e gate. Status não alterado (InReview) |
 | 2026-12-14 | `@po` (Pax) | Iteração 2 decidida e fixada (InReview → InProgress). Reproduzidos os achados do 1º gate com o arquivo de T1. Fecha TEST-RF93-01 (par sem chave, pelo analisador do `yaml`), 02 (chave que não é escalar), 04 (chave sem `?` em duas linhas, também `:` na linha seguinte), 05 (M8) e 06 (bordas e número da linha); declara 03 (`0b11`/`3`, data/data-hora) e 07 (falsos positivos). Cabeçalho reescrito por enumeração, com amostra por forma, e comparação com o `js-yaml` declarada como por amostras (pendência da D-12). Ataque ao conserto: 181 formas 5 → 4 burlas; 2 × 20000 edições 0 burla; 10000 do `@qa` 730 → 66 (todas `!!merge`, declarada); 27 edições plausíveis 0 falso positivo; arquivo real 3/3; 34 mutantes mortos. T1-it2 com 235 linhas, sha256 `5ee961fdc571...`; `lint` 0, `typecheck` 0, `npm test` 2544/2544 sobre `c4a1944`. Regra de parada da iteração 2 sem iteração 3. Textos de D-08, D-09 (ajuste do `@qa`) e D-12 atualizados |
+| 2026-12-14 | `@dev` (Dex) | Iteração 2: arquivo trocado por T1-it2 extraído por script (sha256 conferido, igual ao protótipo do `@po`); isolado 3/3; numstat `235 0` contra `c4a1944` e `88 21` contra `54ba1ca`; 34 mutantes mortos; `lint` 0, `typecheck` 0, `npm test` 2544/2544, "Piso de cobertura: OK."; `guardrails/` 1008/1008. Status: InProgress → InReview |

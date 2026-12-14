@@ -1,6 +1,6 @@
 # REL-FIX-087 — Testes da leitura de `extracao_local.items`: a fixture ganha uma entrada com `items` igual a um item solto (mata as reescritas que embrulham o valor em lista) (só testes)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **B-129** de `docs/plano-conclusao-2026-12.md:179` (linha que começa com `| B-129 |`): achado do `@po` na validação da `REL-FIX-084` (B-122), seção "Decisões do `@po`", D5 (`docs/stories/REL-FIX-084.fixture-items-nao-lista-uma-entrada-com-as-chaves-dos-metodos-de-lista.md`, linhas 333 e 338).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; mantida: uma linha de dados, dois testes novos medidos). Baixa prioridade.
@@ -200,15 +200,15 @@ const lista = Array.isArray(I) ? I : I ? [I] : []
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a linha B-129 e a B-131 do plano (só para a fronteira), a story e o gate da `REL-FIX-084`, e os três arquivos de teste citados.
-- [ ] Rebasear em `main`; cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); medir a base (2455 em `39552e2`), `lint` e `typecheck`; conferir que os trechos "De" de `route.ts:158-160` e `transform-laudo-data.ts:297-299` seguem casando uma vez e que as linhas `:45` e `:51` da fixture seguem iguais.
-- [ ] **Vermelho antes (AC3):** aplicar TF, EF, TC, TN, EN, TFM e EFM ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde, `lint` 0 e `typecheck` 0 (as vivas); guardar falhas/total. Anotar TC0 (`typecheck` 2) como controle.
-- [ ] Acrescentar a linha do AC1 e os dois comentários do AC7 (texto da subseção "Textos exatos e regra de parada do gate") ao arquivo; ver a suíte verde sem mutante (base + 2) (AC2) e `git diff --numstat` da fixture em +11 −0 (AC6).
-- [ ] **Vermelho depois (AC3):** reaplicar os sete mutantes com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste. Medir D2t (AC11) e registrar que segue vivo.
-- [ ] Mutantes antigos QA3, QA5, T4r, E1r, M1, M3, controles TAF e TSP e formas legítimas L1 a L3 (AC4); tentar a reescrita da B-131 e confirmar que segue viva (fronteira).
-- [ ] Conferir AC5 a AC9 (`git diff` só acrescenta; consumidores e `web/src` sem diff; varredura de invisíveis por Python; dados sintéticos).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.") e `npm run check:migrations`.
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total`, `lint`, `typecheck` e o teste que caiu); remover o link de `node_modules` do worktree.
+- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a linha B-129 e a B-131 do plano (só para a fronteira), a story e o gate da `REL-FIX-084`, e os três arquivos de teste citados. (Parcial. Lidos: `.claude/CLAUDE.md`, esta story inteira, os dois trechos "De" no fonte, a fixture e as linhas `:113` e `:115` da `REL-FIX-071`. Não lidos: `web/AGENTS.md`, as linhas B-129 e B-131 do plano, a story e o gate da `REL-FIX-084`, o corpo dos dois consumidores; dos consumidores só os nomes dos testes que caíram, vistos na saída.)
+- [ ] Rebasear em `main`; cópia `git archive HEAD` do repositório inteiro fora da árvore (`web/node_modules` por link); medir a base (2455 em `39552e2`), `lint` e `typecheck`; conferir que os trechos "De" de `route.ts:158-160` e `transform-laudo-data.ts:297-299` seguem casando uma vez e que as linhas `:45` e `:51` da fixture seguem iguais. (Feito tudo **menos o rebase**: a branch segue sobre `39552e2`, por instrução do orquestrador; ver Dev Agent Record.)
+- [x] **Vermelho antes (AC3):** aplicar TF, EF, TC, TN, EN, TFM e EFM ao fonte real (cópia), um por vez, com a fixture de hoje, e ver a suíte verde, `lint` 0 e `typecheck` 0 (as vivas); guardar falhas/total. Anotar TC0 (`typecheck` 2) como controle. (TC0 não rodado pelo `@dev`.)
+- [x] Acrescentar a linha do AC1 e os dois comentários do AC7 (texto da subseção "Textos exatos e regra de parada do gate") ao arquivo; ver a suíte verde sem mutante (base + 2) (AC2) e `git diff --numstat` da fixture em +11 −0 (AC6).
+- [x] **Vermelho depois (AC3):** reaplicar os sete mutantes com a fixture nova; ver cair nos testes da tabela acima; registrar falhas/total e o nome do teste. Medir D2t (AC11) e registrar que segue vivo.
+- [x] Mutantes antigos QA3, QA5, T4r, E1r, M1, M3, controles TAF e TSP e formas legítimas L1 a L3 (AC4); tentar a reescrita da B-131 e confirmar que segue viva (fronteira).
+- [x] Conferir AC5 a AC9 (`git diff` só acrescenta; consumidores e `web/src` sem diff; varredura de invisíveis por Python; dados sintéticos).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.") e `npm run check:migrations`.
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total`, `lint`, `typecheck` e o teste que caiu); remover o link de `node_modules` do worktree.
 
 ## Riscos
 
@@ -437,7 +437,50 @@ Nenhum arquivo de `web/src` entra; `lab-evolucao-items-nao-lista.test.ts` e `api
 
 ## File List
 
-(Preenchida pelo `@dev`.)
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/support/laudo-items-nao-lista.ts` | entrada `items é um item solto` depois de `items com todas as chaves de métodos de lista`; bloco de 7 linhas de comentário depois da linha 14; 3 linhas no comentário da lista entre as antigas 34 e 35; `git diff --numstat` contra `39552e2`: `11 0` |
+| `docs/stories/REL-FIX-087.fixture-items-nao-lista-uma-entrada-com-items-igual-a-um-item-solto-so-teste.md` | status, caixas, File List, Dev Agent Record, Change Log |
+
+Sem diff em `web/src`, `.github/`, `supabase/`, `lab-evolucao-items-nao-lista.test.ts` e `api-handlers-lab.test.ts` (`git diff --stat` vazio para esses caminhos).
+
+## Dev Agent Record
+
+**2026-12-14, Dex (`@dev`), modo YOLO.** Branch `local/b129` sobre `f119c06` (story Ready), worktree `wt-b129`. Node v22.23.5 (CI 22.18.0).
+
+**Implementação.** As três passagens (bloco do topo, frase da lista, entrada) copiadas da subseção "Textos exatos e regra de parada do gate" e do AC1, sem desvio de texto. Conferido: o arquivo resultante é byte a byte igual à referência do `@po` (`cmp` sem diferença); o objeto da entrada aparece 2 vezes no arquivo (linha `:55`, antes `:45`, e a nova `:62`) e o `µ` das duas é o mesmo code point, U+00B5 (MICRO SIGN, categoria Ll). Fora do ASCII nas linhas acrescentadas: só `µ` (na entrada) e letras acentuadas (`â`, `ã`, `ç`, `é`, `ê`, `ó`); nenhum `µ` nos comentários.
+
+**IDS.** Harness de mutantes: ADAPT do harness do `@po` (`scratchpad/po-b129/h.py`), reescrito em `scratchpad/dev-b129/h.py` com os textos "De"/"Para" conferidos contra a seção "Mutantes" desta story e, para M1 e M3, contra `REL-FIX-071*.md:113` e `:115`. Cada cenário numa cópia nova `git archive f119c06` do repositório inteiro, fora da árvore, `web/node_modules` por link só na cópia; "fixture nova" = cópia do arquivo do worktree. Toda troca falha se não casar exatamente uma vez (casou uma vez em todos os cenários). Fixture: REUSE do arquivo existente (só acréscimos).
+
+**Rebase: não feito.** A instrução do orquestrador foi trabalhar em `local/b129` sem trocar de branch, com 2457 esperados; a base medida é `39552e2`. O ref local `origin/main` está em `e3b035d`, com commits depois de `39552e2` (entre eles a `REL-FIX-088`, que muda `web/tests/unit/guardrails/erros-nos-componentes.test.ts`); nenhum dos 13 arquivos alterados ali é a fixture, os dois consumidores, `route.ts` ou `transform-laudo-data.ts`. Contagem da suíte sobre `e3b035d`: não medida. Fica para o orquestrador.
+
+**Medições (suíte = `npm test` da raiz da cópia; consumidores = os dois arquivos que importam a fixture).** "Antes" = fixture de `39552e2` (17 entradas); "depois" = fixture nova (18), `numstat` `11 0` em todos os cenários "depois".
+
+| Cenário | Antes: suíte, `lint`, `typecheck` | Depois: suíte, `lint`, `typecheck` | Testes que caem (depois) |
+|---|---|---|---|
+| sem mutante | 0/2455, piso OK, 0, 0 | **0/2457**, piso OK, 0, 0; consumidores 0/103 | nenhum |
+| TF | 0/2455, 0, 0 | **2/2457**, 0, 0 | `AC1/AC2 [items é um item solto]`, `AC6` |
+| TC | 0/2455, 0, 0 | **2/2457**, 0, 0 | os mesmos |
+| TN | 0/2455, 0, 0 | **2/2457**, 0, 0 | os mesmos |
+| TFM | 0/2455, 0, 0 | **2/2457**, 0, 0 | os mesmos |
+| EF | 0/2455, 0, 0 | **1/2457**, 0, 0 | `GET /api/lab/export [LAB-FIX-012 AC5]` |
+| EN | 0/2455, 0, 0 | **1/2457**, 0, 0 | o mesmo |
+| EFM | 0/2455, 0, 0 | **1/2457**, 0, 0 | o mesmo |
+| D2t (AC11, controle) | 0/2455, 0, 0 | **0/2457 (viva)**, 0, 0 | nenhum, como declarado |
+| PC (fronteira B-131) | 0/2455, 0, 0 | **0/2457 (viva)**, 0, 0 | nenhum, como declarado |
+| TAF (controle) | não rodado | 2/2457 | `AC1/AC2 [items parecido com lista]`, `AC6` |
+| TSP (controle) | não rodado | 24/2457 | inclui `AC1/AC2 [items é um item solto]` |
+| L1 | não rodado | 0/2457, 0, 0 | nenhum |
+| L2 | não rodado | 0/2457, 0, 0 | nenhum |
+| L3 | não rodado | 0/2457, 0, 0 | nenhum |
+
+Mutantes antigos (AC4, consumidores, antes/depois): QA3 1/101 e 1/103; QA5 6/101 e 6/103; T4r 6/101 e 6/103; E1r 1/101 e 1/103; M1 (texto de `REL-FIX-071*.md:113`) 1/101 e 1/103; M3 (texto de `:115`) 8/101 e 8/103. Mesmos testes caem antes e depois.
+
+**Gate de saída (raiz do worktree, `web/node_modules` por link temporário, removido antes de cada commit):** `npm run lint` saída 0; `npm run typecheck` saída 0; `npm test` saída 0, **tests 2457, pass 2457, fail 0, cancelled 0, skipped 0, todo 0**, "**Piso de cobertura: OK.**"; `npm run check:migrations` saída 0 ("Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s).").
+
+**AC5 a AC9.** `git diff --numstat` da fixture `11 0`; nenhuma linha existente alterada (linhas 9 a 14 intactas); consumidores e `web/src` sem diff; nenhuma entrada com chave de método mais `length` (B-131 não antecipada). Varredura de invisíveis por Python (Cc fora `\n`, Cf, Zl, Zp, Co, Zs fora U+0020, CR) na fixture e nesta story: 0 e 0. Valores da entrada copiados da antiga linha `:45`; nenhuma afirmação clínica.
+
+**Não conferido pelo `@dev`:** rebase e contagem sobre `e3b035d`; TC0, EC, TOF, TCA, A2, A3 (controles não exigidos); `lint` e `typecheck` dos mutantes antigos (só consumidores); TAF, TSP e L2, L3 sem a entrada; CI (Node 22.18.0) e E2E; CodeRabbit (N/A neste projeto; sem WSL neste ambiente). Leituras não feitas: ver a primeira caixa de "Tarefas".
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -458,3 +501,4 @@ Resultado: **GO para o `@po`**, com D1 a D7 abertas. Olhar primeiro: D3 (o plano
 |---|---|---|---|
 | 2026-12-14 | 0.1 | Story criada em Draft a partir da linha B-129 e da `REL-FIX-084`; base 2455 em `39552e2` (lint 0, typecheck 0); dez reescritas da família "embrulhar em lista" vivas na suíte (0/2455) e mortas com a entrada (tabela 2, exportação 1; suíte 2457); `[].concat` literal reprovado pelo `typecheck` (divergência da linha); mutantes antigos, controles e formas legítimas sem mudança de contagem; reescrita da B-131 segue viva (fronteira) | `@sm` (River) |
 | 2026-12-14 | 0.2 | Validação do `@po`: GO 9/10. Medições refeitas (base 2455; fixture nova 2457, `numstat` +11 −0, `lint` 0, `typecheck` 0; TF, EF, TC, TN, EN, TFM vivas e mortas; TC0 com `typecheck` 2; PC viva; antigos com os mesmos números). Ataque: A2 e A3 morrem; D2t (descarta) sobrevive, D1 e D4 já morrem; frase de limite do `@sm` falsa, reescrita. D1 a D7 decididas; AC3 com sete exigidas; AC4, AC7 revistos; AC11 novo; textos exatos, regra de parada (máx. 2 iterações) e texto para o plano. Draft → Ready | `@po` (Pax) |
+| 2026-12-14 | 0.3 | Implementação: entrada `items é um item solto` e os dois comentários do `@po`, texto exato (`numstat` `11 0`). Sete reescritas exigidas vivas antes (0/2455, `lint` 0, `typecheck` 0) e mortas depois (tabela 2/2457, exportação 1/2457); D2t e PC seguem vivas; antigos, TAF, TSP e L1 a L3 com os números da story. Gate: `lint` 0, `typecheck` 0, 2457/2457, piso OK, `check:migrations` PASS. Sem rebase sobre `e3b035d` (não medido). Ready → InReview | `@dev` (Dex) |

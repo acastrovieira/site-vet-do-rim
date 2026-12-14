@@ -1,6 +1,6 @@
 # REL-FIX-093 — `core-config.yaml` lido como YAML de verdade: o que o `ide-sync` não consegue carregar passa a reprovar (só teste)
 
-**Status:** InReview (2026-12-14; implementada pelo `@dev`, ver "Dev Agent Record"; antes: Ready, GO 9/10 do `@po`, ver "Validação do `@po`"; "Decisões do `@po`" e "Textos exatos e regra de parada do gate" prevalecem sobre o Desenho, os ACs antigos e o protótipo do `@sm`; antes: Draft)
+**Status:** InProgress (2026-12-14; 1º gate do `@qa` CONCERNS, volta ao `@dev`; o `@po` fixou a iteração 2 em "Textos exatos e regra de parada do gate" → "Iteração 2", que prevalece; não há iteração 3; antes: InReview, implementada pelo `@dev`; antes: Ready, GO 9/10 do `@po`; antes: Draft)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-14
 **Origem:** item **D-08** de `docs/plano-conclusao-2026-12.md:215` (o que sobra da `REL-FIX-085`, D-07): achados `P3b`, `P18` e `P19` da story de origem (`docs/stories/REL-FIX-085.guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.md`, tabela do ataque do `@po`, `:259-277`) e `TEST-RF85-02` (`low`) do gate `docs/qa/gates/REL-FIX-085-guardrail-ide-config-reprova-chave-com-aspas-e-chave-repetida-so-teste.yml` (`:267-289`; o caso "CR sozinho antes de um alvo" do `TEST-RF85-03` também foi apontado para a D-08 no gate, `:290-315`; ver Divergência 6). Story anterior da mesma família: `docs/stories/REL-FIX-078.coerencia-ide-configs-ideSync-e-referencias-codex-no-agents-md.md` (Done, no `main`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido). Baixa prioridade.
@@ -698,13 +698,400 @@ Num gate **CONCERNS** (ou FAIL) do `@qa`, **pede nova iteração do `@dev`** (s�
 
 **Máximo: 2 iterações do `@dev`** depois do primeiro gate. Se o terceiro gate ainda pedir iteração por um item da lista acima, **escalar ao orquestrador** com o achado (sem terceira iteração automática).
 
+### Iteração 2 (retorno do 1º gate do `@qa`; prevalece sobre T1, T2 e a regra de parada acima)
+
+Pax (`@po`), 2026-12-14, sobre `d87056e` (teste em `54ba1ca`, igual a T1; gate CONCERNS em `docs/qa/gates/REL-FIX-093-core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.yml`). Tudo medido em cópia fora da árvore (`/tmp/claude-0/s/033409223554/scratchpad/po-d08/cp`, Node v22.23.5, `js-yaml` 4.3.2, `yaml` 2.9.0); arquivo da iteração 2 em `/tmp/claude-0/s/033409223554/scratchpad/po-d08/it2/proto3.test.ts`, saídas em `it2/` (`attack-out.txt`, `fuzz-sm.txt`, `fuzz-po.txt`, `fuzz-qa.txt`, `confirm-out.txt`, `emptykey-out.txt`, `flow-out.txt`, `plausible-out.txt`, `forms-out.txt`, `header-out.txt`, `samples-out.txt`, `mutants-out.txt`, `lint.log`, `tc.log`, `test.log`, `sha.txt`). As receitas do `@qa` (`confirm`, `emptykey`, `flow`, `plausible`, `fuzz`) foram rodadas com cópia dos scripts dele apontada para o arquivo novo (`scripts/qa/`).
+
+**Reprodução dos achados no arquivo de `54ba1ca`:** confere. B1, B1b, B1c, B2, B2b, B3, B4, B4b, B5, B6, `[a]` e `a` e o par sem chave: o `js-yaml` lança, a `loadConfig` cai no padrão com aviso e sete alvos, e os 3 testes ficam verdes (`it2/confirm-old-out.txt` e `it2/emptykey-old-out.txt`: receitas do `@qa` com o arquivo de T1; B8e, B6b e B7b já reprovavam). O par sem chave reproduz em B8 a B8d.
+
+**Decisões da iteração 2:**
+
+| Achado | Decisão | Como, e o que mostra |
+|---|---|---|
+| TEST-RF93-01 par sem chave | **Fecha** | Analisador do `yaml` (`Parser` e `CST.visit`): item com `:` sem chave e sem `?`. Amostras: `: .aiox-core/development/agents` em `ideSync` e `: false` no corpo de `gemini`; linha conferida (`chave: linha 18`). As 5 receitas do `@qa` derrubam o `AC1` (`it2/emptykey-out.txt`). Custo: `{: a}` (o `js-yaml` lê) reprova, declarado |
+| TEST-RF93-02 chave não escalar | **Fecha** | `visit` do documento: chave de par que não é escalar reprova. Amostras: mapa como chave repetida, alias como chave repetida, `? [[a]]`, `[a]` e `a`, `?` com mapa antes de linha mais funda. Fecha também o limite antigo "chave repetida com lista". Custo: chave única que é mapa, lista ou alias (o `js-yaml` lê) reprova, declarado |
+| TEST-RF93-04 chave de várias linhas | **Fecha** | Mesmo item do analisador: sem `?`, quebra de linha no texto da chave ou antes do `:`. Amostras: `{aiox-developer` / `db-sage: data-engineer}` e `{aiox-developer` / `: aiox-master}` (esta é a "chave sem valor quebrada" do `flow.mjs` do `@qa`, que o primeiro rascunho deixava passar). Chave explícita `? \|` e `?` sem nome seguem aprovadas (amostras no `AC3`) |
+| TEST-RF93-03 `0b11` e `3`, data e data-hora | **Declara** | O `js-yaml` resolve esses tipos pelo esquema dele (inteiro binário, timestamp) e o `yaml` os lê como texto; aproximar exigiria reimplementar o esquema do `js-yaml`. Implausíveis no arquivo (chaves de configuração são nomes). A frase "como no `js-yaml`" sai: o cabeçalho passa a dizer só o que o `yaml` faz ("chave escalar repetida comparada pelo texto do valor lido") e o comentário de `sameKey` cita só `1`, `1.0` e `"1"`, medidos |
+| TEST-RF93-05 M8 | **Fecha** | `assert.ok(real.split('\n').length > RECORTE.split('\n').length, ...)` no `AC1`; M8 (`const real = RECORTE`) morre pelo `AC1` (`it2/mutants-out.txt`). M8c (asserção trocada) é mutante de asserção: quem pega é a revisão "nada afrouxou" (regra de parada, item 2) |
+| TEST-RF93-06 bordas | **Fecha** | Amostras U+0008, U+000B, U+001F, U+FFFE, U+FFFF; número da linha conferido em `caractere: linha 15` e `chave: linha 18`. M28 a M34 morrem |
+| TEST-RF93-07 falsos positivos não listados | **Declara** | U+000D antes de U+000D U+000A, `!!int 0b11`, `!<!> x` entram na lista "reprovam aqui e o `js-yaml` lê" (medidos em `it2/header-out.txt`) |
+| Frases (lição da REL-FIX-092) | **Reescritas por enumeração** | O cabeçalho lista as formas que reprova, cada uma com amostra no `AC2`, e diz que a comparação com o `js-yaml` é por amostras, que outra forma pode existir sem amostra e que isso é pendência da D-12. Nenhuma frase universal ("como no `js-yaml`" saiu) |
+
+`[AUTO-DECISION]` Fechar o par sem chave pelo analisador (`CST`) e não declarar → motivo: é a forma mais plausível do gate (nome de chave apagado), o custo medido é só `{: a}`, e a recomendação do `@qa` é não declarar.
+`[AUTO-DECISION]` Declarar `0b11`/`3` e data/data-hora → motivo: fechar exige tipar chaves pelo esquema do `js-yaml`, que o `yaml` 2.9.0 não traz; o arquivo não usa número nem data como chave.
+
+**O ataque ao conserto** (antes de fixar):
+
+| Medida | Arquivo de `54ba1ca` (T1) | Arquivo da iteração 2 |
+|---|---|---|
+| 181 formas do `@po` (`attack3.mjs`) | 5 burlas, 27 falsos positivos | **4 burlas** (`!!binary` que não é base64, `%YAML` repetida, `!!merge` em escalar, `%TAG` repetida), 29 falsos positivos (os 27 mais chave única que é mapa e alias como chave única, declarados) |
+| 20000 edições, pool do `@sm` (semente 20261214) | 0 burla, 2 falsos positivos | 0 burla, 2 falsos positivos (TAB depois de `\|`, `{}#`) |
+| 20000 edições, pool do `@po` (semente 20261215) | 0 burla, 34 falsos positivos | 0 burla, 34 falsos positivos (chave de mais de 1024 caracteres e `{}#`) |
+| 10000 textos do `@qa` (semente 93, `fuzz.mjs` dele) | 730 burlas, 500 falsos positivos (números do gate) | **66 burlas, todas `x: !!merge y`** (declarada); 756 falsos positivos: 500 `# U+0001` (controle em comentário), 106 `[a]: x`, 90 `{b: 2}: y`, 39 `? {b: 2}`, 21 `? {a: 1}` (chave única que é mapa ou lista), todos declarados; o pool do `@qa` é feito desses átomos |
+| Receitas do gate (`confirm`, `emptykey`, `flow`) | B1 a B8 passam | B1, B1b, B1c, B2, B2b, B5, B6, B6b, L5 e B8 a B8e derrubam o `AC1`; B3, B4 e B4b seguem 3/3 (declaradas); "chave sem valor quebrada" do `flow` reprova; B7 do `emptykey` (o `js-yaml` lê) reprova, chave única que é mapa, declarado |
+| 27 edições plausíveis do `@qa` | 0 falso positivo | **0** falso positivo (27 "concorda") |
+| Arquivo real (`AC1`) e AC9 | 3/3; 32 formas derrubam só o `AC1` | 3/3; as mesmas 32 derrubam só o `AC1`, as 9 legítimas, REAL e MIS 3/3 (`it2/forms-out.txt`) |
+| Amostras | 24 no `AC2`, 10 no `AC3` | 38 no `AC2` (36 o `js-yaml` lança; vazio e lista ele lê e a `loadConfig` cai no padrão sem aviso) e 2 conferências de linha exata; 13 no `AC3`, todas o `js-yaml` lê (`it2/samples-out.txt`) |
+| Gate local | `lint` 0, `typecheck` 0, 2544 | `npm run lint` saída 0, `npm run typecheck` saída 0, `npm test` **2544/2544** sobre `c4a1944`, "Piso de cobertura: OK." |
+
+#### T1-it2. O arquivo inteiro, letra a letra
+
+`web/tests/unit/core-config-yaml-valido.test.ts`, 235 linhas, termina com uma quebra de linha, sha256 `5ee961fdc571e974d83033c61f835c4afe1c4bacb8ba6e96228f7d3221768049`. O `@dev` troca o arquivo de `54ba1ca` por **este bloco**, conferido por script (bloco igual ao arquivo e sha256). Conferido pelo `@po` por script: o bloco é igual ao arquivo rodado. Caractere especial só por escape.
+
+Nomes dos testes (iguais aos de `54ba1ca`): `REL-FIX-093 AC1: o core-config.yaml real é um documento YAML sem erro que vira objeto`, `REL-FIX-093 AC2: o que faz o ide-sync cair no padrão reprova`, `REL-FIX-093 AC3: formas legítimas que o js-yaml lê seguem aprovadas`.
+
+```ts
+// REL-FIX-093 (D-08): o `.aiox-core/core-config.yaml` tem de ser YAML que o `ide-sync` carrega. O
+// `ide-sync` lê o arquivo com o `js-yaml` (`yaml.load`) e, se a leitura lança, cai no padrão do
+// script com os sete alvos ligados; arquivo vazio e raiz que não é mapa também caem no padrão, sem
+// aviso. Aqui o arquivo é lido pelo pacote `yaml` (dependência direta do `web`), outro leitor, com
+// `<<` ligado e chave escalar repetida comparada pelo texto do valor lido. Reprova estas formas, cada
+// uma com amostra no AC2 sobre o recorte: caractere U+0001, U+0008, U+000B, U+001F, U+007F, U+FFFE ou
+// U+FFFF e U+000D sozinho; mais de um documento ou nenhum; erro de leitura do `yaml` em chave
+// repetida (também `1` e `"1"`, `true` e `"true"`), linha funda sob escalar, alvo na coluna 0, aspas
+// abertas, `? x` como valor, U+0085 ou U+3000 depois de `{}`; aviso do `yaml` em tag que não resolve
+// (`!x`, `!!int` em texto) e em `%YAML 2.0`; chave sem nome (`: valor`), chave sem `?` escrita em
+// duas linhas (o texto dela ou o `:` na linha seguinte), chave que é mapa, lista ou alias; alias sem
+// âncora e `<<` com escalar; raiz em lista. Fica fora de `guardrails/` porque importa o pacote `yaml`
+// (`guardrails-sem-import.test.ts` só aceita `node:*` e `typescript`). Não confere valores nem o
+// mapa de alvos: isso é do guardrail `ide-config-e-agents-md.test.ts`.
+// A comparação com o `js-yaml` 4.3.2 é por amostras (as deste arquivo e as medidas na story
+// REL-FIX-093), não prova que os dois leitores concordam: outra forma que o `js-yaml` recusa pode
+// passar aqui sem amostra, e isso é pendência da D-12 (o `ide-sync` falhar fechado). Medidas que
+// passam aqui e o `js-yaml` recusa: `%YAML` ou `%TAG` repetida, `!!binary` com texto que não é
+// base64, `!!merge` em escalar, chaves `0b11` e `3`, chaves `2001-01-01` e `2001-01-01 00:00:00`.
+// Medidas que reprovam aqui e o `js-yaml` lê (lado seguro): caractere de controle em comentário,
+// U+000D sozinho dentro de aspas, no fim do arquivo, no lugar de cada U+000A ou antes de U+000D
+// U+000A, `%YAML 1.0` ou `1.3`, diretiva desconhecida, `!!float` em inteiro, `!!int 0b11`, `!<!> x`,
+// chave data repetida entre aspas, dois `<<` no mesmo mapa, chave única que é mapa, lista ou alias,
+// `{: a}`, linha só com TAB depois de escalar `|`, `#` colado depois de `{}`, `]` ou aspas, coleção
+// em fluxo de várias linhas com TAB ou recuo 0, aspas de várias linhas com recuo 0, escape `\U`
+// acima de U+10FFFF, chave com mais de 1024 caracteres e `--- a: 1`. A mensagem diz o tipo e a
+// linha, nunca o texto da linha.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import test from 'node:test'
+import { CST, Parser, isNode, isScalar, parseAllDocuments, visit } from 'yaml'
+import type { Document } from 'yaml'
+
+const repoRoot = resolve(import.meta.dirname, '../../..')
+
+// Número da linha (1 em diante) do deslocamento `offset` no texto.
+function lineAt(text: string, offset: number): number {
+  return text.slice(0, offset).split('\n').length
+}
+
+// Linha do primeiro caractere do intervalo que o `js-yaml` 4.3.2 trata como não imprimível (sem os
+// substitutos UTF-16, que a leitura em UTF-8 não produz) ou de U+000D fora de CRLF.
+function badCharLine(text: string): number | undefined {
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    const control = c <= 0x08 || c === 0x0b || c === 0x0c || (c >= 0x0e && c <= 0x1f)
+    const high = (c >= 0x7f && c <= 0x9f && c !== 0x85) || c === 0xfffe || c === 0xffff
+    const loneCr = c === 0x0d && text.charCodeAt(i + 1) !== 0x0a
+    if (control || high || loneCr) return lineAt(text, i)
+  }
+  return undefined
+}
+
+// Chave escalar repetida comparada pelo texto do valor que o `yaml` leu: `1`, `1.0` e `"1"` contam
+// como a mesma chave, e o `js-yaml` 4.3.2 também lança nas três (amostra de `1` e `"1"` no AC2).
+function sameKey(a: unknown, b: unknown): boolean {
+  return a === b || (isScalar(a) && isScalar(b) && String(a.value) === String(b.value))
+}
+
+// Linha do primeiro problema de chave que o `yaml` lê sem erro e o `js-yaml` 4.3.2 recusa nas amostras
+// do AC2: par sem chave (`: valor` sem `?`), chave sem `?` escrita em mais de uma linha (quebra no
+// texto da chave ou antes do `:`, lidas no analisador do `yaml`) e chave que não é escalar (mapa,
+// lista ou alias).
+function keyProblemLine(text: string, doc: Document.Parsed): number | undefined {
+  let offset: number | undefined
+  for (const token of new Parser().parse(text)) {
+    if (token.type !== 'document') continue
+    CST.visit(token, (item) => {
+      const sep = item.sep ?? []
+      const colon = sep.findIndex((t) => t.type === 'map-value-ind')
+      if (colon < 0 || item.start.some((t) => t.type === 'explicit-key-ind')) return
+      const brokenKey = item.key ? CST.stringify(item.key).includes('\n') : false
+      if (!item.key || brokenKey || sep.slice(0, colon).some((t) => t.type === 'newline')) {
+        offset = item.key ? item.key.offset : sep[colon].offset
+        return CST.visit.BREAK
+      }
+    })
+    if (offset !== undefined) return lineAt(text, offset)
+  }
+  visit(doc, {
+    Pair(_, pair) {
+      if (isScalar(pair.key)) return
+      offset = isNode(pair.key) && pair.key.range ? pair.key.range[0] : 0
+      return visit.BREAK
+    },
+  })
+  return offset === undefined ? undefined : lineAt(text, offset)
+}
+
+// Devolve o problema (tipo e linha quando há) ou undefined.
+function yamlProblem(text: string): string | undefined {
+  const charLine = badCharLine(text)
+  if (charLine !== undefined) return `caractere: linha ${charLine}`
+  const docs = parseAllDocuments(text, { merge: true, uniqueKeys: sameKey })
+  if (docs.length !== 1) return `documentos: ${docs.length}`
+  const [doc] = docs
+  if (doc.errors.length > 0) return `erro: linha ${doc.errors[0].linePos?.[0].line ?? '?'}`
+  if (doc.warnings.length > 0) return `aviso: linha ${doc.warnings[0].linePos?.[0].line ?? '?'}`
+  const keyLine = keyProblemLine(text, doc)
+  if (keyLine !== undefined) return `chave: linha ${keyLine}`
+  let value: unknown
+  try {
+    value = doc.toJS()
+  } catch {
+    return 'objeto: falha ao converter'
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'raiz: não é mapa'
+  return undefined
+}
+
+// Recorte embutido (não o arquivo real): as amostras não dependem do que o arquivo real tem hoje.
+const RECORTE = [
+  'markdownExploder: true',
+  'mcp:',
+  '  enabled: true',
+  '  docker_mcp:',
+  '    presets:',
+  '      minimal:',
+  '        servers:',
+  '          - context7',
+  'ide:',
+  '  selected:',
+  '    - claude-code',
+  '  configs:',
+  '    gemini: false',
+  '    claude-code: true',
+  'slashPrefix: AIOX',
+  'ideSync:',
+  '  enabled: true',
+  '  source: .aiox-core/development/agents',
+  '  targets:',
+  '    claude-code:',
+  '      enabled: true',
+  '      path: .claude/commands/AIOX/agents',
+  '      format: full-markdown-yaml',
+  '    gemini:',
+  '      enabled: false',
+  '      path: .gemini/rules/AIOX/agents',
+  '      format: full-markdown-yaml',
+  '  redirects: {}',
+  'squadsLocation: squads',
+  '',
+].join('\n')
+
+// Troca um trecho que aparece uma única vez no recorte.
+function variant(from: string, to: string): string {
+  assert.equal(RECORTE.split(from).length, 2, `trecho não aparece uma única vez: ${JSON.stringify(from)}`)
+  return RECORTE.replace(from, () => to)
+}
+
+test('REL-FIX-093 AC1: o core-config.yaml real é um documento YAML sem erro que vira objeto', () => {
+  const real = readFileSync(resolve(repoRoot, '.aiox-core/core-config.yaml'), 'utf8')
+  assert.ok(real.split('\n').length > RECORTE.split('\n').length, 'o AC1 lê o arquivo real, não o recorte')
+  assert.equal(yamlProblem(real), undefined)
+  assert.equal(yamlProblem(RECORTE), undefined)
+})
+
+test('REL-FIX-093 AC2: o que faz o ide-sync cair no padrão reprova', () => {
+  const samples: Array<[string, string, string]> = [
+    ['chave repetida em mcp', variant('mcp:\n  enabled: true\n', 'mcp:\n  enabled: true\n  enabled: false\n'), 'erro'],
+    ['chave 1 e "1" em mcp', variant('mcp:\n  enabled: true\n', 'mcp:\n  enabled: true\n  1: a\n  "1": b\n'), 'erro'],
+    ['chave true e "true" em mcp', variant('mcp:\n  enabled: true\n', 'mcp:\n  enabled: true\n  true: a\n  "true": b\n'), 'erro'],
+    ['linha funda sob source', variant('  source: .aiox-core/development/agents\n', '  source: .aiox-core/development/agents\n    x: 1\n'), 'erro'],
+    ['linha funda sob slashPrefix', variant('slashPrefix: AIOX\n', 'slashPrefix: AIOX\n  x: 1\n'), 'erro'],
+    ['alvo gemini na coluna 0', variant('    gemini:\n', 'gemini:\n'), 'erro'],
+    ['aspas abertas antes de ideSync', variant('ideSync:\n', 'zz: "a\nideSync:\n'), 'erro'],
+    ['aspas abertas em path', variant('      path: .gemini/rules/AIOX/agents\n', '      path: ".gemini/rules/AIOX/agents\n'), 'erro'],
+    ['aspas abertas em ideSync.enabled', variant('ideSync:\n  enabled: true\n', 'ideSync:\n  enabled: "true\n'), 'erro'],
+    ['? x como valor de path', variant('      path: .gemini/rules/AIOX/agents\n', '      path: ? x\n'), 'erro'],
+    ['U+0085 depois de {} em redirects', variant('  redirects: {}\n', '  redirects: {}\u0085\n'), 'erro'],
+    ['U+3000 depois de {} em redirects', variant('  redirects: {}\n', '  redirects: {}\u3000\n'), 'erro'],
+    ['tag desconhecida em path', variant('      path: .gemini/rules/AIOX/agents\n', '      path: !x .gemini/rules/AIOX/agents\n'), 'aviso'],
+    ['tag !!int em texto', variant('slashPrefix: AIOX\n', 'slashPrefix: !!int AIOX\n'), 'aviso'],
+    ['diretiva %YAML 2.0', variant('markdownExploder: true', '%YAML 2.0\n---\nmarkdownExploder: true'), 'aviso'],
+    ['U+0001 em valor', variant('slashPrefix: AIOX\n', 'slashPrefix: AI\u0001OX\n'), 'caractere'],
+    ['U+0008 em valor', variant('slashPrefix: AIOX\n', 'slashPrefix: AI\u0008OX\n'), 'caractere'],
+    ['U+000B em valor', variant('slashPrefix: AIOX\n', 'slashPrefix: AI\u000bOX\n'), 'caractere'],
+    ['U+001F em valor', variant('slashPrefix: AIOX\n', 'slashPrefix: AI\u001fOX\n'), 'caractere'],
+    ['U+007F em valor', variant('slashPrefix: AIOX\n', 'slashPrefix: AI\u007fOX\n'), 'caractere'],
+    ['U+FFFE em valor', variant('slashPrefix: AIOX\n', 'slashPrefix: AI\ufffeOX\n'), 'caractere'],
+    ['U+FFFF em valor', variant('slashPrefix: AIOX\n', 'slashPrefix: AI\uffffOX\n'), 'caractere'],
+    ['U+000D sozinho e enabled repetida em gemini', variant('      enabled: false\n', '      enabled: false\r      enabled: true\n'), 'caractere'],
+    ['par sem chave em ideSync', variant('  source: .aiox-core/development/agents\n', '  : .aiox-core/development/agents\n'), 'chave'],
+    ['par sem chave no corpo de gemini', variant('      enabled: false\n', '      : false\n'), 'chave'],
+    ['chave em fluxo escrita em duas linhas', variant('  redirects: {}\n', '  redirects: {aiox-developer\n    db-sage: data-engineer}\n'), 'chave'],
+    ['chave em fluxo com : na linha seguinte', variant('  redirects: {}\n', '  redirects: {aiox-developer\n    : aiox-master}\n'), 'chave'],
+    ['mapa como chave repetida em mcp', variant('mcp:\n  enabled: true\n', 'mcp:\n  enabled: true\n  ? {a: 1}\n  : x\n  ? {b: 2}\n  : y\n'), 'chave'],
+    ['alias como chave repetida em mcp', variant('mcp:\n  enabled: true\n', 'mcp:\n  enabled: true\n  &k a: 1\n  *k : 2\n'), 'chave'],
+    ['lista aninhada como chave em mcp', variant('mcp:\n  enabled: true\n', 'mcp:\n  enabled: true\n  ? [[a]]\n  : 1\n'), 'chave'],
+    ['chave [a] e a na raiz', variant('slashPrefix: AIOX\n', '[a]: x\na: y\nslashPrefix: AIOX\n'), 'chave'],
+    ['? com mapa antes de linha mais funda', variant('slashPrefix: AIOX\n', '? {a: 1}\n  x: 1\n'), 'chave'],
+    ['alias sem âncora em format', variant('      format: full-markdown-yaml\n    gemini:', '      format: *x\n    gemini:'), 'objeto'],
+    ['alias sem âncora em path', variant('      path: .gemini/rules/AIOX/agents\n', '      path: *x\n'), 'objeto'],
+    ['<< com escalar em ide', variant('ide:\n', 'ide:\n  <<: 1\n'), 'objeto'],
+    ['dois documentos', variant('squadsLocation: squads', 'squadsLocation: squads\n---\nx: 1'), 'documentos'],
+    ['arquivo vazio', '', 'documentos'],
+    ['raiz é lista', '- a\n- b\n', 'raiz'],
+  ]
+  const shape: Record<string, RegExp> = {
+    erro: /^erro: linha \d+$/,
+    aviso: /^aviso: linha \d+$/,
+    chave: /^chave: linha \d+$/,
+    caractere: /^caractere: linha \d+$/,
+    objeto: /^objeto: falha ao converter$/,
+    documentos: /^documentos: \d+$/,
+    raiz: /^raiz: não é mapa$/,
+  }
+  for (const [label, text, kind] of samples) {
+    assert.match(yamlProblem(text) ?? 'aprovado', shape[kind], label)
+  }
+  assert.equal(yamlProblem(variant('slashPrefix: AIOX\n', 'slashPrefix: AI\u0001OX\n')), 'caractere: linha 15')
+  assert.equal(yamlProblem(variant('  source: .aiox-core/development/agents\n', '  : .aiox-core/development/agents\n')), 'chave: linha 18')
+})
+
+test('REL-FIX-093 AC3: formas legítimas que o js-yaml lê seguem aprovadas', () => {
+  const samples: Array<[string, string]> = [
+    ['CRLF no arquivo todo', RECORTE.replace(/\n/g, '\r\n')],
+    ['comentário colado com espaço após o nome do alvo', variant('    gemini:\n', '    gemini: # c\n')],
+    ['TAB antes do comentário do enabled', variant('      enabled: false\n', '      enabled: false\t# c\n')],
+    ['comentário na linha de ideSync', variant('ideSync:\n', '# c\nideSync: # c\n')],
+    ['diretiva %YAML 1.2 e --- no começo', variant('markdownExploder: true', '%YAML 1.2\n---\nmarkdownExploder: true')],
+    ['BOM no começo', variant('markdownExploder: true', '\ufeffmarkdownExploder: true')],
+    ['chave com aspas legítima em mcp', variant('true\nmcp:\n', 'true\n"mcp":\n')],
+    ['âncora e << em ide', variant('ide:\n', 'x-a: &a\n  configs:\n    gemini: true\nide:\n  <<: *a\n')],
+    ['chaves 1 e 2 em mcp', variant('mcp:\n  enabled: true\n', 'mcp:\n  enabled: true\n  1: a\n  2: b\n')],
+    ['U+0085 e TAB dentro de valor com aspas', variant('slashPrefix: AIOX\n', 'slashPrefix: "AI\u0085\tOX"\n')],
+    ['chave explícita com ? e escalar de bloco', variant('slashPrefix: AIOX\n', '? |\n  a\n: 1\nslashPrefix: AIOX\n')],
+    ['chave explícita com ? e sem nome', variant('slashPrefix: AIOX\n', '? \n: 1\nslashPrefix: AIOX\n')],
+    ['redirects em fluxo de duas linhas', variant('  redirects: {}\n', '  redirects: {aiox-developer: aiox-master,\n    db-sage: data-engineer}\n')],
+  ]
+  for (const [label, text] of samples) {
+    assert.equal(yamlProblem(text), undefined, label)
+  }
+})
+```
+
+#### T2-it2. Sustentação de cada frase nova ou trocada
+
+| Frase | Sustentada por |
+|---|---|
+| "com `<<` ligado e chave escalar repetida comparada pelo texto do valor lido" | `merge: true` e `sameKey` no código; M9, M10, M16 |
+| "Reprova estas formas, cada uma com amostra no AC2 sobre o recorte: caractere U+0001, U+0008, U+000B, U+001F, U+007F, U+FFFE ou U+FFFF e U+000D sozinho" | 7 amostras `caractere` e a de U+000D; M12, M13, M15, M19, M29 a M33 |
+| "mais de um documento ou nenhum" | amostras "dois documentos" e "arquivo vazio"; M1, M5 |
+| "erro de leitura do `yaml` em chave repetida (também `1` e `"1"`, `true` e `"true"`), linha funda sob escalar, alvo na coluna 0, aspas abertas, `? x` como valor, U+0085 ou U+3000 depois de `{}`" | as 12 amostras `erro`; M2, M7 |
+| "aviso do `yaml` em tag que não resolve (`!x`, `!!int` em texto) e em `%YAML 2.0`" | as 3 amostras `aviso`; M11, M18 |
+| "chave sem nome (`: valor`), chave sem `?` escrita em duas linhas (o texto dela ou o `:` na linha seguinte), chave que é mapa, lista ou alias" | as 9 amostras `chave` e `chave: linha 18`; M21 a M27, M34 |
+| "alias sem âncora e `<<` com escalar" | as 3 amostras `objeto`; M3, M9 |
+| "raiz em lista" | amostra "raiz é lista"; M4 |
+| "A comparação com o `js-yaml` 4.3.2 é por amostras (...) não prova que os dois leitores concordam: outra forma que o `js-yaml` recusa pode passar aqui sem amostra, e isso é pendência da D-12" | frase de método, sem afirmação universal; as amostras e medidas citadas estão nesta seção |
+| "Medidas que passam aqui e o `js-yaml` recusa: `%YAML` ou `%TAG` repetida, `!!binary` com texto que não é base64, `!!merge` em escalar, chaves `0b11` e `3`, chaves `2001-01-01` e `2001-01-01 00:00:00`" | `it2/header-out.txt` (as 6, "js:lança", "regra:aprovado"); `it2/attack-out.txt` (4 `BURLA`); B3, B4 em `it2/confirm-out.txt` |
+| "Medidas que reprovam aqui e o `js-yaml` lê (lado seguro): ..." | `it2/attack-out.txt` (29 `FALSO POSITIVO`, menos os 5 de raiz e arquivo sem documento, que são D2); U+000D U+000D U+000A, `!!int 0b11`, `!<!> x`, chave única mapa, lista e alias e `{: a}` em `it2/header-out.txt`; TAB depois de `\|` e `{}#` em `it2/fuzz-sm.txt`; chave longa em `it2/fuzz-po.txt` |
+| Comentário de `lineAt` | M28 morre (`caractere: linha 15`, `chave: linha 18`) |
+| Comentário de `sameKey`: "`1`, `1.0` e `"1"` contam como a mesma chave, e o `js-yaml` 4.3.2 também lança nas três (amostra de `1` e `"1"` no AC2)" | `final-attack2.txt` ("chave 1 e 1.0": o `js-yaml` lança); amostra `1` e `"1"` |
+| Comentário de `keyProblemLine` | amostras `chave`; M22, M23, M24, M25 (o `?` explícito: amostra `? \|` no `AC3`), M26 |
+| `assert.ok(... 'o AC1 lê o arquivo real, não o recorte')` | M8 morre pelo `AC1` |
+
+#### Mutantes da iteração 2 (`scripts/mutants2.mjs`, um por vez, 3 testes sobre o `core-config.yaml` real)
+
+| # | Mutante | Cai | Medido |
+|---|---|---|---|
+| M0 | `yamlProblem` neutra (AC11) | `AC2` | 1/3 |
+| M1 | `docs.length < 1` | `AC2` | 1/3 |
+| M2 | ignora `doc.errors` | `AC2` | 1/3 |
+| M3 | `toJS` vira `{}` | `AC2` | 1/3 |
+| M4 | raiz aceita lista e escalar | `AC2` | 1/3 |
+| M5 | vazio aprovado | `AC2` | 1/3 |
+| M7 | `erro` sem linha | `AC2` | 1/3 |
+| M8 | `const real = RECORTE` | `AC1` | 1/3 |
+| M9 | sem `merge: true` | `AC2` | 1/3 |
+| M10 | sem `sameKey` | `AC2` | 1/3 |
+| M11 | ignora `doc.warnings` | `AC2` | 1/3 |
+| M12 | ignora `badCharLine` | `AC2` | 1/3 |
+| M13 | sem U+000D sozinho | `AC2` | 1/3 |
+| M14 | U+0085 recusado | `AC2` e `AC3` | 2/3 |
+| M15 | sem a faixa alta | `AC2` | 1/3 |
+| M16 | `sameKey` compara o valor | `AC2` | 1/3 |
+| M17 | `caractere` sem linha | `AC2` | 1/3 |
+| M18 | `aviso` sem linha | `AC2` | 1/3 |
+| M19 | sem a faixa de controle | `AC2` | 1/3 |
+| M20 | CRLF conta como U+000D sozinho | `AC3` | 1/3 |
+| M21 | ignora `keyProblemLine` | `AC2` | 1/3 |
+| M22 | sem o par sem chave | `AC2` | 1/3 |
+| M23 | sem a quebra no texto da chave | `AC2` | 1/3 |
+| M24 | sem a quebra antes do `:` | `AC2` | 1/3 |
+| M25 | ignora o `?` explícito | `AC3` | 1/3 |
+| M26 | sem a chave que não é escalar | `AC2` | 1/3 |
+| M27 | `chave` sem linha | `AC2` | 1/3 |
+| M28 | `lineAt` dá a linha menos 1 | `AC2` | 1/3 |
+| M29 | U+0008 fora | `AC2` | 1/3 |
+| M30 | U+000B fora | `AC2` | 1/3 |
+| M31 | U+001F fora | `AC2` | 1/3 |
+| M32 | U+FFFE fora | `AC2` | 1/3 |
+| M33 | U+FFFF fora | `AC2` | 1/3 |
+| M34 | linha do par sem chave vira 0 | `AC2` | 1/3 |
+
+34 de 34 mortos. Fora da tabela (não pedem iteração): Q1 do `@qa` (`sameKey` sem `a === b`, provável equivalente), mutantes de asserção (Q7, Q8, M8c).
+
+#### Totais e numstat da iteração 2
+
+- `grep -c '^test('` = 3 (nomes iguais); `AC2` com 38 amostras e 2 conferências de linha; `AC3` com 13.
+- `npm test` isolado sobre `c4a1944`: **2541 + 3 = 2544** (medido). No `main`: **base do `main` no momento + 3** (hoje `d471b5f` com 2550, medido pelo `@qa`: 2553; com a B-131, +2, antes: 2552 + 3 = 2555, não medido).
+- Numstat contra `c4a1944`: `web/tests/unit/core-config-yaml-valido.test.ts` com 235 adições e 0 remoções, mais a story e o gate.
+- Numstat contra `54ba1ca`: o mesmo arquivo com 88 adições e 21 remoções (`git diff --no-index --numstat` entre o arquivo de T1 e o de T1-it2).
+- `guardrails/` segue 1008 e 25 arquivos; `ide-config-e-agents-md.test.ts` igual byte a byte. Nenhuma dependência nova (`Parser`, `CST`, `visit` e `isNode` são do `yaml` 2.9.0 já instalado).
+
+#### Regra de parada da iteração 2 (prevalece sobre a de cima)
+
+O re-gate do `@qa` **só devolve** ao `@dev` por:
+1. **Regressão:** teste existente vermelho; `lint`, `typecheck` ou `npm test` vermelhos; "Piso de cobertura" falhando; `AC1` vermelho com o `core-config.yaml` do `main`; diff fora do arquivo de teste e da story; byte mudado em `guardrails/`, `.aiox-core/` ou `.claude/CLAUDE.md`.
+2. **Teste afrouxado:** amostra tirada ou trocada, condição removida, `skip`/`todo`/`only`, asserção editada.
+3. **Texto diferente do fixado:** o arquivo não é igual a T1-it2 (sha256 acima).
+4. **Mutante da tabela da iteração 2 vivo.**
+5. **Frase falsa como escrita:** uma frase de T1-it2 que uma execução desminta no sentido em que está escrita (forma enumerada que não reprova; forma listada como "passa aqui" que reprova ou que o `js-yaml` lê; forma listada como "reprova aqui" que passa ou que o `js-yaml` recusa; nome de teste que uma amostra desminta).
+
+**Não devolve:** forma nova que o `js-yaml` recusa e o teste aprova **sem** frase falsa (o cabeçalho já diz que a comparação é por amostras e que isso é pendência da D-12): vai para a D-12. Falso positivo novo fora do arquivo real e das edições plausíveis: D-12. Mutante fora da tabela, frase larga mas verdadeira, CI e CodeRabbit não rodados localmente: observação.
+
+**Não há iteração 3.** Se o re-gate devolver por um item acima, **escala ao orquestrador** com o achado.
+
+#### Textos propostos para o plano (iteração 2; substituem os de "Texto proposto para o plano (do `@po`)"; **não aplicados**)
+
+**D-08** (6 colunas, 7 barras; o orquestrador põe na frente o estado e o resumo do gate final):
+
+```text
+| D-08 | `core-config.yaml` válido para o leitor do `ide-sync`, o que sobra da `REL-FIX-085` (D-07), story `REL-FIX-093`: o guardrail por texto só lê a raiz, `ide`, `ide.configs`, `ideSync`, `ideSync.targets` e os corpos dos alvos, e o `ide-sync` (`yaml.load` do `js-yaml`) cai no padrão do script com os sete alvos ligados quando a leitura lança, o arquivo está vazio ou a raiz não é mapa (medido na `loadConfig` real com `js-yaml` 4.3.2). Conserto, só teste: `web/tests/unit/core-config-yaml-valido.test.ts` (fora de `guardrails/`, que não importa pacote) lê o arquivo com o pacote `yaml` (dependência direta do `web`, 2.9.0, com `<<` ligado, chave escalar repetida comparada pelo texto do valor, avisos e o analisador lidos) e reprova as formas que o cabeçalho enumera, cada uma com amostra: caractere que o `js-yaml` trata como não imprimível e U+000D sozinho, mais de um documento ou nenhum, erro e aviso do `yaml`, chave sem nome (`: valor`), chave sem `?` em duas linhas, chave que é mapa, lista ou alias, alias sem âncora, `<<` com escalar e raiz que não é mapa (texto letra a letra na story, iteração 2 depois do 1º gate do `@qa`, TEST-RF93-01 a 07). A comparação com o `js-yaml` é por amostras: o cabeçalho lista 6 formas medidas que passam e o `js-yaml` recusa (`%YAML` ou `%TAG` repetida, `!!binary` que não é base64, `!!merge` em escalar, chaves `0b11` e `3`, chaves data e data-hora) e os falsos positivos medidos do lado seguro, 0 no arquivo real e em 27 edições plausíveis; forma nova sem amostra é pendência da D-12. Fecha também o U+000D sozinho antes de um alvo que o gate da `REL-FIX-085` (`TEST-RF85-03`) atribuía à D-08. Baixa prioridade | `@dev` `@qa` (local do teste decidido pelo `@architect`) | D-07 | 0,1 d | O arquivo igual ao texto da story (iteração 2); as 32 formas do AC9 derrubam o `AC1` sobre o arquivo real e as 9 legítimas não; o `core-config.yaml` de hoje segue verde; nenhum teste de `guardrails/` muda; `npm test` base do `main` no momento + 3 (isolado: 2541 -> 2544); lint, typecheck e test verdes |
+```
+
+**D-09, acréscimo** (com o ajuste do `@qa`: não dizer "reprovado" para forma que o teste novo declara como limite; o trecho do `:22` cita também âncora ou alias válidos em valor, que o teste novo aprova):
+
+- Descrição, item novo: `(4) depois da REL-FIX-093 (D-08) no main, o cabeçalho de ide-config-e-agents-md.test.ts diz duas vezes "pendência D-08" (:18 e :22); as duas viram "ver core-config-yaml-valido.test.ts (REL-FIX-093, D-08), que lê o arquivo com um leitor de YAML e declara os limites dele no cabeçalho", e o resto das frases "segue sem ver" fica, porque o guardrail de texto segue sem ver`.
+- Critério, acréscimo: `o cabeçalho do guardrail não diz mais "pendência D-08", aponta core-config-yaml-valido.test.ts e não diz "reprovado" para forma que aquele teste declara como limite`.
+
+**D-12** (linha nova; D-11 é o maior número da série D em `c4a1944` e no `main` `0e92097`, e o `@qa` conferiu no `main` `d471b5f`):
+
+```text
+| D-12 | **[Dono]** `ide-sync` falhar fechado: `loadConfig` (`.aiox-core/infrastructure/scripts/ide-sync/index.js:53-126`) devolve o padrão com os sete alvos ligados quando o `js-yaml` lança (com aviso) e quando o arquivo está vazio, a raiz não é mapa ou `ideSync` falta, é nulo ou `false` (sem aviso; medido pelo `@qa`: `ideSync` ausente, `ideSync: ~` e `ideSync: false` passam no teste da D-08 e o guardrail de texto os reprova, 4/7), e o comando recria pastas de IDE que a ITER-006 tirou. O teste da `REL-FIX-093` (D-08) só aproxima o leitor (pacote `yaml`, outro leitor) por amostras: declara 6 formas medidas que o `js-yaml` recusa e o teste aprova (`%YAML` ou `%TAG` repetida, `!!binary` que não é base64, `!!merge` em escalar, chaves `0b11` e `3`, chaves `2001-01-01` e `2001-01-01 00:00:00`), e outra forma sem amostra pode existir. O conserto de raiz é o script parar com erro nesses casos, o que exige editar `.aiox-core/` (L2, restrição do dono). Formas novas achadas no teste da D-08 sem frase falsa entram aqui. Baixa prioridade | Dono decide; `@dev` implementa se aprovado; `@qa` confere | D-08 | 0,25 d | Decisão registrada; se aprovada, `ide-sync` com `core-config.yaml` ilegível, vazio, sem mapa na raiz ou sem `ideSync` sai com erro e não recria pasta; o caminho feliz segue igual |
+```
+
+#### Não conferido (iteração 2)
+
+- `npm test`, `lint` e `typecheck` sobre o `main` `d471b5f` com o arquivo novo (só sobre `c4a1944`); a soma com a B-131.
+- O guardrail de texto sobre as formas novas (não muda; a story não o toca).
+- Versões do `js-yaml` além de 4.3.2 e do `yaml` além de 2.9.0; o `ide-sync` inteiro; CI (Node 22.18.0); CodeRabbit.
+
 ## Pendências registradas
 
 - **D-12** (nova): o `ide-sync` falhar fechado (parar com erro, sem padrão com os sete alvos ligados) quando a leitura lança, o arquivo está vazio ou a raiz não é mapa. É o conserto de raiz das 5 burlas que ficam e de qualquer diferença futura entre os dois leitores; exige editar `.aiox-core/infrastructure/scripts/ide-sync/index.js` (restrição do dono: decisão dele). Texto pronto abaixo.
 - **D-09, acréscimo** (o cabeçalho do guardrail diz "pendência D-08"): texto pronto abaixo. Dono: a D-09.
 - Versão do `js-yaml` que o `ide-sync` carrega numa instalação própria do `.aiox-core` (`^4.3.0`): não conferida (só 4.3.2).
 
-## Texto proposto para o plano (do `@po`; **não aplicado**, o plano é do orquestrador)
+## Texto proposto para o plano (do `@po`; **substituído** pelos textos da "Iteração 2"; não aplicado, o plano é do orquestrador)
 
 **D-08, linha inteira substituída** (6 colunas, 7 barras):
 
@@ -832,3 +1219,4 @@ Total: 32 formas derrubam só o `AC1`; as 9 legítimas, REAL e MIS ficam 3/3. Ig
 | 2026-12-14 | `@po` (Pax) | Validated GO (9/10) — Status: Draft → Ready. Afirmações do `@sm` conferidas por execução (protótipo igual ao da story, padrão sem aviso, 2544, `lint` e `typecheck` 0); nome do `AC2` do protótipo corrigido (frase falsa). Ataque: 181 formas e 2 × 20000 edições; o protótipo deixava 40 burlas (caractere não imprimível, U+000D em comentário, chave repetida com tipos diferentes, `<<` sem mapa, tag e diretiva) e 344 na amostra do pool do `@po`; regra endurecida (D9: `badCharLine`, `sameKey`, `merge`, `doc.warnings`) fecha 35 e as 344; 5 implausíveis e os falsos positivos declarados no cabeçalho. D1 fechada (`@architect`), D2 a D9 decididas; ACs, mutantes (19 medidos, todos mortos) e tarefas reescritos; T1 (arquivo inteiro, 168 linhas, sha256 conferido) e regra de parada do gate (máximo 2 iterações). Linha D-08 substituída, acréscimo na D-09 ("pendência D-08" do guardrail) e linha nova D-12 propostos. Protótipo do `@po`: `npm test` 2544/2544, pasta `guardrails` 1008/1008, `lint` 0, `typecheck` 0, "Piso de cobertura: OK." |
 | 2026-12-14 | `@dev` (Dex) | Implementada: arquivo de T1 extraído por script (sha256 conferido), vermelho com regra neutra (só `AC2` cai), verde 3/3; 32 formas derrubam só o `AC1` e as legítimas ficam 3/3; 19 mutantes mortos (M8 medido à parte); `lint` 0, `typecheck` 0, `npm test` 2541 -> 2544, "Piso de cobertura: OK.", `check:migrations` 0; `guardrails/` 1008/1008. Status: Ready → InReview |
 | 2026-12-14 | `@qa` (Quinn) | Gate CONCERNS, volta ao `@dev` (iteração 1; regra de parada, itens 4 e 1): 8 famílias de burla não declaradas (TEST-RF93-01 a 04); diff, T1, frases e nomes conferidos por execução; AC9 32/32 e 19/19 mutantes com receitas do `@qa`; 0 falso positivo no real; `npm test` 2544 sobre `c4a1944` e 2553 sobre o `main` `d471b5f`; QA Results e gate. Status não alterado (InReview) |
+| 2026-12-14 | `@po` (Pax) | Iteração 2 decidida e fixada (InReview → InProgress). Reproduzidos os achados do 1º gate com o arquivo de T1. Fecha TEST-RF93-01 (par sem chave, pelo analisador do `yaml`), 02 (chave que não é escalar), 04 (chave sem `?` em duas linhas, também `:` na linha seguinte), 05 (M8) e 06 (bordas e número da linha); declara 03 (`0b11`/`3`, data/data-hora) e 07 (falsos positivos). Cabeçalho reescrito por enumeração, com amostra por forma, e comparação com o `js-yaml` declarada como por amostras (pendência da D-12). Ataque ao conserto: 181 formas 5 → 4 burlas; 2 × 20000 edições 0 burla; 10000 do `@qa` 730 → 66 (todas `!!merge`, declarada); 27 edições plausíveis 0 falso positivo; arquivo real 3/3; 34 mutantes mortos. T1-it2 com 235 linhas, sha256 `5ee961fdc571...`; `lint` 0, `typecheck` 0, `npm test` 2544/2544 sobre `c4a1944`. Regra de parada da iteração 2 sem iteração 3. Textos de D-08, D-09 (ajuste do `@qa`) e D-12 atualizados |

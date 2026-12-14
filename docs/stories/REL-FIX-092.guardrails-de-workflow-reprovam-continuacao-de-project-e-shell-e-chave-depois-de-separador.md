@@ -1,8 +1,8 @@
 # REL-FIX-092 — Guardrails de workflow: a continuação de valor em `- project:` e `shell:` reprova, e a chave em outra grafia depois de separador de linha no meio da linha física também (só teste)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-14
-**Base da medição:** worktree `wt-b123`, branch `local/b123`, base `5d7b0cc` (`origin/main`, com a `REL-FIX-086` mesclada). Node v22.23.5; `web/node_modules` do repositório principal por link só em cópias `git archive` fora da árvore (nenhum link na árvore). Medido por mim na base: `ci-workflows.test.ts` isolado **624/624**; pasta `web/tests/unit/guardrails/*.test.ts` **1008/1008**; `npm test` do `web/` **2539/2539** com "Piso de cobertura: OK." (o total esperado; a raiz só delega: `package.json:11-13`); `npm run lint` e `npm run typecheck` do `web/` com saída 0. Com o protótipo desta story aplicado na cópia: arquivo **703/703**, pasta **1087/1087**, `npm test` **2618/2618** com "Piso de cobertura: OK.", `lint` e `typecheck` com saída 0, `guardrails-sem-import.test.ts` 3/3 (624 + 79; 1008 + 79; 2539 + 79). **Aviso do orquestrador (não medido por mim):** o `main` depois da B-129 (outro arquivo, +2 testes) tem `npm test` 2541; o arquivo de teste desta story segue igual a `5d7b0cc`, então o total esperado depois do rebase é 2541 + 79 = 2620 (conta, não execução). `git diff --numstat` do arquivo de teste contra a base: **148 linhas `+` e 13 `-`** (as 13 estão no AC9 e na D3).
+**Base da medição:** worktree `wt-b123`, branch `local/b123`, base `5d7b0cc` (`origin/main`, com a `REL-FIX-086` mesclada). Node v22.23.5; `web/node_modules` do repositório principal por link só em cópias `git archive` fora da árvore (nenhum link na árvore). Medido na base pelo `@sm` e refeito pelo `@po`: `ci-workflows.test.ts` isolado **624/624**; pasta `web/tests/unit/guardrails/*.test.ts` **1008/1008**; `npm test` do `web/` **2539/2539** com "Piso de cobertura: OK." (a raiz só delega: `package.json:11-13`); `npm run lint` e `npm run typecheck` do `web/` com saída 0 (medidos pelo `@sm`). **Texto final desta story** (protótipo do `@po` = o do `@sm` mais os ajustes da validação), medido pelo `@po` em cópia: arquivo **708/708**, pasta **1092/1092**, `npm test` **2623/2623** com "Piso de cobertura: OK.", `lint` e `typecheck` com saída 0, `guardrails-sem-import.test.ts` 3/3 (**base + 84**); `git diff --numstat` do arquivo de teste contra a base: **157 linhas `+` e 14 `-`**. Onde as seções Problema, Estado, Divergências, Desenho e Decisões abertas citarem 703, 1087, 2618, 79 testes, 148/13, 13 linhas `-` ou M1 a M16 com outras contagens, é o protótipo do `@sm` (histórico); valem as seções "Texto do código", "Critérios de Aceitação", "Mutantes" e "Textos exatos e regra de parada do gate". Totais no `main`: ver esta última.
 **Origem:** itens **B-123** (`docs/plano-conclusao-2026-12.md:173`; achado do `@po` na validação da `REL-FIX-079`, D6, mais o que o `@po` mediu na validação da `REL-FIX-086`) e **B-140** (`:190`; achado SEC-RF86-02 do re-gate do `@qa`, `docs/qa/gates/REL-FIX-086-guardrails-de-workflow-reprovam-espaco-unicode-e-chave-em-outra-caixa.yml`, iteração 2). Modelos de formato: `REL-FIX-079` e `REL-FIX-086`.
 **Executor:** `@dev` (teste) e `@qa` (mutantes e gate) · **Estimativa:** **0,2 d** (palpite, não medido; a soma das linhas é 0,15 d + 0,1 d; D8). Baixa prioridade (as duas linhas do plano; teórico).
 **Dependência:** `REL-FIX-079` (B-121) e `REL-FIX-086` (B-126), no `main` (`5d7b0cc`). Esta story herda delas `continuationProblems`, `scanWorkflows`, `withWorkflowSource` e o formato da tabela de fontes.
@@ -76,6 +76,8 @@ Fora do escopo, medido (informativo): `options: --user 1001` do `container:` de 
 
 ## Desenho: alternativas, prós e contras, recomendação
 
+_Nota do `@po`: os números desta seção são do protótipo do `@sm`; a decisão final (A nas duas partes, mais a busca da chave por pedaço da linha na continuação) está em "Validação do `@po`"._
+
 A regra reprova a **forma**, não lê o valor (decisão das `REL-FIX-025` a `086`). Lição da `REL-FIX-086` aplicada: sem terminação inventada (a chave é lida do começo da linha até os dois-pontos, com aspas e espaço opcionais; o que vem depois não conta) e cada frase de comentário amarrada a uma fonte (tabela "Cada frase do comentário e o que a sustenta").
 
 ### (1) B-123: continuação de `- project:` e `shell:`
@@ -104,59 +106,66 @@ QB1 (`?` seguido só de espaço, sem TAB) e QB3 (`trimStart` em `caseKeyProblems
 
 ## Texto do código, dos comentários e das fontes (texto exato, medido)
 
-O texto abaixo é o do protótipo que rodei (703/703). **Parte 1:** as linhas existentes que mudam e o parágrafo novo do item (x) (saída de `git diff -U0` do arquivo da base contra o protótipo sem o bloco do fim; 13 linhas `-`, todas código ou comentário, nenhuma dentro de teste ou asserção). **Parte 2:** o bloco novo, acrescentado ao **fim** do arquivo (depois da linha `})` que fecha o último teste da `REL-FIX-086`).
+O texto abaixo é o do **protótipo do `@po`** (o do `@sm` mais os ajustes da validação: a chave depois de separador no meio da linha abre a janela da continuação, 4 fontes B e 1 controle novos, os nomes de teste com o AC certo e 3 frases de comentário reescritas; ver "Validação do `@po`"). Rodado em cópia `git archive` de `5d7b0cc`: arquivo **708/708**, pasta **1092/1092**, `npm test` do `web/` **2623/2623** com "Piso de cobertura: OK.", `lint` e `typecheck` com saída 0. **Parte 1:** as linhas existentes que mudam e o parágrafo novo do item (x) (saída de `git diff -U0` do arquivo da base contra o protótipo, sem o bloco do fim; **14 linhas `-`**, todas código ou comentário, nenhuma dentro de teste ou asserção). **Parte 2:** o bloco novo, acrescentado ao **fim** do arquivo, depois da linha `})` que fecha o último teste da `REL-FIX-086` e de **uma linha em branco**. Os dois blocos foram gerados por script a partir do arquivo que rodou.
 
 ### Parte 1 — linhas existentes que mudam (antes `-`, depois `+`)
 
 ```diff
 @@ -776 +776 @@ for (const [id, build] of RASTRO_CONTROLS) {
 -//     linha (`shell:` do G5 e do `defaults.run`, `- project:` do G4; pendência B-123); linha cujo recuo começa por
-+//     linha (outras chaves além de `persist-credentials:`, `node-version:`, `- project:` e `shell:`); linha cujo recuo começa por
-@@ -802,2 +802,2 @@ for (const [id, build] of RASTRO_CONTROLS) {
++//     linha (além de `persist-credentials:`, `node-version:`, `- project:` e `shell:`); linha cujo recuo começa por
+@@ -801,3 +801,3 @@ for (const [id, build] of RASTRO_CONTROLS) {
+-//     REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:`, mas que, antes do `#` de um `shell:` (por
 -//     passo ou em `defaults.run`), CR, U+2028 e U+2029 ainda passam e o `yaml` 2.9.0 lê o valor com eles (pendência
 -//     B-123); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
-+//     passo ou em `defaults.run`), CR, U+2028 e U+2029 reprovam pelo teste REL-FIX-079 (AC4) desde a REL-FIX-092 (o
-+//     `yaml` 2.9.0 lê o valor com eles); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
-@@ -822,0 +823,10 @@ for (const [id, build] of RASTRO_CONTROLS) {
++//     REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:` e, desde a REL-FIX-092, também na de
++//     `- project:` e de `shell:` (inclusive antes do `#` de um `shell:` por passo ou em `defaults.run`, onde o `yaml`
++//     2.9.0 lê o valor com eles); caracteres que o `\s` não casa (U+200B, U+2060, U+180E, U+00AD): G2 e G3 já reprovam a linha com eles.
+@@ -822,0 +823,14 @@ for (const [id, build] of RASTRO_CONTROLS) {
 +//     REL-FIX-092 (B-123 e B-140; SEC-RF86-02 do gate da REL-FIX-086): o teste REL-FIX-079 (AC4) reprova também a
 +//     continuação de `- project:` (G4) e de `shell:` (G5 por passo e `defaults.run.shell`), com a mesma janela e a mesma
 +//     regra de recuo; o recuo da chave de `- project:` é o da letra depois do `- `, e a chave pode vir entre aspas e com
 +//     espaço antes dos dois-pontos. Antes do `#` de `shell:`, CR, U+2028 e U+2029 reprovam como nas outras chaves.
++//     A chave abre a janela também quando começa um pedaço da linha física depois de CR, U+0085, U+2028 ou U+2029
++//     (`- name: Shell extra`, U+2028 e `shell: bash` na mesma linha e `-e {0}` embaixo: o G5 lê `bash` e o PyYAML 6.0.3
++//     lê `bash -e {0}`); a janela segue contada por LF e a linha reprova pelo separador.
 +//     `caseKeyProblems` (REL-FIX-086 (AC7)) lê cada pedaço da linha física dividida em CR, U+0085, U+2028 e U+2029 (a
 +//     linha acusada é a física, contada por LF): a chave em outra grafia depois de um desses separadores no meio da
 +//     linha reprova. NÃO é lido: a chave em fluxo (`{ shell: sh }`) e as outras chaves que os guardrails leem só na
-+//     linha. Falso positivo aceito (falha alto; conserto: reescrever): linha de corpo de `run: |` que comece por
-+//     `shell:` ou `project:` e seja seguida de linha mais recuada. Como o runner do GitHub Actions lê a continuação e
++//     linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:`; pendência B-144). Falso positivo
++//     aceito (falha alto; conserto: reescrever): linha de corpo de `run: |` que comece por `shell:`, `project:` ou
++//     `- project:` e seja seguida de linha mais recuada. Como o runner do GitHub Actions lê a continuação e
 +//     o separador NÃO foi conferido, e a regra reprova a forma de qualquer modo.
-@@ -877 +887 @@ function nodeVersionFloor() {
+@@ -877 +891 @@ function nodeVersionFloor() {
 -// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; pendência B-123).
-+// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; o teste REL-FIX-079 (AC4) os reprova desde a REL-FIX-092).
-@@ -2479 +2489 @@ test('REL-FIX-075 (AC3): a falha lista arquivo, linha, texto aparado e conserto,
++// U+2029 antes do `#` (o `yaml` 2.9.0 lê o valor com eles; o teste REL-FIX-079 (AC4) os reprova na linha de bloco desde a REL-FIX-092).
+@@ -2479 +2493,2 @@ test('REL-FIX-075 (AC3): a falha lista arquivo, linha, texto aparado e conserto,
 -// (por LF): janela = a linha cuja chave é `persist-credentials:` ou `node-version:` (qualquer recuo) e as seguintes até a
-+// (por LF): janela = a linha cuja chave é `persist-credentials:`, `node-version:`, `project:` ou `shell:` (qualquer recuo) e as seguintes até a
-@@ -2485 +2495 @@ type ContinuationProblem = { file: string, line: number, key: string, text: stri
++// (por LF) para a janela: janela = a linha cuja chave é `persist-credentials:`, `node-version:`, `project:` ou `shell:` (qualquer
++// recuo, no começo da linha ou, desde a REL-FIX-092, no começo de um pedaço dela depois de CR, U+0085, U+2028 ou U+2029) e as seguintes até a
+@@ -2485 +2500 @@ type ContinuationProblem = { file: string, line: number, key: string, text: stri
 -const CONTINUATION_KEY = /^(persist-credentials|node-version):/
 +const CONTINUATION_KEY = /^(- +)?(["']?)(persist-credentials|node-version|project|shell)\2[ \t]*:/
-@@ -2489 +2499 @@ const CONTINUATION_SKIP = /^[ \t]*(?:#.*)?$/
+@@ -2489 +2504 @@ const CONTINUATION_SKIP = /^[ \t]*(?:#.*)?$/
 -// os reprova na janela de `persist-credentials:` e `node-version:`; no `shell:`, pendência B-123) e menos U+FEFF (R4 da
 +// os reprova na janela de `persist-credentials:`, `node-version:`, `- project:` e `shell:`) e menos U+FEFF (R4 da
-@@ -2500,2 +2510,4 @@ function continuationProblems(file: string, source: string): ContinuationProblem
+@@ -2500,2 +2515,4 @@ function continuationProblems(file: string, source: string): ContinuationProblem
 -    const key = CONTINUATION_KEY.exec(text.slice(continuationIndent(text)))?.[1]
 -    if (key === undefined) return []
-+    const match = CONTINUATION_KEY.exec(text.slice(continuationIndent(text)))
-+    if (match === null) return []
++    const match = text.split(DUP_KEY_BREAK).map((piece) => CONTINUATION_KEY.exec(piece.slice(continuationIndent(piece)))).find((found) => found !== null)
++    if (!match) return []
 +    const key = match[3]
 +    const keyIndent = continuationIndent(text) + (match[1]?.length ?? 0)
-@@ -2504 +2516 @@ function continuationProblems(file: string, source: string): ContinuationProblem
+@@ -2504 +2521 @@ function continuationProblems(file: string, source: string): ContinuationProblem
 -    if (broken < 0 && (end < 0 || continuationIndent(lines[end]) <= continuationIndent(text))) return []
 +    if (broken < 0 && (end < 0 || continuationIndent(lines[end]) <= keyIndent)) return []
-@@ -2512 +2524 @@ const CONTINUATION_FIX = 'continuação de valor em chave que um guardrail de te
+@@ -2512 +2529 @@ const CONTINUATION_FIX = 'continuação de valor em chave que um guardrail de te
 -  + 'G2 lê "persist-credentials: false" e G3 lê "node-version"; uma linha de baixo mais recuada junta-se ao valor '
 +  + 'G2 lê "persist-credentials: false", G3 lê "node-version", G4 lê "- project: <nome>" e G5 e o defaults.run leem "shell:"; uma linha de baixo mais recuada junta-se ao valor '
-@@ -2670 +2682 @@ function caseKeyProblems(file: string, source: string): CaseKeyProblem[] {
+@@ -2670 +2687 @@ function caseKeyProblems(file: string, source: string): CaseKeyProblem[] {
 -  return source.split('\n').flatMap((text, index) => {
 +  return source.split('\n').flatMap((physical, index) => physical.split(DUP_KEY_BREAK).flatMap((text) => {
-@@ -2674 +2686 @@ function caseKeyProblems(file: string, source: string): CaseKeyProblem[] {
+@@ -2674 +2691 @@ function caseKeyProblems(file: string, source: string): CaseKeyProblem[] {
 -  })
 +  }))
 ```
@@ -166,8 +175,8 @@ O texto abaixo é o do protótipo que rodei (703/703). **Parte 1:** as linhas ex
 ```ts
 // REL-FIX-092 (B-123 e B-140; SEC-RF86-02 do gate da REL-FIX-086). (1) A continuação de valor da REL-FIX-079 passa a valer
 // também para `- project:` (G4, matriz de `e2e-cross-browser`) e `shell:` (G5 por passo e `defaults.run.shell`): a
-// chave abre a janela de `continuationProblems` como `persist-credentials:` e `node-version:`, e o recuo da chave de
-// `- project:` é o da letra depois do `- `. (2) `caseKeyProblems` lê cada pedaço da linha física dividida em CR, U+0085,
+// chave abre a janela de `continuationProblems` como `persist-credentials:` e `node-version:` (também depois de
+// separador no meio da linha física), e o recuo da chave de `- project:` é o da letra depois do `- `. (2) `caseKeyProblems` lê cada pedaço da linha física dividida em CR, U+0085,
 // U+2028 e U+2029 (a linha acusada segue a física, contada por LF). Limites no item (x) acima.
 type Source092 = { id: string, group: 'B' | 'C' | 'FP', detector: 'continuation' | 'case', file?: string, lines: string[], key?: string }
 const P8 = '        '
@@ -210,6 +219,9 @@ const SOURCES_092: Source092[] = [
   { id: 'chave-em-comentario-shell', group: 'C', detector: 'continuation', lines: ['      - name: Shell extra', '        # shell: bash', `${P10}x`] },
   { id: 'corpo-de-run-shell', group: 'FP', detector: 'continuation', key: 'shell', lines: ['      - name: Run extra', '        run: |', `${P10}shell: bash`, `${P14}x`] },
   { id: 'project-em-fluxo', group: 'C', detector: 'continuation', lines: [...CONT_092_KEYS.project.head, `${P10}- { project: chromium-tablet-smoke }`, `${P14}x`] },
+  // A chave depois de separador no meio da linha física (o G5 lê o `shell:` ali; ataque do @po).
+  ...SEPARATORS_092.map(([name, char]): Source092 => ({ id: `shell-depois-de-${name}-no-meio-da-linha`, group: 'B', detector: 'continuation', key: 'shell', lines: [`      - name: Shell extra${char}${P8}shell: bash`, `${P10}-e {0}`] })),
+  { id: 'separador-sem-chave-shell', group: 'C', detector: 'continuation', lines: ['      - name: Shell extra', `${P8}timeout-minutes: 5\u{2028}${P8}shell-extra: bash`, `${P10}x`] },
   // B-140: a chave em outra grafia depois de separador de linha no meio da linha física.
   ...SEPARATORS_092.map(([name, char]): Source092 => ({ id: `nv-${name}-no-meio-da-linha`, group: 'B', detector: 'case', key: 'NODE-VERSION', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", `          cache: 'npm'${char}${P10}NODE-VERSION: '18.0.0'`] })),
   { id: 'nv-CR-s-longo', group: 'B', detector: 'case', key: 'node-ver\u{017F}ion', lines: [...FOLDED_NODE, "          node-version: '22.18.0'", `          cache: 'npm'\r${P10}node-ver\u{017F}ion: '18.0.0'`] },
@@ -230,7 +242,7 @@ const sourceProblems092 = ({ file, lines, detector }: Source092) => {
 for (const source of SOURCES_092) {
   const { id, group, detector, lines, key } = source
   const file = source.file ?? 'ci.yml'
-  const ac = group === 'B' ? 1 : group === 'C' ? 2 : 3
+  const ac = detector === 'case' ? 5 : group === 'B' ? 1 : group === 'C' ? 2 : 3
   test(`REL-FIX-092 (AC${ac}): ${detector} ${id} (${group === 'B' ? 'burla' : group === 'C' ? 'controle' : 'falso positivo fixado'}, ${file}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
     const problems = sourceProblems092(source)
     if (group === 'C') {
@@ -281,7 +293,7 @@ test('REL-FIX-092 (AC4): a falha da chave em outra grafia depois de separador mo
 })
 
 // TEST-RF86-02 (QB3): o texto da chave em outra grafia é aparado dos dois lados; (QB1): `?` seguido só de espaço.
-test('REL-FIX-092 (AC5): o texto acusado da chave em outra grafia é aparado dos dois lados e "? " com espaço só também é lido', () => {
+test('REL-FIX-092 (AC6): o texto acusado da chave em outra grafia é aparado dos dois lados e "? " com espaço só também é lido', () => {
   assert.deepEqual(caseKeyProblems('ci.yml', '          PERSIST-CREDENTIALS: true   ').map(({ text }) => text), ['PERSIST-CREDENTIALS: true'])
   assert.deepEqual(caseKeyProblems('ci.yml', '          ? NODE-VERSION').map(({ line, key }) => [line, key]), [[1, 'NODE-VERSION']])
   assert.deepEqual(caseKeyProblems('ci.yml', '          ?\tNODE-VERSION').map(({ line, key }) => [line, key]), [[1, 'NODE-VERSION']])
@@ -290,69 +302,78 @@ test('REL-FIX-092 (AC5): o texto acusado da chave em outra grafia é aparado dos
 
 ### Cada frase do comentário novo e o que a sustenta
 
-| Frase (no parágrafo novo do item (x) e nas linhas trocadas) | O que a sustenta |
+| Frase (no parágrafo novo do item (x), no bloco e nas linhas trocadas) | O que a sustenta (medido pelo `@po` no protótipo final, salvo indicação) |
 |---|---|
-| o teste `REL-FIX-079 (AC4)` reprova também a continuação de `- project:` e `shell:` (G5 por passo e `defaults.run.shell`) | fontes B `*-project`, `*-shell-passo`, `*-shell-defaults` e `staging-shell` (45 fontes B de continuação); AC4 real verde nos 7 workflows (703/703) |
-| "o recuo da chave de `- project:` é o da letra depois do `- `" | controle `irma-project` (`browser: chromium` na coluna 12) passa; M3 deixa 124 testes vermelhos, entre eles o `REL-FIX-079 (AC4)` real |
-| "a chave pode vir entre aspas e com espaço antes dos dois-pontos" | fontes `shell-chave-entre-aspas`, `project-entre-aspas` e `shell-espaco-antes-dos-dois-pontos`; M5 e M6 vivos sem elas (mortos com elas) |
-| "antes do `#` de `shell:`, CR, U+2028 e U+2029 reprovam como nas outras chaves" | fontes `CR-antes-do-comentario-*`, `U+2028-antes-do-comentario-*` e `U+2029-antes-do-comentario-*` (e `U+0085`) para as três chaves; medido hoje: 624/624 em `defaults.run` e passo |
-| `caseKeyProblems` lê cada pedaço da linha física dividida em CR, U+0085, U+2028 e U+2029; a linha acusada é a física | fontes `nv-*-no-meio-da-linha` (quatro separadores), `nv-CR-s-longo`, `pc-*-no-meio`, `nv-dois-separadores`; teste "mostra a linha física e o pedaço da chave"; M8, M9, M10 e M16 mortos |
-| "NÃO é lido: a chave em fluxo (`{ shell: sh }`) e as outras chaves que os guardrails leem só na linha" | verdadeiro por construção (a expressão exige a chave no começo da linha, depois de recuo e `- `); controle `project-em-fluxo` (`- { project: ... }` com `x` embaixo passa, porque a chave não abre a linha; se o G4 de hoje reprova o fluxo não foi medido aqui); `options:` do `container:` com continuação passa hoje (medido, D6) |
-| "falso positivo aceito: corpo de `run: |` que comece por `shell:` ou `project:` e seja seguido de linha mais recuada" | fonte FP `corpo-de-run-shell` |
+| o teste `REL-FIX-079 (AC4)` reprova também a continuação de `- project:` e `shell:` (G5 por passo e `defaults.run.shell`) | 49 fontes B de continuação (AC1); as 10 formas reais de `shell:` e `- project:` da tabela "Formas reais" na posição real do `ci.yml` (129 vermelhos cada, o `REL-FIX-079 (AC4)` real entre eles); 0 achado nos 7 workflows (708/708) |
+| "o recuo da chave de `- project:` é o da letra depois do `- `" | controle `irma-project` (`browser: chromium` na coluna 12) passa; M3 deixa 129 vermelhos, o `REL-FIX-079 (AC4)` real entre eles |
+| "a chave pode vir entre aspas e com espaço antes dos dois-pontos" | fontes `shell-chave-entre-aspas`, `project-entre-aspas` e `shell-espaco-antes-dos-dois-pontos`; M5 (2) e M6 (1) mortos |
+| "Antes do `#` de `shell:`, CR, U+2028 e U+2029 reprovam como nas outras chaves" | fontes `*-antes-do-comentario-shell-*` (e U+0085); 6 formas reais (`defaults.run` e passo, 3 separadores): 129 vermelhos cada |
+| "A chave abre a janela também quando começa um pedaço da linha física depois de CR, U+0085, U+2028 ou U+2029 (`- name: Shell extra`, U+2028 e `shell: bash` na mesma linha e `-e {0}` embaixo: o G5 lê `bash` e o PyYAML 6.0.3 lê `bash -e {0}`); a janela segue contada por LF e a linha reprova pelo separador" | ataque A2 do `@po` (passo no fim de `e2e-public`, 4 separadores): base 624/624, protótipo do `@sm` 703/703, final 579/708; PyYAML e libyaml leem `bash -e {0}`, o `yaml` 2.9.0 dá 1 erro e não lê o `shell`; com `shell: sh` no mesmo lugar o G5 da base reprova (623/624), logo o G5 lê o valor ali; fontes `shell-depois-de-*-no-meio-da-linha`; M17 a M21 mortos |
+| `caseKeyProblems` lê cada pedaço da linha física dividida em CR, U+0085, U+2028 e U+2029; a linha acusada é a física | fontes `nv-*-no-meio-da-linha`, `nv-CR-s-longo`, `pc-*-no-meio`, `nv-dois-separadores`; 7 formas reais da B-140 (35 vermelhos cada, o `REL-FIX-086 (AC7)` real entre eles); M8, M9, M10, M10b e M16 mortos |
+| "NÃO é lido: a chave em fluxo (`{ shell: sh }`) e as outras chaves que os guardrails leem só na linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:`; pendência B-144)" | por construção (a expressão exige a chave no começo da linha ou do pedaço); controle `project-em-fluxo`; `options:` com `x` embaixo: 624/624, 703/703 e 708/708 (A10); as formas em fluxo medidas (F1, F1b, F2) já reprovam pelo `REL-FIX-073 (AC1)` na base (575/624); B-144 |
+| "Falso positivo aceito: linha de corpo de `run: |` que comece por `shell:`, `project:` ou `- project:` e seja seguida de linha mais recuada" | fonte FP `corpo-de-run-shell`; a expressão aceita `- +` antes da chave (por construção) |
 | "Como o runner do GitHub Actions lê a continuação e o separador NÃO foi conferido" | registrado em "Não conferido" |
-| a mensagem de `CONTINUATION_FIX` diz que G4 lê `- project: <nome>` e G5 e o `defaults.run` leem `shell:` | `G4` lê `^ {10}- project:`, `G5` lê `shell:` por passo e a `REL-FIX-002` lê `defaults.run.shell` (leitura do código, `:363`, `:886`, `:974`); teste da mensagem e M15 |
-| comentário de `shellValue` e `YAML_NOT_SPACE`: CR, U+2028 e U+2029 antes do `#` "reprovam" pelo teste `REL-FIX-079 (AC4)` | as fontes `*-antes-do-comentario-shell-*` (e a medição de hoje da tabela (1)) |
+| a mensagem de `CONTINUATION_FIX` diz que G4 lê `- project: <nome>` e G5 e o `defaults.run` leem `shell:` | leitura do código (`:363`, `:886`, `:974` da base); teste de mensagem (AC4); M15 morto |
+| item (x): "a REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:` e, desde a REL-FIX-092, também na de `- project:` e de `shell:` (inclusive antes do `#` de um `shell:` por passo ou em `defaults.run`, onde o `yaml` 2.9.0 lê o valor com eles)" | fontes `*-antes-do-comentario-*`; medição do `@sm` (tabela (1)) |
+| comentário da `shellValue`: "o teste REL-FIX-079 (AC4) os reprova na linha de bloco desde a REL-FIX-092" | as mesmas fontes; "na linha de bloco" porque o item em fluxo não é lido pela regra (as formas em fluxo medidas reprovam por outro teste, F1 e F1b) |
+| comentário da janela: "(por LF) para a janela: janela = a linha cuja chave é ... (qualquer recuo, no começo da linha ou, desde a REL-FIX-092, no começo de um pedaço dela depois de CR, U+0085, U+2028 ou U+2029)" | código: `text.split(DUP_KEY_BREAK)` só para achar a chave; `lines` segue `source.split('\n')`; M17 a M21 |
 
 ## Critérios de Aceitação
 
-Todos em `web/tests/unit/guardrails/ci-workflows.test.ts` (e na story); amostras sintéticas; caractere invisível só por escape `\u{…}`.
+Todos em `web/tests/unit/guardrails/ci-workflows.test.ts` (e na story); amostras sintéticas; caractere invisível só por escape `\u{…}`. O texto de cada teste, fonte, comentário e mensagem é o da seção "Texto do código" (letra a letra); a lista dos 84 nomes está em "Textos exatos e regra de parada do gate".
 
-1. **AC1 (burlas de continuação; B-123).** As 45 fontes B de continuação reprovam: `workflowContinuationProblems` acusa **ao menos uma linha dentro da fonte** e **nenhuma fora dela**, no arquivo da fonte, com `key` igual a `project` ou `shell`. São 13 variantes (`simples`, `branco`, `comentario-no-meio`, `comentario-de-fim`, `tabulacao`, e CR, U+0085, U+2028 e U+2029 antes do comentário e com a continuação) para cada uma das três chaves (`shell-passo`, `shell-defaults`, `project`), mais `shell-chave-entre-aspas`, `shell-espaco-antes-dos-dois-pontos`, `shell-abre-o-passo`, `project-varios-espacos-depois-do-hifen`, `project-entre-aspas` e `staging-shell` (arquivo `staging.yml`). Fica vermelho com M1 a M6.
-2. **AC2 (controles de continuação).** Os 18 controles passam (`[]`): `irma`, `comentario-recuado-e-irma`, `branco-e-irma`, `fim-do-arquivo` e `comentario-de-fim-e-irma` para as três chaves, mais `chave-parecida-shell`, `chave-em-comentario-shell` e `project-em-fluxo`. Fica vermelho com M3 e M7.
-3. **AC3 (falso positivo aceito e fixado).** `corpo-de-run-shell` reprova (a regra é de texto; o limite é declarado no comentário); nenhum aparece em workflow de hoje.
+1. **AC1 (burlas de continuação; B-123).** As **49** fontes B de continuação reprovam: `workflowContinuationProblems` acusa **ao menos uma linha dentro da fonte** e **nenhuma fora dela**, no arquivo da fonte, com `key` igual a `project` ou `shell`. São 13 variantes (`simples`, `branco`, `comentario-no-meio`, `comentario-de-fim`, `tabulacao`, e CR, U+0085, U+2028 e U+2029 antes do comentário e com a continuação) para cada uma das três chaves (`shell-passo`, `shell-defaults`, `project`), mais `shell-chave-entre-aspas`, `shell-espaco-antes-dos-dois-pontos`, `shell-abre-o-passo`, `project-varios-espacos-depois-do-hifen`, `project-entre-aspas`, `staging-shell` (arquivo `staging.yml`) e as 4 do ataque do `@po`, `shell-depois-de-CR-no-meio-da-linha`, `shell-depois-de-U+0085-no-meio-da-linha`, `shell-depois-de-U+2028-no-meio-da-linha` e `shell-depois-de-U+2029-no-meio-da-linha`. Nomes com `(AC1)`. Fica vermelho com M1 a M6 e M17 a M21.
+2. **AC2 (controles de continuação).** Os **19** controles passam (`[]`): `irma`, `comentario-recuado-e-irma`, `branco-e-irma`, `fim-do-arquivo` e `comentario-de-fim-e-irma` para as três chaves, mais `chave-parecida-shell`, `chave-em-comentario-shell`, `project-em-fluxo` e `separador-sem-chave-shell`. Nomes com `(AC2)`. Fica vermelho com M3 e M7.
+3. **AC3 (falso positivo aceito e fixado).** `corpo-de-run-shell` reprova (a regra é de texto; o limite é declarado no comentário); nenhum aparece em workflow de hoje. Nome com `(AC3)`.
 4. **AC4 (mensagens).** Dois testes: (a) a falha de `assertNoContinuations` para `shell` e `project` lista `.github/workflows/ci.yml:<linha>: <texto aparado> (continuação de "<chave>")` seguida de `\n`, na ordem, **antes** do conserto (`Conserto: apague`), uma vez só, e contém a frase de G4 e G5; o separador na linha de `- project:` sai como `<U+2028>`; (b) a falha de `assertNoCaseKeys` para a chave depois de CR mostra a linha física e o pedaço (`NODE-VERSION: '18.0.0'`). Fica vermelho com M15 e M16.
-5. **AC5 (B-140: chave em outra grafia depois de separador).** As 9 fontes B de caixa reprovam, com `key` igual à grafia escrita e a linha dentro da fonte: `nv-CR-no-meio-da-linha`, `nv-U+0085-no-meio-da-linha`, `nv-U+2028-no-meio-da-linha`, `nv-U+2029-no-meio-da-linha`, `nv-CR-s-longo` (`node-ver`, U+017F, `ion`), `pc-CR-MAIUSCULA-no-meio`, `pc-U+2028-Capitalizada-no-meio`, `nv-dois-separadores` e `nv-chave-explicita-com-TAB-depois-do-?`. Os 3 controles passam (`nv-separador-e-minuscula`, `separador-sem-chave`, `CRLF-no-fim-da-linha`). Fica vermelho com M8, M9, M10, M12 e M13.
-6. **AC6 (TEST-RF86-02: QB1 e QB3).** O texto acusado da chave em outra grafia é aparado dos dois lados (`PERSIST-CREDENTIALS: true` com três espaços no fim sai sem eles) e `? NODE-VERSION` e `?`, TAB e `NODE-VERSION` são lidos. Fica vermelho com M11, M12 e M13.
-7. **AC7 (os 7 workflows reais).** Os testes de hoje `REL-FIX-079 (AC4)` e `REL-FIX-086 (AC7)` (caixa) ficam verdes **sem editar workflow** (0 achado, medido: 703/703). O teste real `REL-FIX-079 (AC4)` fica vermelho com M3 e M7 (medido: 124 e 126 testes vermelhos, ele entre os primeiros).
-8. **AC8 (regra da casa).** O arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path` e `node:test`; sem `console.`, sem escrever em disco; o pacote `yaml` e o PyYAML **não** entram (só nas sondas); `guardrails-sem-import.test.ts` verde sem edição (3/3).
-9. **AC9 (nada removido, pulado nem afrouxado).** `git diff -U0` do arquivo contra `5d7b0cc`: **13 linhas `-`** (as da Parte 1: 6 de comentário, `CONTINUATION_KEY`, 2 de `continuationProblems` e 1 da condição de recuo, 1 de mensagem e 2 de `caseKeyProblems`), todas código ou comentário, **nenhuma dentro de um teste ou asserção**; medido: **148 `+` e 13 `-`**. Nenhum `skip`, `todo` nem `only`; os 624 nomes de teste de hoje seguem, sem repetição; as contagens só crescem: arquivo **624 → 703**, pasta **1008 → 1087**, `npm test` **2539 → 2618** (**base + 79**; medir de novo antes de começar, se outra story entrar antes).
-10. **AC10 (escopo e higiene).** `git diff --stat 5d7b0cc` mostra só `web/tests/unit/guardrails/ci-workflows.test.ts` e esta story (mais o gate do `@qa` e o plano, do orquestrador). Nada em `.github/`, `web/src`, `supabase/`, `.aiox-core/` nem em outro teste. **Nenhum caractere invisível literal** no arquivo de teste e na story (varredura por categoria: Cf, Zs fora o U+0020, Zl, Zp e CR; os escapes ficam como escape; o protótipo e esta story dão 0, medido).
-11. **AC11 (gate de saída).** Da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes ("Piso de cobertura: OK."); `npm test` = base + 79 (2618/2618 sobre `5d7b0cc`). No CI do PR, o total do "Quality Gates" é o da base do `main` mais 79 e "Piso de cobertura: OK.".
+5. **AC5 (B-140: chave em outra grafia depois de separador).** As 9 fontes B de caixa reprovam, com `key` igual à grafia escrita e a linha dentro da fonte: `nv-CR-no-meio-da-linha`, `nv-U+0085-no-meio-da-linha`, `nv-U+2028-no-meio-da-linha`, `nv-U+2029-no-meio-da-linha`, `nv-CR-s-longo` (`node-ver`, U+017F, `ion`), `pc-CR-MAIUSCULA-no-meio`, `pc-U+2028-Capitalizada-no-meio`, `nv-dois-separadores` e `nv-chave-explicita-com-TAB-depois-do-?`. Os 3 controles passam (`nv-separador-e-minuscula`, `separador-sem-chave`, `CRLF-no-fim-da-linha`). Nomes com `(AC5)` (as 12). Fica vermelho com M8, M9, M10, M10b, M12, M13 e M16.
+6. **AC6 (TEST-RF86-02: QB1 e QB3).** O texto acusado da chave em outra grafia é aparado dos dois lados (`PERSIST-CREDENTIALS: true` com três espaços no fim sai sem eles) e `? NODE-VERSION` e `?`, TAB e `NODE-VERSION` são lidos. Nome com `(AC6)`. Fica vermelho com M11, M12 e M13.
+7. **AC7 (os 7 workflows reais).** Os testes de hoje `REL-FIX-079 (AC4)` e `REL-FIX-086 (AC7)` (caixa) ficam verdes **sem editar workflow** (0 achado, medido: 708/708). O teste real `REL-FIX-079 (AC4)` fica vermelho com M3 e M7 (medido: 129 e 131 vermelhos, ele entre os primeiros) e com cada uma das 10 formas reais de `shell:` e `- project:` e as 4 do ataque A2; o `REL-FIX-086 (AC7)` real fica vermelho com as 7 formas reais da B-140.
+8. **AC8 (regra da casa).** O arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path` e `node:test`; sem `console.`, sem escrever em disco; o pacote `yaml` e o PyYAML **não** entram (só nas sondas); `guardrails-sem-import.test.ts` verde sem edição (3/3, medido).
+9. **AC9 (nada removido, pulado nem afrouxado).** `git diff -U0` do arquivo contra `5d7b0cc`: **14 linhas `-`** (as da Parte 1, contadas no diff: 4 de comentário no item (x), 1 no comentário da `shellValue`, 1 no comentário da janela, 1 no comentário de `YAML_NOT_SPACE`, 1 em `CONTINUATION_KEY`, 3 em `continuationProblems` (2 da chave e 1 da condição de recuo), 1 em `CONTINUATION_FIX` e 2 em `caseKeyProblems`), todas código ou comentário, **nenhuma dentro de um teste ou asserção**; medido: **157 `+` e 14 `-`**. Nenhum `skip`, `todo` nem `only`; os 624 nomes de teste de hoje seguem (0 faltando, medido), sem repetição (708 nomes, 708 distintos); as contagens só crescem: arquivo **624 → 708**, pasta **1008 → 1092**, `npm test` **2539 → 2623** (**base + 84**).
+10. **AC10 (escopo e higiene).** `git diff --stat` contra a base mostra só `web/tests/unit/guardrails/ci-workflows.test.ts` e esta story (mais o gate do `@qa` e o plano, do orquestrador). Nada em `.github/`, `web/src`, `supabase/`, `.aiox-core/` nem em outro teste. **Nenhum caractere invisível literal** no arquivo de teste e na story (varredura por categoria: Cf, Zs fora o U+0020, Zl, Zp e CR; os escapes ficam como escape; o protótipo final e esta story dão 0, medido).
+11. **AC11 (gate de saída).** Da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes ("Piso de cobertura: OK."); `npm test` = base do `main` no momento + 84 (2623/2623 sobre `5d7b0cc`). No CI do PR, o total do "Quality Gates" é o da base do `main` mais 84 e "Piso de cobertura: OK.".
 
-## Mutantes que `@dev` e `@qa` devem matar (medidos no protótipo, arquivo isolado, um por vez)
+## Mutantes que `@dev` e `@qa` devem matar (medidos no protótipo final, arquivo isolado, um por vez)
 
-| Mutante | Troca (trecho único, contagem 1) | Testes vermelhos (de 703) |
+| Mutante | Troca (trecho único, contagem 1 conferida por script) | Vermelhos (de 708) |
 |---|---|---|
 | **M1** | tira `project` de `CONTINUATION_KEY` | 16 |
-| **M2** | tira `shell` de `CONTINUATION_KEY` | 32 |
-| **M3** | o recuo da chave deixa de somar o do `- ` (`keyIndent = continuationIndent(text)`) | 124 |
-| **M4** | `(- +)?` vira `(- )?` (só um espaço depois do `-`) | 1 |
-| **M5** | o grupo das aspas vira vazio (chave entre aspas não é lida) | 2 |
-| **M6** | `[ \t]*:` vira `:` (espaço antes dos dois-pontos não é lido) | 1 |
-| **M7** | `<= keyIndent` vira `< keyIndent` (irmã no mesmo recuo é acusada) | 126 |
-| **M8** | `caseKeyProblems` não divide a linha física | 9 |
+| **M2** | tira `shell` de `CONTINUATION_KEY` | 36 |
+| **M3** | o recuo da chave deixa de somar o do `- ` (`keyIndent = continuationIndent(text)`) | 129 |
+| **M4** | `(- +)?` vira `(- )?` | 1 |
+| **M5** | o grupo das aspas vira vazio | 2 |
+| **M6** | `[ \t]*:` vira `:` | 1 |
+| **M7** | `<= keyIndent` vira `< keyIndent` | 131 |
+| **M8** | `caseKeyProblems` não divide a linha física (`[physical]`) | 9 |
 | **M9** | `caseKeyProblems` divide só em CR | 5 |
 | **M10** | `caseKeyProblems` divide só em CR e U+2028 | 3 |
+| **M10b** | `caseKeyProblems` divide em CR, U+2028 e U+2029 (sem U+0085; "não rodado" no Draft) | 1 |
 | **M11** | `trim()` do texto de `caseKeyProblems` vira `trimStart()` (QB3) | 1 |
-| **M12** | `\?[ \t]+` vira `\?[ ]+` (sem TAB depois do `?`; QB1) | 2 |
-| **M13** | `\?[ \t]+` vira `\? ` (um espaço só depois do `?`) | 2 |
-| **M14** | a chave acusada é o grupo das aspas (`match[2]`) | 50 |
+| **M12** | `\?[ \t]+` vira `\?[ ]+` (QB1) | 2 |
+| **M13** | `\?[ \t]+` vira `\? ` | 2 |
+| **M14** | a chave acusada é o grupo das aspas (`match[2]`) | 54 |
 | **M15** | a mensagem perde a frase de G4 e G5 | 1 |
 | **M16** | a linha acusada de `caseKeyProblems` soma 2 em vez de 1 | 20 |
+| **M17** | a chave não é procurada nos pedaços (`[text].map(...)`) | 4 |
+| **M18** | os pedaços só por CR (`text.split('\r')`) | 3 |
+| **M19** | os pedaços sem U+0085 (`/[\r\u2028\u2029]/`) | 1 |
+| **M20** | só o primeiro pedaço (`.slice(0, 1)`) | 4 |
+| **M21** | o recuo do pedaço é o da linha (`piece.slice(continuationIndent(text))`) | 4 |
 
-Os 16 morrem (16/16). Não rodado: mutante que divide `caseKeyProblems` só em CR, U+2028 e U+2029 (sem U+0085); a fonte `nv-U+0085-no-meio-da-linha` o cobre por construção, mas não o apliquei.
+Os 22 morrem (22/22). Script: `mut.py` do `@po` (troca de texto com `assert count == 1`, arquivo restaurado depois).
 
-**Vermelho antes do verde:** com o arquivo de teste de `5d7b0cc` e só o bloco da Parte 2 (detectores de hoje), **56 de 703** testes ficam vermelhos (as 45 fontes B de continuação, o falso positivo fixado `corpo-de-run-shell`, 8 das 9 fontes B de caixa e os 2 testes de mensagem: 45 + 1 + 8 + 2). A fonte `nv-chave-explicita-com-TAB-depois-do-?` é aceita pelo detector de hoje (só mata M12 e M13) e os 18 controles e o teste de QB1 e QB3 também passam sem o conserto.
+**Vermelho antes do verde (medido):** com o arquivo de `5d7b0cc` e só o bloco da Parte 2 (detectores de hoje), **60 de 708** ficam vermelhos: as 49 fontes B de continuação, o falso positivo fixado `corpo-de-run-shell`, 8 das 9 fontes B de caixa e os 2 testes de mensagem (49 + 1 + 8 + 2). Passam sem o conserto: `nv-chave-explicita-com-TAB-depois-do-?` (só mata M12 e M13), os 19 controles de continuação, os 3 de caixa e o teste de QB1 e QB3.
 
-**Formas reais (posição real no `ci.yml` da cópia), refeitas no protótipo:** as 17 formas abaixo deixam a base em 624/624 e o protótipo vermelho no teste real (`REL-FIX-079 (AC4)` para `shell:` e `- project:`; `REL-FIX-086 (AC7)` caixa para as de B-140): `- project:` + `x` (simples e com TAB), `defaults.run.shell` + `-e {0}`, passo `shell` + `-e {0}`, `shell: bash` + CR, U+2028 ou U+2029 + `# c` (`defaults.run` e passo: 6 formas), `NODE-VERSION` depois de CR, U+0085, U+2028 ou U+2029 (4), `node-ver`, U+017F, `ion` depois de CR, `PERSIST-CREDENTIALS` depois de CR e `Persist-Credentials` depois de U+2028 (as duas últimas no `checkout`, depois da chave e de duas linhas).
+**Formas reais (posição real no `ci.yml` da cópia), refeitas pelo `@po` no protótipo final:** as 17 formas do `@sm` (`- project:` + `x`, simples e com TAB; `defaults.run.shell` e passo `shell` + `-e {0}`; `shell: bash` + CR, U+2028 ou U+2029 + `# c` em `defaults.run` e passo; `NODE-VERSION` depois de CR, U+0085, U+2028 ou U+2029; `node-ver`, U+017F, `ion` depois de CR; `PERSIST-CREDENTIALS` depois de CR e `Persist-Credentials` depois de U+2028, no `checkout`) reprovam: 129 vermelhos nas 10 de `shell:` e `- project:` (o `REL-FIX-079 (AC4)` real entre eles) e 35 nas 7 da B-140 (o `REL-FIX-086 (AC7)` real entre eles). As 4 formas A2 (passo no fim de `e2e-public` com `- name: Shell extra`, separador e `shell: bash` na mesma linha e `-e {0}` embaixo): base 624/624, protótipo do `@sm` 703/703, final 579/708.
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1.** Medir a base de novo (arquivo, pasta, `npm test`, `lint`, `typecheck`); se o total não for 2539, registrar o real e ajustar "base + 79".
-- [ ] **T2.** Acrescentar o bloco da Parte 2 ao fim do arquivo **sem** a Parte 1 e rodar: 56 de 703 vermelhos (vermelho antes do verde).
-- [ ] **T3.** Aplicar a Parte 1 (13 linhas `-`, as `+`, o parágrafo do item (x)); rodar: 703/703, pasta 1087/1087.
-- [ ] **T4.** Conferir `git diff -U0`: 13 `-` só da Parte 1, 148 `+`; nenhum nome de teste repetido; 0 caractere invisível literal.
-- [ ] **T5.** Refazer os 16 mutantes e as 17 formas reais em cópia (`@qa` refaz).
+- [ ] **T1.** Medir a base de novo (arquivo, pasta, `npm test`, `lint`, `typecheck`); registrar os totais reais; o esperado é "base + 84" em cada um (arquivo e pasta só mudam por esta story se nenhuma outra tiver mexido neles).
+- [ ] **T2.** Acrescentar o bloco da Parte 2 ao fim do arquivo (depois de uma linha em branco) **sem** a Parte 1 e rodar: 60 de 708 vermelhos sobre `5d7b0cc` (vermelho antes do verde; se a base do arquivo mudou, os 60 vermelhos devem ser os mesmos nomes).
+- [ ] **T3.** Aplicar a Parte 1 (14 linhas `-`, as `+`, o parágrafo do item (x)); rodar: arquivo base + 84, pasta base + 84.
+- [ ] **T4.** Conferir `git diff -U0`: 14 `-` só da Parte 1, 157 `+`; o texto igual, letra a letra, ao da story (diff do bloco da story contra o arquivo); nenhum nome de teste repetido; os 84 nomes iguais aos da lista em "Textos exatos"; 0 caractere invisível literal.
+- [ ] **T5.** Refazer os 22 mutantes e as 21 formas reais (17 do `@sm` e 4 do ataque A2) em cópia (`@qa` refaz).
 - [ ] **T6.** `npm run lint`, `npm run typecheck` e `npm test` da raiz; "Piso de cobertura: OK."
 - [ ] **T7.** Dev Agent Record e File List.
 
@@ -361,6 +382,7 @@ Os 16 morrem (16/16). Não rodado: mutante que divide `caseKeyProblems` só em C
 - **Falso positivo futuro:** corpo de `run: |` que abra com `shell:` ou `project:` seguido de linha mais recuada reprova (fixado). Conserto: reescrever a linha.
 - **Mensagem sem dono da chave nova:** a mensagem de `CONTINUATION_FIX` agora cita G4 e G5; se outro guardrail ganhar chave, a frase precisa mudar de novo (D3).
 - **Largura:** `[ \t]*:` e aspas aceitos também em `persist-credentials` e `node-version`; só deixa a regra mais estrita (0 achado nos 7).
+- **Separador na linha da chave (ajuste do `@po`):** `shell:` ou `- project:` no começo de um pedaço da linha física depois de CR, U+0085, U+2028 ou U+2029 abre a janela; a linha reprova pelo separador mesmo sem continuação (0 nos 7 workflows de hoje).
 - **Divisão por separador em `caseKeyProblems`:** arquivo CRLF produz um pedaço vazio por linha (sem efeito); a linha acusada é a física por LF.
 - **Mesmo arquivo de outra story:** qualquer story que edite `ci-workflows.test.ts` antes desta obriga rebase e nova medição da base.
 
@@ -368,7 +390,7 @@ Os 16 morrem (16/16). Não rodado: mutante que divide `caseKeyProblems` só em C
 
 - Qualquer edição em `.github/workflows/*.yml`, em `web/src`, em `supabase/` e em `.aiox-core/`.
 - **Ler** o valor, ou saber o que o runner faz com o texto (a regra reprova a forma).
-- Outras chaves que os guardrails leem só na linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:` etc.): medido só `options:` (passa hoje com `x` embaixo); linha nova do plano, não esta story (D6).
+- Outras chaves que os guardrails leem só na linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:` etc.): medido só `options:` (passa hoje com `x` embaixo, e no texto final); linha nova do plano **B-144**, não esta story (D6).
 - Chave em fluxo (`{ shell: sh }`, `- { project: x }`); regra larga de separador em toda linha (alternativa W, D2); mudar a mensagem "chave de input" de `CASE_KEY_FIX` para a chave fora de `with:` (INFO-RF86-02; D7).
 - Editar G2, G3, G4, G5, a `shellValue` (só o comentário), `dupKeyProblems` ou `foldedGuardAccepts`.
 - Editar o plano, os gates ou `docs/STATUS.md` (do orquestrador e do `@qa`).
@@ -384,6 +406,13 @@ Os 16 morrem (16/16). Não rodado: mutante que divide `caseKeyProblems` só em C
 - **CI do PR, E2E, build, CodeRabbit** (CLI só no WSL do dono): não executados.
 - **`checklist-runner` e `story-draft-checklist` por ferramenta:** a validação abaixo foi feita por leitura da lista, sem executor.
 
+**Não conferido (registro do `@po`):**
+
+- `lint`, `typecheck` e `npm test` da **raiz** do repositório (rodei os três no `web/` da cópia; a raiz só delega), `check:predeploy`, `check:migrations`, CI do PR, CodeRabbit e o `checklist-runner` por ferramenta (o checklist foi aplicado por leitura).
+- O total do `main` depois da B-129, da B-130 e da B-124: 2541 é aviso do orquestrador e 2550/2634 são conta; não medi o `main` nem as outras stories.
+- O ataque A8 (`? NODE-VERSION` entre CRs) não foi refeito no texto final (o `caseKeyProblems` final é o do `@sm`, em que ele reprova); a regra larga W e as chaves `image:`, `uses:` e `working-directory:` não foram prototipadas nem medidas (B-144); forma em fluxo que passe não foi procurada além das medidas.
+- Como o runner do GitHub Actions lê as formas A2 (nenhuma execução no Actions); outras versões dos leitores.
+
 ## Invariantes respeitados
 
 Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencial, sem produção. Sem PII: as amostras são sintéticas (`x`, `c`, `a`, `b`, `bash`, `-e {0}`, `chromium-tablet-smoke`, `18.0.0`, `22.18.0`); `chromium-tablet-smoke` e os outros nomes de projeto são os de `ci.yml`. Nenhum dado clínico. O repositório é público: nenhuma credencial nem caminho de sistema na story. Invariante 7 (sem PII em logs): as mensagens do guardrail mostram só trechos de workflow.
@@ -392,7 +421,7 @@ Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencia
 
 | Arquivo | Mudança prevista |
 |---|---|
-| `web/tests/unit/guardrails/ci-workflows.test.ts` | Parte 1: 13 linhas trocadas (`CONTINUATION_KEY`, `continuationProblems`, `CONTINUATION_FIX`, `caseKeyProblems` e 6 linhas de comentário) e parágrafo novo no item (x); Parte 2: bloco do fim (`SOURCES_092`, laço das fontes, 3 testes soltos). |
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | Parte 1: 14 linhas trocadas (`CONTINUATION_KEY`, `continuationProblems`, `CONTINUATION_FIX`, `caseKeyProblems` e 7 linhas de comentário) e parágrafo novo no item (x); Parte 2: bloco do fim (`SOURCES_092`, laço das fontes, 3 testes soltos); 157 `+` e 14 `-`. |
 | `docs/stories/REL-FIX-092.guardrails-de-workflow-reprovam-continuacao-de-project-e-shell-e-chave-depois-de-separador.md` | Esta story (status, tarefas, File List, Dev Agent Record e Change Log) |
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
@@ -407,22 +436,199 @@ Só teste, sem migration, sem `web/src`, sem edição de workflow, sem credencia
 - **D8 (estimativa).** **Proposta: 0,2 d** (palpite, não medido; 0,15 d da B-123 mais 0,1 d da B-140, menos o que se divide: o rebase, as sondas e os mutantes são feitos uma vez só).
 - **D9 (tamanho da matriz de fontes).** **Proposta: manter as 13 variantes por chave** (39 + 6 B de continuação). Motivo: as variantes de separador são as que a B-123 pede, `tabulacao`, `branco` e `comentario-*` são as que o `@po` mediu na `REL-FIX-079`; custo: 79 testes (a `REL-FIX-086` teve 80). Alternativa: só `shell-defaults` e `project` com 13 variantes e `shell-passo` com 5 (menos 8 testes, não medido).
 
+## Textos exatos e regra de parada do gate
+
+Fixado pelo `@po` na validação (lição da `B-122`). O `@dev` escreve **só** o texto abaixo; qualquer letra diferente é desvio e volta pela regra de parada.
+
+**1. Comentários e código.** O texto exato é o dos dois blocos da seção "Texto do código": a Parte 1 (as 14 linhas `-` e as 31 `+` do `git diff -U0`, com o parágrafo novo do item (x)) e a Parte 2 (125 linhas, depois de uma linha em branco no fim do arquivo). Frases de comentário que o `@dev` escreve, todas nesses blocos: as linhas `+` do item (x) (`:776`, `:801-803` e o parágrafo `REL-FIX-092` de 14 linhas depois de `:822` da base), a linha da `shellValue` (`:877` da base), as duas da janela (`:2479` da base), a de `YAML_NOT_SPACE` (`:2489` da base), o cabeçalho de 5 linhas da Parte 2 e as duas linhas de comentário dentro de `SOURCES_092` (`// B-140: ...` e `// A chave depois de separador ...`). Nenhuma outra linha de comentário muda.
+
+**2. Nomes de teste (84, exatos, na ordem em que rodam).** Os 81 do laço (49 + 19 + 1 + 12) saem do molde `` `REL-FIX-092 (AC${ac}): ${detector} ${id} (${rótulo}, ${file}) ${passa|reprova}` `` com `ac` = 5 para `detector === 'case'`, senão 1 (B), 2 (C) ou 3 (FP); mais 3 testes soltos. Lista medida (saída TAP do protótipo final):
+
+```text
+REL-FIX-092 (AC1): continuation simples-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation branco-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation comentario-no-meio-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation comentario-de-fim-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation tabulacao-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation CR-antes-do-comentario-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+0085-antes-do-comentario-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2028-antes-do-comentario-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2029-antes-do-comentario-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation CR-com-continuacao-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+0085-com-continuacao-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2028-com-continuacao-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2029-com-continuacao-shell-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC2): continuation irma-shell-passo (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation comentario-recuado-e-irma-shell-passo (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation branco-e-irma-shell-passo (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation fim-do-arquivo-shell-passo (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation comentario-de-fim-e-irma-shell-passo (controle, ci.yml) passa
+REL-FIX-092 (AC1): continuation simples-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation branco-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation comentario-no-meio-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation comentario-de-fim-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation tabulacao-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation CR-antes-do-comentario-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+0085-antes-do-comentario-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2028-antes-do-comentario-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2029-antes-do-comentario-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation CR-com-continuacao-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+0085-com-continuacao-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2028-com-continuacao-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2029-com-continuacao-shell-defaults (burla, ci.yml) reprova
+REL-FIX-092 (AC2): continuation irma-shell-defaults (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation comentario-recuado-e-irma-shell-defaults (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation branco-e-irma-shell-defaults (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation fim-do-arquivo-shell-defaults (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation comentario-de-fim-e-irma-shell-defaults (controle, ci.yml) passa
+REL-FIX-092 (AC1): continuation simples-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation branco-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation comentario-no-meio-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation comentario-de-fim-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation tabulacao-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation CR-antes-do-comentario-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+0085-antes-do-comentario-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2028-antes-do-comentario-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2029-antes-do-comentario-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation CR-com-continuacao-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+0085-com-continuacao-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2028-com-continuacao-project (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation U+2029-com-continuacao-project (burla, ci.yml) reprova
+REL-FIX-092 (AC2): continuation irma-project (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation comentario-recuado-e-irma-project (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation branco-e-irma-project (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation fim-do-arquivo-project (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation comentario-de-fim-e-irma-project (controle, ci.yml) passa
+REL-FIX-092 (AC1): continuation shell-chave-entre-aspas (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation shell-espaco-antes-dos-dois-pontos (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation shell-abre-o-passo (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation project-varios-espacos-depois-do-hifen (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation project-entre-aspas (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation staging-shell (burla, staging.yml) reprova
+REL-FIX-092 (AC2): continuation chave-parecida-shell (controle, ci.yml) passa
+REL-FIX-092 (AC2): continuation chave-em-comentario-shell (controle, ci.yml) passa
+REL-FIX-092 (AC3): continuation corpo-de-run-shell (falso positivo fixado, ci.yml) reprova
+REL-FIX-092 (AC2): continuation project-em-fluxo (controle, ci.yml) passa
+REL-FIX-092 (AC1): continuation shell-depois-de-CR-no-meio-da-linha (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation shell-depois-de-U+0085-no-meio-da-linha (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation shell-depois-de-U+2028-no-meio-da-linha (burla, ci.yml) reprova
+REL-FIX-092 (AC1): continuation shell-depois-de-U+2029-no-meio-da-linha (burla, ci.yml) reprova
+REL-FIX-092 (AC2): continuation separador-sem-chave-shell (controle, ci.yml) passa
+REL-FIX-092 (AC5): case nv-CR-no-meio-da-linha (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case nv-U+0085-no-meio-da-linha (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case nv-U+2028-no-meio-da-linha (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case nv-U+2029-no-meio-da-linha (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case nv-CR-s-longo (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case pc-CR-MAIUSCULA-no-meio (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case pc-U+2028-Capitalizada-no-meio (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case nv-dois-separadores (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case nv-chave-explicita-com-TAB-depois-do-? (burla, ci.yml) reprova
+REL-FIX-092 (AC5): case nv-separador-e-minuscula (controle, ci.yml) passa
+REL-FIX-092 (AC5): case separador-sem-chave (controle, ci.yml) passa
+REL-FIX-092 (AC5): case CRLF-no-fim-da-linha (controle, ci.yml) passa
+REL-FIX-092 (AC4): a falha da continuação de shell e de project lista arquivo, linha física, texto e a chave, e o conserto uma vez
+REL-FIX-092 (AC4): a falha da chave em outra grafia depois de separador mostra a linha física e o pedaço da chave
+REL-FIX-092 (AC6): o texto acusado da chave em outra grafia é aparado dos dois lados e "? " com espaço só também é lido
+```
+
+**3. Mensagens.** As de asserção estão na Parte 2, letra a letra: `${id}: controle reprovado`, `${id}: nenhuma linha acusada`, `${id}: problema acusado em ${problem.file}, fora do arquivo da fonte`, `${id}: linha ${problem.line} acusada fora da fonte (linhas ${start + 1} a ${start + lines.length})`, `${id}: chave acusada`, `esperava AssertionError, veio ${String(error)}`, `mensagem sem a primeira linha: ${message}`, `mensagem sem a segunda linha: ${message}`, `linhas fora de ordem ou conserto antes delas: ${message}`, `mensagem sem a frase de G4 e G5: ${message}`, `conserto repetido: ${message}` e `mensagem sem a linha física e o pedaço: ${error.message}`. A mensagem do guardrail que muda é uma linha de `CONTINUATION_FIX` (Parte 1): `  + 'G2 lê "persist-credentials: false", G3 lê "node-version", G4 lê "- project: <nome>" e G5 e o defaults.run leem "shell:"; uma linha de baixo mais recuada junta-se ao valor '`. `CASE_KEY_FIX` não muda (D7).
+
+**4. Limites declarados na própria frase.** "NÃO é lido: a chave em fluxo (`{ shell: sh }`) e as outras chaves que os guardrails leem só na linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:`; pendência B-144)"; "Falso positivo aceito ..."; "Como o runner do GitHub Actions lê a continuação e o separador NÃO foi conferido". Cada frase está amarrada a uma medição na tabela "Cada frase do comentário novo e o que a sustenta".
+
+**5. Totais esperados.**
+
+| Onde | Isolado sobre `5d7b0cc` (medido) | Regra |
+|---|---|---|
+| `ci-workflows.test.ts` | 624 → **708** | arquivo na base do `main` no momento + 84 |
+| `web/tests/unit/guardrails/*.test.ts` | 1008 → **1092** | pasta na base do `main` no momento + 84 |
+| `npm test` (raiz delega ao `web/`) | 2539 → **2623** | **base do `main` no momento + 84** |
+| `git diff --numstat` do arquivo de teste | **157 `+` e 14 `-`** (a saída é `157`, TAB, `14`, TAB e o caminho) | contra a versão do arquivo em que a story for aplicada, desde que nenhuma das linhas da Parte 1 tenha mudado nela |
+
+Conta, não execução: o `main` hoje tem 2541 (aviso do orquestrador, B-129 em outro arquivo); se a B-130 (+4) e a B-124 (+5) entrarem antes (pelas linhas do plano, mexem em `erros-nos-componentes.test.ts` e `support-componente-react-simulado.test.ts`, não neste arquivo), a base será 2550 e o esperado **2634**; a B-130 está na pasta de guardrails, então a pasta esperada passa a ser a medida no `main` + 84. O `@dev` mede a base no T1 e vale a regra, não a conta.
+
+**6. Regra de parada do gate do `@qa`.** Volta ao `@dev` (no máximo **2 iterações**; na terceira, escala ao orquestrador), se houver qualquer um de:
+- **frase falsa no `main`**: comentário, nome de teste ou mensagem que, depois do merge, diga algo que o código ou a medição não sustentam (inclusive frase que deixou de ser verdade por outra linha mudada);
+- **regressão**: algum dos 624 nomes de hoje some, muda ou fica vermelho; total fora de "base + 84"; `lint`, `typecheck` ou "Piso de cobertura" vermelhos;
+- **teste afrouxado**: linha `-` fora das 14 da Parte 1, `skip`, `todo`, `only`, asserção trocada por outra mais fraca, fonte B virando C, texto diferente do fixado aqui;
+- **burla da mesma classe** que passe no texto entregue: continuação de valor (ou separador) numa linha de `- project:` ou `shell:` que G4, G5 ou o `defaults.run` leiam, ou chave `persist-credentials`/`node-version` em outra grafia depois de CR, U+0085, U+2028 ou U+2029 no meio da linha física, com o arquivo verde.
+
+**Não volta ao `@dev`**: cobertura que falta **sem** frase falsa (chave fora das quatro, forma em fluxo, regra larga de separador, outra versão de leitor) vira **linha nova do plano** (B-145 em diante, a B-144 já recebe o que está listado nela).
+
+## Validação do `@po` (Pax, 2026-12-14)
+
+**Como validei:** leitura da story inteira e do `validate-next-story`; cópias `git archive` fora da árvore (base `5d7b0cc`, protótipo do `@sm` e protótipo final do `@po`), `web/node_modules` por link só nas cópias; os blocos de texto da story conferidos por script contra o arquivo do `@sm` (Parte 2 igual ao fim do arquivo; as 50 linhas do diff da Parte 1 presentes no `git diff -U0`) e regerados a partir do protótipo final. Medido por mim: base 624/624, pasta 1008/1008, `npm test` 2539/2539 com "Piso de cobertura: OK."; protótipo do `@sm` 703/703 e `numstat` 148/13; protótipo final 708/708, pasta 1092/1092, `npm test` 2623/2623 com "Piso de cobertura: OK.", `lint` e `typecheck` do `web/` com saída 0, `guardrails-sem-import` 3/3, 22 de 22 mutantes mortos, 60 de 708 vermelhos antes do conserto, 708 nomes distintos e os 624 de hoje presentes, 0 caractere invisível literal. Leitores: PyYAML 6.0.3 (Python puro e libyaml) e `yaml` 2.9.0 de `web/node_modules`, só nas sondas.
+
+### Ataque ao protótipo do `@sm` (formas na posição real do `ci.yml` da cópia; base / `@sm` / final)
+
+| Forma | Resultado | Destino |
+|---|---|---|
+| **A2**: `- name: Shell extra` (ou `timeout-minutes: 5`), CR, U+0085, U+2028 ou U+2029 e `shell: bash` na **mesma linha física**, `-e {0}` embaixo (passo de `e2e-public`) | **624/624 / 703/703 / 579/708** nos 4 separadores; PyYAML e libyaml leem `bash -e {0}`; `yaml` 2.9.0 dá 1 erro e não lê o `shell`; com `shell: sh` no mesmo lugar o G5 da base reprova (o G5 lê o valor depois do separador) | **burla da mesma classe, fechada na story**: a chave é procurada em cada pedaço da linha (`text.split(DUP_KEY_BREAK)`), 4 fontes B, 1 controle, M17 a M21 |
+| A2 sem continuação (o separador e `shell: bash` na mesma linha) | 624 / 703 / reprova no final | coerente com a regra (separador na linha da chave reprova); declarado na frase "a linha reprova pelo separador" |
+| `shell: bash` do `defaults.run` depois de separador, `-e {0}` embaixo | já reprova na base (623/624, `REL-FIX-002`) | nada |
+| `persist-credentials: false` ou `node-version:` depois de separador, continuação embaixo | já reprova na base (544/624 e 561/624, G2 e G3) | nada |
+| `-`, TAB e `shell: bash` abrindo o passo, com ou sem continuação | já reprova na base (543/624; PyYAML e libyaml recusam) | nada |
+| continuação com recuo 13 (`- project:`) e 9 (`shell:` por passo) | 624 / reprova / reprova | nada (fechada pelo protótipo) |
+| continuação com TAB na coluna 0 | já reprova na base (622/624) | nada |
+| `shell:` em fluxo (`- { name: ..., run: echo ok, shell: bash` com CR, U+2028 ou U+2029 e `# c`, `}` na linha ou embaixo; e com continuação) | já reprova na base (575/624, `REL-FIX-073 (AC1)`) | limite declarado ("NÃO é lido: a chave em fluxo"); B-144 |
+| `- { project: chromium-tablet-smoke }` | já reprova na base (622/624, G4) | nada |
+| `"\x73hell": bash` e `"\x4eODE-VERSION"` (escape em aspas duplas) | já reprova na base (563/624, `REL-FIX-030`) | nada |
+| `? NODE-VERSION` entre CRs | 624/624 / reprova (668/703) / não refeito no final (o `caseKeyProblems` final é o do `@sm`) | nada |
+| `options: --user 1001` do `container:` com `x` embaixo (D6) | **624 / 703 / 708** (passa nos três) | limite declarado; **B-144** |
+
+Nenhuma outra burla da classe achada nas formas acima; o que não tentei está em "Não conferido".
+
+### Checklist de 10 pontos (`story-lifecycle`)
+
+| # | Item | Resultado |
+|---|---|---|
+| 1 | Título claro e objetivo | OK |
+| 2 | Descrição completa (problema em linguagem simples e no código) | OK |
+| 3 | ACs testáveis | OK depois dos ajustes (contagens, nomes com o AC certo, mutantes medidos) |
+| 4 | Escopo (dentro e fora) | OK; fora de escopo aponta a B-144 |
+| 5 | Dependências | OK (B-121, B-126 no `main`; B-130, B-124 e B-129 em outros arquivos) |
+| 6 | Estimativa | OK (0,2 d, palpite declarado) |
+| 7 | Valor | OK (baixa prioridade, teórico, declarado) |
+| 8 | Riscos | OK (acrescido o do separador na linha da chave) |
+| 9 | Critério de pronto | OK (AC11 e regra de parada) |
+| 10 | Alinhamento com o plano | OK (divergências 1 a 9 listadas; linhas propostas abaixo) |
+
+Achados que **corrigi na story** (antes eram: burla aberta, nome de teste com AC errado e frase quebrada): (a) A2, burla da mesma classe; (b) os nomes do laço diziam `(AC1)`/`(AC2)` para as fontes de caixa (AC5 na story) e `(AC5)` para o teste de QB1 e QB3 (AC6 na story); (c) a frase do item (x) "que a REL-FIX-079 reprova na janela de `persist-credentials:` e `node-version:`, mas que, antes do `#` de um `shell:` ..., CR, U+2028 e U+2029 reprovam pelo teste REL-FIX-079 (AC4) desde a REL-FIX-092" ficava com um "mas" sem sentido e omitia `- project:` e `shell:`; (d) "(outras chaves além de ...)" repetia "outras chaves"; (e) a janela "sem dividir a linha física (por LF)" ficaria imprecisa com a busca por pedaços: passou a "(por LF) para a janela"; (f) o comentário da `shellValue` dizia "os reprova" sem dizer que é só na linha de bloco.
+
+**Nota: 9/10. Decisão: GO.** Status: Draft → **Ready**. Confiança: alta (todo número desta seção é de saída de comando; o que não rodou está em "Não conferido"). O ponto que falta para 10: o comportamento do runner do GitHub Actions não foi conferido (fora do alcance desta story).
+
+### Decisões D1 a D9
+
+- **D1 (juntar B-123 e B-140): juntar.** Medido junto: 708/708, 2623/2623, 22 mutantes; mesmo arquivo; a B-140 sozinha não foi medida (não precisa).
+- **D2 (como fechar o separador no meio da linha): A, dividir `caseKeyProblems`, mais a busca da chave por pedaço na continuação (ajuste do `@po`).** Medido: as 7 formas da B-140 reprovam (35 vermelhos cada) e as 4 do A2 também (129 cada); 0 achado nos 7 workflows. A regra larga W (separador em toda linha) não foi prototipada; ela fecharia a classe para qualquer chave e guardrail e vai para a **B-144** como candidata.
+- **D3 (linhas `-`): aceitar 14** (13 do `@sm` e 1 do `@po`, a primeira linha da frase do item (x) reescrita), todas código ou comentário, nenhuma dentro de teste ou asserção (conferido no diff).
+- **D4 (largura da chave): aceitar** aspas, espaço antes dos dois-pontos e vários espaços depois do `- ` (M4, M5 e M6 mortos; 0 achado).
+- **D5 (provar dentro do teste que a burla engana G4 e G5): não.** A prova fica na medição da story (base 624/624 nas formas reais).
+- **D6 (outras chaves): fora; B-144.** `options:` medido (passa nas três versões); `image:`, `uses:`, `working-directory:` não medidos.
+- **D7 (mensagem "chave de input"): manter** `CASE_KEY_FIX` (a B-140 já registra o custo; sem frase falsa).
+- **D8 (estimativa): 0,2 d** (palpite, não medido).
+- **D9 (matriz de fontes): manter as 13 variantes por chave** e acrescentar as 5 fontes do ataque (84 testes).
+
+`[AUTO-DECISION]` A2 fechada na story em vez de ir para o plano → motivo: é da mesma classe (continuação em linha que o G5 lê), o conserto é 1 linha de código já medida, e deixá-la faria a frase "o teste REL-FIX-079 (AC4) reprova também a continuação de ... `shell:` (G5 por passo ...)" ser falsa no `main`.
+`[AUTO-DECISION]` Nomes do laço com `ac = detector === 'case' ? 5 : ...` e o teste de QB1 e QB3 com `(AC6)` → motivo: nome de teste que cita o AC errado é frase falsa (lição da B-122).
+
 ## Texto proposto para o plano
 
-O orquestrador edita `docs/plano-conclusao-2026-12.md`; trocar o trecho da esquerda pelo da direita (as duas linhas ficam separadas e a story vai nas duas, ou a B-140 fica "incluída na B-123", a critério do `@po` na D1).
+O orquestrador edita `docs/plano-conclusao-2026-12.md` (o `@po` não edita o plano nem o `STATUS`).
 
 **Linha B-123** (acrescentar antes de " Baixa prioridade |"):
 
-- " Story `REL-FIX-092` (Draft do `@sm` em 2026-12-14, junta a B-140; protótipo medido em cópia de `5d7b0cc`: arquivo 624 → 703, pasta 1008 → 1087, `npm test` 2539 → 2618; 148 linhas `+` e 13 `-` em código e comentário, nenhuma dentro de teste; 16 mutantes mortos). Medido pelo `@sm` na base `5d7b0cc`: a continuação de `- project:` (`x` embaixo), de `shell:` do `defaults.run` e do `shell:` por passo (G5, antes "não medido") passa nos testes de hoje (624/624) e os três leitores leem `chromium-tablet-smoke x` e `bash -e {0}`; CR, U+2028 e U+2029 antes do `#` do `shell:` passam; U+0085 e todo separador na linha de `- project:` já reprovam; o recuo da chave de `- project:` é o da letra depois do `- `."
+- " Story `REL-FIX-092` (Ready em 2026-12-14, validada pelo `@po` com nota 9/10; junta a B-140): protótipo final medido em cópia de `5d7b0cc`: arquivo 624 → 708, pasta 1008 → 1092, `npm test` 2539 → 2623 (base do `main` + 84); 157 linhas `+` e 14 `-` em código e comentário, nenhuma dentro de teste; 22 mutantes mortos; 60 de 708 vermelhos antes do conserto. Medido pelo `@sm` na base: a continuação de `- project:` (`x` embaixo), do `shell:` do `defaults.run` e do `shell:` por passo (G5, antes "não medido") passa nos testes de hoje (624/624) e os três leitores leem `chromium-tablet-smoke x` e `bash -e {0}`; CR, U+2028 e U+2029 antes do `#` do `shell:` passam; U+0085 e todo separador na linha de `- project:` já reprovam; o recuo da chave de `- project:` é o da letra depois do `- `. Ataque do `@po`: `shell: bash` depois de CR, U+0085, U+2028 ou U+2029 no meio da linha física, com `-e {0}` embaixo, passava na base e no protótipo do `@sm` (624/624 e 703/703; o G5 lê `bash`, o PyYAML e o libyaml leem `bash -e {0}`, o `yaml` 2.9.0 dá 1 erro); fechado na story (a chave também abre a janela num pedaço da linha depois do separador). O resto vai para a B-144."
 - Na coluna de dependência: "B-121" → "B-121, B-126 (mesclada)".
-- Na coluna de critério: "reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje" → acrescentar "; no CI do PR, o total do "Quality Gates" é o da base do main mais 79 e "Piso de cobertura: OK."".
+- Na coluna de critério: acrescentar "; no CI do PR, o total do "Quality Gates" é o da base do main mais 84 e "Piso de cobertura: OK."".
 
 **Linha B-140** (acrescentar antes de " Baixa prioridade (teórico) |"):
 
-- " Reproduzida pelo `@sm` na base `5d7b0cc`: as quatro formas com `NODE-VERSION` depois de CR, U+0085, U+2028 ou U+2029 no fim de `cache-dependency-path:`, a com U+017F e as duas do `checkout` (depois de `persist-credentials: false` e de duas linhas) deixam o arquivo 624/624; com a divisão de `caseKeyProblems` (estas formas e as fontes com TAB depois do `?` e com espaço no fim da linha) o protótipo dá 703/703 e as formas reprovam. Posição importa: `PERSIST-CREDENTIALS: true` depois de CR na linha `fetch-depth: 0` (antes da chave) o G2 de hoje já reprova (80 vermelhos). Incluída na story `REL-FIX-092` (D1 do `@sm`)."
+- " Incluída na story `REL-FIX-092` (D1 e D2 do `@po`, 2026-12-14): `caseKeyProblems` divide a linha física em CR, U+0085, U+2028 e U+2029 e lê cada pedaço; as sete formas reprovam (refeito pelo `@po` no protótipo final: 35 vermelhos em cada, o `REL-FIX-086 (AC7)` real entre eles), mais as fontes com TAB depois do `?` e com espaço no fim da linha (QB1 e QB3 mortos; o mutante sem U+0085 também). Posição importa: `PERSIST-CREDENTIALS: true` depois de CR na linha `fetch-depth: 0` (antes da chave) o G2 de hoje já reprova (80 vermelhos, medido pelo `@sm`). A regra larga (separador em toda linha) não foi prototipada e foi para a B-144; a mensagem "chave de input" fica (D7)."
 - Na coluna de dependência: "B-126" → "B-126 (mesclada)".
 
-**Linha nova:** nenhuma sugerida pela story; a D6 propõe uma linha para `options:`, `image:`, `uses:` e `working-directory:` a critério do `@po`.
+**Linha nova B-144** (depois da última linha da tabela de pendências):
+
+"| B-144 | Guardrails de texto dos workflows depois da `REL-FIX-092` (B-123 e B-140), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. (1) Continuação de valor em outras chaves que os guardrails leem só na linha: `options: --user 1001` do `container:` de `e2e-public` seguido de linha mais recuada com `x` passa nos testes de hoje (medido pelo `@po` em cópias de `5d7b0cc`: 624/624 na base, 703/703 com o protótipo do `@sm` e 708/708 com o da `REL-FIX-092`; o PyYAML 6.0.3 lê `--user 1001 x`, medido pelo `@sm`); `image:`, `uses:` e `working-directory:` não medidos. (2) A chave em fluxo (`{ shell: sh }`) não é lida pela regra da `REL-FIX-079`; as formas em fluxo medidas pelo `@po` (passo `- { name: ..., run: echo ok, shell: bash` com CR, U+2028 ou U+2029 e `# c`, com `}` na mesma linha ou embaixo, e com continuação) já reprovam na base pelo `REL-FIX-073 (AC1)` (575/624); falta procurar forma em fluxo que passe. (3) Alternativa W da B-140: reprovar CR, U+0085, U+2028 e U+2029 em toda linha de workflow (0 nos 7 workflows de hoje, medido pelo `@sm`; não prototipada), que fecharia o separador para qualquer chave e qualquer guardrail. Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-123 (REL-FIX-092) | 0,15 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |"
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -447,3 +653,4 @@ O orquestrador edita `docs/plano-conclusao-2026-12.md`; trocar o trecho da esque
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-14 | `@sm` (River) | Story criada em Draft a partir das linhas B-123 e B-140 do plano e do gate da `REL-FIX-086`: base `5d7b0cc` medida (624/624, 1008/1008, 2539/2539, lint e typecheck 0); reproduções por execução em três leitores; protótipo descartável (703/703, 1087/1087, 2618/2618; 148 `+` e 13 `-`); 16 mutantes mortos; 9 decisões para o `@po`; 9 divergências com o plano. |
+| 2026-12-14 | `@po` (Pax) | Validação GO, nota 9/10; Status: Draft → Ready. D1 a D9 decididas (juntar; A em `caseKeyProblems`; 14 linhas `-`; largura aceita; sem cópia de G4 e G5; `options:` e outras chaves, forma em fluxo e regra larga na B-144; mensagem mantida; 0,2 d; matriz mantida). Ataque ao protótipo: burla A2 (`shell:` depois de separador no meio da linha com continuação; 624/624 e 703/703) fechada na story com a busca da chave por pedaço, 4 fontes B, 1 controle e M17 a M21; nomes de teste com o AC certo; 3 frases de comentário reescritas. Texto final medido: 708/708, 1092/1092, 2623/2623, `lint` e `typecheck` 0, 22/22 mutantes, 157 `+` e 14 `-`. Seção "Textos exatos e regra de parada do gate" fixada; linhas B-123, B-140 e B-144 propostas ao orquestrador. |

@@ -1,10 +1,10 @@
-# REL-FIX-125 — Contrato 503 de cota indisponível das rotas de cadastro de tutor e de paciente e de edição do paciente em teste permanente: `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]` (só teste)
+# REL-FIX-125 — Contrato 503 de cota indisponível das quatro rotas que gravam tutor e paciente em teste permanente: `POST /api/tutores`, `PATCH /api/tutores/[id]`, `POST /api/pets` e `PATCH /api/pets/[id]` (só teste)
 
-**Status:** Draft (2026-12-15)
+**Status:** Ready (2026-12-15; GO do `@po`, 9/10; ver "Validação do `@po`")
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-146** de `docs/plano-conclusao-2026-12.md:196` (linha que começa com `| B-146 |`), aberta pelo gate da `REL-FIX-063` (B-101), achado low `TEST-RF63-01` (`docs/qa/gates/REL-FIX-063-*.yml`, `issues`), levado para a B-146 pela decisão D2 do `@po` da `REL-FIX-097` (B-116).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido).
-**Dependência:** nenhuma (a coluna do plano diz "—"). As rotas e o arquivo de teste não mudam nesta story.
+**Dependência:** nenhuma (a coluna do plano diz "—"). As rotas não mudam nesta story; o arquivo de teste só ganha um teste.
 **Árvore do levantamento:** worktree `wt-b146`, branch `local/b146`, base `1617445` (`main`, merge do PR #196). A regra comum cita a base `d7eba56` e 2680 testes; **a base real é `1617445`, suíte de 2808 testes** (medida abaixo). `git log --oneline -3` sobre as três rotas e o arquivo de teste lista só `aa03d5a` (merge do PR #120).
 **Numeração:** `REL-FIX-125` indicada pelo orquestrador; linhas novas do plano, se houver, **B-198** e **B-199** (ver "Textos para o plano").
 **Sem banco, sem migration, sem E2E, sem tela, sem `web/src`, sem `.github/`, sem `supabase/` e sem `.aiox-core/`.** Muda um arquivo de código: `web/tests/unit/iter003-tutores-pets-routes.test.ts`.
@@ -183,7 +183,7 @@ Contagem (sobre os mesmos 26 mutantes, sem os três "uwrite"): base 8 mortos, P1
 
 Formas válidas e plausíveis que o P1 **reprova** (declaradas): trocar o texto de `error` do 503 (intencional: a linha pede "`error` exato da rota"; o texto está decidido pelo dono e repetido no óbito); trocar `code`; outro status; uma RPC a mais do cliente do usuário antes do 503. Formas que o P1 **não reprova** (por medida, mutantes vivos): campo extra no corpo; escopo trocado nas rotas de pets. Por leitura, **não medido por mutante**: cabeçalho `Retry-After` ou `Cache-Control` no 503 (o P1 não confere cabeçalho); mover a cota para depois da validação do corpo com corpo válido (continua 503).
 
-## Decisões abertas para o `@po` (o `@sm` mediu, não escolheu)
+## Decisões abertas para o `@po` (o `@sm` mediu, não escolheu; decididas em "Validação do `@po`")
 
 - **D1 — Forma:** teste novo (A, P1: +23 −0, suíte 2809) ou estender o teste de `:225-237` (B, Ext: +19 −0, suíte 2808, sem teste novo)? A repete duas asserções existentes e mantém falhas separadas; B não cria teste, mas muda um teste existente (só acrescentando) e o `for` para na primeira falha.
 - **D2 — Corpo:** campos separados (P1: `ok`, `code`, `error`) ou `deepEqual` do corpo (P1x: +21 −0; mata T-extra e reprova qualquer campo novo no 503)?
@@ -199,49 +199,35 @@ Fecha o achado `TEST-RF63-01`: o contrato que a tela passou a assumir (a recusa 
 
 ## Comportamento esperado
 
-Nenhuma mudança do produto. O arquivo de teste ganha um contrato (P1 por padrão do desenho; o `@po` fixa). Suíte: base do `main` mais o número de testes novos (P1: mais 1, 2809 sobre `1617445`; Ext: mais 0).
+Nenhuma mudança do produto. O arquivo de teste ganha **um teste novo** (o 21º), com o contrato das **quatro** rotas que o arquivo importa (`:21-24`). Suíte: **2809 sobre `1617445`** (2808 mais 1), medida pelo `@po` (ver "Validação do `@po`").
 
 ## Critérios de Aceitação
 
-- **AC1 (nenhum teste afrouxado).** Os 20 testes existentes do arquivo seguem com os mesmos nomes e na mesma ordem; nenhuma linha existente de asserção é removida nem enfraquecida (`git diff --numstat` do arquivo: **0 linhas removidas** em A, C, D, E e F; em B só linhas acrescentadas); nenhum `.skip(`, `.todo(` nem `.only(` novo.
-- **AC2 (o contrato, nas rotas da linha).** Para `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]`, com `setup({ rateLimit: 'unavailable' })`: `status` 503; `ok` falso; `code` `RATE_LIMIT_UNAVAILABLE`; `error` igual a "Não foi possível validar o limite da operação."; `serviceClientsCreated()` 0; `ctx.service.rpcCalls()` vazio; e, se D4 mantiver, as RPCs do cliente do usuário são exatamente `['consume_clinical_rate_limit']`. Cada asserção leva o rótulo da rota para a falha dizer qual rota quebrou.
-- **AC3 (Q8 e Q9).** Aplicados em cópia da cabeça, Q8 e Q9 **falham** o arquivo (hoje vivos: 20/20 cada na base). Registrar o resultado de cada um e o número de testes que falham.
-- **AC4 (a regra do pedido).** Nenhum mutante que morre na base vive na cabeça: T-client, T-scope, P-drop, P-status, P-client, P-write, I-client e TI-client seguem mortos (medida por `tools/runmut.sh` sobre a lista dos 29, comparando base e cabeça). O `@dev` refaz a lista inteira na cabeça final.
-- **AC5 (forma válida).** O teste não reprova nenhuma forma da lista "reprova (declaradas)" além das que o `@po` aceitou em D2 a D4; o `@dev` registra a lista final de formas que reprova e de formas que não reprova.
-- **AC6 (rotas intactas).** `web/src` sem diff (`git diff --name-only` contra `1617445` dá só o arquivo de teste e a story); as três rotas e a quarta com o mesmo SHA-256.
-- **AC7 (gate).** `npm run lint`, `npm run typecheck` e `npm test` verdes da raiz; suíte **base do `main` mais os testes novos** (P1: 2809 sobre `1617445`); "Piso de cobertura: OK."; `npm run check:migrations` verde.
-- **AC8 (higiene).** Dados sintéticos, sem PII (`SYNTHETIC.*`, "Pet Sintetico", "Tutor Sintetico"); nenhum caractere invisível literal no arquivo de teste nem na story (Cf, Zs fora de U+0020, CR).
+- **AC1 (nenhum teste afrouxado).** Os 20 testes existentes do arquivo seguem com os mesmos nomes e na mesma ordem (a lista das linhas `^test(` só ganha uma linha, a 8ª); `git diff --numstat` do arquivo contra `1617445`: **`26 0`**; nenhum `.skip(`, `.todo(` nem `.only(`.
+- **AC2 (o contrato, quatro rotas).** O arquivo final é **byte a byte** o resultado do patch fixado em "Validação do `@po`" (SHA-256 do arquivo `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`, 606 linhas, 21 testes). Para `POST /api/tutores`, `PATCH /api/tutores/[id]`, `POST /api/pets` e `PATCH /api/pets/[id]`, com `setup({ rateLimit: 'unavailable' })`: `status` 503; corpo por `deepEqual` igual a `{ ok: false, error: 'Não foi possível validar o limite da operação.', code: 'RATE_LIMIT_UNAVAILABLE' }`; `serviceClientsCreated()` 0; `ctx.service.rpcCalls()` vazio; `ctx.user.rpcCalls()` por `deepEqual` igual a `[{ name: 'consume_clinical_rate_limit', args: { p_scope } }]`, com `tutores_mutation` nas duas rotas de tutor e `pets_mutation` nas duas de paciente. Cada asserção leva o rótulo da rota.
+- **AC3 (Q8 e Q9).** Aplicados em cópia da cabeça: arquivo **20 pass, 1 fail** com cada um; suíte **2809 tests, 2808 pass, 1 fail**, exit 1, e o único teste que falha é o novo.
+- **AC4 (a regra do pedido).** Os 39 mutantes da tabela do `@po` dão, na cabeça, o resultado da coluna "Cabeça" (38 mortos; só `T-header` vivo); **nenhum mutante que morre na base vive na cabeça**.
+- **AC5 (forma válida).** O teste reprova só as formas da lista "Reprova, de propósito (declarado)" e deixa passar as da lista "Não reprova" (ambas em "Validação do `@po`"); outra forma válida e plausível reprovada é achado.
+- **AC6 (rotas intactas).** `web/src` sem diff (`git diff --name-only 1617445` dá só o arquivo de teste e a story); SHA-256 das quatro rotas iguais aos de "Validação do `@po`".
+- **AC7 (gate).** Da raiz: `npm run lint` exit 0, `npm run typecheck` exit 0, `npm test` **2809/2809** com "Piso de cobertura: OK.", `npm run check:migrations` PASS. Se a base do `main` mudar antes do merge, vale base do `main` mais 1.
+- **AC8 (higiene).** Dados sintéticos (`SYNTHETIC.*`, "Tutor Sintetico", "Pet Sintetico", `tutorBody`, `petBody`), sem PII; nenhum caractere invisível literal (Cf, Zs fora de U+0020, CR) no arquivo de teste nem na story.
 
 ## Textos para o plano
 
-O `@po` ainda não escolheu D1 a D5. As linhas abaixo são **propostas** (uma linha física, 6 colunas, 7 barras; conferido por script), para o orquestrador trocar `{PR}`, `{merge}` e `{CI}` quando a story estiver Done. Os números da B-146 são os do protótipo **P1**; mudam com as decisões.
+Proposta para o orquestrador (uma linha física, 6 colunas, 7 barras; conferido por script). Trocar `{PR}`, `{merge}` e `{CI}` quando a story estiver Done. **B-198 e B-199 não são abertas**: D5 pôs a quarta rota dentro e D3 pôs o escopo dentro. Nenhuma outra linha nova: o único mutante vivo (`T-header`) não é forma errada.
 
 **B-146 (fechamento):**
 
 ```text
-| B-146 | **Implementada pela REL-FIX-125** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-125`, GO do `@po`; muda só `web/tests/unit/iter003-tutores-pets-routes.test.ts` (+23 −0, um teste novo, sem editar nem tirar teste existente) e a story; `web/src` sem diff; suíte 2809 (base `1617445` 2808 mais 1)): para `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]`, contador de cota indisponível dá 503 com `ok` falso, `code` `RATE_LIMIT_UNAVAILABLE` e `error` "Não foi possível validar o limite da operação.", zero cliente service role, zero RPC do service role e só `consume_clinical_rate_limit` no cliente do usuário; Q8 e Q9 do gate da `REL-FIX-063` (vivos na base: 2808 de 2808 na suíte) morrem; dos 29 mutantes medidos, 23 morrem na cabeça (os 8 que já morriam na base entre eles); vivos e declarados na story: corpo do 503 com campo a mais, escopo do contador nas duas rotas de pets e a rota `PATCH /api/tutores/[id]` (fora da linha). Os números valem para o protótipo P1 da story; mudam conforme as decisões D1 a D5 do `@po`. Texto original da linha: Contrato 503 de cota das rotas de cadastro e de inativar em teste permanente (TEST-RF63-01, low, gate da `REL-FIX-063`), só teste: em `web/tests/unit/iter003-tutores-pets-routes.test.ts`, para `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]`, cota indisponível dá 503 com `code` `RATE_LIMIT_UNAVAILABLE`, `error` exato da rota, zero cliente service role e zero RPC de gravação (hoje `:225-237` só confere o 503 de `POST /api/pets` e o cliente service role, sem `code` nem `error`). Nenhuma rota muda. Baixa prioridade. Origem: `REL-FIX-097` (D2 do `@po`) | `@sm` `@po` `@dev` `@qa` | — | 0,1 d (palpite) | Os três contratos prendem status, `code`, `error` e a ausência de gravação; os mutantes Q8 e Q9 do gate da `REL-FIX-063` morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+| B-146 | **Implementada pela REL-FIX-125** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-125`, GO do `@po` 9/10; muda só `web/tests/unit/iter003-tutores-pets-routes.test.ts` (+26 −0, um teste novo, 21 no arquivo, nenhum teste existente editado nem tirado; arquivo final SHA-256 `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`) e a story; `web/src` sem diff; suíte 2809 (base `1617445` 2808 mais 1)): para `POST /api/tutores`, `PATCH /api/tutores/[id]`, `POST /api/pets` e `PATCH /api/pets/[id]`, contador de cota indisponível dá 503 com o corpo exato (`ok` falso, `error` "Não foi possível validar o limite da operação.", `code` `RATE_LIMIT_UNAVAILABLE`, nenhum campo a mais), zero cliente service role, zero RPC do service role e, no cliente do usuário, só `consume_clinical_rate_limit` com o `p_scope` da rota; Q8 e Q9 do gate da `REL-FIX-063` (vivos na base) derrubam o teste novo (suíte 2808 de 2809 com cada um); dos 39 mutantes medidos pelo `@po`, 38 morrem na cabeça contra 8 na base, nenhum que morre na base vive na cabeça; único vivo, declarado: `Retry-After` acrescentado ao 503 (forma que não é erro). A quarta rota e o escopo do contador entraram por decisão do `@po` (D3 e D5), por isso as linhas B-198 e B-199 propostas no rascunho não são abertas. Texto original da linha: Contrato 503 de cota das rotas de cadastro e de inativar em teste permanente (TEST-RF63-01, low, gate da `REL-FIX-063`), só teste: em `web/tests/unit/iter003-tutores-pets-routes.test.ts`, para `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]`, cota indisponível dá 503 com `code` `RATE_LIMIT_UNAVAILABLE`, `error` exato da rota, zero cliente service role e zero RPC de gravação (hoje `:225-237` só confere o 503 de `POST /api/pets` e o cliente service role, sem `code` nem `error`). Nenhuma rota muda. Baixa prioridade. Origem: `REL-FIX-097` (D2 do `@po`) | `@sm` `@po` `@dev` `@qa` | — | 0,1 d (palpite) | Os três contratos prendem status, `code`, `error` e a ausência de gravação; os mutantes Q8 e Q9 do gate da `REL-FIX-063` morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
 ```
-
-**B-198 (só se D5 = fora):**
-
-```text
-| B-198 | Contrato 503 de cota de `PATCH /api/tutores/[id]` (`tutores/[id]/route.ts:90-95`) em teste permanente, só teste, em `web/tests/unit/iter003-tutores-pets-routes.test.ts`: a rota tem o mesmo bloco das três da B-146 e hoje nenhum teste do repositório a cobre com cota indisponível (mutantes TI-drop, TI-code e TI-text vivos na base; o protótipo P2 da `REL-FIX-125` mata os três com uma linha a mais na lista de rotas, +24 −0 no total). Só entra como linha se o `@po` deixar a rota fora da `REL-FIX-125` (D5). Baixa prioridade. Origem: `REL-FIX-125` (D5 do `@po`) | `@sm` `@po` `@dev` `@qa` | B-146 | 0,05 d (palpite) | `PATCH /api/tutores/[id]` com cota indisponível dá 503 `RATE_LIMIT_UNAVAILABLE` com o `error` da rota, sem cliente service role nem RPC de gravação; TI-drop, TI-code e TI-text morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
-```
-
-**B-199 (só se D3 = fora):**
-
-```text
-| B-199 | Escopo do contador de cota das rotas `POST /api/pets` e `PATCH /api/pets/[id]` em teste permanente, só teste, em `web/tests/unit/iter003-tutores-pets-routes.test.ts`: `iter003` só confere o escopo (`p_scope`) de `POST /api/tutores` (`:273`); trocar `pets_mutation` por `tutores_mutation` nas duas rotas de pets passa a suíte inteira (mutantes P-scope e I-scope vivos na base e no P1; o protótipo P1s da `REL-FIX-125` mata os dois, +23 −0). Só entra como linha se o `@po` deixar o escopo fora da `REL-FIX-125` (D3). Baixa prioridade. Origem: `REL-FIX-125` (D3 do `@po`) | `@sm` `@po` `@dev` `@qa` | B-146 | 0,05 d (palpite) | O escopo consumido por `POST /api/pets` e por `PATCH /api/pets/[id]` é `pets_mutation`; P-scope e I-scope morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
-```
-
-Nenhuma outra linha nova. Fica sem linha: T-extra (campo extra no corpo do 503), por ser decisão de estilo do teste (D2), sem forma concreta própria além do `deepEqual` já medido.
 
 ## Tarefas
 
-- [ ] `@po` decide D1 a D7 e fixa o diff final (numstat, SHA-256) e a lista de mutantes.
-- [ ] `@dev` escreve primeiro o teste e confere que, **com Q8 e Q9 aplicados em cópia**, ele falha (o vermelho da story); depois confere que passa na base.
-- [ ] `@dev` mede os 29 mutantes na cabeça final (AC3, AC4), roda `lint`, `typecheck`, `test` e `check:migrations` da raiz (AC7), varre invisíveis (AC8) e atualiza a File List.
-- [ ] `@qa` refaz Q8 e Q9 e a lista, e confere que `web/src` não mudou (AC6).
+- [x] `@po` decide D1 a D7 e fixa o diff final (numstat, SHA-256) e a lista de mutantes.
+- [ ] `@dev` aplica o patch fixado (`git apply`), confere o SHA-256 do arquivo e confere que, **com Q8 e Q9 aplicados em cópia**, o teste novo falha; depois confere que passa na cabeça (AC2, AC3).
+- [ ] `@dev` mede os 39 mutantes na cabeça (AC4), roda `lint`, `typecheck`, `test` e `check:migrations` da raiz (AC7), varre invisíveis (AC8) e atualiza a File List.
+- [ ] `@qa` refaz Q8 e Q9 e a lista, confere que `web/src` não mudou (AC6) e aplica a regra de parada.
 
 ## Riscos
 
@@ -253,6 +239,8 @@ Nenhuma outra linha nova. Fica sem linha: T-extra (campo extra no corpo do 503),
 ## Fora de escopo
 
 - Qualquer mudança em `web/src` (as rotas ficam como estão), em `.github/`, em `supabase/` e em outros arquivos de teste.
+- A rota `POST /api/pets/[id]/obito` (tem o mesmo contrato e já o prende em `api-handlers-pets-obito.test.ts:253-270`).
+- Cabeçalhos do 503 (`Retry-After`, `Cache-Control`) e o evento de telemetria `rate_limit_unavailable`.
 - O 503 de **autorização** indisponível (`AUTHORIZATION_UNAVAILABLE`): outro bloco, outra ordem (a autorização vem antes da cota).
 - O 429 (cota negada) das três rotas além do que `:225-237` já confere.
 - Editar o plano ou o STATUS (as linhas vão como proposta).
@@ -297,8 +285,169 @@ Prevista (o `@dev` confirma; esta story não altera o arquivo):
 | 5. Testabilidade | PASS | ACs testáveis; 29 mutantes medidos com comando; regra "mortos na base seguem mortos" verificada nos cinco protótipos |
 | 6. CodeRabbit | N/A | só roda no WSL do dono |
 
+## Validação do `@po` (Pax, 2026-12-15)
+
+**Veredito: GO, 9/10. Status Draft → Ready.**
+
+**Como medi.** Pasta `/tmp/claude-0/s/944647417887/scratchpad/po-b146.MsxHQe/` (de `mktemp -d`, prefixo conferido antes de escrever). Cópias por `git archive 1617445` (e `1a47fc4` para o `main`), `web/node_modules` por link só nas cópias, Node v22.23.5. `final/` guarda o patch e o arquivo final; `tools/` guarda `mkhead.py` (gera o arquivo final e a variante de controle Hn), `mutants.py` (os 29 do `@sm` mais 10 meus) e `runmut.sh` (até 3 em paralelo, 120 s por execução); `out/` guarda os logs. "Arquivo" = `node --experimental-strip-types --test tests/unit/iter003-tutores-pets-routes.test.ts` (em `web/`); "suíte" = `npm test` da raiz da cópia.
+
+**Base conferida.** O arquivo de teste tem o mesmo blob em `1617445` e em `1a47fc4` (`bcb1da7ede5f873d047848f07731c15c0b5ee1f9`); as quatro rotas, `server-rate-limit.ts`, `server-api-response.ts`, `support/fake-supabase.ts` e `support/route-module-hooks.mjs` têm o mesmo blob em `1617445`, `1a47fc4` e `2f0798d`. Entre `1617445` e `1a47fc4` só muda, em `web/`, `web/tests/unit/guardrails/erros-nos-componentes.test.ts`. Arquivo na base: 580 linhas, 20 testes, SHA-256 `a97cd03ef62c61588c9cf1002eaeaff04dd24f46538a4b326d1403c684f3406a`, 20/20. Suíte na base (`out/suite-base0.log`): **2808/2808**, "Piso de cobertura: OK.", exit 0.
+
+SHA-256 das quatro rotas (AC6): `tutores/route.ts` `1f755c6a7d57ce14b72fc04bf38e6760d2ee756a1160b80b60a1d44f2a6fb415`; `tutores/[id]/route.ts` `7fd69c3e9dd6918b09e87f71a740fae54ab4dcb4dadddab57a3546d8644f7aac`; `pets/route.ts` `dad1e7ad81b7ed3b8e6684ed62697240cb0c159c79d7df1e416e18b8c986668e`; `pets/[id]/route.ts` `8a91bd7e32927257909d21de37eb159612cc2de487c887dbe4d3eb67f5d5618c` (todas em `web/src/app/api/`).
+
+### Decisões
+
+| D | Decisão | Medida que a sustenta |
+|---|---|---|
+| D1 | **Teste novo** (não estender `:225-237`) | o teste existente fica byte a byte igual (numstat `26 0`, a lista `^test(` só ganha uma linha); falhas por rota ficam no teste novo, sem misturar com o 429. Custo: +1 na suíte (2809) |
+| D2 | **`deepEqual` do corpo**, contrato exato **de propósito**, declarado no comentário | mata `T-extra`, `P-extra`, `I-extra` e `TI-extra` (vivos na base e, os de campo a mais, vivos no P1). O arquivo já prende corpo exato por `deepEqual` no 400 de `VALIDATION` (`:220`) e no 201 (`:252`); acrescentar campo ao 503 passa a exigir mexer no teste (declarado em "Reprova") |
+| D3 | **`p_scope` dentro** (lista exata `[{ name, args: { p_scope } }]`) | mata `P-scope`, `I-scope` e `TI-scope` (vivos na base e na variante Hn, sem a lista); `T-scope` já morria na base por `:273`, que prende `args` exatos `{ p_scope: 'tutores_mutation' }` no sucesso. Renomear escopo ou dar escopo próprio a uma rota passa a exigir mexer no teste (declarado) |
+| D4 | **Conferir as RPCs do cliente do usuário** (lista exata, que já inclui o nome) | sem ela (variante Hn) ficam vivos `T-uwrite`, `P-uwrite`, `I-uwrite`, `TI-uwrite` e os três escopos de pets e de edição de tutor; com ela, todos morrem. Reprova uma RPC a mais no cliente do usuário antes do 503 (declarado) |
+| D5 | **`PATCH /api/tutores/[id]` dentro** | mata `TI-drop`, `TI-code`, `TI-text`, `TI-status`, `TI-write`, `TI-scope`, `TI-extra`, `TI-uwrite` (todos vivos na base); custa uma linha na lista de casos. B-198 não é aberta |
+| D6 | **Texto fixado**: o patch abaixo | combinação medida inteira (arquivo, suíte, lint, typecheck, `check:migrations`, 39 mutantes, Q8 e Q9 na suíte) |
+| D7 | **0,1 d mantido** (palpite do plano) | o patch está pronto; o `@dev` aplica e mede. Tempo de escrita não medido |
+
+### Patch fixado (aplicável com `git apply` sobre `1617445`; também aplica sobre `1a47fc4`)
+
+- Patch: SHA-256 `9e1cab8bc72f8977fbc9a97a6a6b1016a5959ce6655e7938db6e92a95196a9d8` (cópia em `/tmp/claude-0/s/944647417887/scratchpad/po-b146.MsxHQe/final/b146.patch`).
+- `numstat`: `26	0	web/tests/unit/iter003-tutores-pets-routes.test.ts`.
+- Arquivo final: SHA-256 `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`, **606 linhas**, **21 testes** (cópia em `/tmp/claude-0/s/944647417887/scratchpad/po-b146.MsxHQe/final/iter003-tutores-pets-routes.test.ts`). `git apply --check` limpo sobre `1617445` e sobre `1a47fc4`; o arquivo resultante é igual (`cmp`) à cópia.
+- Arquivo isolado na cabeça: **21 pass, 0 fail**. Suíte na cabeça (`out/suite-head3.log`): **2809 tests, 2809 pass**, 0 fail, 0 cancelled, 0 skipped, 0 todo, "Piso de cobertura: OK.", exit 0 (**base 2808 + 1**). Suíte em `1a47fc4` com o patch (`out/suite-mainp.log`): **2809/2809**, "Piso de cobertura: OK.", exit 0.
+- Na cabeça: `npm run lint` exit 0, `npm run typecheck` exit 0, `npm run check:migrations` exit 0 ("Migration integrity PASS: 46 active file(s)").
+- Invisíveis (Cf, Zs fora de U+0020, CR): 0 no arquivo final e 0 no patch.
+
+```diff
+diff --git a/web/tests/unit/iter003-tutores-pets-routes.test.ts b/web/tests/unit/iter003-tutores-pets-routes.test.ts
+index bcb1da7..2d90316 100644
+--- a/web/tests/unit/iter003-tutores-pets-routes.test.ts
++++ b/web/tests/unit/iter003-tutores-pets-routes.test.ts
+@@ -236,6 +236,32 @@ test('rotas de tutores/pets: rate limit (429/503) acontece antes do cliente serv
+   assert.equal(unavailable.serviceClientsCreated(), 0)
+ })
+ 
++// REL-FIX-125 (B-146, TEST-RF63-01): com o contador de cota indisponível, as quatro rotas
++// deste arquivo (cadastro e edição de tutor e de paciente) respondem 503 antes de criar
++// o cliente service role. O corpo é conferido inteiro de propósito (contrato exato: um
++// campo a mais reprova). As RPCs do cliente do usuário são conferidas por nome e argumento
++// porque o dublê devolve erro sem lançar para outra RPC: neste teste, só a lista exata
++// acusa uma RPC de gravação por esse cliente ou o escopo do contador trocado.
++test('rotas de tutores/pets (B-146): contador de cota indisponível → 503 RATE_LIMIT_UNAVAILABLE com o corpo exato, sem service role nem RPC de gravação', async () => {
++  captureTelemetry()
++  const cases: Array<[string, string, () => Promise<Response>]> = [
++    ['POST /api/tutores', 'tutores_mutation', () => tutoresRoute.POST(jsonRequest('/api/tutores', 'POST', tutorBody))],
++    ['PATCH /api/tutores/[id]', 'tutores_mutation', () => tutorRoute.PATCH(jsonRequest(`/api/tutores/${SYNTHETIC.tutorA}`, 'PATCH', { nome: 'Tutor Sintetico' }), idParams(SYNTHETIC.tutorA))],
++    ['POST /api/pets', 'pets_mutation', () => petsRoute.POST(jsonRequest('/api/pets', 'POST', petBody))],
++    ['PATCH /api/pets/[id]', 'pets_mutation', () => petRoute.PATCH(jsonRequest(`/api/pets/${SYNTHETIC.petA}`, 'PATCH', { status_paciente: 'inativo' }), idParams(SYNTHETIC.petA))],
++  ]
++  for (const [rotulo, scope, call] of cases) {
++    const ctx = setup({ rateLimit: 'unavailable' })
++    const response = await call()
++    const { body } = await readJson(response)
++    assert.equal(response.status, 503, rotulo)
++    assert.deepEqual(body, { ok: false, error: 'Não foi possível validar o limite da operação.', code: 'RATE_LIMIT_UNAVAILABLE' }, rotulo)
++    assert.equal(ctx.serviceClientsCreated(), 0, rotulo)
++    assert.equal(ctx.service.rpcCalls().length, 0, rotulo)
++    assert.deepEqual(ctx.user.rpcCalls(), [{ name: 'consume_clinical_rate_limit', args: { p_scope: scope } }], rotulo)
++  }
++})
++
+ // ---------------------------------------------------------------------------
+ // Sucesso: contrato das RPCs (D1 = i).
+ // ---------------------------------------------------------------------------
+```
+
+### Texto exato dos comentários do teste, frase por frase
+
+| Frase | Como foi verificada |
+|---|---|
+| "REL-FIX-125 (B-146, TEST-RF63-01):" | a linha da B-146 é `docs/plano-conclusao-2026-12.md:196`; `TEST-RF63-01` aparece no gate `docs/qa/gates/REL-FIX-063-*.yml` (grep: 10 ocorrências) |
+| "com o contador de cota indisponível, as quatro rotas deste arquivo (cadastro e edição de tutor e de paciente) respondem 503" | o arquivo importa exatamente quatro rotas (`:21-24`: `tutores`, `tutores/[id]`, `pets`, `pets/[id]`; `POST` e `PATCH`); o teste passa na cabeça (21/21) e `*-status` das quatro morrem. Não diz "todas as rotas que gravam paciente": `pets/[id]/obito` também grava e fica fora (já tem o contrato no próprio teste) |
+| "antes de criar o cliente service role." | `T-client`, `P-client`, `I-client`, `TI-client` (cliente criado antes da cota) morrem na cabeça; `*-write` (RPC do service role antes do 503) morrem |
+| "O corpo é conferido inteiro de propósito (contrato exato: um campo a mais reprova)." | `T-extra`, `P-extra`, `I-extra`, `TI-extra` (campo `detail` a mais) morrem na cabeça e vivem na base |
+| "As RPCs do cliente do usuário são conferidas por nome e argumento" | a asserção é `deepEqual` de `[{ name: 'consume_clinical_rate_limit', args: { p_scope: scope } }]` |
+| "porque o dublê devolve erro sem lançar para outra RPC:" | leitura de `:59-62` (devolve `{ data: null, error: { code: '42501' } }`); medida: na variante Hn (sem a lista) os quatro `*-uwrite` ficam vivos |
+| "neste teste, só a lista exata acusa uma RPC de gravação por esse cliente ou o escopo do contador trocado." | Hn: vivos `T-uwrite`, `P-uwrite`, `I-uwrite`, `TI-uwrite`, `P-scope`, `I-scope`, `TI-scope`; `T-scope` morre em Hn, mas pelo teste "POST /api/tutores chama create_tutor…" (`:243` na base; `not ok 9` na saída), não por este. Gravação em **tabela** pelo cliente do usuário (`T-uinsert`, `I-uinsert`) morre mesmo sem a lista (o dublê não implementa `insert` e a rota não devolve 503); por isso a frase diz "RPC de gravação" |
+
+Nome do teste: `rotas de tutores/pets (B-146): contador de cota indisponível → 503 RATE_LIMIT_UNAVAILABLE com o corpo exato, sem service role nem RPC de gravação` (segue o prefixo "rotas de tutores/pets" do arquivo).
+
+### Formas válidas e plausíveis
+
+**Reprova, de propósito (declarado):** campo a mais no corpo do 503 (D2); outro texto de `error`, outro `code`, outro status (a linha B-146 pede `error` exato; o texto é o mesmo do óbito); renomear o escopo do contador ou dar escopo próprio a uma das rotas (D3; `:273` já prende o de `POST /api/tutores`); argumento a mais em `consume_clinical_rate_limit` ou qualquer outra RPC do cliente do usuário antes do 503 (D4); criar o cliente service role antes da cota.
+
+**Não reprova (medido):** `Retry-After` acrescentado ao 503 (`T-header` vivo na base e na cabeça; não é erro). **Não reprova (por leitura, não medido por mutante):** `Cache-Control` e outros cabeçalhos do 503; mover a cota para depois da validação do corpo (com corpo válido o 503 continua); mudar o evento de telemetria `rate_limit_unavailable`.
+
+### Mutantes para `@dev` e `@qa` (39; resultado do arquivo; "morto" = ao menos um teste falha)
+
+Aplicados por `tools/mutants.py` (cada troca confere que o texto antigo aparece uma vez) e rodados por `tools/runmut.sh`; saídas `out/mut-base.txt`, `out/mut-head3.txt`, `out/mut-hn3.txt`. Os 29 primeiros são os do `@sm` (Q8 e Q9 do gate da `REL-FIX-063`); os 10 marcados com * são do `@po`.
+
+| Id | Mutante | Base | Cabeça |
+|---|---|---|---|
+| Q8 | `POST /api/tutores` sem o bloco do 503 (grava) | VIVO (20/20) | morto (20 pass, 1 fail) |
+| Q9 | `PATCH /api/pets/[id]`: 503 com `code` `RATE_LIMITED` | VIVO (20/20) | morto (20 pass, 1 fail) |
+| T-code / T-text / T-status | `POST /api/tutores`: `code` `RATE_LIMITED` / `error` "Limite indisponível." / status 500 | VIVO | morto |
+| T-client | `POST /api/tutores`: cliente service role antes da cota | morto | morto |
+| T-write | `POST /api/tutores`: `create_tutor` pelo service role antes do 503 | VIVO | morto |
+| T-scope | `POST /api/tutores`: escopo `pets_mutation` | morto | morto |
+| T-extra | `POST /api/tutores`: campo `detail` a mais no corpo | VIVO | morto |
+| T-uwrite | `POST /api/tutores`: `create_tutor` pelo cliente do usuário antes do 503 | VIVO | morto |
+| T-uinsert * | `POST /api/tutores`: `insert` em `tutores` pelo cliente do usuário antes do 503 | VIVO | morto |
+| T-header * | `POST /api/tutores`: `Retry-After: 30` no 503 | VIVO | **VIVO (declarado, não é erro)** |
+| P-drop | `POST /api/pets` sem o bloco do 503 | morto | morto |
+| P-code / P-text | `POST /api/pets`: `code` / `error` trocados | VIVO | morto |
+| P-status / P-client / P-write | `POST /api/pets`: status 500 / cliente antes / `create_pet` antes | morto | morto |
+| P-scope | `POST /api/pets`: escopo `tutores_mutation` | VIVO | morto |
+| P-extra * | `POST /api/pets`: campo a mais | VIVO | morto |
+| P-uwrite | `POST /api/pets`: `create_pet` pelo cliente do usuário | VIVO | morto |
+| I-drop / I-text / I-status / I-write | `PATCH /api/pets/[id]`: sem bloco / `error` / status 500 / `update_pet` antes | VIVO | morto |
+| I-client | `PATCH /api/pets/[id]`: cliente antes | morto | morto |
+| I-scope | `PATCH /api/pets/[id]`: escopo `tutores_mutation` | VIVO | morto |
+| I-extra * | `PATCH /api/pets/[id]`: campo a mais | VIVO | morto |
+| I-uwrite | `PATCH /api/pets/[id]`: `update_pet` pelo cliente do usuário | VIVO | morto |
+| I-uinsert * | `PATCH /api/pets/[id]`: `insert` em `pets` pelo cliente do usuário | VIVO | morto |
+| TI-drop / TI-code / TI-text | `PATCH /api/tutores/[id]`: sem bloco / `code` / `error` | VIVO | morto |
+| TI-client | `PATCH /api/tutores/[id]`: cliente antes | morto | morto |
+| TI-status * / TI-write * | `PATCH /api/tutores/[id]`: status 500 / `update_tutor` pelo service role antes | VIVO | morto |
+| TI-scope * | `PATCH /api/tutores/[id]`: escopo `pets_mutation` | VIVO | morto |
+| TI-extra * / TI-uwrite * | `PATCH /api/tutores/[id]`: campo a mais / `update_tutor` pelo cliente do usuário | VIVO | morto |
+
+Contagem: base **8 mortos de 39** (T-client, T-scope, P-drop, P-status, P-client, P-write, I-client, TI-client); cabeça **38 de 39** (vivo só `T-header`). **Morre na base e vive na cabeça: nenhum** (conferido por script). Controle Hn (cabeça sem a lista das RPCs do usuário): 31 de 39 (vivos: os quatro `*-uwrite`, `P-scope`, `I-scope`, `TI-scope`, `T-header`). Q8 e Q9 **na suíte** da cabeça: cada um **2809 tests, 2808 pass, 1 fail**, exit 1, "Piso de cobertura: OK.", e o único teste que falha é o novo (`out/suite-Q8-3.log`, `out/suite-Q9-3.log`).
+
+### Regra de parada para o gate
+
+- A varredura de mutantes é **declarada não exaustiva**. A união medida é a dos 39 acima (29 do `@sm` e 10 do `@po`) mais Q8 e Q9 na suíte inteira e o controle Hn.
+- Achado **low** fora dessa união (outro mutante vivo que não seja forma errada já declarada, cabeçalho, telemetria, ordem com corpo válido) vira **linha nova no plano**, sem reabrir a story.
+- **FAIL** só para: (1) caso novo errado (o teste afirma algo que a rota não faz, ou falha na base limpa); (2) comentário falso (alguma frase da tabela acima não se sustenta por medida); (3) mutante que morre na base e vive na cabeça; (4) forma válida e plausível reprovada **sem** estar em "Reprova, de propósito (declarado)".
+- Divergência só de número (por exemplo `main` com outra contagem de base) não é FAIL: vale base do `main` mais 1.
+
+### Checklist de 10 pontos
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Título claro | PASS (reescrito: quatro rotas, só teste) |
+| 2 | Descrição completa | PASS ("Problema" em linguagem simples e no código, com linhas) |
+| 3 | ACs testáveis | PASS (AC1 a AC8 com número, SHA-256 e comando) |
+| 4 | Escopo dentro e fora | PASS (um arquivo de teste; fora: `web/src`, óbito, cabeçalhos, telemetria) |
+| 5 | Dependências | PASS (nenhuma; base e `main` conferidos com o mesmo arquivo e as mesmas rotas) |
+| 6 | Estimativa | PARTIAL (0,1 d é palpite do plano; tempo de escrita não medido) |
+| 7 | Valor | PASS (fecha `TEST-RF63-01`; a tela depende de "nada gravado" no 503) |
+| 8 | Riscos | PASS (texto exato, escopo exato, lista exata, colisão de merge) |
+| 9 | Critério de pronto | PASS (AC7, regra de parada) |
+| 10 | Alinhamento com a fonte | PASS (linha B-146 `:196`; a quarta rota e o escopo vão além da linha por decisão D3 e D5, registradas na linha proposta) |
+
+Nota 9/10 (o ponto 6 é PARTIAL). CodeRabbit: N/A (só no WSL do dono).
+
+### Não conferido pelo `@po`
+
+- CI e o Node 22.18.0 do CI (aqui v22.23.5); CodeRabbit.
+- Qual chamada da tela usa `PATCH /api/pets/[id]` para inativar (o caso usa `{ status_paciente: 'inativo' }`, aceito pela rota: o teste passa).
+- Mutantes de cabeçalho além de `Retry-After`, de telemetria e de ordem (cota depois da validação do corpo); `server-rate-limit.test.ts` e `iter003-security-events.test.ts` não lidos.
+- Diagnóstico SYNAPSE (`diagnose-synapse`) que veio anexado ao pedido: fora da missão, não rodado.
+- Tempo real de escrita (D7).
+
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-125`, item B-146 do plano, sobre `1617445`: medidas refeitas (suíte 2808; arquivo 20 testes; Q8 e Q9 ainda vivos, cada um na suíte inteira), cinco protótipos medidos (P1 +23 −0, suíte 2809), 29 mutantes, decisões D1 a D7 sem escolha, linhas B-146, B-198 e B-199 propostas | River (`@sm`) |
+| 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D1 teste novo; D2 `deepEqual` do corpo; D3 `p_scope` dentro; D4 lista exata das RPCs do usuário; D5 quarta rota dentro; D6 patch fixado (+26 −0; arquivo final SHA-256 `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`); D7 0,1 d. Título, ACs, Tarefas e "Textos para o plano" reescritos; 39 mutantes; suíte 2809 | Pax (`@po`) |

@@ -1,6 +1,6 @@
 # REL-FIX-103 — Redação do bloco da `REL-FIX-091` e do JSDoc de `FORMATOS_NAO_LISTA`: a frase "guardam pela presença de uma chave de método" passa a falar das 36 chaves, e o JSDoc passa a dizer "chave de texto, fora `constructor`, `toString` e `toLocaleString`" (só comentário)
 
-**Status:** InReview
+**Status:** Done (2026-12-15; PR #174, `6e7ceca`)
 **Tipo:** só comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-143** de `docs/plano-conclusao-2026-12.md` (linha que começa com `| B-143 |`): achado `TEST-RF91-01` (low, redação) do gate da `REL-FIX-091` (`docs/qa/gates/REL-FIX-091-fixture-items-nao-lista-uma-entrada-com-chaves-de-metodo-length-e-indice-so-teste.yml`, `issues:`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano). Baixa prioridade.
@@ -319,3 +319,4 @@ Medido pelo `@qa` em cópias `git archive` fora da árvore (`.../scratchpad/qa-b
 | 2026-12-15 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. F3 (`:64`) acrescentada; F2 sem "todos"; D1 a D4 decididas; regra de parada e texto do plano | `@po` |
 | 2026-12-15 | 0.3.0 | Implementada: diff do `@po` aplicado (SHA-256 e numstat `4 4` conferidos), base + 0 (2705), lint, typecheck e check:migrations verdes, invisíveis 0. Status: Ready → InProgress → InReview | `@dev` |
 | 2026-12-15 | 0.4.0 | QA gate PASS, sem iteração (2710 → 2710 sobre `93c9e9f`; 72 guardas por chave de texto mortas; frases F1, F2, F3 e vizinhas verdadeiras). Status mantido InReview | `@qa` |
+| 2026-12-15 | 0.5 | Status: InReview → Done. PR #174 mesclado (`6e7ceca`); CI do PR run `49535293607` (cabeça `d3d28ef`), tentativa 1: 11 jobs success e 1 skipped, 2714 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; CI do `main`, run `49537206651` (`6e7ceca`), tentativa 1, 11 jobs success e 1 skipped, 2714 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; deployment de Production `8566722723` success. Total do CI do PR = base do `main` (2714) + 0. Gate sem linha nova | Orquestrador |

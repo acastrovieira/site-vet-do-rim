@@ -158,3 +158,18 @@ closure_proposals:
     linha física (conferido por script). B-160 não aberta.
   linha_b_143: |-
     | B-143 | **Concluída** ({PR}, `{merge}`; {CI}) (story `REL-FIX-103`, GO 8/10 do `@po`; gate do `@qa` PASS, sem iteração, `docs/qa/gates/REL-FIX-103-redacao-do-bloco-da-rel-fix-091-e-do-jsdoc-da-lista-chave-simbolica-e-constructor-so-comentario.yml`): só redação em `web/tests/unit/support/laudo-items-nao-lista.ts`, 4 linhas de comentário (numstat `4 4`, SHA-256 conferido): no bloco da `REL-FIX-091` (`:30`) e no JSDoc da última entrada (`:64`), "uma dessas chaves de método" (as 36); no JSDoc da lista (`:50-51`), "os 36 métodos de `Array.prototype` com chave de texto, fora `constructor`, `toString` e `toLocaleString` (que `Object.prototype` já tem)"; medido pelo `@qa` em Node v22.23.5: 40 chaves de texto em `Array.prototype` (39 funções e `length`), 72 guardas por chave de texto mortas nos consumidores, guardas por `Symbol.iterator` e `Symbol.unscopables` vivas (não declaradas, fora das frases); base + 0 (2710 → 2710 sobre `93c9e9f`, "Piso de cobertura: OK."), `lint` e `typecheck` 0; AC9 da `REL-FIX-091` (DOC-RF91-01) fica só no gate (story Done), sem linha nova. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-131 | 0,05 d | os comentários dizem só o que a fixture garante; nenhuma entrada nem teste muda (base + 0); `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 174
+  merge: '6e7ceca'
+  ci: >-
+    CI do PR run `49535293607` (cabeça `d3d28ef`), tentativa 1: 11 jobs success e 1 skipped, 2714 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49537206651` (`6e7ceca`), tentativa 1, 11 jobs success e 1 skipped, 2714
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8566722723` success
+  achados: >-
+    Gate PASS sem iteração e sem linha nova. Total do CI do PR = base do main (2714 em 39f2df0) + 0. Story Done;
+    linha B-143 fechada. O mesmo PR levou o registro de pós-merge do PR #173.

@@ -1,6 +1,6 @@
 # REL-FIX-123 — Hook que nega edição de migration do `main`: resíduos do gate da `REL-FIX-098` (D-14), um a um: links, `GIT_*` no ambiente e quatro ramos sem amostra (D-18)
 
-**Status:** Ready (2026-12-15; GO 9/10 do `@po`, **só a parte A**; ver "Validação do `@po`")
+**Status:** InReview (2026-12-15; parte A implementada pelo `@dev`, ver "Dev Agent Record"; GO 9/10 do `@po`, **só a parte A**; ver "Validação do `@po`")
 **Tipo:** teste (parte A, sem dono). A parte B (script do hook) **saiu desta story** por decisão do orquestrador e virou pergunta ao dono na linha D-23 (SDC) · **Data:** 2026-12-15
 **Origem:** item **D-18** de `docs/plano-conclusao-2026-12.md:268` (linha que começa com `| D-18 |`), resíduos da D-14 (`REL-FIX-098`, Done, PR #170, merge `6860232`): story `docs/stories/REL-FIX-098.protecao-real-de-migrations-existentes-e-do-nucleo-do-framework-hook-e-deny-rules.md` e gate `docs/qa/gates/REL-FIX-098-protecao-real-de-migrations-existentes-e-do-nucleo-do-framework-hook-e-deny-rules.yml` (CONCERNS não bloqueante: SEC-RF98-01, SEC-RF98-02 e TEST-RF98-01 viram os itens 1, 2 e 3 da D-18).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** a do plano, 0,25 d (palpite, não medido); esta story não mediu esforço.
@@ -134,9 +134,9 @@ Parte B (fora desta story, D-23; condicionais, medidos só no protótipo): **MG*
 ## Tarefas (ordem TDD)
 
 **Parte A**
-- [ ] Aplicar o patch de "Texto exato das amostras (fixado pelo `@po`)" sem mudar byte (`git apply`), conferir sha256 e numstat (AC1) e rodar o arquivo isolado contra o script da base: 29 de 29.
-- [ ] Refazer Q7, Q8, Q9 e Q14 (textos exatos) em cópia `git archive` (AC2); registrar o caso que cada um derruba.
-- [ ] Conferir AC3 e AC4 por script; rodar o gate (AC5) e a varredura (AC11).
+- [x] Aplicar o patch de "Texto exato das amostras (fixado pelo `@po`)" sem mudar byte (`git apply`), conferir sha256 e numstat (AC1) e rodar o arquivo isolado contra o script da base: 29 de 29.
+- [x] Refazer Q7, Q8, Q9 e Q14 (textos exatos) em cópia `git archive` (AC2); registrar o caso que cada um derruba.
+- [x] Conferir AC3 e AC4 por script; rodar o gate (AC5) e a varredura (AC11).
 
 **Parte B: fora desta story (D-23).** Sem tarefa do `@dev` aqui. Se o dono autorizar, uma story nova parte daqui: amostras vermelhas dos itens escolhidos (1a, 1b, 1c, 2) contra o script da base, script editado só depois, arquivo de teste inteiro verde, e o que o dono aceitar escrito com o motivo dele.
 
@@ -178,6 +178,8 @@ Migrations append-only (1): nenhuma migration nem o manifesto tocados; as medida
 | `web/tests/unit/hook-migration-existente.test.ts` | 4 casos no fim do arquivo, só acrescentar (D2 do `@po`; patch fixado) | A |
 | `.claude/hooks/block-existing-migration-edit.cjs` | **não tocado nesta story** (parte B fora; D-23, depende do dono) | |
 | `docs/qa/gates/REL-FIX-123-*.yml` | `@qa` | |
+
+Conferido pelo `@dev`: `git diff --stat 484f2dd 1027280` lista só `web/tests/unit/hook-migration-existente.test.ts` (40 inserções); o commit seguinte toca só esta story; nenhum arquivo sob `.claude/` ou `.aiox-core/`.
 
 ## Decisões pedidas
 
@@ -341,9 +343,45 @@ PASS só se tudo abaixo vale na cabeça do `@dev`: (1) sha256 do arquivo de test
 - CI (Node 22.18.0), macOS e Windows; E2E; CodeRabbit; diagnóstico SYNAPSE.
 - Que as amostras não escrevem fora de `base`: conferido por leitura do patch e pelo `TMPDIR` próprio vazio depois; não houve rastreio de chamadas de sistema.
 
+## Dev Agent Record
+
+Dex (`@dev`), `develop-story` em modo YOLO, só a parte A. Worktree `wt-d18`, branch `local/d18`, cabeça de partida `484f2dd`. Node v22.23.5, git 2.43.0 (os do `@po`; não reconferidos por mim). Nada sob `.claude/` nem `.aiox-core/` editado.
+
+### Commits (locais, sem push)
+
+| Commit | O quê |
+|---|---|
+| `1027280` | `test(hook)`: o patch do `@po` aplicado com `git apply`, sem mudança de byte |
+| (o commit desta atualização da story) | `docs(story)`: tarefas, Dev Agent Record, File List, Change Log, Status InReview |
+
+### Medidas
+
+| Medida | Resultado |
+|---|---|
+| Patch extraído do bloco `diff` desta story × `po-d18-tools/amostras.diff` | `cmp` igual; sha256 `5275d82b781b380531132b06e1a33091ed541759d15b543366050dbfa02d43ef` nos dois; 48 linhas |
+| `git apply --check` e `git apply` no worktree | aplica sem erro |
+| Arquivo final | sha256 `2372abaa9b7c20407fcff0ff3efd186ff9253677fcb8ab554202dc0585b67807`, 326 linhas; `git diff --numstat`: 40 0 |
+| AC3 por script (Python, nomes `test('...')`) | 25 nomes antigos; 29 no total; os 25 primeiros iguais; o arquivo antigo é prefixo exato de bytes do novo; `skip`, `todo`, `only`: 0 |
+| AC4 | script `a89d9a092285...` e `settings.json` `ed462eca018c...` com o sha256 da base; `git diff --name-only 477e044 HEAD` sem `.claude/` nem `.aiox-core/` (0 linhas) |
+| Arquivo isolado no worktree (`node --experimental-strip-types --test tests/unit/hook-migration-existente.test.ts`, no `web/`) | 29 de 29, 0 fail |
+| Mutantes (cópia `git archive 1027280` em pasta de `mktemp -d`, mutante numa cópia do script dentro da cópia; script meu, `dev-d18.H8Y1t5/mut-dev.py`) | sem mutante: 25/25 (teste antigo) e 29/29 (com o patch). Q7: 25/25 e 28/29, cai só T-E8. Q8: 25/25 e 28/29, cai só T-E7. Q9: 25/25 e 28/29, cai só T-P10. Q14: 25/25 e 28/29, cai só T-E9. Q9b: 25/25 e 29/29 (equivalente, fora da lista). Script e teste da cópia restaurados ao sha256 original no fim |
+| `npm run lint` / `npm run typecheck` (raiz do worktree, link temporário de `node_modules`) | exit 0 / exit 0 |
+| `npm test` (raiz) | **2782** testes, 2782 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo, "Piso de cobertura: OK.", exit 0 (= 2778 + 4) |
+| `npm run check:migrations` | PASS, 46 arquivos ativos, exit 0 |
+| Link de `node_modules` | removido antes do commit da story; `git status --short` limpo |
+| Varredura de invisíveis (Cf, Zs fora de U+0020, CR) | arquivo de teste: 0; esta story: 0 |
+
+### Não conferido pelo `@dev`
+
+- CI (Node 22.18.0), macOS e Windows; E2E; CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE.
+- Mutantes pela suíte inteira (só pelo arquivo isolado, como pede o AC2).
+- Contagem sobre o `main` de hoje (`8cc1b12`): a branch não foi refeita; 2782 é sobre `477e044`.
+- Rastreio de chamadas de sistema das amostras (escrita só dentro de `base`): só por leitura do patch.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1.0 | Draft: medidas refeitas em `477e044`, opções por item, partes A e B, linhas D-18 e D-23 propostas | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10), só a parte A: Status Draft → Ready; parte B fora (D-23); patch das amostras fixado (sha256 final `2372abaa9b7c`, 40/0, 2778 + 4 = 2782 medido), lista fechada Q7, Q8, Q9, Q14 com texto exato, regra de parada do gate, caracterização dos itens 1 e 2 adiada, linhas D-18 e D-23 fixadas | Pax (`@po`) |
+| 2026-12-15 | 0.3.0 | Parte A implementada: patch aplicado sem mudança de byte (`1027280`; sha256 `2372abaa9b7c`, 40/0, 29 de 29), Q7, Q8, Q9 e Q14 mortos cada um no seu caso, gate 2782 verde; Status Ready → InReview | Dex (`@dev`) |

@@ -1,0 +1,281 @@
+schema: 1
+storyId: REL-FIX-098
+story: 'REL-FIX-098'
+title: 'Proteção real de migrations existentes e do núcleo do framework: hook de PreToolUse e deny rules em .claude/settings.json (camadas 1 e 2 da D-14)'
+verdict: CONCERNS
+gate: CONCERNS
+decision_for_orchestrator: >-
+  Iteração 0: CONCERNS sem retorno. Nenhum item da regra de parada do @po acionado: nenhuma frase falsa por execução,
+  nenhuma regressão contra o main, critério de pronto cumprido (settings.json byte a byte, textos letra a letra,
+  M1 a M25 mortos, AC10 respeitado), nenhuma falha aberta alcançável pelo script. Libera a mescla depois do CI do PR.
+  Fica a linha nova D-18 (resíduos low: links criados fora das ferramentas de edição, GIT_DIR no ambiente, ramos sem
+  amostra) e a AC11 pendente (D-14 "Implementada", não "Concluída").
+scope: technical
+iteration: 0
+status_reason: >-
+  Cabeça 53e940f sobre 010b040 (story validada) sobre origin/main d7eba56. Diff contra 010b040 só nos quatro arquivos
+  do AC10. .claude/settings.json igual byte a byte ao item (c). Cabeçalhos, 6 comentários de linha, 5 de grupo, R1 e
+  R2 iguais letra a letra; nenhum comentário a mais. Gate local verde: npm test 2705/2705 (arquivo novo 25/25),
+  "Piso de cobertura: OK.", lint 0, typecheck 0, check:migrations PASS (45). Os 25 mutantes da tabela mortos (refeitos
+  todos); 15 mutantes do @qa: 10 mortos, 2 equivalentes por leitura, 4 vivos não equivalentes, todos sobre ramos que o
+  script trata certo por sonda (cobertura, D-18). Ataque adversarial com 80 sondas (63 sintéticas em qa-d14/sondas.log, 17 no worktree real, num clone dele e de limite): nenhum código de saída diferente
+  de 0 emitido pelo script; três formas de burla novas que exigem um link criado antes por Bash ou fora do Claude Code
+  (fora do que o script promete ver) e uma por GIT_DIR no ambiente: D-18.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15'
+base: 010b040
+base_main: d7eba56
+head: 53e940f
+branch: 'local/d14 (worktree wt-d14; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  d0dac6a (teste vermelho), 7c5dbb7 (script e settings.json), 0471f61 (caso T-E1b), d8f98b1 (tipo do env),
+  53e940f (story InReview). Cadeia linear sobre 010b040.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só acrescenta QA Results e a linha do Change Log (motivo:
+  instrução da missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: >-
+    Leitura, git e gate local no worktree, com o link temporário web/node_modules (removido antes do commit).
+  copias: >-
+    git archive de 53e940f em /tmp/claude-0/s/944647417887/scratchpad/qa-d14/copia (sondas e mutantes) e de d7eba56
+    em qa-d14/base (contagem da base). Node v22.23.5, git 2.43.0. Harness do @qa: qa-d14/sondas/sonda.sh (sondas) e
+    qa-d14/sondas/mutantes.py (troca de texto que acusa trecho não encontrado; arquivo isolado
+    node --experimental-strip-types --test tests/unit/hook-migration-existente.test.ts no web/ da cópia, uma cópia por
+    mutante). Logs: qa-d14/sondas.log, qa-d14/mutantes.log, qa-d14/test.log, qa-d14/base-test.log.
+
+diff_scope: >-
+  git diff --name-only 010b040 53e940f e d7eba56 53e940f: .claude/hooks/block-existing-migration-edit.cjs,
+  .claude/settings.json, web/tests/unit/hook-migration-existente.test.ts e a story; nada em .claude/CLAUDE.md,
+  .aiox-core/, supabase/, .github/, web/src. Numstat contra 010b040: 122 0, 22 (settings), 286 0, story 84.
+  settings.json: só o hook do item (c) ligado; enforce-git-push-authority.cjs e synapse-engine.cjs seguem sem registro.
+
+gates_run_by_qa:
+  test: 'worktree 53e940f: Testes unitários 137 arquivos; tests 2705, pass 2705, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."; exit 0.'
+  test_base_d7eba56: 'cópia git archive de d7eba56: tests 2680, pass 2680, fail 0, skipped 0; "Piso de cobertura: OK."; exit 0. Cabeça = base + 25.'
+  arquivo_isolado: '25/25 na cópia da cabeça (linha M0 do mutantes.log).'
+  lint: 'exit 0 (npm run lint da raiz; eslint src/ scripts/ tests/ cobre o teste novo).'
+  typecheck: 'exit 0 (npm run typecheck da raiz).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  cobertura: 'run-unit-tests.mjs usa --test-coverage-include=src/** (web/scripts/run-unit-tests.mjs:46): a frase "Não conta para a cobertura: o script fica fora de src/." é verdadeira.'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020, e CR: 0 no script, no teste, no settings.json e na story.'
+
+texto_exato:
+  settings_json: 'Igual byte a byte ao bloco json do item (c) extraído da story (comparação de strings em Python: True).'
+  script: >-
+    Começa com "#!/usr/bin/env node", "'use strict';", linha em branco e o cabeçalho fixado (startswith: True). Os 6
+    comentários de linha aparecem uma vez cada, na linha acima do trecho indicado (:68 acima de P5/P6, :82 acima de P7,
+    :85 acima de P8, :93 acima de P9, :105 acima da comparação de P10, :115 dentro do catch). 16 linhas de comentário
+    no total = 10 do cabeçalho + 6. R1 e R2 iguais ao bloco text da story.
+  teste: >-
+    Cabeçalho fixado (startswith: True); os 5 comentários de grupo uma vez cada, acima do grupo; nenhum outro
+    comentário. R1 e R2 iguais. assert.equal sobre permissionDecisionReason.
+  modulos: 'Script: só node:fs, node:path, node:child_process e o binário git (AC7). Teste: só node:*.'
+
+frases_que_vao_para_o_main:
+  cabecalho_do_script:
+    - '"Recusa Write e Edit sobre migration que já existe em supabase/migrations/ na referência origin/main (em HEAD, quando o clone não tem origin/main)": verdadeira por execução no repositório temporário e no worktree real (wt-d14 e checkout principal: R1; clone sem origin/main: R1 em HEAD). As formas da D-18 passam por um link criado antes por Bash ou fora do Claude Code, que o mesmo cabeçalho declara não ver.'
+    - '"Migration nova, ou criada na branch e ainda fora da referência, passa": verdadeira (repositório temporário e clone do worktree com origin/main = d7eba56 e um commit de migration nova: passa).'
+    - '"Não vê Bash, NotebookEdit, MultiEdit nem edição fora do Claude Code": verdadeira (tool_name NotebookEdit e MultiEdit passam; Bash não chega ao matcher).'
+    - '"Falha fechada: todo erro vira negação emitida por este script, porque código de saída diferente de 0 e de 2 deixa a ação prosseguir": verdadeira por sonda; nenhum caso medido saiu com código diferente de 0 (stdin vazio, fechado, /dev/null, diretório, 200 MB, 600 MB além do limite de string do V8, aninhamento de 200 mil níveis, cwd do processo apagado, PATH sem git, GIT_DIR inválido, repositório sem commit, alvo dentro de .git).'
+    - '"Sem node no PATH o hook não roda e a ação prossegue (limite declarado na story)": limite, coerente com P4.'
+    - '"Só módulos nativos do Node e o binário git; nada de node_modules": verdadeira (leitura dos require; cópia sem node_modules funciona).'
+  comentarios_de_linha:
+    - '":68 Resolve .., barra invertida e links simbólicos pelo ancestral existente mais próximo.": verdadeira como descrição do código. O .. é resolvido por path.resolve antes do realpath; com um link de diretório antes do .. o resultado difere do sistema de arquivos (D-18, item 1). A frase não promete a resolução do sistema; não é frase falsa.'
+    - '":82 Alvo fora de supabase/migrations/ passa sem chamar o git.": verdadeira (T-P6 e T-P9 com PATH sem git passam; sonda docs com PATH sem git passa).'
+    - '":85 O git roda na raiz do repositório do alvo (worktree incluído)...": verdadeira (T-B7; worktree real wt-d14 em /tmp: R1; M19 morre).'
+    - '":93 Referência: origin/main; sem ela, HEAD; sem as duas, negação.": verdadeira por sonda (repositório sem commit: R2; origin/main apontando um blob: cai em HEAD e nega R1). O ramo "sem as duas" não tem teste (Q8 vivo, D-18).'
+    - '":105 Comparação sem diferenciar maiúsculas...": verdadeira (T-B3; sonda com só o nome em outra caixa e com .SQL: R1).'
+    - '":115 Toda exceção vira negação.": verdadeira (T-E1b; M23 e Q12 morrem).'
+  cabecalho_do_teste: 'Verdadeiro: repositórios em os.tmpdir() apagados no after; prova o script e o arquivo, não o Claude Code; cobertura só de src/.'
+  comentarios_de_grupo: 'Verdadeiros para os casos de cada grupo (os 25 verdes na cabeça; T-E1b está no grupo de falha fechada e nega com R2 e código 0).'
+  cenarios_da_D2: >-
+    1, 2, 3, 4, 5, 6, 8, 9 e 10 medidos com a decisão escrita (repositório temporário e worktree real); 7 é limite
+    declarado, mesma mecânica do 3 (alvo fora da referência lida passa); 11 é regra de processo. Tabela "Efeito na
+    própria entrega": migration nova, manifesto, docs/STATUS.md e scratchpad fora de repositório passam no worktree
+    real; migration do main nega no worktree e no checkout principal.
+  resultado: 'Nenhuma frase falsa por execução.'
+
+mutations:
+  tabela_da_story: >-
+    Os 25, refeitos todos pelo @qa (arquivo isolado, falhas/25). M0 0. M1 16 (T-D1, T-D4, T-D6, T-B1 a T-B7, T-E1 a
+    T-E6; T-E1b fica verde porque a versão do @qa só apaga a escrita do ramo normal e o catch ainda nega). M2 3 (T-D2,
+    T-D3, T-D5). M3 5 (T-D2, T-D3, T-D5, T-D6, T-B3). M4 1 (T-B1). M5 7 (T-D1, T-D4, T-D6, T-B4 a T-B7). M6 1 (T-B2).
+    M7 1 (T-B4). M8 1 (T-E1). M9 2 (T-E5, T-E6). M10 1 (T-P6). M11 a M16 1 cada (AC6). M17 1 (T-D3). M18 2 (T-D4,
+    T-D5). M19 9 (T-D1, T-D4, T-D6, T-B1, T-B2, T-B4 a T-B7). M20 3 (T-B4 a T-B6). M21 5 (T-B4 a T-B6, T-P6, T-P9).
+    M22 1 (T-B3). M23 1 (T-E1b). M24 1 (T-P8). M25 17 (todos os de negação). 25 de 25 mortos; iguais ao Dev Agent
+    Record nos testes que caem, salvo o M1 (diferença de implementação do mutante, explicada acima).
+  proprios_do_qa: >-
+    Q1 sem realpath do ancestral: morto (T-B4, T-B5). Q2 filtro só Edit: morto (T-D1, T-D6, T-E4 a T-E6). Q4 lista do
+    ls-tree dividida por LF em vez de NUL: morto (10). Q5 HEAD antes de origin/main: morto (T-D3). Q6 file_path vazio
+    passa: morto (T-E4). Q10 status do git ignorado: morto (T-D4). Q12 catch com process.exit(1): morto (T-E1b). Q13
+    timeout 60 no settings.json: morto (AC6). Q15 permissionDecision ask: morto (17). Q3 ls-tree sem -r: equivalente
+    neste repositório (supabase/migrations/ sem subpasta: 45 blobs em git ls-tree HEAD). Q11 lista aceita como objeto:
+    equivalente por leitura (lista sem tool_name ou com tool_input lista cai em R2 pelos testes seguintes de P2 e P4).
+    Vivos, não equivalentes (D-18, item 3): Q7 ls-tree que falha passa; Q8 sem origin/main e sem HEAD passa; Q9 P8
+    (canônico com /supabase/migrations/ e relativo fora do prefixo) nega com R1; Q14 tool_name que não é string passa.
+    Na cabeça, por sonda, os quatro ramos dão a decisão certa: R2 (repositório sem commit), R2 (tool_name número),
+    passa (supabase/migrations/ aninhada em web/); o Q7 não teve sonda que faça o ls-tree falhar depois do rev-parse.
+
+adversarial:
+  negam_r1: >-
+    caminho absoluto; .. relativo e absoluto; barra dupla; ./; barra invertida absoluta; barra final; caixa no
+    caminho todo, só no nome e só na extensão; link de arquivo, de link de arquivo, de diretório supabase/migrations,
+    de supabase/ e da raiz; relativo com cwd = supabase/; relativo sem cwd (process.cwd); cwd número; cwd inexistente;
+    chave duplicada (o último file_path e o último tool_name valem, como no JSON.parse do script); JSON com chaves
+    extras; JSON de 200 MB (655 ms); origin/main apontando um blob (cai em HEAD); worktree; sem origin/main com
+    migration em HEAD; worktree real e checkout principal.
+  negam_r2: >-
+    file_path ausente, null, objeto, lista; tool_input lista; tool_name ausente e número; stdin vazio, lista, string,
+    número, fechado, /dev/null, com BOM; 600 MB; aninhamento de 200 mil níveis; PATH sem git (node absoluto); GIT_DIR
+    inválido; alvo em supabase/migrations/ fora de repositório; repositório sem commit; alvo dentro de .git; cwd do
+    processo apagado com caminho relativo.
+  passam_e_devem_passar: >-
+    migration nova (nome com espaço e com Unicode), subpasta nova em supabase/migrations/, .txt novo, manifesto,
+    docs/, scratchpad fora de repositório, supabase/migrations/ aninhada em web/, migration criada na branch
+    (clone do worktree com origin/main = d7eba56), nova sem origin/main, tool_name edit (minúsculas), MultiEdit e
+    NotebookEdit (P2), NUL no caminho e arquivo usado como diretório (a escrita falha no sistema de arquivos).
+  passam_e_nao_deviam: >-
+    D-18: (a) link de diretório para supabase/migrations seguido de .. (fora/md/../migrations/<do main>): path.resolve
+    tira o .. antes do realpath e o alvo vira fora/migrations/...; o sistema de arquivos leva à migration (medido:
+    fs.readFileSync lê a migration). (b) link pendente para migration do main ausente do disco: existsSync falso,
+    alvo vira o próprio link; fs.writeFileSync cria a migration (medido). (c) link físico fora do repositório:
+    fs.writeFileSync muda a migration (medido). As três exigem um link criado antes, o que as ferramentas Write e
+    Edit não fazem (só Bash ou fora do Claude Code, limites declarados); se o Claude Code normaliza o file_path antes
+    do hook e da escrita: não conferido. (d) GIT_DIR no ambiente do hook apontando outro repositório válido: o
+    rev-parse devolve o diretório do alvo como raiz e a migration do main passa; o script não limpa GIT_* (o teste
+    limpa, divergência 5 do @dev).
+  falha_aberta: 'Nenhuma alcançável pelo script: todos os casos acima saíram com código 0. Fora do script: node fora do PATH (env sem node: 127) e estouro do timeout do hook (P4, declarados).'
+
+divergencias_do_dev:
+  d1_T_E1b: >-
+    Aceitável, sem decisão do @po. É teste a mais, sem comentário novo, no grupo cujo comentário ("cada ramo de erro
+    nega com a razão R2 e código de saída 0") vale para ele; a regra de parada só devolve por caso da tabela ausente,
+    não por caso a mais. O @qa confirma: T-E2, T-E3 e T-E4 não chegam ao catch (P2 e P4 retornam antes), o M23 só
+    morre pelo T-E1b e o catch é alcançável (EISDIR); declarar M23 equivalente seria falso. A linha M23 da tabela de
+    mutantes ("T-E2, T-E3 ou T-E4") fica contradita por execução, mas é instrução de teste, não afirmação sobre o
+    comportamento do script, e o Dev Agent Record registra a correção no mesmo arquivo (DOC-RF98-01, low).
+  d2_T_P6_sem_git: 'Coerente: P7 promete "passa sem chamar o git" e o nome do teste diz isso; com git o M10 seria invisível. A decisão escrita (passa) não muda.'
+  d3_M4_juncao: 'Coerente: os segmentos ausentes saem de path.resolve, já normalizados; juntar com / dá o mesmo caminho que path.join e mantém o M4 observável. Q1 e M4 morrem.'
+  d4_linhas_50_75_80_86: >-
+    Coerentes com a story, sem mudar comportamento prometido. :50 toSlash (path.sep por /) é a forma "com /" de P8 e
+    não faz nada em POSIX. :75 parent === existing → R2 só seria alcançável sem raiz existente (unidade inexistente no
+    Windows), e nega: lado fechado, coberto pela R2 ("erro interno"). :80 ver d3. :86 git -C no realpath do ancestral
+    (ou no diretório dele) é a leitura consistente de P6 + P8 (P8 usa o canônico, que é realpath); sem isso T-B4 cai
+    em R2 em vez de R1 (Q1 morre por T-B4 e T-B5). Nenhuma muda decisão da tabela da D2.
+  d5_env_do_teste: >-
+    Coerente para o determinismo do teste. Efeito colateral: esconde que o script herda GIT_* do ambiente (sonda
+    D-18 item d). Não é afrouxamento: nenhum caso da tabela depende de GIT_*.
+
+ac_trace:
+  AC1: 'OK. Byte a byte; dois Edit(/...), um bloco PreToolUse, matcher Write|Edit, um hook; sem allow nem Read.'
+  AC2: 'OK. T-D1, T-D4, T-D6, T-B1 a T-B7 com R1 e código 0; cenários 1, 4 e 6 medidos também no worktree real e no clone.'
+  AC3: 'OK. T-D2, T-D3, T-D5, T-P6 a T-P9; cenários 2, 3, 5, 9 e 10 medidos.'
+  AC4: 'OK. T-E1, T-E1b, T-E2 a T-E6 com R2 e código 0; nenhuma sonda saiu com código diferente de 0.'
+  AC5: 'OK. T-P9 com PATH sem git passa; M21 morre.'
+  AC6: 'OK. deepEqual do objeto inteiro e existsSync do script; M11 a M16 e Q13 morrem.'
+  AC7: 'OK. Só node: no script e no teste.'
+  AC8: 'OK. Comentários só os fixados, letra a letra.'
+  AC9: 'OK. Nenhum teste existente tocado (diff só acrescenta o arquivo novo); 2705 = base + 25; piso OK; lint, typecheck e check:migrations verdes.'
+  AC10: 'OK. Só os quatro arquivos (mais este gate, previsto na File List).'
+  AC11: 'AC11 pendente: tentativa na sessão seguinte. Não executável na sessão do @qa (a regra de parada não devolve por isso). A D-14 fica "Implementada", não "Concluída".'
+
+seven_checks:
+  1_codigo: 'OK. Script curto, sem dependência, P1 a P10 seguidos; todo git por spawnSync com timeout de 2000 ms; main inteiro em try/catch.'
+  2_testes: 'OK. 25 da tabela mortos; do @qa 10 mortos, 2 equivalentes, 4 vivos sobre ramos corretos por sonda (D-18).'
+  3_acs: 'OK. AC1 a AC10; AC11 pendente pela regra do @po.'
+  4_regressao: 'OK. 2705/2705, 0 fail; nenhum teste existente mudou.'
+  5_desempenho: 'Medido por sonda: JSON de 200 MB em 655 ms; até 4 chamadas de git de 2000 ms cada cabem no timeout de 10 s do hook. Custo por edição em repositório real não medido.'
+  6_seguranca: 'CONCERNS. Falha fechada confirmada no script; formas de burla por link criado fora das ferramentas de edição e por GIT_DIR no ambiente (D-18). Sem PII nas razões; sem segredo.'
+  7_documentacao: 'OK. Story com limites P1 a P8, perguntas ao dono e linhas propostas; DOC-RF98-01 (linha M23 da tabela) low.'
+
+issues:
+  - id: SEC-RF98-01
+    severity: low
+    category: security
+    owner: 'orquestrador (plano, linha nova D-18)'
+    blocking: false
+    finding: >-
+      Três formas de levar Write ou Edit a uma migration do main sem negação, todas dependentes de um link criado
+      antes (só Bash ou fora do Claude Code fazem isso): link de diretório seguido de .. (o .. é resolvido por
+      path.resolve antes do realpath), link pendente para migration do main ausente do disco (existsSync segue o link
+      e dá falso) e link físico. Efeito no sistema de arquivos medido com fs.readFileSync e fs.writeFileSync. Se o
+      Claude Code normaliza o file_path antes do hook e da escrita: não conferido. Nenhuma frase do main promete
+      cobrir edição precedida de Bash.
+    recommendation: 'D-18: resolver segmento a segmento com realpath (sem .. lexical antes dos links), tratar link pendente pelo destino (lstat/readlink) e decidir com o @po o link físico (nlink > 1 em supabase/migrations/), com amostra de cada forma.'
+  - id: SEC-RF98-02
+    severity: low
+    category: security
+    owner: 'orquestrador (plano, linha nova D-18)'
+    blocking: false
+    finding: >-
+      O script passa o ambiente inteiro ao git. Com GIT_DIR apontando outro repositório válido, rev-parse
+      --show-toplevel devolve o diretório do alvo, o relativo sai do prefixo e a migration do main passa (sonda). Com
+      GIT_DIR inválido nega (R2). Exige a variável no ambiente da sessão do Claude Code; não conferido se uma
+      ferramenta do agente consegue pô-la lá.
+    recommendation: 'D-18: remover GIT_* do env do spawnSync, com amostra.'
+  - id: TEST-RF98-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova D-18)'
+    blocking: false
+    finding: >-
+      Ramos sem amostra, corretos por sonda: sem origin/main e sem HEAD (Q8 vivo), ls-tree que falha (Q7 vivo),
+      tool_name que não é string (Q14 vivo), supabase/migrations/ aninhada fora da raiz (Q9 vivo). Os casos da
+      tabela do @po estão todos presentes; cobertura a mais, não iteração.
+    recommendation: 'D-18: amostras para os quatro ramos (repositório sem commit; tool_name número; web/supabase/migrations/<nome do main>; ls-tree com ref ilegível), com Q7, Q8, Q9 e Q14 mortos.'
+  - id: DOC-RF98-01
+    severity: low
+    category: docs
+    owner: 'nenhum (registro)'
+    blocking: false
+    finding: 'A linha M23 da tabela de mutantes diz T-E2, T-E3 ou T-E4; por execução só o T-E1b mata o M23 (o @dev registrou e corrigiu com o caso a mais). Instrução de teste, não frase sobre o script.'
+    recommendation: 'Nenhuma ação; o QA Results registra.'
+
+conditions:
+  - id: COND-RF98-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde com total = base do main no momento + 25 e "Piso de cobertura: OK."; diff do PR só nos quatro
+      arquivos do AC10 mais este gate. Se o main andou, rebasear e refazer o gate local.
+  - id: COND-RF98-02
+    owner: 'orquestrador / dono'
+    blocking: false
+    status: open
+    condition: >-
+      AC11 na sessão seguinte, aberta depois da mescla, com o registro das tentativas (Edit em constitution.md e em
+      .aiox-core/core/, Edit em migration do main, Write de migration nova descartável, Read dos mesmos). Até lá a
+      D-14 fica "Implementada" e a D-16 usa "está configurado para recusar".
+
+not_executed:
+  - 'AC11 (tentativa real numa sessão do Claude Code): não executado; o claude não foi rodado.'
+  - 'Comportamento do Claude Code: se normaliza o file_path antes do hook e da escrita (decide se SEC-RF98-01 é alcançável); se honra a negação; releitura do settings.json; subagentes; bypassPermissions.'
+  - 'macOS e Windows (P6): só Linux, Node v22.23.5, git 2.43.0. CI usa Node 22.18.0: não rodado.'
+  - 'Estouro do timeout do hook e node fora do PATH (P4): o script não alcança.'
+  - 'Mutantes medidos por arquivo isolado, não pela suíte inteira (a suíte foi rodada sem mutante).'
+  - 'check:predeploy: não rodado.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/d14 (COND-RF98-01).'
+  - 'Orquestrador: no fechamento, linha D-14 com closure_proposals.linha_d_14 e linhas novas D-15, D-16, D-17 e D-18.'
+  - 'Sessão seguinte: AC11 (COND-RF98-02).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. Base: "Texto proposto para o plano" da story.
+    Em linha_d_14, os marcadores <...> viraram {PR}, {merge} e {CI} e o resultado do gate; acrescentados aos limites
+    os links criados fora das ferramentas de edição e o GIT_DIR (D-18). D-15, D-16 e D-17 iguais à story. D-18 nova.
+    Cada uma: 6 colunas, 7 barras, uma linha física (conferido por script).
+  linha_d_14: |-
+    | D-14 | **Camadas 1 e 2 implementadas em 2026-12-15 (PR #{PR}, `{merge}`; CI do PR {CI}; story `REL-FIX-098`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, `docs/qa/gates/REL-FIX-098-protecao-real-de-migrations-existentes-e-do-nucleo-do-framework-hook-e-deny-rules.yml`; tentativa real de edição (AC11) pendente para a sessão seguinte).** Hook de `PreToolUse` `.claude/hooks/block-existing-migration-edit.cjs` recusa `Write` e `Edit` sobre migration que já existe em `origin/main` (em `HEAD` quando o clone não tem `origin/main`) e aceita migration nova ou criada na branch e ainda fora do `main`; deny rules `Edit(/.aiox-core/core/**)` e `Edit(/.aiox-core/constitution.md)` em `.claude/settings.json`; todo erro do script vira negação do próprio script; limites declarados na story (P1 a P8): `Bash`, `MultiEdit`, `NotebookEdit`, edição fora do Claude Code, `node` fora do `PATH`, `origin/main` desatualizada e `.aiox-core/` em worktrees fora da raiz do projeto; links criados antes por `Bash` e `GIT_DIR` no ambiente na D-18; rede de trás: `check:migrations` do CI. Medido pelo `@qa` na cabeça `53e940f`: `npm test` 2705/2705 (+25), "Piso de cobertura: OK.", `lint`, `typecheck` e `check:migrations` verdes; 25 de 25 mutantes da tabela mortos. Camada 3 passa para a D-15 e a frase do L4 para a D-16 (decisão do dono em 2026-12-15, origem D-10) | `@sm` `@po` `@dev` `@qa` | — | 0,5 d (palpite) | Edição de migration existente recusada e migration nova aceita, com teste; deny rules conferidas por tentativa de edição; `lint`, `typecheck` e `test` verdes |
+  linha_d_15: |-
+    | D-15 | Camada 3 da D-14: `CODEOWNERS` exigindo a revisão do dono em `supabase/migrations/`, `.aiox-core/core/`, `.aiox-core/constitution.md`, `.claude/settings.json` e `.claude/hooks/` (só tem efeito com a proteção da `main`, A-09; o ADR-002 proíbe inventar o identificador do responsável) | `@devops`; dono aprova | A-09 | 0,1 d (palpite) | `CODEOWNERS` no repositório com a lista de donos decidida pelo dono e conferido pelo `@devops` na proteção da `main` |
+  linha_d_16: |-
+    | D-16 | **[Dono]** Frase do item L4 do `.claude/CLAUDE.md` descreve o que existir depois da `REL-FIX-098` (texto proposto em "Perguntas para o dono" da story) | Dono autoriza; orquestrador aplica | D-14 (tentativa real registrada, AC11) | 0,05 d (palpite) | `CLAUDE.md` e `.claude/settings.json` dizem a mesma coisa |
+  linha_d_17: |-
+    | D-17 | Resíduos da `REL-FIX-098` (D-14), sem frase falsa: P1 deny rules não valem em worktrees fora da raiz do projeto; P2 `MultiEdit` e `NotebookEdit` fora do `matcher`; P3 `origin/main` desatualizada; P4 `node` fora do `PATH` e estouro do `timeout`; P5 `check:migrations` local sem base; P6 macOS e Windows não medidos; P7 releitura do `settings.json`, subagentes e `bypassPermissions` não conferidos. Baixa prioridade | `@po` prioriza; `@dev` `@qa` | D-14 | 0,25 d (palpite) | Cada pendência fechada por teste ou tentativa registrada, ou aceita pelo dono com motivo; `lint`, `typecheck` e `test` verdes |
+  linha_d_18: |-
+    | D-18 | Resíduos do gate da `REL-FIX-098` (D-14), sem frase falsa, medidos pelo `@qa` em cópia `git archive` de `53e940f`: (1) um link criado antes (só por `Bash` ou fora do Claude Code) leva `Write` ou `Edit` a uma migration do `main` sem negação: link de diretório seguido de `..` (`<link para supabase/migrations>/../migrations/<do main>`; `path.resolve` tira o `..` antes do `realpath`), link pendente para migration do `main` ausente do disco e link físico; o sistema de arquivos leva a escrita à migration (medido com `fs.writeFileSync`); se o Claude Code normaliza o `file_path` antes do hook e da escrita: não conferido; (2) `GIT_DIR` no ambiente do hook apontando outro repositório faz a migration do `main` passar (o script não limpa `GIT_*`); (3) ramos sem amostra, corretos por sonda: sem `origin/main` e sem `HEAD`, `ls-tree` que falha, `tool_name` que não é texto e `supabase/migrations/` aninhada fora da raiz (mutantes Q7, Q8, Q9 e Q14 do gate vivos). Baixa prioridade | `@po` prioriza; `@dev` `@qa` | D-14 | 0,25 d (palpite, não medido) | Cada forma do item 1 com amostra que nega ou aceita pelo dono com motivo; `GIT_*` fora do ambiente do `git` do script, com amostra; amostras dos quatro ramos do item 3 com Q7, Q8, Q9 e Q14 mortos; nenhum caso existente editado; `lint`, `typecheck` e `test` verdes |

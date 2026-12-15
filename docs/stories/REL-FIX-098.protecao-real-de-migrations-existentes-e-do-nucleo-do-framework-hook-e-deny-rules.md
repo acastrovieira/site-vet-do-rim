@@ -686,7 +686,18 @@ Linha de controle M0 (sem mutação): 25 testes, 0 falhas.
 
 ## QA Results
 
-(vazio)
+**Revisor:** Quinn (`@qa`) · **Data:** 2026-12-15 · **Cabeça:** `53e940f` sobre `010b040` (`origin/main` `d7eba56`) · **Gate:** `docs/qa/gates/REL-FIX-098-protecao-real-de-migrations-existentes-e-do-nucleo-do-framework-hook-e-deny-rules.yml`
+
+**Veredito: CONCERNS, sem retorno.** Nenhum item da regra de parada acionado: nenhuma frase falsa por execução, nenhuma regressão, critério de pronto cumprido, nenhuma falha aberta alcançável pelo script.
+
+- **Escopo:** diff contra `010b040` e contra `d7eba56` só nos quatro arquivos do AC10. `.claude/settings.json` igual byte a byte ao item (c); nenhum outro hook ligado.
+- **Gate local (cabeça):** `npm test` 2705/2705, "Piso de cobertura: OK."; base `d7eba56` medida em cópia: 2680/2680 (+25). `lint` 0, `typecheck` 0, `check:migrations` PASS (45 arquivos, 7 transições).
+- **Textos:** cabeçalhos, 6 comentários de linha, 5 de grupo, R1 e R2 letra a letra (comparação por script contra os blocos desta story); nenhum comentário a mais; 0 caractere invisível.
+- **Mutantes:** M1 a M25 refeitos todos, 25 mortos. Do `@qa`: 15, com 10 mortos, 2 equivalentes (Q3, Q11) e 4 vivos sobre ramos que o script decide certo por sonda (Q7, Q8, Q9, Q14; linha D-18).
+- **Ataque:** 80 sondas. Nenhum código de saída diferente de 0 vindo do script (stdin vazio, fechado, diretório, 600 MB, aninhamento profundo, `cwd` apagado, `PATH` sem `git`, repositório sem commit). Cenários 1 a 6, 8, 9 e 10 da D2 e a tabela "Efeito na própria entrega" conferidos também no worktree real e num clone dele.
+- **Achados (todos low, linha D-18):** SEC-RF98-01: um link criado antes (só `Bash` ou fora do Claude Code) leva a escrita a uma migration do `main` sem negação. São três formas: link de diretório seguido de `..`, link pendente e link físico. Se o Claude Code normaliza o `file_path`: não conferido. SEC-RF98-02: `GIT_DIR` no ambiente apontando outro repositório faz a migration passar. TEST-RF98-01: ramos sem amostra. DOC-RF98-01: a linha M23 da tabela de mutantes cita T-E2 a T-E4, e só o T-E1b mata o M23.
+- **Divergências do `@dev`:** as 5 aceitas. T-E1b é teste a mais, sem comentário novo e sem decisão do `@po`. As linhas `:50`, `:75`, `:80` e `:86` são coerentes com P5 a P8 e não mudam decisão da D2.
+- **AC11 pendente: tentativa na sessão seguinte.** A D-14 fica "Implementada", não "Concluída".
 
 ## Change Log
 
@@ -695,3 +706,4 @@ Linha de controle M0 (sem mutação): 25 testes, 0 falhas.
 | 2026-12-15 | Draft redigido pelo `@sm` sobre `d7eba56` (`local/d14`). Sem execução de comportamento do Claude Code; formato oficial em aberto (D1). |
 | 2026-12-15 | Validated GO (8/10) — Status: Draft → Ready. `@po`: D1 a D8 decididas (D1 pelos fatos da documentação oficial conferidos pelo orquestrador); fato do manifesto corrigido (7 transições, não 0); ACs, mutantes (25), tarefas e File List reescritos; teste fora de `guardrails/`; textos exatos, regra de parada, pendências P1 a P8, perguntas para o dono e linhas D-14 a D-17 propostas. |
 | 2026-12-15 | `@dev`: T1 a T7 feitos (TDD: teste vermelho em `d0dac6a`, script e `settings.json` em `7c5dbb7`, T-E1b em `0471f61`, tipo do `env` em `d8f98b1`). 25 de 25 mutantes mortos; suíte 2705, piso OK; lint, typecheck e `check:migrations` verdes. Caso a mais T-E1b para o M23 (Dev Agent Record, divergência 1). Status: Ready → InProgress → InReview. |
+| 2026-12-15 | `@qa`: gate CONCERNS sem retorno (`docs/qa/gates/REL-FIX-098-protecao-real-de-migrations-existentes-e-do-nucleo-do-framework-hook-e-deny-rules.yml`); 2705/2705 (base 2680), 25 de 25 mutantes mortos; resíduos low na linha proposta D-18; AC11 pendente. Status segue InReview. |

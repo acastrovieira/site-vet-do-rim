@@ -246,3 +246,24 @@ closure_proposals:
     | B-167 | **[Dono]** Remoção física de `public.exam_result_items` e de `public`/`private.populate_exam_result_items(uuid)` (ADR-005 §4, `docs/architecture/ADR-005-exam-result-items-destino.md:35-44`), só com confirmação escrita do dono (Pergunta 4 da `REL-FIX-107`): conferência somente leitura de que nada chama, `count(*)`, backup lógico fora do Supabase, migration nova com `DROP` e rollback por restauração; guardrails que citam a tabela ou a função (T-06 em `referencias-clinicas.test.ts:301-312`, `sprint0_security_forward_test.sql`, `tenancy_negative_test.sql`, `staging-audit-safety.test.ts:103`, `sql-e-migrations.test.ts:395-420`) mudam por decisão citada, editados e não apagados | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na confirmação e na aplicação | B-137 | não estimado | confirmação escrita do dono; runbook com backup e rollback; pgTAP e guardrails ajustados com a decisão citada; nada aplicado sem confirmação |
   linha_b_160: |-
     | B-160 | Depois da `REL-FIX-107` (B-137), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml`), medidos num Postgres 16 local descartável: (1) TEST-RF107-01: o caso (c) do pgTAP `supabase/tests/populate_exam_result_items_so_numeros_test.sql` confere o valor de só 3 dos 25 caminhos do `resultado_ia`; um mutante que troca o caminho de um parâmetro ausente da fixture (`alt_tgp` lendo o caminho de `ast_tgo`) passa 29/29; hoje os 25 caminhos estão iguais aos de `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:924-952` (comparados por script); (2) OBS-RF107-02: o RF-02 do runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md:109` manda parar se `ultima_gravacao` for "recente", sem critério escrito. Conserto candidato: (1) fixture com um número sintético distinto em cada um dos 25 caminhos e `results_eq` dos 25; (2) escrever a data de corte no RF-02 antes de o dono usar o runbook. Baixa prioridade | `@sm` `@po` `@data-engineer` `@qa` | B-137 | 0,05 d (palpite, não medido) | o mutante de caminho morre no caso (c); o critério do RF-02 escrito no runbook; nenhum teste existente afrouxado; pgTAP verde no CI; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 180
+  merge: '5a1a4ff'
+  ci: >-
+    CI do PR run `49568894917` (cabeça `690bbc2`), tentativa 1: 11 jobs success e 1 skipped, 2718 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49571063603` (`5a1a4ff`), tentativa 1, 11 jobs success e 1 skipped, 2718
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8571309430` success
+  achados: >-
+    COND-RF107-01 cumprida (rebase sobre f32e1c0; nenhum carimbo igual ou posterior a 20261216120000 no main;
+    check:migrations PASS com MIGRATION_BASE_REF no main, 46 arquivos). COND-RF107-02 cumprida: no CI do PR,
+    Database Contract success (pgTAP 18 arquivos, 559 testes, Result: PASS, arquivo novo ok; db lint e advisors
+    sem falha), Database Types success e npm test = base do main (2718 em f32e1c0) + 0 com piso OK; o veredito
+    CONCERNS deixa de aguardar o CI. COND-RF107-03 segue ABERTA: a migration não foi aplicada em staging nem em
+    produção; aplicar exige o runbook e a confirmação explícita do dono. COND-RF107-04: o dono não respondeu às
+    Perguntas 1 e 2 antes do merge. Story Done no repositório; sobras nas linhas B-160, B-166 e B-167. O mesmo
+    PR levou o registro de pós-merge do PR #179 e a 11ª ocorrência na B-26.

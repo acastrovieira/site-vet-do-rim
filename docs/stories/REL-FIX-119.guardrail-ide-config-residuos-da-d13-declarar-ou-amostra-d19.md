@@ -494,6 +494,26 @@ Base: 4 vivos (M4, M4b, M8, M9); cabeça: 17 de 17 mortos; nenhum morto na base 
 
 - Trailer dos commits → o do lembrete do sistema (`Claude Opus 5.5`), aceito pelo orquestrador (razão: o pedido diz que esse trailer é aceito; o de `regras-comuns.md` cita outro modelo).
 
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-15. Gate: `docs/qa/gates/REL-FIX-119-guardrail-ide-config-residuos-da-d13-declarar-ou-amostra-d19.yml`. **Decisão: FAIL (NEEDS_WORK), iteração 1 de 2, volta ao `@po` (texto).** Cabeça revisada `753088f`, base `09dc1a6`. Sondas e mutantes com scripts próprios em cópias `git archive` (`/tmp/claude-0/s/944647417887/scratchpad/qa-d19/`), Node v22.23.5. A tarefa T1 (sondas da AC2) foi feita pelo `@qa` com grade própria, não com as sondas do `@po`.
+
+**Confere (regra de parada, itens 1, 2 e 4 a 7):**
+
+- sha256 do guardrail `ffa83829...fad4c`, 560 linhas, numstat 48 e 14; o bloco `diff` desta story é igual a `po-d19/final.diff` e, aplicado à base, dá o mesmo arquivo.
+- Código sem comentários (`createPrinter({ removeComments: true })`): o da base é prefixo exato do da cabeça e o resto é só o teste `REL-FIX-119`; 8 nomes antigos na mesma ordem.
+- Arquivo 9 de 9 (base 8 de 8). `npm run lint` 0, `npm run typecheck` 0, `npm test` 2756 pass, 0 fail, 0 skipped, "Piso de cobertura: OK." (base medida: 2755), `npm run check:migrations` 0 (46 ativos), `guardrails-sem-import` 3 de 3. Só o guardrail e esta story mudam.
+- Lista fechada: 17 de 17 mutantes mortos na cabeça; M4, M4b, M8 e M9 vivos na base e mortos só pelo `REL-FIX-119`; nenhum morto na base revive.
+
+**Frases (item 3):** S2 522 de 522; S3 23568 de 23568 com linha e 2640 de 2640 sem linha; S4 7254 de 7254 iguais ao espaço, 198 de 198 numa linha e 4320 de 4320 na regra do fecho; S5 7 de 7; S6 recorte 240 formas (144 passam, 96 reprovam só nas 16 linhas de `readBoolean`) e arquivo real 1176 (1080 e 96, as mesmas 16); S7 sem "546" nem "334"; S8 23328 formas, 0 passaram, e o corpo do alvo 112 de 112. LF e CRLF iguais em todas.
+
+**Achados:**
+
+- **QA-RF119-01 (bloqueante pela regra de parada; impacto low):** S1 é falsa no domínio que diz, porque não restringe o miolo. Com o miolo das grades vale (88 de 88 com um espaço; 792 de 792 com os 9 separadores). Com o miolo do `{` com chaves entre aspas, no estilo JSON (`"vscode": false,`), 0 de 33 formas dão "o mesmo que com o miolo mais fundo": dão o bloco de cima e a primeira linha do miolo. O `js-yaml` lê essa forma. Com o miolo do `[` em `chave: valor`, a mensagem é a do bloco que falta. Nada passa. A proposta medida está no gate (regra "o miolo é lido como filho do bloco de cima", 15840 de 15840), e o item (1) da linha D-19 precisa mudar do mesmo modo.
+- **QA-RF119-02 (low, sem iteração):** 12 mutantes fora da lista fechada vivem na base e na cabeça. Dois deles (X6 e X20) são equivalentes por leitura. Nenhum revive por causa desta story. Eles viram a linha nova D-22 (texto no gate).
+
+**Não conferido:** CI e Node 22.18.0; `ide-sync` real; as grades do `@sm` e do `@po` (números próprios no gate); chave do miolo repetindo chave do bloco de cima; CodeRabbit (CLI só no WSL do dono).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -501,3 +521,4 @@ Base: 4 vivos (M4, M4b, M8, M9); cabeça: 17 de 17 mortos; nenhum morto na base 
 | 2026-12-15 | 0.1 | Draft: medição dos 8 pontos da D-19 e de "22144" em cópia da base `09dc1a6`, opções declarar x amostra por ponto com custo medido, mutantes M1 a M11 e F1 a F5, protótipo de amostras, contagem esperada, textos T1 a T8 e linhas D-22 e D-23 propostas | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D1 a D9 decididos; T3 do `@sm` reprovado (falso fora do domínio não dito) e trocado pela regra por grupos de colunas; texto exato fixado (S1 a S8 e teste novo `REL-FIX-119` com M8, M9 e M4), sha256 `ffa83829...fad4c`; lista fechada de 17 mutantes; regra de parada; linha D-19; sem D-22 e D-23 | Pax (`@po`) |
 | 2026-12-15 | 0.3.0 | Implementada: diff fixado do `@po` aplicado sem adaptação (sha256 `ffa83829...fad4c`, 560 linhas, 48/14, commit `37fd0f9`); 17 mutantes reproduzidos (base 4 vivos, cabeça 17 de 17 mortos); lint, typecheck, `npm test` 2756 com "Piso de cobertura: OK." e `check:migrations` verdes; Status: Ready → InReview | Dex (`@dev`) |
+| 2026-12-15 | 0.3.1 | Gate do `@qa`: FAIL (NEEDS_WORK), iteração 1 de 2, devolvida ao `@po` por QA-RF119-01 (frase S1 falsa no domínio que diz: miolo não restrito). O resto confere: sha256, AC3, S2 a S8, 17 de 17 mutantes, 2755 → 2756, lint, typecheck e `check:migrations` verdes. QA-RF119-02 (mutantes fora da lista vivos) vira proposta da linha D-22. Status mantido em InReview | Quinn (`@qa`) |

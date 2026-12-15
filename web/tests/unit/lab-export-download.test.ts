@@ -552,6 +552,14 @@ function cabecalhosExport(truncated: string | null, skipped: string | null) {
   return { get: (name: string) => headers.get(name.toLowerCase()) ?? null }
 }
 
+// REL-FIX-115 (B-170, achado OBS-RF111-01): os três itens com espaço nas pontas
+// ('total=250; limit=200 ' aqui; ' 3' e '3 ' em SKIPPED_INVALIDOS) só são inválidos
+// com cabeçalho sintético: o Map de cabecalhosExport e o de fakeResponse devolvem o
+// texto cru. Com Headers reais (Node v22.23.5) o valor chega aparado nas pontas
+// (espaço comum e TAB; NBSP não): ' 3 ' chega como '3' e gera o aviso. A rota nunca
+// manda espaço (truncationHeaders em web/src/app/api/lab/export/route.ts:224-227).
+// Os três ficam por defesa do módulo, que recusa o espaço quando ele chega.
+// Navegador não conferido (só o Node).
 const TRUNCATED_INVALIDOS: readonly string[] = [
   '',
   'total=250',
@@ -581,6 +589,7 @@ const SKIPPED_INVALIDOS: readonly string[] = [
   '1.5',
   '1e2',
   'abc',
+  // Só inválidos com cabeçalho sintético (ver o comentário acima de TRUNCATED_INVALIDOS).
   ' 3',
   '3 ',
   '9007199254740992',

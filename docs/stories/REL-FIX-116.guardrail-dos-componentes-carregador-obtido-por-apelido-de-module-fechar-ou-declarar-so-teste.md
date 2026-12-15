@@ -1,6 +1,6 @@
 # REL-FIX-116 — Guardrail dos componentes depois da `REL-FIX-106`: o carregador obtido por um apelido de `module` (`const m = module; m.require.bind(m)`) passa; declarar o limite no L10 (2) com duas amostras limpas (Opção B, decisão do `@po`) (só teste)
 
-**Status:** Ready (2026-12-15)
+**Status:** InReview (2026-12-15)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-173** de `docs/plano-conclusao-2026-12.md:223` (linha que começa com `| B-173 |`), aberta pelo gate e pela story da `REL-FIX-106` (B-141, ponto (1); `docs/stories/REL-FIX-106.guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.md`, seção "Tamanho", e `docs/qa/gates/REL-FIX-106-guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.yml`, `closure_proposals.linha_b_173`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido; a Opção B escolhida é menor: ver "Custo medido das duas opções").
@@ -204,8 +204,8 @@ Linhas novas, só **B-181** e **B-182**:
 ## Tarefas
 
 - [x] `@po` escolhe a opção (B), fixa o texto exato, os mutantes e a regra de parada, e tira da story o desenho da opção não escolhida (registrado na B-181).
-- [ ] `@dev` escreve primeiro as amostras `l7` e `l7b` e mede MB2 vivo na base sem elas e morto com elas; depois aplica o trecho do L10 (2) e o termo novo, e confere o SHA-256 fixado (AC5).
-- [ ] `@dev` mede MB1 a MB7 e roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; varre invisíveis; atualiza a File List.
+- [x] `@dev` escreve primeiro as amostras `l7` e `l7b` e mede MB2 vivo na base sem elas e morto com elas; depois aplica o trecho do L10 (2) e o termo novo, e confere o SHA-256 fixado (AC5).
+- [x] `@dev` mede MB1 a MB7 e roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; varre invisíveis; atualiza a File List.
 - [ ] Orquestrador refaz o `numstat` depois do rebase, se B-148 ou B-161 entrarem primeiro.
 
 ## Riscos
@@ -241,10 +241,28 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 ## File List
 
-Prevista:
+Prevista e realizada (`@dev`, `git diff --name-only bd946b2`):
 
-- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (`l7`, `l7b`, 1 trecho em `RF89_L10_TERMS` e 1 trecho no L10 (2); nenhum teste novo; numstat `6 2`)
+- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (`l7`, `l7b`, 1 trecho em `RF89_L10_TERMS` e 1 trecho no L10 (2); nenhum teste novo; numstat `6 2` sobre `bd946b2`; commit `ddb26ba`)
 - `docs/stories/REL-FIX-116.guardrail-dos-componentes-carregador-obtido-por-apelido-de-module-fechar-ou-declarar-so-teste.md` (esta story)
+
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-15, worktree `wt-b173`, branch `local/b173`, cabeça de partida `142a481`, base `bd946b2`, Node v22.23.5.
+
+**IDS:** ADAPT. Nenhum arquivo novo no repositório; o texto veio da própria story (seção "Texto fixado"). Script de aplicação próprio fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/dev-b173/tools/apply.py`): lê o bloco `text` e o bloco `diff` da story, aplica os hunks por troca exata (cada trecho antigo aparece 1 vez) e insere o trecho do L10 (2) depois de `Module.prototype.require.call), `. Story e arquivo sem NBSP nem outro invisível antes da aplicação (varredura Python: 0 e 0). Mutantes com o script do `@po` (`po-b173/tools/mut.py`, lido antes; só troca texto, roda o arquivo mais `guardrails-sem-import` e restaura).
+
+**Ordem pedida na tarefa (amostras primeiro):** cópia `git archive bd946b2` só com o hunk de `l7`/`l7b` (`dev-b173/samp`): MB2 1/45 (morto, `REL-FIX-089 AC3`); na cópia `base` sem as amostras MB2 0/45 (vivo). MB5, MB6 e MB7: 0/45 na base, 1/45 na `samp`.
+
+**Resultado (medido):**
+
+- SHA-256 do arquivo no worktree: `4ec446760ddaad8c65e93dc69c89a6c9f81c91fd89764d70ca9fb1a9c15d5754` (igual ao fixado); `git diff --numstat bd946b2`: `6 2`; `grep -c '^test('` 42; nomes dos 42 iguais e na mesma ordem (`diff` vazio contra a base); o trecho `const load = m.require.bind(m) e load(pacote) passam` aparece 2 vezes no arquivo (1 no L10 (2), 1 em `RF89_L10_TERMS`).
+- Arquivo mais `guardrails-sem-import` na cópia `dev-b173/head` (SHA igual): 45/45.
+- Mutantes (falhas/45), base `bd946b2` × cabeça: MB1 não se aplica × 1 (`REL-FIX-089 AC4`); MB2 0 × 1 (`AC3`); MB3 não se aplica × 1 (`AC4`); MB4 não se aplica × 1 (`AC4`); MB5 0 × 1 (`AC3`); MB6 0 × 1 (`AC3`); MB7 0 × 1 (`AC3`). Igual à tabela do `@po`. SHA-256 do arquivo da cópia igual depois do script.
+- Gate da raiz do worktree (link temporário para `node_modules`, removido antes do commit): `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, 2748 testes, 2748 pass, 0 fail, "Piso de cobertura: OK." (base `bd946b2` + 0); `npm run check:migrations` exit 0, "Migration integrity PASS: 46 active file(s)".
+- Invisíveis (Cf, Zs fora de U+0020, CR) no arquivo de teste e na story, depois das edições: 0 e 0.
+
+**Não conferido pelo `@dev`:** CI e Node 22.18.0; CodeRabbit (só no WSL do dono); a suíte no `main` de hoje (medido só sobre `bd946b2`); rebase sobre B-148/B-161; as sondas F-B a F-D (a1, a2, p1, n1, n2, n3) não foram refeitas pelo `@dev`, só os mutantes e a suíte; plantio em `src/components/zz/` e emissão CommonJS (do `@sm`/`@po`).
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -280,3 +298,4 @@ Prevista:
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-116`, item B-173 do plano, sobre `bd946b2`: Opção A (seguir o apelido, `numstat` 28 3, 12 mutantes mortos) e Opção B (declarar, `numstat` 6 2, 2 mutantes mortos, 1 vivo na base); suíte 2748 (base + 0) nas duas; sobreposição com B-148 e B-161; linhas B-181 e B-182 propostas | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (10/10) — Status: Draft → Ready. Decisão: Opção B (declarar); texto exato fixado (SHA-256 `4ec44676…5754`, numstat 6 2), mutantes MB1 a MB7 medidos, regra de parada (máx. 2 iterações, teto CONCERNS para linha nova), linhas B-173, B-181 e B-182 | Pax (`@po`) |
+| 2026-12-15 | 0.3.0 | Implementada pelo `@dev`: texto fixado aplicado por script a partir da story (SHA-256 `4ec44676…5754`, numstat 6 2, commit `ddb26ba`); MB1 a MB7 iguais à tabela; `lint`, `typecheck`, `test` (2748, "Piso de cobertura: OK.") e `check:migrations` verdes; 0 invisíveis — Status: Ready → InReview | Dex (`@dev`) |

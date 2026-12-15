@@ -1,6 +1,6 @@
 # REL-FIX-113 — Creatinina: fecha duas lacunas de teste da REL-FIX-108 (IRA com os dois campos errados; dígitos de outras escritas)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste (SDC), sem mudança de comportamento · **Data:** 2026-12-15
 **Origem:** itens (1) TEST-RF108-01 e (2) TEST-RF108-02 da linha **B-165** de `docs/plano-conclusao-2026-12.md:215` (linha que começa com `| B-165 |`), achados low do gate `docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml` (`issues`, cabeça `d5c94e1`). O item (3), OBS-RF108-01, **fica fora** desta story (seção "Fora de escopo").
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido).
@@ -73,11 +73,11 @@ Trava, com teste, duas propriedades da recusa de creatinina que hoje só valem p
 
 ## Tarefas
 
-- [ ] 1. Reconferir a base: `npm test` na raiz do worktree do `@dev` (esperado 2736 em `0926b9f`, ou o total do `main` no momento).
-- [ ] 2. Escrever `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts` com o **texto exato** da seção "Texto exato do teste (do `@po`)" (cabeçalho, comentários e os 3 títulos), importando só módulos que o teste da `REL-FIX-108` já importa. Os algarismos não ASCII ficam como escape (`\uff11`, `\u0661` etc.); conferir com `grep -P` ou Python que o arquivo não tem nenhum algarismo não ASCII literal.
-- [ ] 3. Confirmar que os testes passam sem mutante e que cada mutante (M-A, M-B) os faz falhar (AC5); registrar as contagens.
-- [ ] 4. Varrer os arquivos tocados por caracteres invisíveis (AC6).
-- [ ] 5. `lint`, `typecheck`, `test` (total e piso), `check:migrations`; preencher "Registro do `@dev`" e a File List real.
+- [x] 1. Reconferir a base: `npm test` na raiz do worktree do `@dev` (esperado 2736 em `0926b9f`, ou o total do `main` no momento).
+- [x] 2. Escrever `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts` com o **texto exato** da seção "Texto exato do teste (do `@po`)" (cabeçalho, comentários e os 3 títulos), importando só módulos que o teste da `REL-FIX-108` já importa. Os algarismos não ASCII ficam como escape (`\uff11`, `\u0661` etc.); conferir com `grep -P` ou Python que o arquivo não tem nenhum algarismo não ASCII literal.
+- [x] 3. Confirmar que os testes passam sem mutante e que cada mutante (M-A, M-B) os faz falhar (AC5); registrar as contagens.
+- [x] 4. Varrer os arquivos tocados por caracteres invisíveis (AC6).
+- [x] 5. `lint`, `typecheck`, `test` (total e piso), `check:migrations`; preencher "Registro do `@dev`" e a File List real.
 
 ## Riscos
 
@@ -335,9 +335,63 @@ Nenhuma bloqueia esta story; as duas são da B-175.
 - E2E (Playwright): sem relação, não rodado.
 - CodeRabbit: não rodado (CLI só no WSL do dono).
 
+## File List (real, do `@dev`)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts` | novo, 54 linhas, 3 testes (AC1 a AC3); SHA-256 `0a2f8d240c189bacf5aab128745b453706766241fbbd5d9c99404a62ac480d7d`, igual ao texto exato do `@po` |
+| `docs/stories/REL-FIX-113.creatinina-lacunas-de-teste-da-rel-fix-108-ira-dois-erros-e-digitos-nao-ascii.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
+
+Nenhum arquivo de `web/src/`, `supabase/`, `.github/` nem `.aiox-core/`; nenhum teste existente tocado.
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO. **Árvore:** worktree `wt-b165`, branch `local/b165`, cabeça de partida `6aafc94`. **Cópia de execução:** `git archive 6aafc94` em `.../scratchpad/dev165/base`, mais o arquivo novo, com `web/node_modules` por link só na cópia (nenhum link deixado no worktree).
+
+### Decisões (IDS)
+
+- **REUSE** do texto exato do `@po` (seção "Texto exato do teste"): o arquivo foi gravado com Python a partir das linhas do bloco `ts` desta story, para preservar os escapes `\uXXXX`. SHA-256 conferido igual ao fixado (`sha256sum`); 54 linhas (`wc -l`); nenhum algarismo não ASCII literal (Python, `isdigit()` com código acima de 127: nenhum).
+- Nenhum módulo novo: o teste importa só `decimal-input.ts`, `ira-form.ts` e `iris-staging.ts`, já importados pelos testes da `REL-FIX-108`.
+- Linhas citadas reconferidas na cabeça `6aafc94`: `ira-form.ts:62` (`if (prev.thousands) errors.prevCreat = CREATININE_UNIT_MESSAGE`) e `decimal-input.ts:51` (`/^\d*\.\d{3}$/`); `git diff --stat 0926b9f 6aafc94` mostra só esta story.
+
+### Gate (raiz da cópia, com o arquivo novo)
+
+| Comando | Resultado |
+|---|---|
+| `npm test` sem o arquivo novo (base, tarefa 1) | 2736 testes, 2736 pass, 0 fail, "Piso de cobertura: OK.", exit 0 |
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | 2739 testes, 2739 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo, "Piso de cobertura: OK.", exit 0 |
+| `npm run check:migrations` | "Migration integrity PASS: 46 active file(s)", exit 0 |
+
+### Mutantes da lista fechada (um de cada vez; "antigos" = os cinco arquivos citados, 36 testes; "novo" = o arquivo novo, 3 testes)
+
+| Mutante | Antigos | Novo | Resultado |
+|---|---|---|---|
+| controle (sem mutante) | 36 pass, 0 fail | 3 pass, 0 fail | — |
+| M-A | 36 pass, 0 fail | 2 pass, 1 fail (AC1) | morto |
+| M-A3 | 36 pass, 0 fail | 2 pass, 1 fail (AC1) | morto |
+| M-B | 36 pass, 0 fail | 1 pass, 2 fail (AC2, AC3) | morto |
+| M-B2 | 36 pass, 0 fail | 1 pass, 2 fail (AC2, AC3) | morto |
+| M-B3 | 36 pass, 0 fail | 1 pass, 2 fail (AC2, AC3) | morto |
+| M-B4 | 36 pass, 0 fail | 2 pass, 1 fail (AC2) | morto |
+| M-A2 (controle) | 35 pass, 1 fail | 1 pass, 2 fail (AC1, AC3) | morto |
+
+Igual à tabela do `@po`. Os fontes foram restaurados depois de cada mutante (`diff` contra `git show HEAD:` sem saída). M-B3 e M-B4 usaram as classes `[0-9\uFF10-\uFF19]` e `[0-9\u0660-\u0669]`; M-A2 inseriu a linha antes de `let prevCreat` (`ira-form.ts:57`).
+
+### Varredura e AC4
+
+- Caracteres invisíveis (Cf, Zs fora de U+0020, CR) nos dois arquivos tocados, com Python (`unicodedata.category`): 0 e 0.
+- `git diff 0926b9f -- web/src web/tests` mostra só o arquivo novo; nenhum `skip`, `todo` ou `only` no arquivo novo (`grep`).
+
+### Não conferido pelo `@dev`
+
+- Gate rodado na cópia `git archive`, não no worktree (regra da sessão); E2E (Playwright) não rodado; CodeRabbit não rodado (CLI só no WSL do dono).
+
 ## Change Log
 
 | Data | Mudança | Autor |
 |---|---|---|
 | 2026-12-15 | Draft criado a partir da linha B-165 e do gate da `REL-FIX-108`. | `@sm` (River) |
 | 2026-12-15 | 1.1.0. Validated GO (9/10). Status: Draft → Ready. Texto exato do teste (escapes; AC3 com resultado inteiro), lista fechada de 7 mutantes, regra de parada do `@qa`, item 3 movido para a linha nova B-175, atribuição da decisão do item 3 corrigida. | `@po` (Pax) |
+| 2026-12-15 | 1.2.0. Implementada: arquivo de teste novo igual ao texto exato (SHA-256 conferido), gate verde (2739 testes, piso OK), 7 mutantes da lista fechada mortos. Status: Ready → InReview. | `@dev` (Dex) |

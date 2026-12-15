@@ -263,8 +263,28 @@ test('POST /api/pets/[id]/obito: cota negada → 429 com Retry-After; contador i
   assert.equal(unavailableResponse.status, 503)
   const text = await unavailableResponse.text()
   assert.equal(JSON.parse(text).code, 'RATE_LIMIT_UNAVAILABLE')
+  // REL-FIX-097 (AC8): o texto que o modal do óbito mostra nesse caso.
+  assert.equal(JSON.parse(text).error, 'Não foi possível validar o limite da operação.')
   assertNoInternalDetail(text)
   assertNothingWritten(unavailable)
+})
+
+// REL-FIX-097 (AC8): a autorização indisponível também recusa antes de gravar,
+// sem consumir cota; o modal do óbito não trava nesse código.
+test('POST /api/pets/[id]/obito: autorização indisponível (profiles, clinic_memberships ou clinics) → 503 AUTHORIZATION_UNAVAILABLE com o texto da rota, sem cota nem escrita', async () => {
+  for (const table of ['profiles', 'clinic_memberships', 'clinics']) {
+    resetRouteTestState()
+    const ctx = setup({ tableErrors: { [table]: { code: '08006', message: 'connection failure' } } })
+    const response = await post()
+    assert.equal(response.status, 503, table)
+    const text = await response.text()
+    assert.equal(JSON.parse(text).code, 'AUTHORIZATION_UNAVAILABLE', table)
+    assert.equal(JSON.parse(text).error, 'Não foi possível validar a autorização', table)
+    assertNoInternalDetail(text, table)
+    assert.deepEqual(ctx.rateLimitCalls(), [], table)
+    assert.equal(ctx.user.fromCalls('pets').length, 0, table)
+    assertNothingWritten(ctx, table)
+  }
 })
 
 // ---------------------------------------------------------------------------

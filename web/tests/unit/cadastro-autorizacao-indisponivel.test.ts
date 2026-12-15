@@ -248,13 +248,16 @@ test('REL-FIX-046 AC5: inativar paciente libera a trava só para a recusa antes 
   assert.match(corpo, /getMutationErrorCopy\(result, 'paciente'\)/)
 })
 
-test('REL-FIX-046 AC6: óbito intocado (condição de hoje, sem o predicado novo)', () => {
+// REL-FIX-097 (B-116): editado por decisão do dono de 2026-12-15. Antes este
+// teste exigia a condição sem o predicado e proibia isMutationRefusedBeforeWrite
+// no óbito; agora exige a mesma forma do inativar, com o predicado uma só vez.
+test('REL-FIX-046 AC6 (editado pela REL-FIX-097, decisão do dono de 2026-12-15): óbito libera a trava só para a recusa antes de gravar (forma exata, com parênteses)', () => {
   const corpo = corpoDe(read(PET_ACTIONS), 'async function handleRegistrarObito', 'async function handleExcluirPet')
   assert.match(
     corpo,
-    /if \(isMutationOutcomeAmbiguous\(result\) \|\| result\.code === 'STATE_CONFLICT'\) \{\s*releaseMutation = false\s*setRequiresVerification\(true\)\s*router\.refresh\(\)/,
+    /if \(\(isMutationOutcomeAmbiguous\(result\) && !isMutationRefusedBeforeWrite\(result\)\) \|\| result\.code === 'STATE_CONFLICT'\) \{\s*releaseMutation = false\s*setRequiresVerification\(true\)\s*router\.refresh\(\)/,
   )
-  assert.doesNotMatch(corpo, /isMutationRefusedBeforeWrite/)
+  assert.strictEqual((corpo.match(/isMutationRefusedBeforeWrite/g) ?? []).length, 1)
 })
 
 // ---------------------------------------------------------------------------

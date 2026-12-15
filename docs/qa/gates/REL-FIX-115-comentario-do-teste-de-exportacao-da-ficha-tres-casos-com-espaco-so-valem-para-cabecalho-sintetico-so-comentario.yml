@@ -115,3 +115,21 @@ closure_proposals:
     {merge} e {CI} uma vez cada. Nenhuma linha nova (B-179 e B-180 não usadas).
   linha_b_170: |-
     | B-170 | **Implementada pela `REL-FIX-115`** (GO 9/10 do `@po` em 2026-12-15; PR {PR}, merge {merge}, CI {CI}): comentário de 9 linhas em `web/tests/unit/lab-export-download.test.ts` (8 acima de `TRUNCATED_INVALIDOS`, 1 em `SKIPPED_INVALIDOS`) dizendo que `' 3'`, `'3 '` e `'total=250; limit=200 '` só são inválidos com cabeçalho sintético (o `Map` de `cabecalhosExport` e de `fakeResponse`); medido pelo `@po` no Node v22.23.5: `Headers` real apara espaço comum e TAB nas pontas e não apara NBSP, e trocar o `Map` de qualquer um dos dois helpers por `Headers` derruba os dois testes `REL-FIX-111 AC2` de valores inválidos (31 de 33); só comentário (9 linhas adicionadas, 0 removidas, tokens iguais), `npm test` 2748 → 2748 (base + 0). Navegador não conferido (B-174). Texto anterior da linha: Achado low OBS-RF111-01 do gate do `@qa` da `REL-FIX-111` (B-78), só comentário de teste: com `Response` e `Headers` reais (Node v22.23.5) o valor do cabeçalho chega aparado, e `X-Export-Skipped` " 3 " vira "3" e gera o aviso; os casos " 3", "3 " e "total=250; limit=200 " do AC2 só são inválidos com o `Map` sintético de `web/tests/unit/lab-export-download.test.ts`. Sem risco (a rota nunca manda espaço, `route.ts:224-227`). Ação proposta: comentário no teste dizendo que esses três casos só valem para cabeçalho sintético. Navegador não conferido. Baixa prioridade | `@dev` `@qa` | B-78 | 0,05 d (palpite) | Comentário no teste sem mudar asserção; nenhum teste removido ou afrouxado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 188
+  merge: 'e57ef9e'
+  ci: >-
+    CI do PR run `49603921414` (cabeça `1951a44`), tentativa 1: 11 jobs success e 1 skipped, 2755 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49605959003` (`e57ef9e`), tentativa 1, 11 jobs success e 1 skipped, 2755
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; **deployment de Production não ocorreu**: o status `Vercel` do commit ficou
+    `failure` com a mensagem "Deployment rate limited — retry in 24 hours." (terceira retenção seguida, depois
+    dos PRs #186 e #187); a produção segue no deployment `8574180264` (`ddc6099`), e os PRs #186, #187 e #188 só
+    mudam teste e documento
+  achados: >-
+    Gate PASS sem iteração. CI do PR verde na primeira tentativa com a base do main (2755) + 0, piso OK. Story
+    Done; linha B-170 fechada. O mesmo PR levou o registro de pós-merge do PR #187.

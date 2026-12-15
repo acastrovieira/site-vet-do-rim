@@ -120,6 +120,35 @@ Os três pontos de leitura de creatinina passam a chamá-la: `iris-staging.ts:79
 
 Pontos para o `@ux-design-expert`: tamanho dentro do que o `Field` suporta (leitor de tela lê o erro; o resumo de erros do IRA junta as mensagens); mesma mensagem nos três campos ou rótulo por campo; se o texto nomeia o exemplo digitado (não: evita eco do valor). **Nenhum fator de conversão, valor de referência ou exemplo clínico entra no texto.**
 
+## Texto (`@ux-design-expert`)
+
+**Aprovado (2026-12-15), substitui M1 a M3. Um texto só, idêntico nos três campos** (IRIS "Creatinina sérica (mg/dL)", IRA "Creatinina sérica atual (mg/dL)" e IRA "Creatinina anterior (mg/dL)"):
+
+`Esse valor pode estar em µmol/L. Confira a unidade no laudo e informe o valor em mg/dL.`
+
+- Caracteres: "µ" é U+00B5 (MICRO SIGN), o mesmo que o código já exibe (`web/src/lib/lab/canonical-observation.ts:105`); espaços só U+0020; sem eco do valor digitado; termina com ponto. Atende o AC6: contém "mg/dL"; sem dígito, "converter", "fator", "×" ou "÷".
+- O `@dev` copia o texto acima byte a byte para a constante (AC6). Nenhuma outra string muda.
+
+**Por que este texto**
+
+1. **Diz o motivo sem afirmar o que o sistema não sabe.** "pode estar" (não "está"): "0.950" pode ser mg/dL legítimo.
+2. **Diz o que fazer, na ordem certa:** conferir a unidade no laudo e informar em mg/dL (as palavras da decisão do dono: "pedir o valor em mg/dL").
+3. **Sem dica de formato (M3 recusado), de propósito.** O leitor aceita `1,200` como 1,2 (story, tabela do "hoje"; regra só com ponto, Q2) e aceita `1.20` como 1,2. Qualquer dica de reescrita ("com vírgula decimal", "use até duas casas") ensinaria a quem tem 1200 µmol/L a passar pela recusa digitando `1,200` ou `1.20`, que é exatamente a leitura 1000 vezes menor que a decisão quer barrar. O preço: quem tem um "0.950" legítimo em mg/dL não recebe instrução de formato e precisa reescrever por conta própria (os placeholders já mostram vírgula: `IRISStagingModel.tsx:347` "Ex: 2,4", `IRACalculator.tsx:279` "Ex: 3,8", `IRACalculator.tsx:337` "Ex: 1,2"). Se o dono responder a Q1 com (b), a maior parte desse caso some; se responder a Q2 recusando também a vírgula, uma dica de formato volta a ser discutível (linha B-163).
+4. **Sem exemplo numérico:** nenhum número que pareça valor clínico (restrição do pedido e AC6).
+5. **Mesma mensagem nos três campos (D4 = uma):** o rótulo de cada `Field` já diz qual creatinina é, e o erro é lido depois do rótulo, pelo foco (`aria-describedby`, `web/src/lib/forms/field-a11y.ts:85-90`); repetir o nome do campo só alongaria. Por isso o texto diz "o valor", não "a creatinina".
+6. **Tamanho:** 87 caracteres, duas frases curtas; maior que as vizinhas (`iris-staging.ts:31` "Creatinina inválida (0–30 mg/dL)", `ira-form.ts:16` "Informe a creatinina sérica atual", `ira-form.ts:18` e `iris-staging.ts:38` "Resultado não é válido"), mas menor que a do lançamento manual para o mesmo caso (`manual-entry-input.ts:61-69`) e que a mensagem de classificação da IRA (`IRACalculator.tsx:253`). Em celular quebra em duas ou três linhas sob o campo; o `FieldError` já trata texto longo (ícone `shrink-0` ao lado de `<span>`, `web/src/components/ui/Field.tsx:89-98`).
+7. **Pontuação:** as vizinhas são uma frase só, sem ponto final; esta tem duas frases, então leva ponto nas duas (como a do lançamento manual, `manual-entry-input.ts:61-69`).
+
+**Como é exibida (sem mudança de componente, conferido por leitura)**
+
+- No campo: `FieldError` (`web/src/components/ui/Field.tsx:88-98`) com prefixo `sr-only` "Erro: ", ligado ao input por `aria-describedby` e `aria-invalid` (`web/src/lib/forms/field-a11y.ts:82-90`). Não é região viva; é lida no foco.
+- No resumo do topo: `FormErrorSummary` (`Field.tsx:201-214`, `role="status"`, `aria-live="polite"`) lista **só os rótulos** dos campos com erro (`errorSummaryText`, `field-a11y.ts:101-106`; `orderedErrorLabels`, `:109-114`), não a mensagem. Logo o tamanho do texto não pesa no resumo do IRA nem do IRIS (`IRACalculator.tsx:239`, `IRISStagingModel.tsx:240`). O `role="alert"` de `IRACalculator.tsx:355-358` é a mensagem de classificação, não erro de campo, e não é tocado.
+
+**Rótulo e ajuda do campo:** não mudam nesta story. Os rótulos já trazem "(mg/dL)" (`IRISStagingModel.tsx:42`, `IRACalculator.tsx:274`, `:335`) e os placeholders já mostram vírgula. Uma dica fixa como "Use o valor em mg/dL, como no laudo" seria texto novo fora da decisão do dono e do escopo; fica só como ideia, sem linha nova proposta (o rótulo já diz a unidade).
+
+`[AUTO-DECISION]` M2 ou M3? → nenhum dos dois literal: M2 com o passo "Confira a unidade no laudo" e sem a dica de vírgula de M3 (motivo: a dica de formato abre a brecha `1,200`/`1.20` para valor em µmol/L).
+`[AUTO-DECISION]` Uma mensagem ou uma por campo? → uma (motivo: o rótulo, lido antes do erro, já identifica o campo).
+
 ## Critérios de Aceitação
 
 (Tudo verificável por teste; "antes" = em `ae9b8ed`, onde o teste novo falha; "depois" = com a story, onde passa. Os testes novos vão em **arquivo novo** `web/tests/unit/rel-fix-108-creatinina-milhar.test.ts`; nenhum teste existente é editado.)
@@ -246,3 +275,4 @@ Linha nova **B-163** (B-165 não usada):
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-15 | `@sm` (River) | Rascunho (Draft) do item B-30, com o "hoje" medido por sonda em `ae9b8ed`, desenho A (função nova), texto M1 a M3 para o `@ux-design-expert`, perguntas Q1 a Q3 ao dono e linha B-163. |
+| 2026-12-15 | `@ux-design-expert` (Uma) | Seção "Texto (`@ux-design-expert`)": texto único aprovado para os três campos, `Esse valor pode estar em µmol/L. Confira a unidade no laudo e informe o valor em mg/dL.` (M2 com passo de conferência; dica de vírgula de M3 recusada por abrir a brecha `1,200`/`1.20`); rótulo e ajuda sem mudança. |

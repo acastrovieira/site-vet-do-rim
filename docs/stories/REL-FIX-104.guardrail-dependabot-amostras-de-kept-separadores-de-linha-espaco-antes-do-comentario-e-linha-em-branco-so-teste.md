@@ -1,6 +1,6 @@
 # REL-FIX-104 — Guardrail do `dependabot.yml` depois da `REL-FIX-096`: amostras de `kept` para U+0085, U+000B, U+000C, U+00A0 e linha em branco, e a frase de `analyze` que enumera as formas com amostra (só teste)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-145** de `docs/plano-conclusao-2026-12.md:195` (linha que começa com `| B-145 |`): sobras do gate da `REL-FIX-096` (`docs/qa/gates/REL-FIX-096-guardrail-dependabot-amostras-do-codigo-novo-da-082-so-teste.yml`: `TEST-RF96-01`, e K6, K7 e K8 declarados vivos na validação do `@po`). A linha junta dois pedidos: (a) amostras para quatro mutantes de `kept` e (b) o desenho B da B-127 (uma só função). **Corte decidido pelo `@po` (D1 e D2): entra (a) agora; (b) vai para a linha nova B-162.**
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano, palpite; mantida: um teste novo e uma frase de comentário).
@@ -212,11 +212,11 @@ A frase antiga de `analyze` **não é falsa hoje** (base): as formas que ela enu
 ## Tarefas (ordem TDD)
 
 - [x] `@po` fixa o diff, as frases F1 a F7 e o SHA-256 do arquivo resultante (D1 a D7).
-- [ ] `@dev` mede o vermelho: em cópia `git archive` da base, aplica cada mutante da tabela e confirma 0/31 (viva) nos dez.
-- [ ] `@dev` aplica o diff exato (`git apply` do arquivo da seção "Diff fixado", sem redigitar); confere SHA-256 `d8d309ac...4584`, numstat 36 e 2, 32/32 no arquivo.
-- [ ] `@dev` mede o verde: os dez mutantes caem (1/32 cada, no teste novo).
-- [ ] `@dev` roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; registra a contagem da suíte (base + 1).
-- [ ] `@dev` varre o arquivo por caracteres invisíveis literais (Cf, Zs fora do espaço comum, CR): 0.
+- [x] `@dev` mede o vermelho: em cópia `git archive` da base, aplica cada mutante da tabela e confirma 0/31 (viva) nos dez.
+- [x] `@dev` aplica o diff exato (`git apply` do arquivo da seção "Diff fixado", sem redigitar); confere SHA-256 `d8d309ac...4584`, numstat 36 e 2, 32/32 no arquivo.
+- [x] `@dev` mede o verde: os dez mutantes caem (1/32 cada, no teste novo).
+- [x] `@dev` roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; registra a contagem da suíte (base + 1).
+- [x] `@dev` varre o arquivo por caracteres invisíveis literais (Cf, Zs fora do espaço comum, CR): 0.
 
 ## Riscos
 
@@ -309,9 +309,34 @@ B-163 não foi usada.
 
 Resultado: **READY para o `@po`**, condicionado às decisões D1 a D7. Hash e contagens só de saída de comando desta sessão.
 
+## Dev Agent Record (`@dev`, Dex)
+
+**Onde:** worktree `wt-b145`, branch `local/b145`, cabeça inicial `ede0739` (árvore limpa). Cópias `git archive` fora da árvore em `/tmp/claude-0/s/944647417887/scratchpad/dev-b145/` (`base`: cabeça `ede0739`; `final`: a mesma cabeça com o arquivo de teste do diff), `web/node_modules` por link só nas cópias; a árvore não recebeu link. Node v22.23.5. Script de mutantes: `dev-b145/tools/mut.py` (troca exata, aborta se o "De" não casar uma vez; casou uma vez em todos).
+
+| Verificação | Resultado medido |
+|---|---|
+| Vermelho (base, arquivo) | K6, K7, K7f, K7v, K8, K8n, K8f, X5, X5b, X5c: 0/31 cada (vivos); E1 0/31, E3 0/31 |
+| Diff | SHA-256 `29866e9e5c3226ff673d6669827ee78e7d599e2eb81d8577ce0b65e3813cd836`; `git apply --check` e `git apply` sem erro |
+| Arquivo resultante | SHA-256 `d8d309acbd3d0aa0084e21a95a5c9d9886b8d2a37f674c91af2eec3d742e4584`; numstat 36 e 2; 32/32 |
+| Verde (com o diff, arquivo) | os dez mutantes: 1/32 cada, a falha no `REL-FIX-104 AC1`; E1 0/32 e E3 0/32 (vivos, como declara a F2) |
+| Nomes de `test(` | os 31 da base iguais e na mesma ordem; o 32º é o novo, no fim; nenhum `skip`, `todo` nem `only` acrescentado |
+| Suíte (`npm test` da raiz da cópia) | base 2705; com o diff 2706 (base + 1); 0 falhas, 0 cancelados, 0 pulados, 0 todo; "Piso de cobertura: OK." |
+| `lint`, `typecheck`, `check:migrations` (cópia `final`) | exit 0, exit 0, PASS (45) |
+| Invisíveis (Cf, Zs fora de U+0020, CR) | 0 literal no arquivo de teste e na story |
+
+**File List**
+
+- `web/tests/unit/guardrails/dependabot.test.ts` (diff fixado aplicado: um teste novo no fim; duas linhas do comentário de `analyze` viram três)
+- `docs/stories/REL-FIX-104.guardrail-dependabot-amostras-de-kept-separadores-de-linha-espaco-antes-do-comentario-e-linha-em-branco-so-teste.md` (Status, tarefas, este registro, Change Log)
+
+**Decisões do `@dev`:** nenhuma de escopo; diff aplicado sem redigitar (IDS: REUSE do diff fixado pelo `@po`).
+
+**Não conferido pelo `@dev`:** CI do PR; Node 22.18.0 do CI; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); total da suíte na ponta do `main` (medida só a base desta árvore); sonda das frases F1 a F7 (conferidas pelo `@po`; aqui só os mutantes, E1 e E3).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-145): corte (amostras agora, desenho B na B-162), quatro mutantes da linha reproduzidos vivos (0/31) mais seis irmãos, sete amostras que matam os dez (1/32), frases, regra de parada e decisões abertas | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 a D7 decididas; diff fixado (SHA-256 do arquivo `d8d309ac...4584`, do diff `29866e9e...d836`); F1 a F7 e tabela de mutantes reproduzidas por execução; título e cabeçalho do teste reescritos; regra de parada fixada; B-162 aberta | Pax (`@po`) |
+| 2026-12-15 | 0.3 | Status: Ready → InProgress → InReview. Diff fixado aplicado (SHA do arquivo `d8d309ac...4584`, numstat 36 e 2); dez mutantes 0/31 na base e 1/32 com o diff; E1 e E3 vivos (0/32); arquivo 32/32; suíte 2705 → 2706, "Piso de cobertura: OK."; lint, typecheck e check:migrations verdes | Dex (`@dev`) |

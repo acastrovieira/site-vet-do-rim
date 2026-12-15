@@ -1,6 +1,6 @@
 # REL-FIX-102 — Guardrails de workflow: fixar com fonte os falsos positivos da chave em outra grafia (`env:` e `name:` em duas linhas, resíduo da B-140) e a lista aninhada de três níveis (`- - - shell:`), só teste
 
-**Status:** Ready (2026-12-15, `@po`, GO 9/10; antes: Draft). O texto do comentário, a regra de parada e os textos do plano que valem são os de "Validação do `@po`", que prevalecem sobre os rascunhos do `@sm` abaixo.
+**Status:** InReview (2026-12-15, `@dev`; antes: Ready → InProgress → InReview; Ready em 2026-12-15 pelo `@po`, GO 9/10; antes: Draft). O texto do comentário, a regra de parada e os textos do plano que valem são os de "Validação do `@po`", que prevalecem sobre os rascunhos do `@sm` abaixo.
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Base da medição:** worktree `wt-b144`, branch `local/b144`, base `6860232` (`origin/main`; contém a `REL-FIX-092`). Último commit do arquivo de teste: `076348b`; o arquivo é o mesmo de `d7eba56` (a única diferença de `web/tests` entre as duas cabeças é outro arquivo, `hook-migration-existente.test.ts`). SHA-256 do `ci-workflows.test.ts` na base: `a80f729cd6e9ccbf4b864e15d56734aa5d9e23e9ef5e525680751570deed24fd`.
 **Origem:** item **B-144** de `docs/plano-conclusao-2026-12.md` (linha que começa com `| B-144 |`), **pontos (7) e (8)**. O ponto (8) (resíduo da B-140, `INFO-RF86-02` do gate da `REL-FIX-086`) vem da decisão do `@po` de 2026-12-15 ao cancelar a story `REL-FIX-100` (D1 (b), sem PR); o texto dele ainda **não está escrito no plano** (a linha B-144 de hoje termina no ponto (7)); o texto proposto está em "Texto proposto para o plano". A D7 da `REL-FIX-092` (manter a mensagem "chave de input") não é reaberta.
@@ -143,10 +143,10 @@ Medido na cópia com as três fontes e as dez linhas: `eslint` (`npm run lint`) 
 ## Tarefas (ordem TDD)
 
 - [x] `@po` fixa o texto do comentário e a regra de parada (2026-12-15).
-- [ ] `@dev` repete MC, MD e M2 na base e registra 745/745 (vivos) e M1 (morto, 4 vermelhos).
-- [ ] `@dev` acrescenta as três fontes (AC1 e AC2) e confere 748/748 e MC, MD e M2 mortos (1 vermelho cada).
-- [ ] `@dev` acrescenta o parágrafo de dez linhas (AC4) e roda `eslint` do arquivo.
-- [ ] `@dev` roda `lint`, `typecheck`, `test` da raiz, `check:migrations` e a varredura de caracteres invisíveis; confere 0 linha `-` e 13 linhas `+`.
+- [x] `@dev` repete MC, MD e M2 na base e registra 745/745 (vivos) e M1 (morto, 4 vermelhos).
+- [x] `@dev` acrescenta as três fontes (AC1 e AC2) e confere 748/748 e MC, MD e M2 mortos (1 vermelho cada).
+- [x] `@dev` acrescenta o parágrafo de dez linhas (AC4) e roda `eslint` do arquivo.
+- [x] `@dev` roda `lint`, `typecheck`, `test` da raiz, `check:migrations` e a varredura de caracteres invisíveis; confere 0 linha `-` e 13 linhas `+`.
 - [ ] `@qa` repete os quatro mutantes e confere AC5 e AC7.
 - [ ] Orquestrador aplica os textos do plano abaixo (linha B-144 reescrita, B-153 e B-154 novas, B-140 sem resíduo) no PR de registro.
 
@@ -219,9 +219,9 @@ Todas as linhas abaixo têm 7 barras (6 colunas, tabela B), uma linha física ca
 
 Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/` nem `.claude/CLAUDE.md`; migrations intactas. Sem PII (amostras sintéticas). Sem service role, sem cron, sem produção. Artigo IV (No Invention): cada AC rastreia a um ponto da linha B-144 ou à decisão do `@po` de 2026-12-15; números só de execução nas cópias; o que não foi conferido está declarado acima. Calculadoras e clínica: nenhum valor clínico envolvido.
 
-## File List (prevista)
+## File List
 
-- `web/tests/unit/guardrails/ci-workflows.test.ts` (3 fontes em `SOURCES_092`; 10 linhas de comentário após `:856`; 0 linha `-`)
+- `web/tests/unit/guardrails/ci-workflows.test.ts` (3 fontes em `SOURCES_092`; 10 linhas de comentário após `:856`; 0 linha `-`; entregue pelo `@dev`, SHA-256 `06fa9fb800ed103042d671a267fdb494df8085918173a56539b8aff71a6ce141`)
 - `docs/stories/REL-FIX-102.guardrails-de-workflow-fixam-falso-positivo-da-chave-em-outra-grafia-e-lista-aninhada-de-tres-niveis-so-teste.md` (esta story)
 
 ## Decisões abertas para o `@po`
@@ -360,9 +360,28 @@ Cada frase, por execução (tabela acima): **F1** as duas formas reprovam com `k
 - Os 7 workflows não foram reescritos para conferir falso positivo além do que os testes reais já medem (verdes na base e com as fontes).
 - Que a numeração B-153 e B-154 siga livre no plano no momento do registro (hoje o plano termina na B-152; nenhum worktree as usa como linha aplicada).
 
+## Registro do `@dev` (Dex, 2026-12-15)
+
+Cópia `git archive` de `961498c` em `.../scratchpad/dev-b144/x`, `web/node_modules` por link só na cópia (a árvore não recebeu link). Mutantes gerados com o `mut.py` do `@po` (cada "De" casou exatamente 1 vez).
+
+| Medida | Resultado |
+|---|---|
+| SHA-256 do arquivo na base | `a80f729cd6e9ccbf4b864e15d56734aa5d9e23e9ef5e525680751570deed24fd` (3117 linhas) |
+| Vermelho na base (TDD) | arquivo 745/745; MC, MD, M2 e M3 vivos, 745/745 cada; M1 morto, 4 vermelhos (as 4 `shell-lista-aninhada*`) |
+| Arquivo com as 3 fontes e o comentário | 748/748; SHA-256 `06fa9fb800ed103042d671a267fdb494df8085918173a56539b8aff71a6ce141`; 3130 linhas; `git diff --numstat`: `13 0`; blocos `856a857,866`, `2972a2983`, `2993a3005,3006` |
+| Texto | linhas 857 a 866 iguais às linhas do bloco "Texto exato do comentário"; fontes iguais, letra a letra, às do "Desenho" (comparação de linha inteira) |
+| MC / MD / M2 com as fontes | mortos, 1 vermelho cada, com os nomes previstos na tabela do `@po` |
+| M1 / M3 com as fontes | M1 morto, 5 vermelhos; M3 vivo, 748/748 (declarado, B-154) |
+| Suíte | base 2705/2705 e com as fontes 2708/2708 (base + 3), "Piso de cobertura: OK.", `exit 0` nas duas |
+| Gates | `npm run lint` 0; `npm run typecheck` 0; `check:migrations` PASS (45 arquivos) |
+| Varredura de invisíveis (arquivo de teste e story) | 0 Cf, 0 Zs fora de U+0020, 0 CR |
+
+Não conferido pelo `@dev`: CI, Node 22.18.0 do CI, `check:predeploy`, CodeRabbit (CLI só no WSL do dono), a suíte sobre o `main` de hoje e como o runner do GitHub Actions lê as formas.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-144): oito pontos reproduzidos ou declarados; corte (7) e (8) agora, (1)-(3) para a B-153 e (4)-(6) para a B-154; MC, MD e M2 vivos em 745/745 e mortos em 748/748; textos propostos para o plano | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Números do `@sm` refeitos por execução (745/745, 748/748, MC/MD/M2 vivos e mortos, suíte 2705 → 2708); "600/745" reproduzido; D1 a D6 decididas; texto do comentário reescrito (D6); regra de parada; AC4 e AC5 ajustados ("base + 3"); corrigidos `:2533-2548` e os códigos de erro do ponto (2); textos do plano do `@po` (B-144, B-153, B-154); fecho da B-140 = texto da `REL-FIX-100` | Pax (`@po`) |
+| 2026-12-15 | 0.3 | Implementada (Ready → InProgress → InReview): 3 fontes em `SOURCES_092` e 10 linhas de comentário após `:856`; `numstat` 13/0; SHA-256 `06fa9fb8…ce141`; arquivo 748/748; suíte 2705 → 2708; MC, MD e M2 vivos na base e mortos com as fontes (1 vermelho cada); M1 morto (5); M3 vivo (B-154) | Dex (`@dev`) |

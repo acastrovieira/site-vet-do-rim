@@ -1,6 +1,6 @@
 # REL-FIX-113 — Creatinina: fecha duas lacunas de teste da REL-FIX-108 (IRA com os dois campos errados; dígitos de outras escritas)
 
-**Status:** InReview
+**Status:** Done (2026-12-15; PR #185, `ddc6099`)
 **Tipo:** só teste (SDC), sem mudança de comportamento · **Data:** 2026-12-15
 **Origem:** itens (1) TEST-RF108-01 e (2) TEST-RF108-02 da linha **B-165** de `docs/plano-conclusao-2026-12.md:215` (linha que começa com `| B-165 |`), achados low do gate `docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml` (`issues`, cabeça `d5c94e1`). O item (3), OBS-RF108-01, **fica fora** desta story (seção "Fora de escopo").
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido).
@@ -414,3 +414,4 @@ Achados low, sem iteração: OBS-RF113-01 (a linha B-165 atual cita `IRACalculat
 | 2026-12-15 | 1.1.0. Validated GO (9/10). Status: Draft → Ready. Texto exato do teste (escapes; AC3 com resultado inteiro), lista fechada de 7 mutantes, regra de parada do `@qa`, item 3 movido para a linha nova B-175, atribuição da decisão do item 3 corrigida. | `@po` (Pax) |
 | 2026-12-15 | 1.2.0. Implementada: arquivo de teste novo igual ao texto exato (SHA-256 conferido), gate verde (2739 testes, piso OK), 7 mutantes da lista fechada mortos. Status: Ready → InReview. | `@dev` (Dex) |
 | 2026-12-15 | 1.3.0. Gate PASS, iteração 0: SHA-256 e diff conferidos, 7 mutantes da lista fechada reproduzidos e mortos, 2736 → 2739 com piso OK, `lint`, `typecheck` e `check:migrations` verdes; achados low OBS-RF113-01 e OBS-RF113-02; COND-RF113-01 (B-165 e B-175 no plano no mesmo PR); QA Results e gate `docs/qa/gates/REL-FIX-113-creatinina-lacunas-de-teste-da-rel-fix-108-ira-dois-erros-e-digitos-nao-ascii.yml` | `@qa` (Quinn) |
+| 2026-12-15 | Status: InReview → Done. PR #185 mesclado (`ddc6099`); CI do PR run `49590885024` (cabeça `ba78995`), tentativa 1: 11 jobs success e 1 skipped, 2751 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; CI do `main`, run `49592834217` (`ddc6099`), tentativa 1, 11 jobs success e 1 skipped, 2751 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; deployment de Production `8574180264` success. Total do CI do PR = base do `main` (2748) + 3. Sobra na linha B-175 do plano (pergunta ao dono) | Orquestrador |

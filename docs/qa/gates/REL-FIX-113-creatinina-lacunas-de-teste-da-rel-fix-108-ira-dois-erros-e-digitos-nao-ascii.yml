@@ -148,3 +148,19 @@ closure_proposals:
     | B-165 | Creatinina depois da `REL-FIX-108` (B-30), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml`). **Implementada pela REL-FIX-113** (PR {PR}, merge {merge}, CI {CI}), só teste, nos itens (1) TEST-RF108-01 (IRA com a creatinina atual e a anterior com erro ao mesmo tempo: os dois erros no mesmo envio) e (2) TEST-RF108-02 (algarismos de outras escritas, com ponto e três dígitos, seguem com o erro de hoje): arquivo novo `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts` com 3 testes, nenhum arquivo de `web/src/` muda; mutantes M-A e M-A3 (`ira-form.ts`) e M-B, M-B2, M-B3 e M-B4 (`decimal-input.ts`) vivos antes e mortos depois, medidos em cópia `git archive` de `c9ffad9` (`@po`) e de `7ffe819` (`@qa`); gate do `@qa` PASS sem iteração (`docs/qa/gates/REL-FIX-113-creatinina-lacunas-de-teste-da-rel-fix-108-ira-dois-erros-e-digitos-nao-ascii.yml`), 2736 → 2739 testes. Item (3) OBS-RF108-01 (a IRA não apaga o resultado antigo no envio com erro) **movido para a B-175** | `@sm` `@po` `@dev` `@qa` | B-30 (`REL-FIX-108`) | 0,1 d (palpite, não medido) | os seis mutantes morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes (base do `main` + 3, "Piso de cobertura: OK.") |
   linha_b_175: |-
     | B-175 | Calculadora de IRA, item (3) da B-165 (OBS-RF108-01 do gate da `REL-FIX-108`, anterior a ela): um envio com erro não apaga o resultado anterior (`web/src/components/ferramentas/IRACalculator.tsx:240` sai com `if (!values) return` antes do único `setResult`, `:249`; o `onChange` só tira o erro do campo, `:280` e `:338`), então o aviso de erro pode aparecer ao lado do grau calculado com o valor anterior (o número recusado nunca entra no cálculo); o IRIS já apaga o resultado a cada mudança (`invalidateResult`, `IRISStagingModel.tsx:205-209`). Mudança de comportamento da tela, não teste; hoje nenhum teste renderiza a `IRACalculator` (os que a citam leem o fonte). Lido no código, não medido em navegador. Posição do `@po` (REL-FIX-113, D-PO2): apagar pelo menos no envio com erro. **[Dono]** confirma e escolhe o momento (envio com erro ou mudança de campo, como no IRIS), ouvido o `@ux-design-expert`; depois o `@sm` cria a story. Baixa prioridade | `@po` `@ux-design-expert` `@sm` `@dev` `@qa` | B-30 (`REL-FIX-108`) | sem estimativa até a decisão | decisão do dono registrada; na IRA, envio com erro (ou mudança de campo, conforme a decisão) não deixa resultado anterior na tela, com teste que falha sem a correção; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 185
+  merge: 'ddc6099'
+  ci: >-
+    CI do PR run `49590885024` (cabeça `ba78995`), tentativa 1: 11 jobs success e 1 skipped, 2751 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49592834217` (`ddc6099`), tentativa 1, 11 jobs success e 1 skipped, 2751
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8574180264` success
+  achados: >-
+    Gate PASS sem iteração. COND-RF113-01 cumprida: linhas B-165 e B-175 no plano no mesmo PR; CI do PR verde
+    com a base do main (2748) + 3, piso OK; web/src e testes existentes sem diff. Story Done; linha B-165
+    fechada; sobra na linha B-175. O mesmo PR levou o registro de pós-merge do PR #184.

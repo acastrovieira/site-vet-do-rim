@@ -457,3 +457,23 @@ Os cinco da lista fechada morrem, cada um só no teste do seu caso; o componente
 |---|---|
 | 2026-12-15 | Draft do `@sm` (River), a partir da linha B-171 e do gate da `REL-FIX-109`; quatro mutantes reproduzidos e teste esboçado em cópia `git archive` de `0926b9f` |
 | 2026-12-15 | `@po` (Pax): validação GO 9/10, Draft → Ready; citações de `transform-laudo-data.ts` corrigidas; sonda QCOL na lista fechada de mutantes; "Forma final do teste" com comentário do caso 4; pergunta ao dono (B-178); regra de parada do gate; linhas B-171 e B-178 propostas |
+| 2026-12-15 | `@dev` (Dex), registrado pelo `@qa` a pedido do orquestrador: teste novo `web/tests/unit/lab-evolucao-valor-sem-unidade-bordas.test.ts` igual à "Forma final" (`35be13f`); gate local, mutantes Q1, Q2, Q3, Q11 e QCOL e File List real no Dev Agent Record; Ready → InReview (`a1a3371`) |
+| 2026-12-15 | `@qa` (Quinn): gate PASS, iteração 0; teste igual byte a byte à "Forma final", 5 mutantes da lista fechada reproduzidos e mortos, 2736 → 2740 com piso OK, `lint`, `typecheck` e `check:migrations` verdes; achado low OBS-RF112-01; condições COND-RF112-01 (B-171 e B-178 no plano no mesmo PR) e COND-RF112-02 (resposta do dono antes do merge); QA Results e gate `docs/qa/gates/REL-FIX-112-tabela-evolutiva-quatro-casos-sem-teste-so-teste.yml` |
+
+## QA Results
+
+**Gate: PASS** (Quinn, `@qa`, 2026-12-15, iteração 0). Arquivo: `docs/qa/gates/REL-FIX-112-tabela-evolutiva-quatro-casos-sem-teste-so-teste.yml` (com `closure_proposals`: linha B-171 substituta e linha nova B-178).
+
+Conferido por execução própria na cabeça `a1a3371` (base `0926b9f`), em cópias `git archive` fora da árvore (`qa-b171/` do scratchpad, `web/node_modules` por link só nas cópias, Node v22.23.5), seguindo a regra de parada do `@po`. `[AUTO-DECISION]` A regra pede o gate "no worktree" → rodado em cópia de `a1a3371` (motivo: regra comum do orquestrador; árvore igual à do worktree, `git status --porcelain` 0 linha).
+
+| Verificação | Medido |
+|---|---|
+| Diff contra a base | `git diff --name-status 0926b9f HEAD`: 2 `A` (esta story, 459 inserções; o teste novo, 145), 0 deleção; `web/src`, `web/tests/unit/support`, `lab-evolucao-valor-sem-unidade.test.ts`, `supabase`, `.github`, `.aiox-core`, plano e STATUS: 0 linha; com o gate, 3 arquivos |
+| Arquivo novo | SHA-256 `13daa5b06fa462a1eed11618d99e02e3f7ad3ccc02ea6c97d136bd4eeb875d08`; `cmp` sem diferença com o bloco da "Forma final" (`:222-366` aqui; `:215-359` em `7c4efea`) e com a cópia do `@po`; 145 linhas; sem `.only`, `.skip`, `.todo` |
+| Mutantes (script próprio, um de cada vez; existente 12 / novo 4) | base 12/0 e 4/0; Q1 12/0, 3/1 (B-171 (1)); Q2 12/0, 3/1 (B-171 (2)); Q3 12/0, 3/1 (B-171 (3)); Q11 12/0, 3/1 (B-171 (4)); QCOL 12/0, 3/1 (B-171 (4)). Todos mortos, igual às tabelas do `@po` e do `@dev`; componente restaurado (`cmp` igual ao do worktree) |
+| AC8 | `lint` 0, `typecheck` 0, `check:migrations` 0 ("Migration integrity PASS: 46 active file(s)"); `npm test` cabeça 2740/2740/0 fail, base `0926b9f` 2736/2736/0 fail, "Piso de cobertura: OK." nos dois (base + 4) |
+| Invisíveis e PII | 0 (Cf, Zs fora de U+0020, CR) na story, no teste e no gate; sem PII (dados sintéticos) |
+
+Achado low, sem iteração: OBS-RF112-01 (o Dev Agent Record cita as linhas `215 a 359` da story, que valem para `7c4efea`; aqui o bloco está em `:222-366`; conteúdo igual). Condições: COND-RF112-01 (linhas B-171 e B-178 no plano no mesmo PR; CI com base do `main` + 4) e COND-RF112-02 (resposta do dono à pergunta 2 da B-54 ou à B-178 antes do merge: não mesclar, volta ao `@po`).
+
+**Não conferido pelo `@qa`:** mutantes fora da lista fechada e a sonda P1; navegador, leitor de tela e contraste (B-169, B-172); E2E; CI e Node do CI; `lint`, `typecheck` e `check:migrations` na base; suíte sobre `main` mais novo que `0926b9f`; laudos reais; CodeRabbit.

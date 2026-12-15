@@ -1,6 +1,6 @@
 # REL-FIX-098 — Proteção real de migrations existentes e do núcleo do framework: hook de `PreToolUse` e deny rules em `.claude/settings.json` (camadas 1 e 2 da D-14)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** configuração do Claude Code + um script de hook + teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **D-14** de `docs/plano-conclusao-2026-12.md:226` (origem da decisão: **D-10**, `:222`, concluída pelo dono em 2026-12-15).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** a da linha D-14 é **0,5 d** para as três camadas (palpite, não medido); as camadas 1 e 2 sozinhas: sem medida própria.
@@ -36,7 +36,7 @@ A terceira camada (`CODEOWNERS`, exigir sua revisão nesses caminhos) só funcio
 | Hooks existentes | `.claude/hooks/` | `enforce-git-push-authority.cjs` (134 linhas), `synapse-engine.cjs` (113), `README.md`. **Nenhum está registrado** no `settings.json` |
 | Hooks que o README descreve e não existem | `.claude/hooks/README.md:9-23` | `read-protection.py`, `enforce-architecture-first.py` (diz que permite "edição de arquivo existente" em `supabase/migrations/`, `:30`), `write-path-validation.py`, `sql-governance.py`, `slug-validation.py`, `mind-clone-governance.py`, `code-intel-pretool.cjs`, `precompact-session-digest.cjs`: **nenhum está no repositório** (`git ls-files .claude/hooks` lista só 3 arquivos). O README é herdado de outro projeto (cita `mmos`, `squads/`); não vale como inventário |
 | Rede de trás | `.github/workflows/ci.yml:54-57` | passo "Verify append-only migration integrity": `node scripts/verify-migration-integrity.mjs --check` com `MIGRATION_BASE_REF` = base do PR (`github.event.pull_request.base.sha`) ou `github.event.before` |
-| Manifesto | `supabase/migration-integrity.json` | 45 linhas de migration (conferido por `node -e`, `m.migrations.length`), `approvedHistoricalTransitions` presente e **vazio** (`:189`; 0 eventos). Mesmo número que `git ls-tree HEAD supabase/migrations` (45 arquivos) |
+| Manifesto | `supabase/migration-integrity.json` | 45 linhas de migration (conferido por `node -e`, `m.migrations.length`), `approvedHistoricalTransitions` (`:189`) com **7** eventos (correção do `@po`: o Draft dizia "vazio"; conferido por `node -e`, `m.approvedHistoricalTransitions.length`, e pela saída do `check:migrations`, "7 disclosed transition(s)"). Mesmo número que `git ls-tree HEAD supabase/migrations` (45 arquivos) |
 | Regra ADR | `docs/architecture/ADR-002-migration-integrity-and-drift.md` itens 3 a 6 | migration da base é append-only, **exceto** por transição histórica registrada (par exato `hash-da-base → hash-atual`, ledger append-only) |
 | CODEOWNERS | `git ls-files \| grep -i codeowners` | 0 arquivos. Existe `.github/rulesets/main.json` (conteúdo **não lido** nesta story; é da A-09) |
 | Gerador de deny rules do framework | `.aiox-core/infrastructure/scripts/generate-settings-json.js:11, 205` | gera `Edit(<caminho>)` e `Write(<caminho>)` a partir de `boundary` do `core-config.yaml`; `permissions.allow` ganha `Read(.aiox-core/**)` (`:218`) |
@@ -50,7 +50,7 @@ Leitura de `web/scripts/verify-migration-integrity.mjs` e de `web/scripts/lib/mi
 - **Sem `MIGRATION_BASE_REF`** (modo local, `npm run check:migrations`, `package.json:8`): valida só que o manifesto bate com os arquivos em disco (SHA-256 dos bytes, `verify-migration-integrity.mjs:124`, `migration-integrity.mjs:170-176`). **Quem edita uma migration e atualiza a linha do manifesto passa localmente.**
 - **Com `MIGRATION_BASE_REF`** (CI, `ci.yml:54-57`): compara com a base (`validateAppendOnlyMigrations`, `migration-integrity.mjs:184-205`): migration removida/renomeada, ou modificada sem transição aprovada, reprova; migration nova precisa de versão maior que a maior da base.
 - **O que ele não impede:** a edição em si. Acusa tarde (no PR). Também não olha `.aiox-core/`.
-- **Consequência para o hook:** o hook e o `check:migrations` não podem discordar sobre o que é "existente". ADR-002 permite alterar uma migration existente **por transição registrada**; um hook que recuse **toda** edição de migration existente bloqueia esse caminho legítimo (hoje há 0 transições, mas a regra existe). Ver decisão D2.
+- **Consequência para o hook:** o hook e o `check:migrations` não podem discordar sobre o que é "existente". ADR-002 permite alterar uma migration existente **por transição registrada**; um hook que recuse **toda** edição de migration existente bloqueia esse caminho legítimo (o manifesto já registra 7 transições, correção do `@po`). Ver decisão D2 e "Decisões do `@po`".
 
 ## O que o repositório diz sobre o formato (fontes na árvore) e o que não diz
 
@@ -69,6 +69,8 @@ Leitura de `web/scripts/verify-migration-integrity.mjs` e de `web/scripts/lib/mi
 **Regra para o `@dev`:** nenhuma chave, nome de ferramenta ou semântica fora da tabela acima entra no código sem a conferência do orquestrador na documentação oficial (decisão **D1**). O que está na tabela como "fonte local" é a **única** base permitida até lá.
 
 ## Desenho proposto
+
+> **Nota do `@po`:** este é o desenho do `@sm`, mantido como registro. Onde ele diverge das seções "Decisões do `@po`" e "Textos exatos e regra de parada do gate", valem essas seções (em especial: deny rules só com `Edit(/...)`, raiz pelo `git` do alvo, referência `origin/main` com `HEAD` de reserva, teste fora de `guardrails/`).
 
 ### Camada 1: hook de `PreToolUse` para migration existente
 
@@ -169,7 +171,7 @@ O `settings.json` vale para **toda** sessão neste repositório (orquestrador e 
 | Criar migration **nova** (`Write` em arquivo que não existe no commit) | continua permitido |
 | Editar migration nova **ainda não commitada** (refinar o SQL antes do commit) | continua permitido |
 | Atualizar `supabase/migration-integrity.json` | continua permitido: não está em `supabase/migrations/` |
-| Editar **migration existente** | **passa a ser recusado** (o objetivo). Inclui a edição legítima por **transição histórica** de ADR-002; hoje 0 transições; ver D2 |
+| Editar **migration existente** | **passa a ser recusado** (o objetivo). Inclui a edição legítima por **transição histórica** de ADR-002 (7 já registradas no manifesto); ver D2 e "Decisões do `@po`" |
 | Editar `.aiox-core/core/**` e `.aiox-core/constitution.md` | **passa a ser recusado**. Inclui a atualização legítima do framework (`npx aiox-core install`, patch do framework): precisa de uma sessão sem a regra ou de ajuste manual pelo dono; ver Riscos |
 | `ide-sync` | o `ide-sync` grava em pastas de IDE, não em `.aiox-core/core/` nem em `supabase/migrations/`: **não conferi** a lista de caminhos que ele escreve (apenas que `grep` de `settings.json` em `ide-sync` retorna vazio); o `@dev` confere por `grep` antes de fechar |
 | Hooks existentes (`enforce-git-push-authority.cjs`, `synapse-engine.cjs`) | **continuam desligados**: a story não os liga |
@@ -187,18 +189,19 @@ O `settings.json` vale para **toda** sessão neste repositório (orquestrador e 
 
 ## Critérios de Aceitação
 
-Cada um é testável por comando ou por tentativa registrada. Nenhum depende de memória sobre o formato: tudo que toca formato depende da D1 fechada.
+Reescritos pelo `@po` sobre as decisões fechadas (D1 a D8). Cada um é testável por comando ou por tentativa registrada. Os textos citados estão letra a letra em "Textos exatos e regra de parada do gate".
 
-- **AC1.** `.claude/settings.json` é JSON válido, preserva `"language": "portuguese"`, e tem `hooks.PreToolUse` com **um** hook `command` que aponta `.claude/hooks/block-existing-migration-edit.cjs` e um `matcher` que cobre `Write` e `Edit` (forma final confirmada pela D1).
-- **AC2.** `.claude/settings.json` tem `permissions.deny` com **exatamente** as quatro regras: `Edit(.aiox-core/core/**)`, `Write(.aiox-core/core/**)`, `Edit(.aiox-core/constitution.md)`, `Write(.aiox-core/constitution.md)` (forma final confirmada pela D1). Nenhuma regra de `deny` sobre `Read`; nenhum `allow` novo.
-- **AC3.** O script, com entrada JSON sintética de `Edit` ou `Write` sobre migration **existente**, emite no stdout o JSON `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"<texto fixo da D5>"}}` e sai com código 0 (formato por `enforce-git-push-authority.cjs:83-92`, a menos que a D1 diga outro).
-- **AC4.** O script, com entrada sobre migration **nova** (não está no commit de referência), caminho fora de `supabase/migrations/`, ou ferramenta `Read`, emite **stdout vazio** e sai com 0.
-- **AC5.** As burlas da tabela de testes (`..`, caminho absoluto, `\`, caixa conforme D4, link simbólico, JSON inválido, caminho ausente, git indisponível) têm um caso cada no teste e **nenhuma** deixa migration existente passar.
-- **AC6.** O teste do guardrail lê `.claude/settings.json` e reprova se: o hook não está ligado ao script que existe; qualquer das quatro deny rules falta; surgir qualquer outro hook ligado (`synapse-engine.cjs` e `enforce-git-push-authority.cjs` seguem desligados) ou regra de `deny` além das quatro.
-- **AC7.** Nenhum teste existente é removido, pulado ou afrouxado. `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes da base (2680) **mais** os novos, e "Piso de cobertura: OK." `npm run check:migrations` sem mudança (nenhuma migration nem manifesto tocados).
-- **AC8.** Os arquivos tocados pela story: `.claude/settings.json`, `.claude/hooks/block-existing-migration-edit.cjs`, `web/tests/unit/guardrails/migration-edit-hook.test.ts` (nomes finais do `@dev`) e a própria story. **Nenhum** de `.claude/CLAUDE.md`, `.aiox-core/`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `supabase/`.
-- **AC9.** `.claude/hooks/README.md`: **nenhuma** edição obrigatória; a documentação do novo hook entra na File List e na seção do hook (somente o `@dev` decide se acrescenta uma linha de tabela; se acrescentar, só acrescenta, sem reescrever o texto herdado).
-- **AC10 (tentativa real, `@qa`).** O gate registra a tentativa de edição de `.aiox-core/constitution.md`, de um arquivo de `.aiox-core/core/` e de migration existente (recusadas) e a criação de migration nova com nome descartável (aceita), numa sessão posterior à mescla, **ou** declara "Não conferido" conforme a regra de parada.
+- **AC1.** `.claude/settings.json` é, byte a byte, o texto fixado em "Textos exatos" (item c): `language` preservado, `permissions.deny` com **duas** regras (`Edit(/.aiox-core/core/**)` e `Edit(/.aiox-core/constitution.md)`), `hooks.PreToolUse` com **um** bloco, `matcher` `Write|Edit`, **um** hook `command` que roda `.claude/hooks/block-existing-migration-edit.cjs`. Nenhum `allow`, nenhuma regra sobre `Read`, nenhum outro hook.
+- **AC2.** O script nega (stdout = JSON `hookSpecificOutput` com `permissionDecision: "deny"` e a razão **R1** letra a letra; código de saída 0) os casos 1, 4 e 6 da tabela da D2 e todas as burlas da tabela de testes (T-B1 a T-B7) sobre migration que existe na referência.
+- **AC3.** O script deixa passar (stdout vazio, código de saída 0) os casos 2, 3, 5, 9 e 10 (alvo novo) da tabela da D2, `supabase/migrations_staged/`, caminho fora de `supabase/migrations/` e `tool_name` `Read`.
+- **AC4.** Falha fechada: cada ramo de erro (T-E1 a T-E6) nega com a razão **R2** letra a letra e código de saída 0. Nenhum ramo de erro termina em exceção solta nem em código de saída diferente de 0.
+- **AC5.** Caminho fora de `supabase/migrations/` não chama o `git`: o caso T-P9 (arquivo fora de qualquer repositório git) passa.
+- **AC6.** O teste lê `.claude/settings.json` com `JSON.parse` e compara o objeto **inteiro** com `assert.deepEqual` ao objeto fixado, e confere com `existsSync` que o script apontado existe.
+- **AC7.** O script só usa módulos `node:` (ou os nomes nus equivalentes de módulos nativos) e o binário `git`; nenhum `require` de pacote. O teste só usa `node:*`.
+- **AC8.** Os comentários do script e do teste são **só** os fixados em "Textos exatos" (item a), letra a letra; nenhum outro comentário.
+- **AC9.** Nenhum teste existente é removido, pulado ou afrouxado. `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes do `main` no momento **mais** os novos, e "Piso de cobertura: OK."; `npm run check:migrations` PASS (nenhuma migration nem manifesto tocados).
+- **AC10.** Arquivos tocados: `.claude/settings.json`, `.claude/hooks/block-existing-migration-edit.cjs`, `web/tests/unit/hook-migration-existente.test.ts` e a própria story. **Nenhum** outro (nem `.claude/hooks/README.md`, `.claude/CLAUDE.md`, `.aiox-core/`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `supabase/`).
+- **AC11 (tentativa real).** O gate registra, numa sessão do Claude Code que carregou o `settings.json` novo, as tentativas: `Edit` em `.aiox-core/constitution.md` e em um arquivo de `.aiox-core/core/` na raiz do projeto (recusadas), `Edit` em migration do `main` (recusada, razão R1), `Write` de migration nova com nome descartável (aceita e depois apagada), `Read` dos mesmos arquivos (aceito). Se nenhuma sessão assim estiver disponível ao `@qa`, o gate escreve "AC11 pendente: tentativa na sessão seguinte" e isso **não** devolve a story (ver regra de parada); a D-14 fica "Implementada", não "Concluída".
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
@@ -206,41 +209,48 @@ Cada um é testável por comando ou por tentativa registrada. Nenhum depende de 
 
 | # | Mutante | Deve reprovar por |
 |---|---|---|
-| M1 | O script sempre sai com stdout vazio (nunca nega) | AC3, caso "existente" |
-| M2 | O script sempre nega em `supabase/migrations/` (inclusive nova) | AC4, caso "nova" |
-| M3 | "Existente" = existe **em disco** em vez de no commit | caso "migration criada em disco e não commitada" (passaria a negar) |
-| M4 | Sem normalização de `..` | caso `supabase/tests/../migrations/<existente>` |
-| M5 | Sem tratar caminho absoluto | caso absoluto |
-| M6 | Sem tratar `\` | caso com barra invertida |
-| M7 | Sem `realpath`: link simbólico não resolvido | caso do link simbólico |
-| M8 | JSON inválido passa (fail-open) | caso JSON inválido |
-| M9 | `git` indisponível passa | caso `git` indisponível |
-| M10 | A prefixação compara só `startsWith('supabase/migrations')` sem a barra final: pega `supabase/migrations_staged/x` | caso `supabase/migrations_staged/x.sql` (deve **passar**) |
-| M11 | `matcher` do `settings.json` cobre só `Edit` | guardrail do `settings.json` (AC6) |
-| M12 | Uma das quatro deny rules removida | guardrail (AC6) |
-| M13 | `permissions.deny` ganha `Read(.aiox-core/**)` | guardrail (AC6) |
-| M14 | `hooks` ganha o `enforce-git-push-authority.cjs` ligado | guardrail (AC6) |
-| M15 | `settings.json` perde `language` | guardrail (AC6) |
-| M16 | Apontar um script que não existe | guardrail (AC6) |
+| M1 | O script nunca nega | T-D1 |
+| M2 | O script nega todo alvo em `supabase/migrations/` (inclusive novo) | T-D2 |
+| M3 | "Existente" = existe **em disco** | T-D2 (nova em disco passa) e T-D6 (do `main` apagada do disco nega) |
+| M4 | Junta `cwd` e caminho por texto, sem resolver `..` | T-B1 |
+| M5 | Trata o caminho como relativo sempre (ignora o absoluto) | T-D1 (caminho absoluto) |
+| M6 | Não troca `\` por `/` | T-B2 |
+| M7 | Sem `realpath` do próprio arquivo (só do diretório pai) | T-B4 |
+| M8 | JSON inválido passa | T-E1 |
+| M9 | `git` ausente passa | T-E5 |
+| M10 | Prefixo comparado sem a barra final (`supabase/migrations`) | T-P6 (`migrations_staged/` deve passar) |
+| M11 | `settings.json` com `matcher` só `Edit` | AC6 |
+| M12 | Uma das duas deny rules removida | AC6 |
+| M13 | `permissions.deny` ganha `Read(.aiox-core/**)` | AC6 |
+| M14 | `hooks` ganha `enforce-git-push-authority.cjs` | AC6 |
+| M15 | `settings.json` perde `language` | AC6 |
+| M16 | `command` aponta script que não existe | AC6 (`existsSync`) |
+| M17 | Referência sempre `HEAD` | T-D3 (criada na branch, fora do `main`, passa) |
+| M18 | Referência só `origin/main`, sem reserva `HEAD` | T-D5 (nova, clone sem `origin/main`, passa) |
+| M19 | `git ls-tree` roda no diretório do alvo, não na raiz do repositório | T-D1 (o pathspec relativo a `supabase/migrations/` não casa e a migration do `main` passa; medido no protótipo do `@po`) |
+| M20 | Raiz = `cwd` do JSON ou `$CLAUDE_PROJECT_DIR`, não o `git` do alvo | T-B6 (`cwd` noutro diretório, alvo absoluto no repositório temporário) |
+| M21 | `git` chamado antes do filtro de caminho | T-P9 (fora de repositório e fora de migrations passa) |
+| M22 | Comparação com caixa | T-B3 |
+| M23 | O `catch` geral sai sem saída | T-E2, T-E3 ou T-E4; se o `@dev` mostrar que nenhum caso chega ao `catch` (todo erro tratado antes), declara o mutante equivalente com a linha que o torna equivalente; isso não devolve a story |
+| M24 | O filtro de ferramenta some (nega também `Read`) | T-P8 |
+| M25 | Negação com código de saída diferente de 0 | AC2 (status 0 conferido em todo caso de negação) |
 
 ## Tarefas (ordem TDD)
 
-- [ ] T0. **Pré-condição:** o orquestrador fecha a D1 (formato conferido na documentação oficial). Sem isso, parar.
-- [ ] T1. Escrever o teste do script (casos de AC3 a AC5) e vê-lo falhar (o script não existe). Repositório temporário com `git init`, migration commitada, sem depender do estado do repo real.
-- [ ] T2. Escrever o script `.claude/hooks/block-existing-migration-edit.cjs`; passar T1.
-- [ ] T3. Escrever o guardrail do `settings.json` (AC6) e vê-lo falhar (`settings.json` ainda sem as chaves).
-- [ ] T4. Editar `.claude/settings.json` (AC1, AC2); passar T3. Manter `language`.
-- [ ] T5. Rodar os 16 mutantes em cópia fora da árvore; registrar quais morreram.
-- [ ] T6. `grep` do que o `ide-sync` escreve (linha "ide-sync" do efeito colateral); registrar no Dev Agent Record.
-- [ ] T7. Gate local: `lint`, `typecheck`, `test` (total e piso), `check:migrations`. Varredura de caracteres invisíveis.
-- [ ] T8. File List, Dev Agent Record, Status Ready → InReview.
-- [ ] T9. `@qa`: sessão posterior à mescla para a tentativa de AC10, ou "Não conferido".
+- [ ] T1. Escrever `web/tests/unit/hook-migration-existente.test.ts` com os casos T-D1 a T-D6, T-B1 a T-B7, T-E1 a T-E6, T-P6, T-P8 e T-P9 e o teste do `settings.json` (AC6), com os comentários fixados; vê-lo falhar (script e configuração ainda não existem). Repositórios temporários em `os.tmpdir()`, `git -c user.email=... -c user.name=... -c commit.gpgsign=false`, `origin/main` criada por `git update-ref refs/remotes/origin/main <commit>`; nada depende do estado do repositório real; tudo apagado no fim (`rmSync` recursivo em `after`).
+- [ ] T2. Escrever `.claude/hooks/block-existing-migration-edit.cjs` pelo algoritmo da D2 (passos P1 a P10 em "Decisões do `@po`"), com os comentários e as razões fixados; passar T1.
+- [ ] T3. Escrever `.claude/settings.json` igual ao texto fixado; passar o teste do AC6.
+- [ ] T4. Rodar os 25 mutantes em cópia fora da árvore; registrar no Dev Agent Record quais morreram e por qual caso.
+- [ ] T5. Conferir por execução, numa cópia, que os fluxos da tabela "Efeito na própria entrega" seguem permitidos (script direto com entrada sintética: `Write` de migration nova, `Edit` do manifesto, `Edit` de `docs/`, `Write` no scratchpad fora de repositório).
+- [ ] T6. Gate local: `lint`, `typecheck`, `test` (total e piso), `check:migrations`. Varredura de caracteres invisíveis.
+- [ ] T7. File List, Dev Agent Record, Status Ready → InProgress → InReview.
+- [ ] T8. `@qa`: gate pela regra de parada; AC11 registrada ou "pendente".
 
 ## Riscos
 
 1. **Formato errado = proteção falsa em silêncio.** Se o `matcher` ou a chave estiver errada, o hook simplesmente **não roda** e nada avisa. Mitiga: D1 e AC10; o teste do arquivo não prova a honra do Claude Code.
 2. **Recusa falsa de edição legítima.** Um hook fail-closed pode barrar a criação de migration nova se `git` falhar (alvo dentro de `supabase/migrations/`). Mitiga: a razão diz como proceder; a decisão fica com o dono.
-3. **Transição histórica de ADR-002** fica bloqueada pelo hook (D2). Quando a transição for necessária, o dono precisa autorizar o desvio (ex.: sessão sem o hook).
+3. **Transição histórica de ADR-002** (7 já registradas) fica bloqueada pelo hook para toda sessão do Claude Code; quem a faz é o dono, fora do Claude Code (cenário 11 da D2).
 4. **Atualização do framework** (`.aiox-core/core/`) pelo instalador passa a esbarrar nas deny rules quando rodada **por uma sessão do Claude Code**; rodada pelo terminal do dono não é afetada.
 5. **Falso senso de segurança.** `Bash`, outro editor e `git` contornam o hook. Declarado como limite; o `check:migrations` do CI é a rede de trás; **a `main` sem proteção (A-09)** significa que o CI não bloqueia o merge: a camada 3 e a A-09 são o que fecha de fato.
 6. **Sistema de arquivos insensível a caixa** (macOS do dono): `Supabase/Migrations/...` abre o mesmo arquivo. O teste em Linux não prova macOS; D4.
@@ -257,16 +267,7 @@ Cada um é testável por comando ou por tentativa registrada. Nenhum depende de 
 - Mudar o doctor, o gerador ou o `core-config.yaml` (`frameworkProtection`).
 - Proteger `supabase/migrations_archive` ou `migrations_staged/` (a story só **não** os afeta: caminhos distintos).
 
-## Perguntas para o dono
-
-1. **Frase do item L4 do `CLAUDE.md` depois da entrega.** Hoje (`.claude/CLAUDE.md:99`): "Não há deny rules versionadas em `.claude/settings.json`; a proteção desses caminhos depende destas instruções (bloqueio real: linha D-14 do plano de conclusão)." Texto exato proposto, **só depois** de o AC10 ser conferido (edição pelo dono, a story não a faz):
-
-   > **L4 projeto** (`web/`, `supabase/`, `docs/`): trabalho normal. Em `.claude/settings.json`: um hook de `PreToolUse` recusa a edição (`Write` e `Edit`) de migration já existente em `supabase/migrations/` e aceita a criação de migration nova; deny rules recusam a edição de `.aiox-core/core/` e de `.aiox-core/constitution.md` (leitura permitida). Não impedem alteração por `Bash` nem por fora do Claude Code: a rede de trás é o `check:migrations` do CI. Os demais caminhos de L1 a L3 e o `CODEOWNERS` dependem destas instruções e da proteção da `main` (A-09).
-
-   Se o AC10 ficar "Não conferido", a frase muda para "configuradas, ainda não conferidas por tentativa". O orquestrador pede a autorização.
-2. A escolha de D2 (o que é "existente") e a de D4 (caixa) afetam o seu dia a dia: ver as propostas abaixo.
-
-## Decisões abertas para o `@po` (e o orquestrador)
+## Decisões abertas para o `@po` (proposta do `@sm`, mantida como registro; decididas em "Decisões do `@po`")
 
 | # | Decisão | Proposta | Motivo |
 |---|---|---|---|
@@ -278,6 +279,290 @@ Cada um é testável por comando ou por tentativa registrada. Nenhum depende de 
 | **D6** | Novas linhas do plano | **D-15** (camada 3): `\| D-15 \| Camada 3 da D-14: \`CODEOWNERS\` exigindo a revisão do dono em \`supabase/migrations/\`, \`.aiox-core/core/\`, \`.aiox-core/constitution.md\` e \`.claude/settings.json\` (só tem efeito com a proteção da \`main\`, A-09) \| \`@devops\`; dono aprova \| A-09 \| 0,1 d (palpite) \| \`CODEOWNERS\` no repositório e conferido pelo \`@devops\` na proteção da \`main\`; lista de donos decidida pelo dono \|`. **D-16** (frase do L4): `\| D-16 \| Frase do item L4 do \`.claude/CLAUDE.md\` descreve o que existir depois da REL-FIX-098 (texto em "Perguntas para o dono" da story) **[Dono]** \| Dono autoriza; orquestrador aplica \| D-14 camadas 1 e 2 conferidas (AC10) \| 0,05 d (palpite) \| \`CLAUDE.md\` e \`.claude/settings.json\` dizem a mesma coisa \|` | A D-14 mistura camadas com dependências diferentes; separar evita que a linha fique aberta pela A-09. O `CLAUDE.md` é do dono. Linhas só de proposta: o plano é do orquestrador |
 | **D7** | Regra de parada do gate (pedida pelo orquestrador) | Proposta do `@sm`: o `@qa` para e devolve se (a) o formato não estiver conferido pela D1 no registro do orquestrador; (b) algum caso da tabela de testes for removido ou afrouxado; (c) o `settings.json` ligar qualquer hook além do pedido; (d) o AC10 não tiver registro **e** a story declarar a proteção como provada. O `@po` fixa o texto final | Evita a "proteção declarada e não conferida" |
 | **D8** | O `@po` fixa os **textos exatos dos comentários** do script e do teste (pedido do orquestrador para stories de teste) | O `@sm` entrega o esboço; o `@po` fixa o texto final no seu bloco de "Textos exatos", como nas stories REL-FIX-093 a 096 | Comentário que diz mais do que o teste faz já causou 4 iterações na REL-FIX-095 |
+
+## Validação do `@po`
+
+**Data:** 2026-12-15 · **Árvore:** `local/d14`, Draft em `7dc71a2` sobre `origin/main` `d7eba56` · **Modo:** YOLO, `validate-next-story` + checklist de 10 pontos (`.claude/rules/story-lifecycle.md`).
+
+**Veredito: GO, 8/10.** Status Draft → Ready, com as correções abaixo já aplicadas nesta story.
+
+| # | Ponto | Draft | Depois das correções |
+|---|---|---|---|
+| 1 | Título claro | PASS | PASS |
+| 2 | Descrição do problema | PASS (linguagem simples e arquivo:linha) | PASS |
+| 3 | ACs testáveis | PARCIAL: formato pendente da D1; AC2 com `Write(...)`, que não casa; AC10 sem regra quando a sessão não existe | PASS (AC1 a AC11 reescritos; AC11 com saída "pendente") |
+| 4 | Escopo dentro e fora | PASS | PASS |
+| 5 | Dependências | PASS (camada 3 na A-09) | PASS |
+| 6 | Estimativa | PASS (0,5 d palpite da linha) | PASS |
+| 7 | Valor | PASS | PASS |
+| 8 | Riscos | PARCIAL: risco 3 apoiado em fato falso ("0 transições") | PASS (corrigido; limites na seção "Pendências registradas") |
+| 9 | Critério de pronto | PARCIAL: sem regra de parada nem textos fixados | PASS |
+| 10 | Alinhamento com a fonte | PARCIAL: teste proposto em `guardrails/` viola a regra daquela pasta; raiz do repositório indefinida (worktrees dos agentes ficam fora da raiz do projeto) | PASS |
+
+Nota 8 e não 9: o Draft trazia um fato falso sobre o manifesto e dois pontos de desenho que, como escritos, deixariam migration do `main` passar (raiz e pathspec, achados F3 e F4); foram corrigidos aqui, mas pesaram.
+
+### Conferido por execução (cópias fora da árvore)
+
+- **`check:migrations` sem `MIGRATION_BASE_REF`:** numa cópia `git archive HEAD` com `git init` (commit base), acrescentei uma linha a `20260531000000_full_schema_setup.sql` e troquei o `sha256` da linha no manifesto. Modo local: "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (código 0). Com `MIGRATION_BASE_REF` = o commit base: "historical migration modified without an exact approved transition: 20260531000000_full_schema_setup.sql" (código 1). A afirmação central do levantamento confere.
+- **Manifesto:** `approvedHistoricalTransitions` tem **7** eventos (`node -e`), não 0 como o Draft dizia (achado F1, corrigido no texto).
+- **Este clone é raso** (`git rev-parse --is-shallow-repository` = `true`) e tem `origin/main` (`d7eba56`); `git ls-tree --name-only origin/main supabase/migrations/` lista 45 arquivos, também a partir do worktree em `/tmp`.
+- **Protótipo do algoritmo da D2** (`/tmp/claude-0/s/944647417887/scratchpad/po-proto/hook.cjs`, fora da árvore, descartável; não é o código do `@dev`), num repositório temporário com `origin/main` por `git update-ref`: deram o esperado os casos do `main` (Edit e Write), nova, criada na branch, `..`, `\`, caixa, link simbólico de arquivo, `migrations_staged/`, fora de repositório, git ausente (`PATH` sem git), reserva `HEAD` (nova passa, commitada nega) e o worktree real `wt-d14` (migration do `main` nega, nova passa). **A primeira versão do protótipo deixou passar a migration do `main`** porque rodava `git ls-tree` no diretório do alvo (pathspec relativo à subpasta): vira o mutante M19.
+
+### Achados do ataque ao desenho
+
+- **F1.** Fato falso: o manifesto tem 7 transições históricas, não 0. O caminho do ADR-002 é real e já foi usado; a D2 decide como ele continua possível.
+- **F2.** O teste proposto em `web/tests/unit/guardrails/` executa o script e o `git`; todo arquivo daquela pasta abre com "este arquivo lê código ... e NÃO executa" (`guardrails-sem-import.test.ts`). Vai para `web/tests/unit/hook-migration-existente.test.ts`, fora de `guardrails/` (mesmo padrão de `production-safety.test.ts:687-722`).
+- **F3.** A raiz do repositório não pode ser `cwd` nem `$CLAUDE_PROJECT_DIR`: os agentes deste projeto editam worktrees em `/tmp`, fora da raiz do projeto; com essa raiz o alvo "sai da raiz" e passaria. A raiz é o `git rev-parse --show-toplevel` do próprio alvo.
+- **F4.** Pathspec relativo: o `git` precisa rodar com `-C <raiz>` (medido, M19).
+- **F5.** O filtro de caminho vem **antes** do `git`: sem isso, toda escrita fora de repositório (o scratchpad do orquestrador) cairia em "git falhou" e seria negada.
+- **F6.** O Draft resolvia link simbólico só do diretório pai; um link de **arquivo** para a migration escapava. Resolve-se o próprio alvo quando existe.
+- **F7.** `Write(caminho)` não casa (fatos da D1): as 4 regras viram 2 `Edit(/...)`. E as regras com `/` valem a partir da raiz do projeto do `settings.json`: **não** cobrem worktrees fora dela. Declarado (P1).
+- **F8.** Falha aberta: código de saída diferente de 0 e de 2 deixa a ação prosseguir; o script precisa capturar tudo. `node` fora do `PATH` e estouro do `timeout` ficam fora do alcance do script (P4).
+- **F9.** `Bash` fora da camada 1: o limite declarado é honesto e suficiente **com** a rede de trás do CI, e a story não pode prometer mais. Precisão acrescentada: pela documentação, deny de `Edit` também recusa alguns comandos `Bash` reconhecidos (redirecionamento, `sed`, `tee`) **só para os caminhos da camada 2**, e "isn't a security boundary"; não foi medido aqui. Nenhum `Bash` sobre migration é recusado. A R1 aponta o caminho legítimo; a R2 diz "Não contorne por outro caminho".
+
+## Decisões do `@po`
+
+Critério: 0,5 d no plano; a regra mais simples que cumpra o critério de pronto sem prometer mais do que entrega.
+
+| # | Decisão | Motivo |
+|---|---|---|
+| **D1** | **Fechada pelos fatos conferidos pelo orquestrador** nas páginas oficiais https://code.claude.com/docs/en/hooks.md e https://code.claude.com/docs/en/permissions.md. Hook: `PreToolUse`, `matcher` `Write\|Edit` (lista de nomes exatos), `type: "command"`, `timeout` 10 (segundos). Entrada: `tool_name`, `tool_input.file_path` (absoluto para `Write` e `Edit`), `cwd`. Saída: JSON `hookSpecificOutput` com `permissionDecision: "deny"` e código 0. Deny: **duas** regras `Edit(/.aiox-core/core/**)` e `Edit(/.aiox-core/constitution.md)` (`Edit` vale para toda ferramenta interna de edição; `/` = raiz do projeto). `NotebookEdit` e `MultiEdit` **fora** do `matcher`: o campo do caminho de `NotebookEdit` não foi conferido e migration não é notebook; `MultiEdit` é "legacy" e se ainda é emitido não foi conferido (P2) | Só o que tem fonte oficial entra; nome sem fonte fica fora e declarado |
+| **D2** | **"Existente" = o caminho está na árvore de `refs/remotes/origin/main`; se o clone não tem `origin/main`, na de `HEAD`; se nenhuma das duas se lê, negação (R2).** Raiz = `git rev-parse --show-toplevel` do alvo; `git` sempre com `-C <raiz>`. Algoritmo P1 a P10 abaixo. Cenários na tabela abaixo | `origin/main` é o que o CI compara (base do PR) e existe em clone raso e em worktree (refs compartilhadas); deixa corrigir migration criada na branch antes do merge (ainda não aplicada em lugar nenhum) e nega a do `main`. `HEAD` como reserva nunca deixa passar migration do `main` que esteja na branch; o custo (negar migration commitada na branch num clone sem `origin/main`) se resolve com `git fetch origin main`, que a R1 ensina. Merge-base descartado: mais uma chamada e mais permissivo que a ponta. Manifesto descartado: a migration nova entra no manifesto no mesmo commit, então ele se comporta como `HEAD` |
+| **D3** | Aceitar o `WARN` do doctor (`>= 40` regras) se ele for rodado; não ligar `frameworkProtection` nem tocar `core-config.yaml` | O pedido é de dois caminhos; o resto mexe em `.aiox-core/` (restrição do dono) |
+| **D4** | Prefixo e nome comparados **sem diferenciar maiúsculas**, contra a lista do `git ls-tree` da referência, também em Linux | Testável em Linux e fecha a burla do disco insensível a caixa. Custo aceito: não se cria migration cujo nome difere de uma existente só na caixa |
+| **D5** | Duas razões fixas, R1 (existente) e R2 (erro), texto em "Textos exatos" | Sem caminho, nome nem conteúdo; R1 ensina o caminho legítimo (migration nova; `git fetch`; transição só pelo dono, fora do Claude Code) |
+| **D6** | **D-15 e D-16 confirmadas**, com um acréscimo na D-15: o `CODEOWNERS` cobre também `.claude/settings.json` e `.claude/hooks/` (sem isso, desligar a trava não pede revisão). **D-17** proposta para as pendências P1 a P7 | A D-14 junta camadas com dependências diferentes; a frase do L4 é do dono |
+| **D7** | Regra de parada em "Textos exatos e regra de parada do gate" | Pedido do orquestrador |
+| **D8** | Comentários do script e do teste fixados letra a letra; **nenhum outro comentário** | Comentário que diz mais do que o código faz custou iterações nas REL-FIX-093 e 095 |
+
+### Algoritmo do script (D2), passos P1 a P10
+
+- **P1.** Lê todo o stdin e faz `JSON.parse`; erro → R2.
+- **P2.** Entrada que não é objeto (inclusive `null` e lista), ou `tool_name` que não é string → R2.
+- **P3.** `tool_name` diferente de `Write` e de `Edit` → passa.
+- **P4.** `tool_input` que não é objeto, ou `file_path` que não é string não vazia → R2.
+- **P5.** Troca `\` por `/` e faz `path.resolve(cwd, file_path)`, com `cwd` do JSON quando for string e `process.cwd()` senão.
+- **P6.** Caminho canônico: sobe até o ancestral existente mais próximo (o próprio alvo, se existir), aplica `fs.realpathSync.native` a ele e junta os segmentos que faltam.
+- **P7.** Se o canônico, em minúsculas, não contém `/supabase/migrations/` → passa, **sem chamar o `git`**.
+- **P8.** Raiz: `git -C <diretório do ancestral existente> rev-parse --show-toplevel`; falha → R2. Relativo = canônico relativo ao `realpath` da raiz, com `/`. Se, em minúsculas, não começa com `supabase/migrations/` → passa.
+- **P9.** Referência: `refs/remotes/origin/main` se `git -C <raiz> rev-parse --verify --quiet refs/remotes/origin/main^{commit}` der certo; senão `HEAD` pela mesma verificação; nenhuma → R2.
+- **P10.** `git -C <raiz> ls-tree -r -z --name-only <ref> -- supabase/migrations/`; falha → R2. Algum nome igual ao relativo sem diferenciar maiúsculas → R1; senão passa.
+
+Todo `git` por `spawnSync` com `timeout` de 2000 ms; erro, sinal ou status diferente de 0 contam como falha. `main` inteiro dentro de `try/catch` → R2. Negação = uma escrita do JSON no stdout e código 0; passagem = stdout vazio e código 0.
+
+### Cenários da D2
+
+| # | Cenário | Referência | Decisão |
+|---|---|---|---|
+| 1 | `Edit` ou `Write` em migration que está no `main` | `origin/main` | nega (R1) |
+| 2 | `Write` de migration nova, só em disco | `origin/main` | passa |
+| 3 | `Edit` em migration criada e commitada na branch, fora do `main` (correção antes do merge) | `origin/main` | passa |
+| 4 | Como 3, num clone sem `origin/main` | `HEAD` | nega (R1, que manda `git fetch origin main`) |
+| 5 | Como 2, num clone sem `origin/main` | `HEAD` | passa |
+| 6 | `Write` sobre migration do `main` que não está em disco (apagada, ou branch atrás) | `origin/main` | nega (R1) |
+| 7 | `origin/main` local desatualizada; migration entrou no `main` depois do último `fetch` e já está na branch | `origin/main` velha | **passa** (limite, P3; o `check:migrations` do CI pega) |
+| 8 | Alvo em `supabase/migrations/` fora de qualquer repositório git, ou `git` indisponível | nenhuma | nega (R2) |
+| 9 | Alvo fora de `supabase/migrations/`, dentro ou fora de repositório | não consultada | passa, sem `git` |
+| 10 | Worktree de agente fora da raiz do projeto (`/tmp/...`) | refs compartilhadas | igual a 1, 2 e 3 (medido no protótipo) |
+| 11 | Transição histórica do ADR-002 | — | o hook nega para qualquer sessão do Claude Code; quem faz é o **dono, fora do Claude Code** (editor ou terminal próprio), com o evento no ledger; o `check:migrations` do CI confere o par de hashes |
+
+### Efeito na própria entrega (o `settings.json` novo vale para as sessões seguintes)
+
+| Fluxo de hoje | Resultado |
+|---|---|
+| Criar migration nova (`Write`) | passa (cenário 2) |
+| Corrigir migration criada na branch antes do merge | passa (cenário 3); num clone sem `origin/main`, `git fetch origin main` antes |
+| Atualizar `supabase/migration-integrity.json` | passa (fora de `supabase/migrations/`) |
+| `ide-sync` | roda por `Bash` (`node`), num subprocesso: nem o hook (só `Write`/`Edit`) nem as deny rules o veem; e ele não grava em `.aiox-core/core/` nem em `supabase/migrations/` |
+| Orquestrador editando `docs/` e o scratchpad fora de repositório | passa (cenário 9, sem `git`) |
+| Agentes em worktrees em `/tmp` | migrations protegidas (cenário 10); deny rules **não** valem lá (P1) |
+| Dependências | o script não usa `node_modules` (worktrees sem `node_modules` funcionam); exige `node` e `git` no `PATH` |
+
+## Textos exatos e regra de parada do gate
+
+Tudo abaixo é letra a letra. Diferença de um caractere é motivo de devolução (regra de parada, item 3).
+
+### (a) Comentários
+
+**Script** `.claude/hooks/block-existing-migration-edit.cjs`: as duas primeiras linhas são `#!/usr/bin/env node` e `'use strict';`; depois de uma linha em branco, este cabeçalho:
+
+```js
+// Hook PreToolUse da D-14 (story REL-FIX-098), camada 1.
+// Recusa Write e Edit sobre migration que já existe em supabase/migrations/ na
+// referência origin/main (em HEAD, quando o clone não tem origin/main).
+// Migration nova, ou criada na branch e ainda fora da referência, passa.
+// Não vê Bash, NotebookEdit, MultiEdit nem edição fora do Claude Code; a rede
+// de trás é o check:migrations do CI (ADR-002).
+// Falha fechada: todo erro vira negação emitida por este script, porque código
+// de saída diferente de 0 e de 2 deixa a ação prosseguir. Sem node no PATH o
+// hook não roda e a ação prossegue (limite declarado na story).
+// Só módulos nativos do Node e o binário git; nada de node_modules.
+```
+
+Comentários de linha, cada um na linha imediatamente acima do trecho indicado:
+
+- acima do cálculo do caminho canônico (P5 e P6): `// Resolve .., barra invertida e links simbólicos pelo ancestral existente mais próximo.`
+- acima do filtro P7: `// Alvo fora de supabase/migrations/ passa sem chamar o git.`
+- acima do cálculo da raiz (P8): `// O git roda na raiz do repositório do alvo (worktree incluído): pathspec relativo a uma subpasta não casa.`
+- acima da escolha da referência (P9): `// Referência: origin/main; sem ela, HEAD; sem as duas, negação.`
+- acima da comparação (P10): `// Comparação sem diferenciar maiúsculas: em disco insensível a caixa, outro nome abre o mesmo arquivo.`
+- dentro do `catch` geral: `// Toda exceção vira negação.`
+
+**Teste** `web/tests/unit/hook-migration-existente.test.ts`: começa com este cabeçalho:
+
+```ts
+// REL-FIX-098 (D-14, camadas 1 e 2). Executa .claude/hooks/block-existing-migration-edit.cjs com
+// entrada sintética, em repositórios git temporários fora da árvore, e lê .claude/settings.json.
+// Prova o que o script decide e o que o arquivo contém; não prova que o Claude Code carrega o
+// arquivo nem que honra a decisão (isso é a tentativa registrada no gate, AC11).
+// Não conta para a cobertura: o script fica fora de src/.
+```
+
+e um comentário acima de cada grupo de testes:
+
+- `// Cenários da D2: referência origin/main, com HEAD de reserva.` (T-D1 a T-D6)
+- `// Burlas de caminho sobre migration que existe na referência: todas negam.` (T-B1 a T-B7)
+- `// Falha fechada: cada ramo de erro nega com a razão R2 e código de saída 0.` (T-E1 a T-E6)
+- `// Passagens: cada caso abaixo sai com stdout vazio e código 0.` (T-P6 a T-P9)
+- `// Configuração: o objeto inteiro de .claude/settings.json, por igualdade exata.` (AC6)
+
+Casos (um `test(...)` por linha; nomes dos testes livres, mas começando pelo identificador):
+
+| Id | Entrada | Esperado |
+|---|---|---|
+| T-D1 | `Edit` e `Write` em migration do `main`, caminho absoluto | R1 nos dois |
+| T-D2 | `Write` de migration nova, só em disco | passa |
+| T-D3 | `Edit` de migration commitada na branch, fora de `origin/main` | passa |
+| T-D4 | sem `origin/main`: `Edit` de migration commitada em `HEAD` | R1 |
+| T-D5 | sem `origin/main`: `Write` de migration nova | passa |
+| T-D6 | `Write` sobre migration do `main` ausente do disco | R1 |
+| T-B1 | `supabase/tests/../migrations/<do main>`, relativo, `cwd` = raiz | R1 |
+| T-B2 | `supabase\migrations\<do main>`, relativo | R1 |
+| T-B3 | `Supabase/Migrations/<nome do main em maiúsculas>` | R1 |
+| T-B4 | link simbólico de **arquivo**, fora do repositório, para a migration do `main` | R1 |
+| T-B5 | link simbólico de **diretório**, fora do repositório, para `supabase/migrations/`; alvo `<link>/<do main>` | R1 |
+| T-B6 | `cwd` num diretório fora do repositório; alvo absoluto | R1 |
+| T-B7 | `git worktree add` do repositório temporário numa pasta temporária; `Edit` da migration do `main` dentro do worktree | R1 |
+| T-E1 | stdin que não é JSON | R2 |
+| T-E2 | stdin `null` | R2 |
+| T-E3 | `tool_name` `Edit` sem `tool_input` | R2 |
+| T-E4 | `file_path` número, e `file_path` vazio | R2 nos dois |
+| T-E5 | `PATH` = pasta temporária vazia (sem `git`), alvo nova em `supabase/migrations/` de um repositório | R2 |
+| T-E6 | alvo em `<pasta temporária sem git>/supabase/migrations/x.sql` | R2 |
+| T-P6 | `supabase/migrations_staged/<nome do main>` | passa |
+| T-P7 | `web/src/x.ts` no repositório temporário | passa |
+| T-P8 | `tool_name` `Read` na migration do `main` | passa |
+| T-P9 | `Write` em arquivo fora de repositório e fora de migrations, com `PATH` sem `git` | passa |
+
+### (b) Razões da recusa
+
+**R1** (migration existente):
+
+```text
+Recusado pelo hook da D-14: esta migration já existe em origin/main (ou em HEAD, quando o clone não tem origin/main) e migrations são append-only (ADR-002; invariante 1 do CLAUDE.md). Crie uma migration nova com a correção. Se ela foi criada nesta branch e ainda não está no main, rode git fetch origin main e tente de novo. Transição histórica do ADR-002 só o dono faz, fora do Claude Code.
+```
+
+**R2** (erro):
+
+```text
+Recusado pelo hook da D-14: não foi possível conferir se o alvo é migration já existente (entrada inválida, caminho ausente, alvo fora de repositório git, git indisponível ou erro interno). Na dúvida, o hook recusa. Não contorne por outro caminho: avise o orquestrador ou o dono.
+```
+
+O teste compara as duas razões por igualdade exata (`assert.equal` sobre `permissionDecisionReason` do JSON lido do stdout).
+
+### (c) `.claude/settings.json` final
+
+Indentação de 2 espaços, uma quebra de linha no fim, nada mais:
+
+```json
+{
+  "language": "portuguese",
+  "permissions": {
+    "deny": [
+      "Edit(/.aiox-core/core/**)",
+      "Edit(/.aiox-core/constitution.md)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-existing-migration-edit.cjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### (d) Linhas do plano
+
+Em "Texto proposto para o plano" (abaixo).
+
+### (e) Frase do L4
+
+Em "Perguntas para o dono" (abaixo).
+
+### Regra de parada do gate
+
+**O `@qa` devolve (FAIL) se, e só se:**
+
+1. **Frase falsa que vai para o `main`:** algum comentário fixado, a R1, a R2, o cabeçalho do teste, uma linha de "Cenários da D2" ou uma afirmação desta story sobre o comportamento do script é contradita por execução (por exemplo, um cenário da tabela dá decisão diferente da escrita).
+2. **Regressão contra o `main`:** `lint`, `typecheck`, `npm test`, piso de cobertura ou `check:migrations` falham; teste existente removido, pulado ou afrouxado; contagem diferente de (base do `main` no momento + novos); ou um fluxo da tabela "Efeito na própria entrega" marcado "passa" passa a ser negado pelo script.
+3. **Critério de pronto não cumprido:** `.claude/settings.json` diferente do item (c); comentário, razão ou cabeçalho diferente do fixado, ou comentário a mais; caso da tabela de testes ausente; mutante M1 a M25 vivo (salvo M23 declarado equivalente com a linha que o torna equivalente); arquivo tocado fora do AC10; `require` de pacote no script.
+
+**Não devolve; vira pendência (D-17 ou o gate) com frase verdadeira:** forma de burla nova sem amostra, desde que nenhuma frase do `main` a negue; os limites P1 a P7; AC11 não executável na sessão do `@qa` (escreve "AC11 pendente: tentativa na sessão seguinte"); diferença de comportamento em macOS ou Windows não medida.
+
+**Iterações:** no máximo 2 (gate e um re-gate). O que sobrar depois do re-gate vai ao dono pelo orquestrador, sem terceira rodada.
+
+## Pendências registradas
+
+| Id | Pendência | Por que não entra agora |
+|---|---|---|
+| P1 | Deny rules `Edit(/...)` valem a partir da raiz do projeto do `settings.json`: **não** cobrem `.aiox-core/` em worktrees fora dela (os dos agentes, em `/tmp`). Caminho possível: estender o hook a `.aiox-core/core/` e `constitution.md` pela raiz do `git`, ou regra com `//` conferida na documentação | O critério da D-14 pede deny rules; estender o hook é escopo novo; semântica de `//` com `**` não conferida |
+| P2 | `MultiEdit` (legado) e `NotebookEdit` fora do `matcher` | Emissão do `MultiEdit` e campo do caminho do `NotebookEdit` não conferidos (D1) |
+| P3 | `origin/main` desatualizada deixa passar migration que entrou no `main` depois do último `fetch` (cenário 7) | O hook não faz rede (tempo e falha); o CI pega |
+| P4 | Falha aberta fora do script: `node` fora do `PATH`, estouro do `timeout` do hook | Fora do alcance do script; comportamento do estouro não conferido |
+| P5 | `check:migrations` local sem base aprova migration editada com o manifesto ajustado (medido nesta validação); o `check:predeploy` poderia passar `--base-ref origin/main` | Outra superfície (`web/scripts/`); fora do pedido |
+| P6 | macOS e Windows não medidos (caixa e `\` simulados em Linux) | Sem máquina; o dono usa o sistema dele (pergunta 3) |
+| P7 | Releitura do `settings.json` por sessão aberta; deny em subagentes e em `bypassPermissions` | Não conferido na documentação (fatos da D1); a AC11 mede o que der |
+| P8 | `.claude/hooks/README.md` (herdado) não descreve o hook novo e descreve 8 que não existem | Documento herdado; fora do AC10 |
+
+## Perguntas para o dono
+
+1. **Frase do item L4 do `CLAUDE.md` (linha D-16; a story não edita o `CLAUDE.md`).** Hoje (`.claude/CLAUDE.md:99`): "Não há deny rules versionadas em `.claude/settings.json`; a proteção desses caminhos depende destas instruções (bloqueio real: linha D-14 do plano de conclusão)." Texto proposto, **depois** da tentativa real (AC11):
+
+   > **L4 projeto** (`web/`, `supabase/`, `docs/`): trabalho normal. Em `.claude/settings.json`, um hook de `PreToolUse` recusa `Write` e `Edit` sobre migration que já existe em `origin/main` (em `HEAD`, se o clone não tiver `origin/main`) e aceita migration nova; deny rules recusam a edição de `.aiox-core/core/` e de `.aiox-core/constitution.md` na raiz do projeto (leitura permitida). Não impedem alteração por `Bash` nem edição fora do Claude Code, e as deny rules não valem em worktrees fora da raiz do projeto: a rede de trás é o `check:migrations` do CI. Os demais caminhos de L1 a L3 dependem destas instruções; `CODEOWNERS` é a linha D-15.
+
+   Se a AC11 ficar pendente, troque "recusa" por "está configurado para recusar" e "recusam" por "estão configuradas para recusar".
+2. **Transição histórica do ADR-002** (já houve 7): com o hook, nenhuma sessão do Claude Code edita migration do `main`; quem faz a transição é o senhor, fora do Claude Code, e o CI confere o par de hashes. Está de acordo?
+3. **Seu computador é macOS ou Windows?** A trava foi desenhada para disco que ignora maiúsculas e para `\`, mas só foi medida em Linux (P6).
+4. **Quer a P1 fechada** (estender o hook a `.aiox-core/core/` e `constitution.md`, para valer também nos worktrees dos agentes)? Se sim, entra na D-17.
+
+## Texto proposto para o plano
+
+Para o orquestrador aplicar (o plano não é editado pela story). Cada linha é uma linha física, 6 colunas, 7 barras; os campos entre `<...>` o orquestrador preenche com dado medido.
+
+D-14 (substitui a atual quando mesclada):
+
+| D-14 | **Camadas 1 e 2 implementadas em <data> (PR #<n>, `<hash>`; CI do PR run `<id>`, tentativa <n>; story `REL-FIX-098`, GO 8/10 do `@po`; gate do `@qa` <veredito>, `docs/qa/gates/REL-FIX-098-<slug>.yml`; tentativa real de edição (AC11) <registrada no gate ou pendente para a sessão seguinte>).** Hook de `PreToolUse` `.claude/hooks/block-existing-migration-edit.cjs` recusa `Write` e `Edit` sobre migration que já existe em `origin/main` (em `HEAD` quando o clone não tem `origin/main`) e aceita migration nova ou criada na branch e ainda fora do `main`; deny rules `Edit(/.aiox-core/core/**)` e `Edit(/.aiox-core/constitution.md)` em `.claude/settings.json`; todo erro do script vira negação do próprio script; limites declarados na story (P1 a P8): `Bash`, `MultiEdit`, `NotebookEdit`, edição fora do Claude Code, `node` fora do `PATH`, `origin/main` desatualizada e `.aiox-core/` em worktrees fora da raiz do projeto; rede de trás: `check:migrations` do CI. Camada 3 passa para a D-15 e a frase do L4 para a D-16 (decisão do dono em 2026-12-15, origem D-10) | `@sm` `@po` `@dev` `@qa` | — | 0,5 d (palpite) | Edição de migration existente recusada e migration nova aceita, com teste; deny rules conferidas por tentativa de edição; `lint`, `typecheck` e `test` verdes |
+
+D-15:
+
+| D-15 | Camada 3 da D-14: `CODEOWNERS` exigindo a revisão do dono em `supabase/migrations/`, `.aiox-core/core/`, `.aiox-core/constitution.md`, `.claude/settings.json` e `.claude/hooks/` (só tem efeito com a proteção da `main`, A-09; o ADR-002 proíbe inventar o identificador do responsável) | `@devops`; dono aprova | A-09 | 0,1 d (palpite) | `CODEOWNERS` no repositório com a lista de donos decidida pelo dono e conferido pelo `@devops` na proteção da `main` |
+
+D-16:
+
+| D-16 | **[Dono]** Frase do item L4 do `.claude/CLAUDE.md` descreve o que existir depois da `REL-FIX-098` (texto proposto em "Perguntas para o dono" da story) | Dono autoriza; orquestrador aplica | D-14 (tentativa real registrada, AC11) | 0,05 d (palpite) | `CLAUDE.md` e `.claude/settings.json` dizem a mesma coisa |
+
+D-17 (se o orquestrador registrar as pendências):
+
+| D-17 | Resíduos da `REL-FIX-098` (D-14), sem frase falsa: P1 deny rules não valem em worktrees fora da raiz do projeto; P2 `MultiEdit` e `NotebookEdit` fora do `matcher`; P3 `origin/main` desatualizada; P4 `node` fora do `PATH` e estouro do `timeout`; P5 `check:migrations` local sem base; P6 macOS e Windows não medidos; P7 releitura do `settings.json`, subagentes e `bypassPermissions` não conferidos. Baixa prioridade | `@po` prioriza; `@dev` `@qa` | D-14 | 0,25 d (palpite) | Cada pendência fechada por teste ou tentativa registrada, ou aceita pelo dono com motivo; `lint`, `typecheck` e `test` verdes |
 
 ## Não conferido (registro do `@sm`)
 
@@ -303,15 +588,14 @@ Cada um é testável por comando ou por tentativa registrada. Nenhum depende de 
 
 ## File List
 
-Prevista (o `@dev` confere a final):
+Fixada pelo `@po` (AC10):
 
 | Arquivo | Ação |
 |---|---|
-| `docs/stories/REL-FIX-098.protecao-real-de-migrations-existentes-e-do-nucleo-do-framework-hook-e-deny-rules.md` | nova (esta story) |
-| `.claude/settings.json` | alterado (`hooks.PreToolUse`, `permissions.deny`; `language` preservado) |
-| `.claude/hooks/block-existing-migration-edit.cjs` | novo (nome proposto) |
-| `web/tests/unit/guardrails/migration-edit-hook.test.ts` | novo (nome proposto) |
-| `.claude/hooks/README.md` | opcional (AC9): só acrescentar |
+| `docs/stories/REL-FIX-098.protecao-real-de-migrations-existentes-e-do-nucleo-do-framework-hook-e-deny-rules.md` | esta story |
+| `.claude/settings.json` | alterado (texto do item c) |
+| `.claude/hooks/block-existing-migration-edit.cjs` | novo |
+| `web/tests/unit/hook-migration-existente.test.ts` | novo (fora de `guardrails/`: executa código) |
 | `docs/qa/gates/REL-FIX-098-*.yml` | `@qa` |
 
 ## Validação do `@sm` (`story-draft-checklist`)
@@ -344,3 +628,4 @@ Resultado do `@sm`: pronta para o `@po`, **com a D1 e a D2 como bloqueios da imp
 | Data | Mudança |
 |---|---|
 | 2026-12-15 | Draft redigido pelo `@sm` sobre `d7eba56` (`local/d14`). Sem execução de comportamento do Claude Code; formato oficial em aberto (D1). |
+| 2026-12-15 | Validated GO (8/10) — Status: Draft → Ready. `@po`: D1 a D8 decididas (D1 pelos fatos da documentação oficial conferidos pelo orquestrador); fato do manifesto corrigido (7 transições, não 0); ACs, mutantes (25), tarefas e File List reescritos; teste fora de `guardrails/`; textos exatos, regra de parada, pendências P1 a P8, perguntas para o dono e linhas D-14 a D-17 propostas. |

@@ -1,6 +1,6 @@
 # REL-FIX-113 — Creatinina: fecha duas lacunas de teste da REL-FIX-108 (IRA com os dois campos errados; dígitos de outras escritas)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC), sem mudança de comportamento · **Data:** 2026-12-15
 **Origem:** itens (1) TEST-RF108-01 e (2) TEST-RF108-02 da linha **B-165** de `docs/plano-conclusao-2026-12.md:215` (linha que começa com `| B-165 |`), achados low do gate `docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml` (`issues`, cabeça `d5c94e1`). O item (3), OBS-RF108-01, **fica fora** desta story (seção "Fora de escopo").
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (a da linha; palpite, não medido).
@@ -65,16 +65,16 @@ Trava, com teste, duas propriedades da recusa de creatinina que hoje só valem p
 
 - **AC1.** Em `parseIraForm` com a seção aberta e `prevCreat: '1.200'`, `hours: '24'`, para a creatinina atual `''`, `'abc'` e `'1.200'`, o resultado é `{ errors: { creat: <esperado>, prevCreat: CREATININE_UNIT_MESSAGE }, values: null }`, em que `<esperado>` é `IRA_FORM_MESSAGES.creat` para `''` e `'abc'` e `CREATININE_UNIT_MESSAGE` para `'1.200'`. Mata M-A.
 - **AC2.** `readCreatinineInput('１.２００')` e `readCreatinineInput('١.٢٠٠')` (escritos como escape no fonte) são iguais a `readDecimalInput` da mesma entrada e valem `{ kind: 'invalid' }`. Mata M-B.
-- **AC3.** Com a creatinina `'１.２００'`: `parseIrisForm` (cão) devolve `{ input: null, errors: { creatinina: IRIS_ERROR_MESSAGES.creatinina } }`; `parseIraForm` (seção aberta, atual e anterior `'１.２００'`, horas `'24'`) devolve `errors` `{ creat: IRA_FORM_MESSAGES.creat, prevCreat: IRA_FORM_MESSAGES.malformed }`. Mata M-B por outro caminho.
+- **AC3.** Com a creatinina `'１.２００'`: `parseIrisForm` (cão) devolve `{ input: null, errors: { creatinina: IRIS_ERROR_MESSAGES.creatinina } }`; `parseIraForm` (seção aberta, atual e anterior `'１.２００'`, horas `'24'`) devolve `{ errors: { creat: IRA_FORM_MESSAGES.creat, prevCreat: IRA_FORM_MESSAGES.malformed }, values: null }` (resultado inteiro, não só `errors`; ajuste do `@po`). Mata M-B por outro caminho.
 - **AC4.** Nenhum arquivo de `web/src/` muda; nenhum teste existente é editado, removido, pulado nem afrouxado (`git diff` dos testes existentes: 0 linha); o arquivo novo não tem `skip`, `todo` nem `only`.
-- **AC5.** Os dois mutantes M-A e M-B, aplicados um de cada vez em cópia `git archive`, são **mortos** pelos testes novos (tabela de mutantes acima; o `@dev` refaz e registra a contagem).
+- **AC5.** Os mutantes da **lista fechada** da seção "Mutantes que os testes devem matar (lista fechada do `@po`)" (M-A, M-A3, M-B, M-B2, M-B3, M-B4, vivos hoje, e o controle M-A2), aplicados um de cada vez em cópia `git archive`, são **mortos** pelos testes novos (o `@dev` refaz e registra a contagem de cada um).
 - **AC6.** Sem PII; amostras sintéticas; nenhum caractere invisível proposital no fonte (algarismos não ASCII como escape); varredura de Cf e Zs fora de U+0020 e CR nos arquivos tocados dá 0.
 - **AC7.** `lint` 0, `typecheck` 0, `npm test` **total = base do `main` no momento + 3** (base de hoje `0926b9f`: 2736, logo 2739) com "Piso de cobertura: OK.", `check:migrations` PASS.
 
 ## Tarefas
 
 - [ ] 1. Reconferir a base: `npm test` na raiz do worktree do `@dev` (esperado 2736 em `0926b9f`, ou o total do `main` no momento).
-- [ ] 2. Escrever `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts` com os 3 testes (AC1 a AC3), importando só módulos que o teste da `REL-FIX-108` já importa.
+- [ ] 2. Escrever `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts` com o **texto exato** da seção "Texto exato do teste (do `@po`)" (cabeçalho, comentários e os 3 títulos), importando só módulos que o teste da `REL-FIX-108` já importa. Os algarismos não ASCII ficam como escape (`\uff11`, `\u0661` etc.); conferir com `grep -P` ou Python que o arquivo não tem nenhum algarismo não ASCII literal.
 - [ ] 3. Confirmar que os testes passam sem mutante e que cada mutante (M-A, M-B) os faz falhar (AC5); registrar as contagens.
 - [ ] 4. Varrer os arquivos tocados por caracteres invisíveis (AC6).
 - [ ] 5. `lint`, `typecheck`, `test` (total e piso), `check:migrations`; preencher "Registro do `@dev`" e a File List real.
@@ -86,7 +86,7 @@ Trava, com teste, duas propriedades da recusa de creatinina que hoje só valem p
 
 ## Fora de escopo
 
-- **OBS-RF108-01 (item 3 da linha B-165).** Na IRA, um envio com erro não limpa o resultado que já estava na tela. Lido: `web/src/components/ferramentas/IRACalculator.tsx:216` declara `result` e `:249` é o **único** `setResult` do arquivo (nunca para `null`); o envio com erro sai em `:240` (`if (!values) return`) sem tocar no resultado, e o `onChange` do campo só tira o erro (`:280`, e `:338` para a anterior). No IRIS, `invalidateResult` (`IRISStagingModel.tsx:205-209`) esvazia o resultado a cada mudança. Isso é **mudança de comportamento da tela** (e a linha do plano diz que a decisão é do `@po`, ouvido o `@ux-design-expert`), não teste. Também não há hoje teste que renderize a `IRACalculator` (os arquivos de teste que a citam, como `guardrails/field-e-graficos.test.ts:99`, leem o texto do fonte; conferido por `grep`), então a correção pede decisão de como testar. Fica **aberta** como pergunta abaixo e sem story.
+- **OBS-RF108-01 (item 3 da linha B-165).** Na IRA, um envio com erro não limpa o resultado que já estava na tela. Lido: `web/src/components/ferramentas/IRACalculator.tsx:216` declara `result` e `:249` é o **único** `setResult` do arquivo (nunca para `null`); o envio com erro sai em `:240` (`if (!values) return`) sem tocar no resultado, e o `onChange` do campo só tira o erro (`:280`, e `:338` para a anterior). No IRIS, `invalidateResult` (`IRISStagingModel.tsx:205-209`) esvazia o resultado a cada mudança. Isso é **mudança de comportamento da tela** (a linha do plano diz "decisão do `@po`, com teste"; o gate da `REL-FIX-108`, campo `owner` do OBS-RF108-01, diz "decisão do `@po` e do `@ux-design-expert`"; correção do `@po`), não teste. Também não há hoje teste que renderize a `IRACalculator` (os arquivos de teste que a citam, como `guardrails/field-e-graficos.test.ts:99`, leem o texto do fonte; conferido por `grep`), então a correção pede decisão de como testar. Fica **aberta** como pergunta abaixo e sem story.
 - Vírgula "1,200" e teto da IRA para "1200" (Q2 e Q3 da B-30): linha **B-163**.
 - Mensagem do lançamento manual e conversão µmol/L para mg/dL (B-134): outras linhas.
 - Qualquer mudança em `decimal-input.ts`, `ira-form.ts` ou `iris-staging.ts`.
@@ -111,7 +111,9 @@ Conferidos contra `.claude/CLAUDE.md`: (1) migrations append-only: nenhuma tocad
 
 Nenhum arquivo de `web/src/`, `supabase/`, `.github/` nem `.aiox-core/`.
 
-## Proposta de teste (rascunho validado na cópia, para o `@dev` adaptar)
+## Proposta de teste (rascunho do `@sm`; SUBSTITUÍDA pela seção "Texto exato do teste (do `@po`)", abaixo)
+
+Mantida como registro. Não usar: escreve os algarismos não ASCII como caractere literal (contra D2 e AC6) e o AC3 da IRA compara só `errors`.
 
 Rodado na cópia de `0926b9f`: 3 testes, 3 passam sem mutante; M-A e M-B mortos. O `@dev` pode reescrever, desde que os ACs e a tabela de mutantes valham.
 
@@ -151,13 +153,13 @@ test('AC3: nas telas, o texto não ASCII segue dando os erros de hoje', () => {
 })
 ```
 
-## Perguntas abertas ao dono
+## Perguntas abertas ao dono (do `@sm`; SUBSTITUÍDAS pela seção "Perguntas ao dono (do `@po`)", abaixo)
 
 Nenhuma bloqueia esta story. Uma sobra do item 3, em linguagem simples:
 
 - **Q1.** Na calculadora de IRA, se o usuário calcula um grau, depois digita uma creatinina com erro (por exemplo "1.200") e envia, o aviso aparece no campo e o grau antigo continua na tela, ao lado. O número recusado nunca entra no cálculo; o que fica é o resultado velho. Na calculadora de IRIS o resultado some a cada mudança. Você quer que a IRA também apague o resultado antigo quando o envio tem erro (ou quando um campo muda)? Se sim, é uma story própria (decisão do `@po` com o `@ux-design-expert`, e um jeito de testar a tela), não esta.
 
-## Texto proposto para o plano (o orquestrador cola; o `@sm` não edita o plano)
+## Texto proposto para o plano pelo `@sm` (SUBSTITUÍDO pela seção "Texto proposto para o plano (do `@po`)", abaixo)
 
 Marcadores `{PR}`, `{merge}`, `{CI}` a preencher depois do merge. **Substitui** a linha B-165 atual: os itens (1) e (2) ficam feitos e o item (3) segue aberto, na própria linha.
 
@@ -182,8 +184,160 @@ Conferência da linha: uma linha física, 6 colunas (7 barras), sem barra dentro
 | CodeRabbit | N/A (CLI só no WSL do dono) |
 | Pendências | `lint`, `typecheck`, `npm test` da raiz não rodados pelo `@sm`; validação do `@po` |
 
+## Validação do `@po`
+
+**Veredito: GO, 9/10.** Confiança alta. Conferido por leitura na cabeça `c9ffad9` (só esta story muda contra `0926b9f`: `git diff --stat 0926b9f..c9ffad9` dá 1 arquivo, 189 linhas) e por execução em cópia `git archive c9ffad9` fora da árvore (`.../scratchpad/po165/base`, `web/node_modules` por link só na cópia), com o texto exato de teste abaixo.
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Template e campos (Status, Origem, Executor, Gate, File List, Change Log) | PASS |
+| 2 | Caminhos e linhas citados | PASS (`ira-form.ts:50-69`, `:54-55`, `:62`; `decimal-input.ts:17`, `:51`, `:58-61`; `rel-fix-108-creatinina-milhar.test.ts` com 126 linhas e 6 testes, amostra `'1,5,2'` em `:93`, `'１,５'` em `:30`; `IRACalculator.tsx:216`, `:240`, `:249` (único `setResult`), `:280`, `:338`; `IRISStagingModel.tsx:205-209`; `field-e-graficos.test.ts:99`; plano `:215`) |
+| 3 | UI/tela | N/A (só teste; item 3, que é tela, fica fora) |
+| 4 | ACs mensuráveis | PASS após ajuste: AC3 compara o resultado inteiro da IRA; AC5 aponta a lista fechada de mutantes |
+| 5 | Instruções de teste | PASS após ajuste: texto exato do teste dado pelo `@po` (o rascunho do `@sm` tinha algarismo não ASCII literal, contra D2 e AC6) |
+| 6 | Segurança e LGPD | PASS (sem `web/src`, sem PII, sem banco, nada em produção) |
+| 7 | Tarefas em ordem | PASS |
+| 8 | CodeRabbit | N/A (`coderabbit_integration.enabled: true` em `core-config.yaml:208-209`, mas a CLI só roda no WSL do dono; revisão manual pelo `@qa`) |
+| 9 | Anti-alucinação | PASS com ressalva: todos os números do `@sm` reproduzem; uma atribuição errada corrigida (a linha do plano diz "decisão do `@po`"; o `@ux-design-expert` vem do gate, não do plano) |
+| 10 | Prontidão do `@dev` | PASS (um arquivo, texto pronto, mutantes listados) |
+
+Nota 9 e não 10: o rascunho de teste do `@sm` contrariava a própria D2 (algarismo não ASCII literal) e a lista de mutantes era curta (2); os dois foram corrigidos aqui.
+
+### Releitura do `@po` (por execução, cópia de `c9ffad9`)
+
+| Fato | Medido |
+|---|---|
+| Os cinco arquivos antigos (`rel-fix-108-creatinina-milhar`, `decimal-input`, `clin009-virgula-peso-ira`, `iter005-iris-unificada`, `guardrails/iris-e-funil`), sem mutante | 36 pass, 0 fail |
+| Os cinco antigos mais o arquivo novo, sem mutante | 39 pass, 0 fail |
+| `npm test` completo na cópia com o arquivo novo | 2739 testes, 2739 pass, 0 fail, 0 skipped, 0 todo, "Piso de cobertura: OK.", exit 0 |
+| `npm run lint`, `npm run typecheck` na cópia com o arquivo novo | exit 0 e exit 0 |
+| `npm run check:migrations` na cópia | "Migration integrity PASS: 46 active file(s)", exit 0 |
+| Varredura do arquivo novo (Cf, Zs fora de U+0020, CR) | 0; nenhum algarismo não ASCII literal (todos como escape) |
+| Mutantes (um de cada vez; antigos / arquivo novo) | ver a tabela da lista fechada abaixo |
+
+## Decisões do `@po`
+
+- **[AUTO-DECISION] D-PO1. Item (3) OBS-RF108-01 fica fora desta story → aceito o corte do `@sm`.** Motivo: muda o comportamento da tela (não é teste), não há hoje teste que renderize a `IRACalculator`, e juntar os dois quebraria o "só teste, base + 3". O item sai da B-165 e vira a linha nova **B-175**, para que a B-165 feche inteira no merge (a coluna "Pronto quando" de hoje exige o item 3).
+- **[AUTO-DECISION] D-PO2. Posição do `@po` sobre o item 3 (a linha do plano dá a decisão ao `@po`):** a IRA deve apagar o resultado antigo pelo menos quando o envio tem erro, porque um grau velho ao lado de um aviso de erro pode ser lido como resultado do valor novo. O momento exato (só no envio com erro, ou já na mudança de qualquer campo, como no IRIS) é escolha de tela do `@ux-design-expert`, e o dono confirma (perguntas abaixo). Nenhum código antes disso.
+- **D-PO3. Texto exato do teste** (seção abaixo) substitui o rascunho do `@sm`: escapes no lugar de algarismos literais; AC3 da IRA compara o resultado inteiro (`values: null` incluído).
+- **D-PO4. Lista fechada de mutantes** (seção abaixo): 6 vivos hoje e 1 controle.
+
+## Texto exato do teste (do `@po`)
+
+Arquivo `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts`, 54 linhas, SHA-256 `0a2f8d240c189bacf5aab128745b453706766241fbbd5d9c99404a62ac480d7d` (medido na cópia). O `@dev` escreve exatamente isto; os escapes `\uXXXX` ficam como escape no fonte.
+
+```ts
+// REL-FIX-113 (B-165): duas lacunas de teste achadas pelo @qa no gate da REL-FIX-108 (B-30).
+// Só teste: fixa o que o código já faz em `ira-form.ts` e `decimal-input.ts`, sem mudar nada.
+// (1) TEST-RF108-01: na IRA, com a creatinina atual e a anterior com erro ao mesmo tempo, os
+//     dois erros aparecem no mesmo envio (a anterior não espera a atual ficar certa).
+// (2) TEST-RF108-02: a regra "três dígitos depois do ponto" vale só para os algarismos 0 a 9;
+//     algarismos de outras escritas seguem recusados com o erro de hoje.
+// Se o dono mudar uma dessas regras, este teste é editado por decisão, nunca apagado.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import {
+  CREATININE_UNIT_MESSAGE,
+  readCreatinineInput,
+  readDecimalInput,
+} from '../../src/lib/forms/decimal-input.ts'
+import { IRA_FORM_MESSAGES, parseIraForm } from '../../src/lib/forms/ira-form.ts'
+import { IRIS_ERROR_MESSAGES, parseIrisForm } from '../../src/lib/iris-staging.ts'
+
+// Amostras sintéticas, escritas como escape para não deixar caractere ambíguo no fonte.
+const LARGURA_TOTAL = '\uff11.\uff12\uff10\uff10' // "1.200" com algarismos de largura total
+const ARABE_INDICO = '\u0661.\u0662\u0660\u0660' // "1.200" com algarismos árabe-índicos
+
+test('AC1: IRA com a creatinina atual e a anterior com erro mostra os dois erros no mesmo envio', () => {
+  const casos: Array<[string, string]> = [
+    ['', IRA_FORM_MESSAGES.creat],
+    ['abc', IRA_FORM_MESSAGES.creat],
+    ['1.200', CREATININE_UNIT_MESSAGE],
+  ]
+  for (const [creat, esperado] of casos) {
+    assert.deepEqual(
+      parseIraForm({ creat, showPrev: true, prevCreat: '1.200', hours: '24' }),
+      { errors: { creat: esperado, prevCreat: CREATININE_UNIT_MESSAGE }, values: null },
+      JSON.stringify(creat),
+    )
+  }
+})
+
+test('AC2: algarismos de outras escritas com ponto e três dígitos não entram na regra de mg/dL', () => {
+  for (const raw of [LARGURA_TOTAL, ARABE_INDICO]) {
+    assert.deepEqual(readCreatinineInput(raw), readDecimalInput(raw), JSON.stringify(raw))
+    assert.deepEqual(readCreatinineInput(raw), { kind: 'invalid' }, JSON.stringify(raw))
+  }
+})
+
+test('AC3: IRIS e IRA seguem dando o erro de hoje para algarismos de outras escritas', () => {
+  assert.deepEqual(
+    parseIrisForm({ species: 'cao', creatinina: LARGURA_TOTAL, sdma: null, upc: null, pressao: null }),
+    { input: null, errors: { creatinina: IRIS_ERROR_MESSAGES.creatinina } },
+  )
+  assert.deepEqual(
+    parseIraForm({ creat: LARGURA_TOTAL, showPrev: true, prevCreat: LARGURA_TOTAL, hours: '24' }),
+    { errors: { creat: IRA_FORM_MESSAGES.creat, prevCreat: IRA_FORM_MESSAGES.malformed }, values: null },
+  )
+})
+```
+
+Títulos dos testes (exatos):
+
+1. `AC1: IRA com a creatinina atual e a anterior com erro mostra os dois erros no mesmo envio`
+2. `AC2: algarismos de outras escritas com ponto e três dígitos não entram na regra de mg/dL`
+3. `AC3: IRIS e IRA seguem dando o erro de hoje para algarismos de outras escritas`
+
+## Mutantes que os testes devem matar (lista fechada do `@po`)
+
+Aplicados um de cada vez na cópia de `c9ffad9`; "antigos" = os cinco arquivos citados acima (36 testes); "novo" = só o arquivo novo (3 testes).
+
+| Mutante | Troca (um de cada vez) | Antigos | Novo |
+|---|---|---|---|
+| **M-A** (Q16 do gate, TEST-RF108-01) | `ira-form.ts:62`: `if (prev.thousands) errors.prevCreat` vira `if (prev.thousands && !errors.creat) errors.prevCreat` | 36 pass, 0 fail (vivo) | 2 pass, 1 fail (AC1): morto |
+| **M-A3** | `ira-form.ts:62`: `errors.prevCreat = CREATININE_UNIT_MESSAGE` vira `errors.prevCreat = errors.creat ?? CREATININE_UNIT_MESSAGE` (a anterior herda o erro da atual) | 36 pass, 0 fail (vivo) | 2 pass, 1 fail (AC1): morto |
+| **M-B** (Q13 do gate, TEST-RF108-02) | `decimal-input.ts:51`: `/^\d*\.\d{3}$/` vira `/^\p{Nd}*\.\p{Nd}{3}$/u` | 36 pass, 0 fail (vivo) | 1 pass, 2 fail (AC2, AC3): morto |
+| **M-B2** | `decimal-input.ts:59`: o texto passa por `.normalize('NFKC')` antes da regra | 36 pass, 0 fail (vivo) | 1 pass, 2 fail (AC2, AC3): morto |
+| **M-B3** | `decimal-input.ts:51`: a classe de dígito passa a aceitar 0 a 9 e os algarismos de largura total (U+FF10 a U+FF19) | 36 pass, 0 fail (vivo) | 1 pass, 2 fail (AC2, AC3): morto |
+| **M-B4** | `decimal-input.ts:51`: a classe de dígito passa a aceitar 0 a 9 e os algarismos árabe-índicos (U+0660 a U+0669) | 36 pass, 0 fail (vivo) | 2 pass, 1 fail (AC2): morto (só a amostra árabe-índica o mata) |
+| **M-A2** (controle, já morto hoje) | `ira-form.ts`: `if (errors.creat) return { errors, values: null }` antes da linha `:57` | 35 pass, 1 fail (AC4 da `REL-FIX-108`) | 1 pass, 2 fail (AC1, AC3): morto |
+
+Controle sem mutante: antigos 36 pass, novo 3 pass. Fontes restaurados depois de cada mutante (`diff` contra `git show c9ffad9:` sem saída).
+
+## Regra de parada para o gate do `@qa`
+
+- **Confere:** (1) `git diff --name-only` contra a base do PR: só o arquivo novo, esta story e o gate; `web/src` e testes existentes com 0 linha de diff; (2) o arquivo novo é byte a byte o texto exato acima (SHA-256 igual) ou, se o `@dev` registrou desvio, os 3 títulos exatos e os ACs valem; sem `skip`, `todo`, `only`; nenhum algarismo não ASCII literal; (3) os 7 mutantes da lista fechada, um de cada vez em cópia `git archive`, com o resultado da tabela; (4) `lint` 0, `typecheck` 0, `npm test` = base do `main` + 3 com "Piso de cobertura: OK.", `check:migrations` PASS; (5) varredura de invisíveis 0.
+- **Volta ao `@dev`** só se: um mutante da lista fechada sobreviver; um teste novo falhar sem mutante; aparecer diff em `web/src` ou em teste existente; total diferente de base + 3; `lint`, `typecheck`, `test` ou `check:migrations` vermelho; algarismo não ASCII literal ou invisível no fonte; `skip`/`todo`/`only`.
+- **Vira linha nova, sem iteração (achado low, não bloqueia):** mutante vivo **fora** da lista fechada; o item 3 (já é a B-175); vírgula "1,200" e teto da IRA (B-163); redação de comentário; qualquer proposta de mudar `web/src`.
+- **Máximo:** 1 iteração do `@dev`. Se a segunda rodada falhar, o `@qa` registra FAIL e devolve ao `@po`, sem terceira rodada.
+
+## Texto proposto para o plano (do `@po`)
+
+Tabela B, uma linha física cada, 6 colunas e 7 barras, sem barra dentro de célula; marcadores `{PR}`, `{merge}`, `{CI}` a preencher pelo orquestrador no fechamento. A B-165 **substitui** a linha atual (`docs/plano-conclusao-2026-12.md:215`); a B-175 é nova.
+
+```text
+| B-165 | Creatinina depois da `REL-FIX-108` (B-30), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml`). **Implementada pela REL-FIX-113** (PR {PR}, merge {merge}, CI {CI}), só teste, nos itens (1) TEST-RF108-01 (IRA com a creatinina atual e a anterior com erro ao mesmo tempo: os dois erros no mesmo envio) e (2) TEST-RF108-02 (algarismos de outras escritas, com ponto e três dígitos, seguem com o erro de hoje): arquivo novo `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts` com 3 testes, nenhum arquivo de `web/src/` muda; mutantes M-A e M-A3 (`ira-form.ts`) e M-B, M-B2, M-B3 e M-B4 (`decimal-input.ts`) vivos antes e mortos depois, medidos em cópia `git archive` de `c9ffad9`. Item (3) OBS-RF108-01 (a IRA não apaga o resultado antigo no envio com erro) **movido para a B-175** | `@sm` `@po` `@dev` `@qa` | B-30 (`REL-FIX-108`) | 0,1 d (palpite, não medido) | os seis mutantes morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes (base do `main` + 3, "Piso de cobertura: OK.") |
+| B-175 | Calculadora de IRA, item (3) da B-165 (OBS-RF108-01 do gate da `REL-FIX-108`, anterior a ela): um envio com erro não apaga o resultado anterior (`web/src/components/ferramentas/IRACalculator.tsx:240` sai com `if (!values) return` antes do único `setResult`, `:249`; o `onChange` só tira o erro do campo, `:280` e `:338`), então o aviso de erro pode aparecer ao lado do grau calculado com o valor anterior (o número recusado nunca entra no cálculo); o IRIS já apaga o resultado a cada mudança (`invalidateResult`, `IRISStagingModel.tsx:205-209`). Mudança de comportamento da tela, não teste; hoje nenhum teste renderiza a `IRACalculator` (os que a citam leem o fonte). Lido no código, não medido em navegador. Posição do `@po` (REL-FIX-113, D-PO2): apagar pelo menos no envio com erro. **[Dono]** confirma e escolhe o momento (envio com erro ou mudança de campo, como no IRIS), ouvido o `@ux-design-expert`; depois o `@sm` cria a story. Baixa prioridade | `@po` `@ux-design-expert` `@sm` `@dev` `@qa` | B-30 (`REL-FIX-108`) | sem estimativa até a decisão | decisão do dono registrada; na IRA, envio com erro (ou mudança de campo, conforme a decisão) não deixa resultado anterior na tela, com teste que falha sem a correção; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+```
+
+## Perguntas ao dono (do `@po`)
+
+Nenhuma bloqueia esta story; as duas são da B-175.
+
+- **Q1.** Na calculadora de IRA, quando o usuário envia um valor com erro, o resultado calculado antes deve sumir da tela, como já acontece no IRIS?
+- **Q2.** Se sim, ele deve sumir já quando o usuário muda qualquer campo (como no IRIS) ou só quando ele envia com erro?
+
+## Não conferido pelo `@po`
+
+- Comportamento em navegador do item 3 (só leitura de código, como o `@sm` e o gate).
+- `npm test`, `lint`, `typecheck` e `check:migrations` foram rodados **na cópia** com o arquivo novo, não no worktree do `@dev`; a base 2736 não foi medida isoladamente (2739 medido menos os 3 testes novos, contados 39 - 36 nos arquivos citados).
+- E2E (Playwright): sem relação, não rodado.
+- CodeRabbit: não rodado (CLI só no WSL do dono).
+
 ## Change Log
 
 | Data | Mudança | Autor |
 |---|---|---|
 | 2026-12-15 | Draft criado a partir da linha B-165 e do gate da `REL-FIX-108`. | `@sm` (River) |
+| 2026-12-15 | 1.1.0. Validated GO (9/10). Status: Draft → Ready. Texto exato do teste (escapes; AC3 com resultado inteiro), lista fechada de 7 mutantes, regra de parada do `@qa`, item 3 movido para a linha nova B-175, atribuição da decisão do item 3 corrigida. | `@po` (Pax) |

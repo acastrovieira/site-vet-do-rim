@@ -1,0 +1,117 @@
+schema: 1
+storyId: REL-FIX-115
+story: 'REL-FIX-115'
+title: 'Teste da exportação da ficha: comentário dizendo que os três casos com espaço nas pontas só valem para cabeçalho sintético (só comentário), item B-170'
+verdict: PASS
+gate: PASS
+status_reason: >-
+  Regra de parada do @po seguida item a item, nada acionado: SHA-256 do teste igual ao fixado, 9 linhas adicionadas e
+  0 removidas, folhas da AST e saída com removeComments iguais às da base, 33 nomes de teste iguais; S2 e S3
+  reproduzidas com script próprio; gate verde com 2748 na base e 2748 na cabeça (base + 0); 0 invisível. As frases
+  do comentário conferidas contra o código (rota e Headers), não só contra o texto fixado.
+decision_for_orchestrator: >-
+  APPROVED (PASS, iteração 0, sem retorno ao @dev). Nenhuma linha nova (B-179 e B-180 não usadas). Pergunta 1 da
+  story ao dono (teste novo com Headers reais) é preferência e não bloqueia. Prova em navegador continua na B-174.
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15'
+base: bd946b2
+head: 0f8d51e
+code_commit: 008d762
+branch: 'local/b170 (worktree wt-b170; sem push, sem PR)'
+commits_reviewed: >-
+  3293494 (Draft do @sm), bd27018 (validação do @po, GO 9/10), 008d762 (comentário), 0f8d51e (story InReview).
+  Cadeia linear sobre bd946b2.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (fica InReview) → motivo: a missão autoriza o @qa a editar só QA Results e
+  Change Log; o orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Nenhum comando com node_modules no worktree (sem link criado); toda execução em cópias git archive.'
+  copias: >-
+    /tmp/claude-0/s/944647417887/scratchpad/qa170 (cabeça 0f8d51e), qa170base (base bd946b2), qa170s3 (cabeça, só
+    para S3, arquivo restaurado e conferido com cmp); web/node_modules por link só nas cópias; Node v22.23.5.
+  ferramentas_proprias: >-
+    qa170tools/s1.cjs (folhas da AST por createSourceFile + getChildren, transpileModule com removeComments, nomes de
+    test()), qa170tools/s2.mts (exportPartialNotice com new Headers(), com new Response().headers e com Map igual ao
+    do teste), qa170tools/s3.py (troca de uma âncora exata por vez), qa170tools/inv.py, qa170tools/linha.py (linha
+    B-170 do @po contra o plano). Nenhum script do @dev ou do @po reaproveitado.
+
+gates_run_by_qa:
+  head_0f8d51e: 'lint exit 0; typecheck exit 0; npm test exit 0, tests 2748, pass 2748, fail 0, cancelled 0, skipped 0, todo 0, "Piso de cobertura: OK."; check:migrations exit 0, "Migration integrity PASS: 46 active file(s)".'
+  base_bd946b2: 'npm test exit 0, tests 2748, pass 2748, fail 0, "Piso de cobertura: OK." (lint, typecheck e check:migrations não rodados na base).'
+  diferenca: '+0, igual ao exigido (base + 0).'
+
+diff_scope: >-
+  git diff --numstat bd946b2 HEAD: story 332 0; web/tests/unit/lab-export-download.test.ts 9 0. Só esses dois
+  arquivos (o gate deste @qa é o terceiro, previsto). Sem diff em web/src, supabase, .github, .aiox-core, .claude e
+  demais testes (git diff --name-only nesses caminhos: 0 arquivo).
+
+sondas:
+  S1: >-
+    OK. SHA-256 aa5746cc4be8daf68dfb0a1006b8c8dcae31b44488741862f1e3240670a9edb5 (igual ao fixado; base 2474592f...05d83e);
+    744 e 735 linhas; numstat 9 0; as 9 linhas adicionadas começam com // (0 fora disso); folhas da AST 6124 e 6124,
+    iguais, 0 erro de parse nos dois; removeComments igual; nomes test() 33 e 33, iguais e na mesma ordem.
+  S2: >-
+    OK. new Headers() e new Response().headers: ' 3', '3 ', ' 3 ', '\t3', '3\t' em X-Export-Skipped dão "Arquivo
+    pronto, mas incompleto. 3 laudos concluídos não puderam ser li..." (get devolve "3"); 'total=250; limit=200 ' em
+    X-Export-Truncated dá "Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes..." (get devolve
+    "total=250; limit=200"); '\u00a03' e '3\u00a0' dão null (get devolve o valor com o NBSP). Map igual ao do teste:
+    null nos oito.
+  S3: >-
+    OK. (a) cabecalhosExport com new Headers(): tests 33, pass 31, fail 2 (not ok 27 e not ok 28, "REL-FIX-111 AC2:
+    cada valor inválido de X-Export-Truncated..." e "...de X-Export-Skipped..."). (b) só fakeResponse com new
+    Headers(): tests 33, pass 31, fail 2, os mesmos 27 e 28. Arquivo restaurado (cmp igual ao da cabeça).
+
+comentario_contra_o_codigo:
+  map_cru: 'Verdadeiro. fakeResponse (teste :62-78) e cabecalhosExport (:548-553) usam Map e get(name.toLowerCase()), sem aparar o valor.'
+  headers_apara: 'Verdadeiro no Node v22.23.5 (S2): espaço comum e TAB aparados, NBSP não.'
+  rota_sem_espaco: >-
+    Verdadeiro por leitura: route.ts:224 abre truncationHeaders, :225 monta `total=${totalLaudos}; limit=${EXPORT_LAUDO_LIMIT}`
+    (só com limitNotice), :226 String(skippedLaudos) (só se > 0), :227 fecha. Nenhum espaço nas pontas; o número de
+    linha e o nome truncationHeaders batem.
+  modulo_recusa: 'Verdadeiro. export-download.ts: POSITIVE_INTEGER e TRUNCATED_HEADER ancoradas, sem trim; exportPartialNotice lê headers.get direto (S2, Map: null).'
+  navegador: 'O comentário diz "Navegador não conferido (só o Node)"; este gate também não conferiu navegador.'
+
+ac_trace:
+  AC1: 'OK (S1).'
+  AC2: 'OK. O bloco nomeia os três itens, o Map dos dois helpers, o aparo do Headers, a rota (nome e linhas) e o limite do navegador.'
+  AC3: 'OK (S2).'
+  AC4: 'OK. 33 de 33 no arquivo; suíte 2748 → 2748; os três itens continuam nas listas; tokens iguais.'
+  AC5: 'OK. lint 0, typecheck 0, test 2748 com piso OK, check:migrations PASS 46; só teste e story no diff.'
+  AC6: 'OK. Varredura (Cf, Zs fora de U+0020, CR) no teste e na story: 0; NBSP escrito como palavra.'
+
+seven_checks:
+  1_codigo: 'Não se aplica a código de produção (sem diff em web/src). Comentário confere com o código.'
+  2_testes: 'OK. Nenhum teste removido, pulado ou afrouxado; mutante de código não cabe (só comentário); sondas S1 a S3.'
+  3_acs: 'OK. AC1 a AC6.'
+  4_regressao: 'OK. 2748 → 2748, 0 fail.'
+  5_desempenho: 'Não se aplica.'
+  6_seguranca: 'OK. Sem PII (varredura de e-mail, CPF, telefone e paths de storage nas linhas adicionadas: 0), sem banco, sem rota.'
+  7_documentacao: 'OK. File List igual ao diff; Dev Agent Record e Change Log presentes.'
+
+issues: []
+
+conditions: []
+
+not_executed:
+  - 'Navegador e runtime da Vercel: não medidos (só Node v22.23.5 local).'
+  - 'Node do CI: não conferido; sem push nem PR.'
+  - 'Headers com LF e CR no valor: não medido (o comentário não cita).'
+  - 'lint, typecheck e check:migrations na base bd946b2: não rodados (só npm test na base).'
+  - 'Suíte sobre o main depois de outros merges: não medida; o total vale para bd946b2.'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - 'Orquestrador: PR com o teste, a story e este gate; CI verde com total = base do main no momento + 0 e "Piso de cobertura: OK.".'
+  - 'Depois do merge, trocar a linha B-170 do plano pela linha_b_170 abaixo, preenchendo {PR}, {merge} e {CI}.'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_170 = a do @po na story, sem mudança,
+    conferida por script: uma linha física, 7 barras, 6 colunas; colunas 1, 3, 4, 5 e 6 iguais às da linha atual do
+    plano (docs/plano-conclusao-2026-12.md:220); o "Texto anterior da linha" igual à coluna 2 atual; marcadores {PR},
+    {merge} e {CI} uma vez cada. Nenhuma linha nova (B-179 e B-180 não usadas).
+  linha_b_170: |-
+    | B-170 | **Implementada pela `REL-FIX-115`** (GO 9/10 do `@po` em 2026-12-15; PR {PR}, merge {merge}, CI {CI}): comentário de 9 linhas em `web/tests/unit/lab-export-download.test.ts` (8 acima de `TRUNCATED_INVALIDOS`, 1 em `SKIPPED_INVALIDOS`) dizendo que `' 3'`, `'3 '` e `'total=250; limit=200 '` só são inválidos com cabeçalho sintético (o `Map` de `cabecalhosExport` e de `fakeResponse`); medido pelo `@po` no Node v22.23.5: `Headers` real apara espaço comum e TAB nas pontas e não apara NBSP, e trocar o `Map` de qualquer um dos dois helpers por `Headers` derruba os dois testes `REL-FIX-111 AC2` de valores inválidos (31 de 33); só comentário (9 linhas adicionadas, 0 removidas, tokens iguais), `npm test` 2748 → 2748 (base + 0). Navegador não conferido (B-174). Texto anterior da linha: Achado low OBS-RF111-01 do gate do `@qa` da `REL-FIX-111` (B-78), só comentário de teste: com `Response` e `Headers` reais (Node v22.23.5) o valor do cabeçalho chega aparado, e `X-Export-Skipped` " 3 " vira "3" e gera o aviso; os casos " 3", "3 " e "total=250; limit=200 " do AC2 só são inválidos com o `Map` sintético de `web/tests/unit/lab-export-download.test.ts`. Sem risco (a rota nunca manda espaço, `route.ts:224-227`). Ação proposta: comentário no teste dizendo que esses três casos só valem para cabeçalho sintético. Navegador não conferido. Baixa prioridade | `@dev` `@qa` | B-78 | 0,05 d (palpite) | Comentário no teste sem mudar asserção; nenhum teste removido ou afrouxado; `lint`, `typecheck` e `test` verdes |

@@ -323,6 +323,30 @@ Nenhuma linha nova agora. Reservadas, só se o gatilho acontecer: B-179 (teste n
 
 **Não conferido pelo `@dev`:** navegador e runtime da Vercel; Node do CI; `Headers` com LF e CR; CodeRabbit (não usado neste fluxo); o T1 foi refeito na cópia da cabeça do `@dev`, não numa cópia separada da base `bd946b2` (o módulo e os helpers não mudaram; só o comentário).
 
+## QA Results
+
+**Revisor:** `@qa` (Quinn), 2026-12-15. **Veredito: PASS** (iteração 0, sem retorno ao `@dev`). Gate: `docs/qa/gates/REL-FIX-115-comentario-do-teste-de-exportacao-da-ficha-tres-casos-com-espaco-so-valem-para-cabecalho-sintetico-so-comentario.yml`. Cabeça revista `0f8d51e` (código `008d762`), base `bd946b2`. Execução só em cópias `git archive` fora da árvore (`web/node_modules` por link só nas cópias), Node v22.23.5; scripts próprios no scratchpad, nenhum do `@dev` ou do `@po` reaproveitado.
+
+| Item da regra de parada | Medido pelo `@qa` | Resultado |
+|---|---|---|
+| SHA-256 do teste | `aa5746cc4be8daf68dfb0a1006b8c8dcae31b44488741862f1e3240670a9edb5`, 744 linhas | igual ao fixado |
+| S1 | `git diff --numstat`: `9 0`; as 9 linhas começam com `//`; folhas da AST 6124 e 6124, iguais, 0 erro de parse; `removeComments` igual; 33 e 33 nomes `test()`, iguais | OK |
+| S2 | `new Headers()` e `new Response().headers`: `' 3'`, `'3 '`, `' 3 '`, `'\t3'`, `'3\t'` dão o aviso de 3 ilegíveis, `'total=250; limit=200 '` dá o aviso de truncamento, os dois NBSP dão `null`; `Map` igual ao do teste: `null` nos oito | OK |
+| S3 | (a) `cabecalhosExport` com `Headers`: 33, 31 pass, 2 fail (`not ok 27` e `28`, os dois `REL-FIX-111 AC2` de inválidos); (b) só `fakeResponse` com `Headers`: o mesmo; arquivo restaurado (`cmp` igual) | OK |
+| Arquivos no diff | só o teste e a story (mais este gate); `web/src`, `supabase/`, `.github/`, `.aiox-core/`, `.claude/` e demais testes: 0 arquivo | OK |
+| Gate | cabeça: `lint` 0, `typecheck` 0, `npm test` 0 com 2748 testes, 2748 pass, 0 fail, "Piso de cobertura: OK.", `check:migrations` "Migration integrity PASS: 46 active file(s)"; base `bd946b2`: `npm test` 2748, 2748 pass | base + 0 |
+| Invisíveis e PII | Cf, Zs fora de U+0020 e CR no teste e na story: 0; e-mail, CPF, telefone, path de storage nas linhas adicionadas: 0 | OK |
+| File List e Change Log | presentes e iguais ao diff | OK |
+
+**O comentário contra o código (não só contra o texto fixado):** `fakeResponse` (`:62`) e `cabecalhosExport` (`:548`) usam `Map` com `get(name.toLowerCase())`, sem aparar; o `Headers` do Node apara espaço comum e TAB e não NBSP (S2); `route.ts:224` abre `truncationHeaders`, `:225` monta `total=${totalLaudos}; limit=${EXPORT_LAUDO_LIMIT}` e `:226` `String(skippedLaudos)`, `:227` fecha, sem espaço nas pontas; `export-download.ts` usa regex ancoradas sem `trim`, então recusa o espaço quando ele chega. As frases batem.
+
+**Linha B-170 do `@po`** conferida por script contra `docs/plano-conclusao-2026-12.md:220`: uma linha física, 7 barras, 6 colunas; colunas 1, 3 a 6 iguais às atuais; "Texto anterior da linha" igual à coluna 2 atual; `{PR}`, `{merge}` e `{CI}` uma vez cada. Copiada sem mudança no gate (`closure_proposals.linha_b_170`). Nenhuma linha nova (B-179 e B-180 não usadas).
+
+**Não conferido pelo `@qa`:** navegador e runtime da Vercel; Node do CI; `Headers` com LF e CR; `lint`, `typecheck` e `check:migrations` na base (só `npm test` na base); CodeRabbit (CLI só no WSL do dono).
+
+**Status:** mantido InReview ([AUTO-DECISION] o `@qa` edita só QA Results e Change Log; o orquestrador põe Done depois do merge).
+
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -330,3 +354,4 @@ Nenhuma linha nova agora. Reservadas, só se o gatilho acontecer: B-179 (teste n
 | 2026-12-15 | 0.1 | Draft: story da B-170 (achado low OBS-RF111-01 da `REL-FIX-111`), só comentário de teste; medida em cópia `git archive` da base `bd946b2`; sondas no lugar de mutantes. | `@sm` (River) |
 | 2026-12-15 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. AC1 e S1 com tokens pelas folhas da AST (o `createScanner` cru dá diferença falsa, medido); texto do comentário fixado letra por letra com âncoras, diff e SHA-256; sondas S1 a S3 em lista fechada; regra de parada do gate; linha B-170 para o plano; 2748 medido na base e com o comentário. | `@po` (Pax) |
 | 2026-12-15 | 0.3 | Implementado: comentário fixado pelo `@po` aplicado por script (9 linhas adicionadas, 0 removidas; SHA-256 `aa5746cc...a9edb5` igual ao fixado); sondas S1 a S3 atendidas; gate local verde (lint 0, typecheck 0, `npm test` 2748/2748 com "Piso de cobertura: OK.", `check:migrations` PASS); varredura de invisíveis 0. Status: Ready → InReview. | `@dev` (Dex) |
+| 2026-12-15 | 0.4 | QA gate PASS (iteração 0, sem retorno ao `@dev`): SHA-256 do teste igual ao fixado; S1 a S3 refeitas com script próprio em cópias `git archive`; `npm test` 2748 na base e 2748 na cabeça, piso OK; lint, typecheck e `check:migrations` verdes; 0 invisível; gate em `docs/qa/gates/REL-FIX-115-*.yml`. Status mantido InReview. | `@qa` (Quinn) |

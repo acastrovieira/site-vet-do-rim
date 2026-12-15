@@ -1,6 +1,6 @@
 # REL-FIX-117 — Guardrails de workflow: continuação de valor em `options:`, `image:` e `working-directory:`, chave em fluxo e separadores de linha (resto da B-144, pontos (1), (2) e (3)), só teste
 
-**Status:** Ready (GO do `@po`, 9/10, 2026-12-15)
+**Status:** InReview (implementada pelo `@dev` em 2026-12-15; GO do `@po`, 9/10)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Base da medição:** worktree `wt-b153`, branch `local/b153`, base `ddc6099f842096ac9db275818f40a4f84631ecdd` (`main` de hoje; contém a `REL-FIX-102`). SHA-256 do `ci-workflows.test.ts` na base: `c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f` (3130 linhas).
 **Origem:** item **B-153** de `docs/plano-conclusao-2026-12.md:203` (linha que começa com `| B-153 |`), pontos (1), (2) e (3) da B-144, cortados pela `REL-FIX-102` (`docs/stories/REL-FIX-102.*.md`, D1; gate `docs/qa/gates/REL-FIX-102-*.yml`, PASS). Os pontos (4), (5) e (6) são da B-154 (`docs/plano-conclusao-2026-12.md:204`) e ficam **fora** (ver "Sobreposição com a B-154").
@@ -367,11 +367,11 @@ Frases por execução: **F1** os três leitores leem as três chaves juntando a 
 ## Tarefas (ordem TDD)
 
 - [x] `@po` decide D1 a D6 e fixa o texto do comentário e a regra de parada (seção "Validação do `@po`").
-- [ ] `@dev` repete as amostras da base (748/748 com cada burla de (1); 19 de 20 posições de (3)) e registra o vermelho que o teste novo prova.
-- [ ] `@dev` acrescenta o bloco A (se D1 fechar) e confere 758/758 e MV1 a MV6, MV8, MC1 e MT mortos.
-- [ ] `@dev` acrescenta o bloco B (se D3 fechar) e confere 755/755 (ou 765/765 com A) e MS1 a MS6 mortos.
-- [ ] `@dev` acrescenta o parágrafo de comentário (AC5) e roda `eslint` do arquivo.
-- [ ] `@dev` roda `lint`, `typecheck`, `test` da raiz, `check:migrations` e a varredura de invisíveis; confere 0 linha `-`.
+- [x] `@dev` repete as amostras da base (748/748 com cada burla de (1); 19 de 20 posições de (3)) e registra o vermelho que o teste novo prova.
+- [x] `@dev` acrescenta o bloco A (se D1 fechar) e confere 758/758 e MV1 a MV6, MV8, MC1 e MT mortos.
+- [x] `@dev` acrescenta o bloco B (se D3 fechar) e confere 755/755 (ou 765/765 com A) e MS1 a MS6 mortos.
+- [x] `@dev` acrescenta o parágrafo de comentário (AC5) e roda `eslint` do arquivo.
+- [x] `@dev` roda `lint`, `typecheck`, `test` da raiz, `check:migrations` e a varredura de invisíveis; confere 0 linha `-`.
 - [ ] `@qa` repete mutantes e confere AC6 e AC8.
 - [ ] Orquestrador aplica o texto do plano abaixo (B-183; ajuste da B-153) no PR de registro.
 
@@ -437,10 +437,10 @@ Linhas com 7 barras (6 colunas, tabela B), uma linha física cada, sem barra ver
 
 Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/` nem `.claude/CLAUDE.md`; migrations intactas. Sem PII (amostras sintéticas; a imagem do Playwright é a do `ci.yml` público). Sem service role, sem cron, sem produção. Artigo IV (No Invention): cada AC rastreia a um ponto da linha B-153 ou a uma medição em cópia; números só de execução; o que não foi conferido está declarado acima. Calculadoras e clínica: nenhum valor clínico envolvido.
 
-## File List (prevista)
+## File List
 
-- `web/tests/unit/guardrails/ci-workflows.test.ts` (blocos A e B ao fim; parágrafo de comentário depois da linha 866; 0 linha `-`; entregue pelo `@dev`)
-- `docs/stories/REL-FIX-117.guardrails-de-workflow-continuacao-de-valor-em-options-image-e-working-directory-chave-em-fluxo-e-separadores-de-linha-so-teste.md` (esta story)
+- `web/tests/unit/guardrails/ci-workflows.test.ts` (blocos A e B ao fim; parágrafo de comentário depois da linha 866; 154 linhas `+`, 0 `-`; entregue pelo `@dev` no commit `8e2b1e1`)
+- `docs/stories/REL-FIX-117.guardrails-de-workflow-continuacao-de-valor-em-options-image-e-working-directory-chave-em-fluxo-e-separadores-de-linha-so-teste.md` (esta story; Status, tarefas, File List, Dev Agent Record e Change Log atualizados pelo `@dev`)
 - `docs/qa/gates/REL-FIX-117-*.yml` (gate do `@qa`, depois)
 
 ## Decisões abertas para o `@po`
@@ -600,9 +600,70 @@ O texto fixado **não colide** com o da B-154: não cita a B-154 como dona de na
 - Se `name:` do job com continuação muda o check obrigatório do ruleset (B-183).
 - Que a numeração B-183 siga livre no plano no momento do registro (hoje o plano termina na B-175).
 
+## Dev Agent Record (Dex, `@dev`, 2026-12-15)
+
+**Agente/modelo:** Dex (`@dev`), Claude Opus 5.5. **Modo:** YOLO. **Worktree:** `wt-b153`, branch `local/b153`, cabeça de partida `39336eb`.
+
+### IDS
+
+- `web/tests/unit/guardrails/ci-workflows.test.ts`: **ADAPT** (só acréscimo; texto fixado pelo `@po`; reaproveita `CONTINUATION_SKIP`, `continuationIndent`, `DUP_KEY_BREAK`, `CONTINUATION_BREAKS`, `unicodeLabel`, `scanWorkflows`, `SEPARATORS_092`, `withWorkflowSource` e `workflowLineCount`, sem alterá-los). Nenhum arquivo novo de código ou teste.
+
+### Implementação
+
+- Gravado por script (Python) a partir do texto desta story: linhas 134 a 214 (bloco A), 220 a 274 (bloco B) e 523 a 538 (comentário), com as cercas conferidas por posição; comentário inserido depois da linha 866 (conferida pelo fim `(pendência da B-154).`) e antes da linha em branco; cada bloco precedido de uma linha em branco ao fim do arquivo. Os separadores entram como escape no fonte (o script recusa CR, U+0085, U+2028 e U+2029 crus).
+- Resultado: **SHA-256 `13aaf78e2f124e9c217252a7a0818a978e7b6fe380d0567f766322d7c65814e0`** (igual ao fixado), **3284 linhas**, `git diff --numstat`: **154 `+`, 0 `-`**. Commit `8e2b1e1`.
+- [AUTO-DECISION] Mutantes MS1 a MS4: "Para" escrito como classe literal sem o caractere (por exemplo `/[\u0085...]/` sem `\r`), montada por concatenação ASCII no script. Motivo: a lista fixa o "De" e o efeito, não a grafia do "Para".
+
+### Gate local (raiz do worktree, `web/node_modules` por link temporário, removido antes do commit)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | `ℹ tests 2768`, `ℹ pass 2768`, `ℹ fail 0`, "Piso de cobertura: OK.", exit 0 (base 2751 + 17) |
+| `npm run check:migrations` | PASS, 46 arquivos ativos, exit 0 |
+
+### Mutantes (cópia `git archive 8e2b1e1`, arquivo isolado, 765 testes; cada "De" casou 1 vez)
+
+| Id | Resultado | Vermelhos |
+|---|---|---|
+| MV1 | morto, 9 | o teste dos workflows reais, 4 fontes `B`, 3 `C` e a `FP` |
+| MV2 | morto, 3 | `options-simples`, `options-escalar-em-bloco`, mensagem |
+| MV3 | morto, 1 | `image-simples` |
+| MV4 | morto, 2 | as duas fontes de `working-directory` |
+| MV5 | morto, 9 | o teste dos workflows reais e as 8 fontes |
+| MV6 | morto, 2 | `working-directory-branco-e-comentario`, `comentario-recuado-e-irma` |
+| MV8 | morto, 1 | mensagem |
+| MC1 | morto, 1 | `comentario-recuado-e-irma` |
+| MT | morto, 1 | mensagem |
+| MS1 a MS4 | mortos, 1, 1, 2, 1 | a fonte do caractere; MS3 também a mensagem |
+| MS5 | morto, 5 | as 4 fontes `B` e a mensagem |
+| MS6 | morto, 1 | mensagem |
+| MH, ML, MV9 | vivos, 765/765 | declarados pelo `@po` |
+
+Os 15 da lista morrem com os números do `@po`; os 3 declarados seguem vivos.
+
+### Amostras da base refeitas (`ci.yml` alterado só na cópia)
+
+| Amostra | Base `ddc6099` (748 testes) | Com os blocos (`8e2b1e1`, 765) |
+|---|---|---|
+| `x` dois espaços mais recuado depois de `ci.yml:316`, `:315`, `:36` | 748/748 cada | 9 vermelhos cada (o teste `REL-FIX-117 (AC1)` dos workflows reais; as 8 fontes do bloco A também, porque somam ao `ci.yml` já alterado) |
+| CR, U+0085, U+2028, U+2029 no fim de `ci.yml:3`, `:31`, `:32`, `:33`, `:38` (20 posições) | 19 de 20 passam; U+0085 na `:31`: 1 vermelho (`AC16/AC20`) | as 20 reprovam: 6 vermelhos cada (teste `REL-FIX-117 (AC2)` real e as 5 fontes do bloco B); 7 na exceção |
+
+### Invisíveis
+
+Varredura Python (Cf, Zs fora de U+0020, Zl, Zp, U+0085, CR) no arquivo de teste e nesta story: 0 achado em cada.
+
+### Não conferido pelo `@dev`
+
+- CI, Node 22.18.0 do CI (medido com o Node local), `check:predeploy`, CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e `checklist-runner` anexados ao pedido (não executados: fora da missão).
+- F1 a F9 do comentário não refeitas por execução pelo `@dev` (leitores de YAML, 12 formas em fluxo, sete chaves, CRLF inteiro): valem as medições do `@sm` e do `@po`; o `@dev` só refez as amostras da tabela acima.
+- A mensagem do MV5 (`backup-supabase.yml:21`): contei os vermelhos, não li a linha acusada.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-153): pontos (1), (2) e (3) reproduzidos em `ddc6099`; (1) três burlas passam e sete outras chaves também; (2) 16 formas em fluxo, nenhuma passa; (3) 19 de 20 posições passam; blocos A e B prototipados (+10 e +7 testes; 748 para 765; suíte 2751 para 2768); fechar ou declarar por ponto com custo medido; texto proposto da B-183 | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready; D1 A (estreito), D2 declarar (12 formas em fluxo, não 16), D3 fechar (CRLF já reprovava na base; checkout `eol=lf`), D4 complementar (0 `-`), D5 0,1 d sem corte, D6 B-183 aberta e B-184 não; comentário de 16 linhas fixado; SHA-256 final `13aaf78e...`; lista fechada de mutantes e regra de parada; linhas B-153 e B-183; U+2028 e U+2029 crus da linha 50 trocados por escape | Pax (`@po`) |
+| 2026-12-15 | 0.3 | Implementação (`@dev`): blocos A e B e comentário de 16 linhas gravados por script a partir da story; SHA-256 `13aaf78e...` igual ao fixado, 3284 linhas, 154/0; commit `8e2b1e1`; 15 mutantes mortos, MH, ML e MV9 vivos; amostras da base refeitas; lint, typecheck, test (2768, piso OK) e `check:migrations` verdes; Ready → InReview | Dex (`@dev`) |

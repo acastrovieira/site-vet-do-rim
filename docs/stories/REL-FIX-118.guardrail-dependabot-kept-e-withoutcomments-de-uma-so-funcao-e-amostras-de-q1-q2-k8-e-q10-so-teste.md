@@ -1,12 +1,12 @@
 # REL-FIX-118 — Guardrail do `dependabot.yml` depois da `REL-FIX-104`: `kept` e `withoutComments` derivam de uma só função (`keptLines`), com amostras para a linha de um espaço, a linha só de tabulação, `# c` depois de U+00A0 ou U+000C e U+0085 antes de `x: 1` (só teste)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-162** de `docs/plano-conclusao-2026-12.md:212` (linha que começa com `| B-162 |`): desenho B da B-127, adiado pela `REL-FIX-104` (D2 do `@po`), mais o acréscimo do gate do `@qa` da `REL-FIX-104` (`docs/qa/gates/REL-FIX-104-guardrail-dependabot-amostras-de-kept-separadores-de-linha-espaco-antes-do-comentario-e-linha-em-branco-so-teste.yml`, `TEST-RF104-01`, low: mutantes Q1, Q2 e Q10 vivos).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano, palpite, não medido; mantida: uma função, um teste e três frases de comentário).
 **Dependência:** B-145 (`REL-FIX-104` Done, PR #176, `ae9b8ed`), ancestral da base desta árvore.
 **Árvore do levantamento:** worktree `wt-b162`, branch `local/b162`, base `ddc6099f842096ac9db275818f40a4f84631ecdd` (`main` de 2026-12-15).
-**Numeração:** `REL-FIX-118` indicada pelo orquestrador; linhas novas do plano: nenhuma (B-185 e B-186 reservadas e não usadas; ver "Linhas do plano").
+**Numeração:** `REL-FIX-118` indicada pelo orquestrador; linhas novas do plano: **B-185** (residual declarado da família aberta E1 a E4t, D-PO3 do `@po`); B-186 não usada (ver "Linhas do plano").
 **Sem banco, sem migration, sem E2E, sem tela, sem `web/src`, sem `.github/`, sem `supabase/` e sem `.aiox-core/`.** O `.github/dependabot.yml` real não é editado: as formas entram como **amostras de texto em memória**. Muda um arquivo de código: `web/tests/unit/guardrails/dependabot.test.ts`.
 **Como foi conferido:** leitura mais **execução**, em cópias `git archive` da base (`/tmp/claude-0/s/944647417887/scratchpad/sm-b162/base`, `base-plus`, `proto-B`), `web/node_modules` por link só nas cópias (o worktree não recebeu link), Node v22.23.5. Mutante = troca de texto que falha se o trecho "De" não casar exatamente uma vez (`mut.py`, `run-muts.py`, na pasta acima). Profundidades ditas ao lado do número: **arquivo** (`node --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts`, no `web/` da cópia) e **suíte** (`npm test`, da raiz da cópia).
 
@@ -64,17 +64,25 @@ Nenhuma mudança de comportamento do guardrail nem do produto: `analyze`, `updat
 
 Fora do desenho (declarados): E1, E1d, E1e, E3 (separador de linha raro), E4, E4f e E4t (espaço raro antes do `#`) seguem vivos (0/33) com a função única e o teste novo; são a família aberta já declarada na B-145 e na B-162 (um caractere por amostra). `withoutComments` de `ci-workflows.test.ts:231` não é tocado.
 
-### Diff proposto (protótipo do `@sm`; o `@po` fixa o texto e o SHA, o `@dev` aplica com `git apply`, sem redigitar)
+### Diff fixado pelo `@po` (o `@dev` aplica com `git apply`, sem redigitar)
 
-Arquivo do diff: `/tmp/claude-0/s/944647417887/scratchpad/sm-b162/REL-FIX-118.proto.diff` (fora da árvore). `git apply --check` passou no worktree em `ddc6099`.
+O `@po` partiu do protótipo do `@sm` (`/tmp/claude-0/s/944647417887/scratchpad/sm-b162/REL-FIX-118.proto.diff`, SHA-256 `fced64d789a9e91c471f62259ed5c9b83103e32101f2ac242f50f2a90201a625`, conferido) e trocou só comentário e uma mensagem de asserção (código e amostras iguais ao protótipo):
 
-- SHA-256 do diff: `fced64d789a9e91c471f62259ed5c9b83103e32101f2ac242f50f2a90201a625`
-- SHA-256 de `web/tests/unit/guardrails/dependabot.test.ts` com o diff: `7ca41a749a3e203092ed5c228be258f8edde1ca172896d76a87f9a2b00ccdb16` (base: `d8d309ac...4584`)
-- Numstat contra a base: **39 e 5**. Arquivo **33/33**; suíte da cópia **2752** (base 2751), 0 falhas, 0 cancelados, 0 pulados, "Piso de cobertura: OK."; `lint` 0; `typecheck` 0; `check:migrations` rodado (saída final: "Scope is repository-only; equality with staging/production is not asserted."; contagem de migrations não conferida nesta sessão).
+1. comentário de `keptLines`: o protótipo dizia "a divisão por `\n` e o regex de comentário escritos uma vez", mas `text.split('\n')` aparece em outros pontos do arquivo (por exemplo `:200`, leitura da forma do arquivo); o texto fixado restringe a frase às duas leituras;
+2. comentário de `analyze`: "e os dois não podem divergir" (frase universal sobre o futuro) trocada por "das duas leituras estão escritos uma vez, em `keptLines`" (fato do código);
+3. enumeração das formas com amostra: reordenada para não sugerir que U+0085 está "dentro do item /web";
+4. mensagem da primeira asserção do teste novo: "(analyze; withoutComments mantém a linha)" era falsa para K8, K8f e Q10 (a linha de comentário sai); fica "(analyze, withoutComments)".
+
+Arquivo do diff (fora da árvore): `/tmp/claude-0/s/944647417887/scratchpad/po-b162/REL-FIX-118.final.diff`. O texto abaixo é o mesmo, byte a byte; `git apply --check` passou no worktree em `ddc6099` (blob da base `c63f8dc15cb75de58fa88822e46afecb081c6d77`).
+
+- SHA-256 do diff: `8cebf3bb18be5806b001b2c21a6aa719c4dc126038a74c9bd3d974af9b42e73e`
+- **SHA-256 final de `web/tests/unit/guardrails/dependabot.test.ts`: `c69dcd46d80029635cecbf274ccd3531b287b37f838e422ccbce75b89e5701dd`** (base: `d8d309acbd3d0aa0084e21a95a5c9d9886b8d2a37f674c91af2eec3d742e4584`; o protótipo do `@sm`, `7ca41a74...db16`, deixa de valer)
+- Numstat contra a base: **39 e 5**. Medido pelo `@po` em cópia `git archive` de `ddc6099` com o diff aplicado: arquivo **33/33**; suíte **2752** (base 2751), 0 falhas, 0 cancelados, 0 pulados, 0 todo, "Piso de cobertura: OK."; `lint` 0; `typecheck` 0; `check:migrations` "Migration integrity PASS: 46 active file(s)"; 0 caractere invisível literal no arquivo.
+- Título exato do teste novo: `REL-FIX-118 AC2: linha de um espaço, linha só de tabulação, # c depois de U+00A0 ou U+000C e U+0085 antes de x: 1 dão o item /web e details esperados`.
 
 ```diff
 diff --git a/web/tests/unit/guardrails/dependabot.test.ts b/web/tests/unit/guardrails/dependabot.test.ts
-index c63f8dc..f663215 100644
+index c63f8dc15cb75de58fa88822e46afecb081c6d77..a222a070f684a5a8e0aef63c0b4bd2ef4c39d99c 100644
 --- a/web/tests/unit/guardrails/dependabot.test.ts
 +++ b/web/tests/unit/guardrails/dependabot.test.ts
 @@ -55,7 +55,10 @@ const FIX =
@@ -82,8 +90,8 @@ index c63f8dc..f663215 100644
  type Group = { name: string; dependencyType?: string; patterns: string[]; excludes: string[] }
  
 -const withoutComments = (text: string) => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
-+// Linhas mantidas (REL-FIX-118): a divisão por `\n` e o regex de comentário escritos uma vez; cada linha vem com o
-+// índice dela no texto cru. `withoutComments` e `kept` (em `updateItems`) leem só esta função.
++// Linhas mantidas (REL-FIX-118): `withoutComments` e `kept` (em `updateItems`) leem só esta função, onde estão a divisão
++// do texto cru por `\n` e o regex de comentário que as duas usam; cada linha mantida vem com o índice dela no texto cru.
 +const keptLines = (text: string) => text.split('\n').flatMap((line, at) => (/^\s*#/.test(line) ? [] : [{ line, at }]))
 +const withoutComments = (text: string) => keptLines(text).map(({ line }) => line).join('\n')
  const unquote = (value: string) => value.replace(/^(["'])(.*)\1$/, '$2')
@@ -105,15 +113,15 @@ index c63f8dc..f663215 100644
 -  // à linha crua por `rawAt` do mesmo item de `updateItems`, sem busca por texto. `rawAt` lê `kept`, que escreve de novo
 -  // a divisão por `\n` e o regex de comentário de `withoutComments` (kept e withoutComments não derivam de uma função só).
 +  // à linha crua por `rawAt` do mesmo item de `updateItems`, sem busca por texto. `rawAt` lê `kept`, o índice cru que
-+  // `keptLines` guarda para cada linha mantida; `withoutComments` lê o texto da mesma função (REL-FIX-118): a divisão por
-+  // `\n` e o regex de comentário estão escritos uma vez, e os dois não podem divergir.
++  // `keptLines` guarda para cada linha mantida; `withoutComments` lê o texto da mesma função (REL-FIX-118). A divisão por
++  // `\n` e o regex de comentário das duas leituras estão escritos uma vez, em `keptLines`.
    // Formas com amostra que pina esse número: comentário de coluna 0 com espaço depois do `#` (REL-FIX-082 AC1, AC2);
    // `#c` sem espaço, `# c` com 2 espaços antes e tabulação antes de `# c`, antes do item /web; CR, U+2028 ou U+2029 no
    // meio da linha do item anterior com `# c` logo acima da linha recusada (REL-FIX-096 AC3); U+0085, U+000B ou U+000C
    // antes de `# z` na linha de `version: 2`, `# c` depois de U+00A0 ou de U+000C e linha em branco ou só de espaços, antes
 -  // do item /web (REL-FIX-104 AC1). Forma sem amostra é pendência de linha do plano.
-+  // do item /web (REL-FIX-104 AC1); linha de um espaço, linha só de tabulação, `# c` depois de U+00A0 ou de U+000C e U+0085
-+  // antes de `x: 1`, dentro do item /web ou na linha de `version: 2` (REL-FIX-118 AC2). Forma sem amostra é pendência de
++  // do item /web (REL-FIX-104 AC1); linha de um espaço, linha só de tabulação e `# c` depois de U+00A0 ou de U+000C, dentro
++  // do item /web, e U+0085 antes de `x: 1` na linha de `version: 2` (REL-FIX-118 AC2). Forma sem amostra é pendência de
 +  // linha do plano.
    const details = fileShapeDetails(text)
    const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
@@ -142,7 +150,7 @@ index c63f8dc..f663215 100644
 +  ]
 +  for (const [id, text, webItem, details] of samples) {
 +    const read = analyze(text)
-+    assert.deepEqual(read.webItems, [webItem], `${id}: texto do item /web inteiro (analyze; withoutComments mantém a linha)`)
++    assert.deepEqual(read.webItems, [webItem], `${id}: texto do item /web inteiro (analyze, withoutComments)`)
 +    assert.deepEqual(
 +      read.details.map(({ number, line, reason }) => [number, line, reason]),
 +      details,
@@ -196,23 +204,38 @@ Colunas: **Base** (32 testes, sem refator); **B0** (refator, sem teste novo; 32 
 
 ## Critérios de Aceitação
 
-- **AC1 (B-162, função única e equivalência).** `web/tests/unit/guardrails/dependabot.test.ts` define `keptLines`, e `withoutComments` e `kept` (em `updateItems`) leem só ela: `/^\s*#/` aparece **uma vez** no arquivo (hoje duas) e a divisão por `\n` do texto cru, uma vez. Os 32 testes da base seguem verdes sem edição de asserção; `analyze` dá saída idêntica à da base no corpus de 20000 textos (`cmp`), e `withoutComments` e `updateItems` (com `rawAt`) idênticos em 40000. K6, K7, K7f e K7v aplicados a `keptLines` caem (a partir de 1/33).
+- **AC1 (B-162, função única e equivalência).** `web/tests/unit/guardrails/dependabot.test.ts` define `keptLines`, e `withoutComments` e `kept` (em `updateItems`) leem só ela: `/^\s*#/` aparece **uma vez** no arquivo (hoje duas) e a divisão do texto cru por `\n` de que as duas leituras dependem está só em `keptLines` (outras divisões por `\n` do arquivo, como a de `:200`, não são desta story). Os 32 testes da base seguem verdes sem edição de asserção; `analyze` dá saída idêntica à da base no corpus de 20000 textos (`cmp`), e `withoutComments` e `updateItems` (com `rawAt`) idênticos em 40000. K6, K7, K7f e K7v aplicados a `keptLines` caem (a partir de 1/33).
 - **AC2 (TEST-RF104-01; amostras).** Um teste novo, `REL-FIX-118 AC2`, confere, para as cinco amostras (Q1 linha de um espaço no item `/web`, Q2 linha só de tabulação, K8 `# c` depois de U+00A0 no item, K8f depois de U+000C, Q10 U+0085 seguido de `x: 1` na linha de `version: 2`), o texto do item `/web` **inteiro** (`webItems`) e `details` inteiro (número, linha, motivo, na ordem). O teste novo **passa na base sem o refator** (33/33 em `base-plus`). Com a função única, Q1 e Q2 aplicados a ela caem, e K8, K8n, K8f, E5, X5, X5b e X5c caem de novo (1/33 cada).
-- **AC3 (comentário de `analyze`).** O comentário de `analyze` diz que `rawAt` lê `kept`, o índice cru que `keptLines` guarda para cada linha mantida, e que `withoutComments` lê o texto da mesma função; não diz mais que `kept` "escreve de novo" a divisão e o regex; a frase que enumera as formas com amostra acrescenta as do AC2 e termina "Forma sem amostra é pendência de linha do plano." (frase já existente, não alterada). Sem frase universal nova ("todo", "sempre", "nenhum").
+- **AC3 (comentário de `analyze`; texto exato no diff fixado).** O comentário de `analyze` diz que `rawAt` lê `kept`, o índice cru que `keptLines` guarda para cada linha mantida, e que `withoutComments` lê o texto da mesma função; não diz mais que `kept` "escreve de novo" a divisão e o regex; a frase que enumera as formas com amostra acrescenta as do AC2 e termina "Forma sem amostra é pendência de linha do plano." (frase já existente, não alterada). Sem frase universal nova ("todo", "sempre", "nenhum").
 - **AC4 (nada afrouxado).** `git diff` do arquivo só acrescenta `keptLines`, o teste novo e comentário, e troca as linhas de `withoutComments` e `kept` e três linhas de comentário de `analyze` (numstat do diff proposto 39 e 5); os **32 nomes de `test(` da base** seguem iguais e na mesma ordem; nenhum `skip`, `todo` nem `only`; nenhuma tabela nem asserção existente removida ou alterada; contagens só crescem: arquivo 32 para 33; suíte **base + 1** (no `ddc6099`: 2751 para 2752; no CI vale a base do `main` no momento + 1).
 - **AC5 (arquivos reais passam sem edição).** `.github/dependabot.yml` sem diff; `REL-FIX-010 AC3 G1` e `REL-FIX-029 AC3, AC5` verdes; `lint`, `typecheck` e `test` verdes da raiz; "Piso de cobertura: OK."; `npm run check:migrations` verde.
 - **AC6.** Dados sintéticos, sem PII; U+0009, U+000C, U+00A0 e U+0085 **só por escape** no fonte; 0 caractere invisível literal (Cf, Zs fora de U+0020, CR) nos arquivos tocados (varredura por Python); `git diff --name-only`: o arquivo de teste e a story (mais a nota do gate, se o `@qa` a escrever).
 
-## Regra de parada para o gate do `@qa` (proposta)
+## Regra de parada para o gate do `@qa` (fixada pelo `@po`)
 
-O `@qa` confere em cópia `git archive` da cabeça do `@dev`: (a) SHA-256 do arquivo e numstat do diff fixado; (b) arquivo 33/33 e suíte base + 1 com "Piso de cobertura: OK."; (c) tabela de mutantes, coluna B (K6 a Q2 caem; E1, E1d, E1e, E3, E4, E4f e E4t vivos); (d) o teste novo passa em `base-plus`; (e) `analyze` idêntico no corpus (`probe.sh` ou equivalente); (f) as frases do AC3 por leitura e por sonda; (g) `git diff --name-only`, 0 invisível literal, `lint`, `typecheck`, `check:migrations` verdes.
-**Devolve ao `@dev`** só por: frase do diff falsa por execução; regressão (teste existente que falha, ou saída de `analyze` diferente da base); teste afrouxado; mutante K6 a Q2 vivo na coluna B. Cobertura que falta sem frase falsa (E1, E3, E4 e outras formas de separador ou de espaço) vira linha nova do plano, sem iteração. Máximo de 2 iterações do `@dev`.
+**Lista fechada de mutantes** (troca de texto que casa exatamente uma vez; arquivo isolado; na cabeça do `@dev` o "De" é a linha de `keptLines`; "Base+T" = base `ddc6099` sem o refator, com o teste novo fixado apendado, SHA-256 do arquivo `a79484c6fbc1a0b622efd7b9e3e4a550c5718e803fc9e5e62ef9bd70f85a6b7e`). Resultados medidos pelo `@po` com o diff fixado:
+
+| Id | Cabeça (diff fixado) | Base+T | Exigido no gate |
+|---|---|---|---|
+| K6, K7, K7f | 2/33 | 1/33 | cai |
+| K7v | 1/33 | 1/33 | cai |
+| K8, K8n, K8f, E5, X5, X5c | 1/33 | 2/33 | cai |
+| X5b, Q1, Q2 | 1/33 | 1/33 | cai |
+| Q10 (só na base) | não existe (vira K6) | 1/33 | cai em Base+T |
+| E9 (só na base) | não existe (vira K8) | 2/33 | cai em Base+T |
+| E1, E1d, E1e, E3, E4, E4f, E4t | 0/33 | 0/33 | vivo declarado (B-185) |
+
+O `@qa` confere em cópia `git archive` da cabeça do `@dev`: (a) SHA-256 do arquivo `c69dcd46...01dd` e numstat 39 e 5; (b) arquivo 33/33 e suíte base + 1 com "Piso de cobertura: OK."; (c) a tabela acima; (d) o teste novo passa em Base+T (33/33); (e) `analyze`, `withoutComments` e `updateItems` (com `rawAt`) idênticos à base em corpus aleatório (a sonda do `@po` está em `/tmp/claude-0/s/944647417887/scratchpad/po-b162/tools/probe-tail.ts`, SHA-256 `538d1c242b9b7eb318e18dc20f4b65f013d4373643f96c7e907f59a2d3e6d11f`, ou equivalente com sensibilidade demonstrada contra um mutante); (f) frases do AC3 por leitura; (g) `git diff --name-only`, 0 invisível literal, `lint`, `typecheck`, `check:migrations` verdes.
+
+- **Volta ao `@dev` (máximo 2 iterações):** SHA-256 ou numstat diferente do fixado; mutante com "cai" na tabela que fica vivo; teste existente que falha ou tem nome mudado; saída de `analyze` diferente da base no corpus; `skip`, `only` ou `todo`; caractere invisível literal; `lint`, `typecheck`, `test` ou `check:migrations` vermelho; arquivo fora da File List no diff. O `@dev` não redigita nem muda o texto fixado: se o conserto exigir texto diferente do diff fixado, volta ao `@po`, não ao `@dev`.
+- **Vira linha nova do plano, sem iteração (B-186):** mutante **fora** da lista fechada que o `@qa` ache vivo sem que nenhuma frase do diff fique falsa; variação nova da família aberta acrescenta-se à B-185.
+- **Teto do veredito:** PASS só com (a) a (g) conferidos e nada de "volta ao `@dev`" pendente; CONCERNS no máximo se houver achado que vira B-186; FAIL se depois de 2 iterações ainda houver item de "volta ao `@dev`". CI do PR não conferido localmente não rebaixa o veredito do gate local; fica no registro de pós-merge.
 
 ## Tarefas (ordem TDD)
 
-- [ ] `@po` valida a story, ratifica D1 a D4 abaixo e fixa o diff e os SHA-256.
+- [x] `@po` valida a story, ratifica D1 a D4 abaixo e fixa o diff e os SHA-256 (GO 10/10; ver "Validação do `@po`").
 - [ ] `@dev` mede o vermelho em cópia `git archive` da base: aplica Q1, Q2 e Q10 e confirma 0/32 (vivos).
-- [ ] `@dev` aplica o diff exato (`git apply`); confere SHA-256, numstat 39 e 5, 33/33 no arquivo.
+- [ ] `@dev` aplica o diff exato (`git apply`); confere SHA-256 `c69dcd46...01dd`, numstat 39 e 5, 33/33 no arquivo.
 - [ ] `@dev` mede o verde: tabela de mutantes, coluna B; teste novo em `base-plus` 33/33; `analyze` idêntico no corpus.
 - [ ] `@dev` roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; registra a contagem (base + 1).
 - [ ] `@dev` varre o arquivo por invisíveis literais (Cf, Zs fora de U+0020, CR): 0.
@@ -264,22 +287,61 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 2. Q10 e E9 deixam de existir como mutantes distintos com a função única (viram K6 e K8): a pergunta "amostra ou declaração para U+0085 seguido de texto que não é comentário" se responde por construção, mais a amostra Q10 do AC2.
 3. A linha diz "tabelas e asserções existentes sem edição": cumprido; a story troca três linhas de **comentário** de `analyze` (D3) e duas linhas de código (`withoutComments`, `kept`).
 
-## Linhas do plano (proposta; o orquestrador cola, o `@sm` não edita o plano)
+## Linhas do plano (fixadas pelo `@po`; o orquestrador cola, ninguém desta story edita o plano)
 
-Nenhuma linha nova (B-185 e B-186 não usadas). Texto proposto para o fechamento da B-162 depois do merge (marcadores `{PR}`, `{merge}`, `{CI}`; uma linha física):
+Substitui a linha atual da B-162 (`docs/plano-conclusao-2026-12.md:212`) depois do merge; marcadores `{PR}`, `{merge}`, `{CI}`; uma linha física, 7 barras (a última coluna é o "Pronto quando" atual, sem edição):
 
 ```text
-**B-162** (acrescentar no começo da linha atual): **Concluída** (story `REL-FIX-118` Done; PR {PR}, merge `{merge}`; CI do PR {CI}). Entregue (desenho B com teste novo): `keptLines` única lida por `withoutComments` e por `kept`; teste `REL-FIX-118 AC2` com cinco amostras (Q1, Q2, K8, K8f, Q10); `analyze` idêntico à base em 20000 textos; arquivo 32 para 33, suíte base + 1; E1, E1d, E1e, E3, E4, E4f e E4t seguem vivos e declarados.
+| B-162 | **Concluída** (story `REL-FIX-118` Done; PR {PR}, merge `{merge}`; CI do PR {CI}). Guardrail do `dependabot.yml` depois da `REL-FIX-104` (B-145), só teste, desenho B com teste novo: `keptLines` (texto e índice cru de cada linha mantida) lida por `withoutComments` e por `kept` (em `updateItems`), com `/^\s*#/` uma vez no arquivo; teste `REL-FIX-118 AC2` com cinco amostras de `webItems` e `details` inteiros (Q1 linha de um espaço e Q2 linha só de tabulação no item /web, K8 e K8f `# c` depois de U+00A0 ou U+000C no item /web, Q10 U+0085 antes de `x: 1` na linha de `version: 2`); comentário de `analyze` diz de onde vem o índice. Medido pelo `@po` em cópia `git archive` de `ddc6099` com o diff fixado: `analyze`, `withoutComments` e `updateItems` (com `rawAt`) idênticos à base em dois corpus de 20000 textos; K6, K7, K7f, K7v, K8, K8n, K8f, E5, X5, X5b, X5c, Q1 e Q2 aplicados a `keptLines` caem (1/33 ou 2/33); Q10 e E9 deixam de existir (viram K6 e K8); só o refator, sem o teste novo, deixaria vivos sete mutantes que a base mata (K8, K8n, K8f, E5, X5, X5b, X5c, 0/32). Arquivo 32 para 33; suíte base + 1 (2751 para 2752 em `ddc6099`). Família aberta (E1, E1d, E1e, E3, E4, E4f, E4t) segue viva e declarada na B-185 | `@sm` `@po` `@dev` `@qa` | B-145 | 0,1 d (palpite, não medido) | uma função entrega o texto sem comentários e o índice cru de cada linha mantida, e `updateItems` lê só ela; as amostras da `REL-FIX-104`, da `REL-FIX-096` e da `REL-FIX-082` seguem verdes sem edição; K6 e K7 aplicados à função caem; amostra (ou declaração) para U+0085 seguido de texto que não é comentário, linha de um espaço e linha só de tabulação; o comentário de `analyze` diz de onde vem o índice sem afirmar mais do que o código faz; tabelas e asserções existentes sem edição; lint, typecheck e test verdes |
+```
+
+Linha nova (B-185), colada junto com a story na Sprint da B-162; B-186 fica reservada para achado do gate (regra de parada):
+
+```text
+| B-185 | Guardrail do `dependabot.yml` depois da `REL-FIX-118` (B-162), só teste, residual declarado (D-PO3 da `REL-FIX-118`): família aberta de mutantes de `keptLines` que nenhuma amostra pega, medida pelo `@po` em cópia de `ddc6099` (0/33 com o diff da `REL-FIX-118`; 0/32 na base, também aplicados só a `withoutComments`): divisão também por U+001C, U+001D, U+001E ou U+3000 (E1, E1d, E1e, E3) e regex de comentário que aceita antes do `#` só espaço, tabulação, U+000B, U+000C e U+00A0, ou `\s` sem U+FEFF ou sem U+3000 (E4, E4f, E4t). Uma amostra por caractere não fecha a família. Hoje 0 ocorrência desses caracteres no `.github/dependabot.yml` real (lido em `ddc6099`; o único caractere fora do ASCII é U+00F3). Baixa prioridade; reavaliar quando uma story mexer em `keptLines` | `@sm` `@po` `@dev` `@qa` | B-162 | 0,1 d (palpite, não medido) | para cada forma da família, amostra que a pega ou declaração por escrito de que fica viva; amostras e asserções existentes sem edição; lint, typecheck e test verdes |
 ```
 
 ## Perguntas ao dono
 
-1. **D1 (B ou B0).** B0 (só o refator) deixa a suíte mais fraca que a de hoje em sete mutantes; recomendo B com o teste novo. Aceita o custo de um teste (+1) e de ler `webItems` além de `details`?
-2. **Q1 e Q2.** O teste cobre linha de um espaço e linha só de tabulação por amostra (não só declaração). Se preferir só declarar, o AC2 cai para K8, K8f e Q10 e Q1 e Q2 viram vivos declarados.
-3. **Família aberta E1, E1d, E1e, E3, E4, E4f, E4t.** Continua só declarada (D4)? Fechar exigiria uma amostra por caractere.
+Nenhuma. As três perguntas do `@sm` são de escopo de teste, sem valor clínico nem produção, e foram decididas pelo `@po` (D-PO1 a D-PO3, abaixo).
+
+## Validação do `@po` (2026-12-15)
+
+**Veredito: GO, 10/10.** Status Draft → Ready.
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Título claro | sim: diz o que muda (função única) e as amostras; "só teste" |
+| 2 | Descrição do problema | sim: seção em linguagem simples para o dono e tabela com arquivo:linha (`:58`, `:72`, `:83`, `:322-329`, `ci-workflows.test.ts:231`, plano `:212`), todas conferidas em `ddc6099` |
+| 3 | ACs testáveis | sim, depois de uma correção: AC1 dizia "divisão por `\n` do texto cru, uma vez", falso (`text.split('\n')` aparece também em `:200` e outros); corrigido para "a divisão de que as duas leituras dependem está só em `keptLines`" |
+| 4 | Escopo | sim: um arquivo de teste; fora de escopo listado (`ci-workflows.test.ts:231`, família aberta, `dependabot.yml` real) |
+| 5 | Dependências | sim: B-145 (`REL-FIX-104`, `ae9b8ed`), ancestral de `ddc6099` |
+| 6 | Estimativa | sim: 0,1 d, palpite declarado |
+| 7 | Valor | sim: tira a escrita dupla e fecha Q1, Q2 e Q10 do `TEST-RF104-01` sem perder morte da base |
+| 8 | Riscos | sim: rebase, falso positivo em edição legítima, escape trocado por literal, leitura de `webItems` |
+| 9 | Pronto quando | sim: SHA, numstat, tabela fechada de mutantes, suíte base + 1, regra de parada |
+| 10 | Alinhamento com o plano | sim: cada item do "Pronto quando" da B-162 tem AC; divergências 1 a 3 do `@sm` reproduzidas |
+
+**Refeito pelo `@po` em cópias `git archive` de `ddc6099` (`/tmp/claude-0/s/944647417887/scratchpad/po-b162/`), com scripts próprios (`tools/muts.py`, `tools/wside.py`, `tools/ablate.py`, `tools/probe-tail.ts`), Node v22.23.5:**
+
+- Tabela de mutantes nas quatro colunas (Base, B0, Base+T, B): **igual à do `@sm`, linha por linha**, inclusive B0 com K8, K8n, K8f, E5, X5, X5b e X5c em 0/32. Repetida com o diff fixado (coluna "Cabeça" da regra de parada): mesmos números.
+- Mutantes só de `withoutComments` na base (o lado que o refator junta): W-K7, W-K7f, W-K8, W-K8n, W-K8f, W-E5, W-X5, W-X5b, W-X5c caem (1/32); W-K6 (= Q10), W-K7v, W-Q1, W-Q2 e a família E vivos (0/32). Em Base+T (só o teste, sem refator) **W-K7v segue vivo (0/33)**; com o refator ele deixa de existir (vira K7v, que cai). Nenhum mutante de qualquer lado que morre na base fica vivo com o diff fixado.
+- Ablação (diff fixado sem uma amostra do AC2 por vez): sem Q1, ficam vivos Q1 **e X5c** (X5c morre na base); sem Q2, fica vivo Q2; sem K8, ficam vivos K8f e E5; sem K8f, fica vivo K8n; sem Q10, nada novo vivo na cabeça (K6 segue caindo por `REL-FIX-104 AC1`), mas Q10 é a amostra que o "Pronto quando" da B-162 pede e a que mata Q10 em Base+T.
+- Qual asserção pega: na cabeça, K8 a Q2 caem pela asserção de `webItems`; a de `details` pega K6 (amostra Q10) e K7, K7f (amostra K8f), que `REL-FIX-104 AC1` também pega.
+- Equivalência: sonda própria (estrutura `version`/`updates`/item npm de `/web` com 2 a 15 linhas sorteadas e 18 separadores, PRNG mulberry32), sementes 7 e 424242, 20000 textos cada: saída de `analyze`, `withoutComments` e `updateItems` com `rawAt` **idêntica** à base (`cmp`), 19999 e 19998 saídas distintas, 0 exceção, cerca de 4900 textos com item `/web` lido. Sensibilidade (semente 7, textos com saída diferente da base): K8 425, X5c 6681, Q1 3472, K7v 4173 (na cabeça) e Q10 4219 (na base).
+
+**Decisões do `@po`:**
+
+- **D-PO1 (questão a): refator com o teste novo (desenho B), não B0 e não "não fazer".** Medida: B0 deixa vivos sete mutantes que a base mata (viola o critério conservador). Só o teste (sem refator) também mata a lista inteira, mas deixa vivo W-K7v (divergência só de `withoutComments`) e mantém a escrita dupla que é o objeto da B-162; B mata tudo que a base mata, mais Q1 e Q2, e elimina Q10, E9 e W-K7v por construção. O refator se paga.
+- **D-PO2 (questão b): Q1 e Q2 como amostra.** Medida: sem a amostra Q1, X5c (morto na base) fica vivo; sem Q2, Q2 fica vivo. Declaração não basta pelo critério conservador.
+- **D-PO3 (questão c): família E1, E1d, E1e, E3, E4, E4f, E4t só declarada, em linha nova B-185.** Medida: viva em todas as colunas (base, B0, Base+T, cabeça, e lados só de `withoutComments`), logo a story não perde morte nenhuma; amostra por caractere não fecha uma família aberta. Linha nova porque o comentário de `analyze` diz "Forma sem amostra é pendência de linha do plano" e a B-162, que hoje guarda essa família, fecha com esta story.
+- D1 a D4 do `@sm`: D1, D2 e D3 ratificadas; D4 ratificada com a mudança de D-PO3 (declarada em B-185, não "sem linha nova").
+
+**Não conferido pelo `@po`:** CI do PR e Node 22.18.0 do CI; `check:predeploy`; CodeRabbit; total da suíte na ponta do `main` no dia do PR (vale base + 1); equivalência para todo texto (só por construção e corpus); mutantes pela suíte inteira (medidos no arquivo isolado; a suíte inteira só sem mutante); nenhum mutante fora da lista fechada além dos lados só de `withoutComments`.
 
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-162): função `keptLines` e teste novo medidos em protótipo (arquivo 33/33, suíte 2751 para 2752); equivalência por execução (20000 e 40000 textos); tabela de mutantes base, B0, base+teste e B; perda de sete mortes sem o teste novo registrada como divergência; D1 a D4 e perguntas ao dono | River (`@sm`) |
+| 2026-12-15 | 0.2.0 | Validated GO (10/10) — Status: Draft → Ready. Diff fixado (comentários e uma mensagem de asserção corrigidos; SHA-256 final do arquivo `c69dcd46...01dd`), AC1 corrigido, regra de parada fixada, decisões D-PO1 a D-PO3 com medida, linhas B-162 e B-185 fixadas | Pax (`@po`) |

@@ -1,6 +1,6 @@
 # REL-FIX-125 — Contrato 503 de cota indisponível das quatro rotas que gravam tutor e paciente em teste permanente: `POST /api/tutores`, `PATCH /api/tutores/[id]`, `POST /api/pets` e `PATCH /api/pets/[id]` (só teste)
 
-**Status:** Ready (2026-12-15; GO do `@po`, 9/10; ver "Validação do `@po`")
+**Status:** InReview (2026-12-15; GO do `@po`, 9/10; implementada pelo `@dev`, ver "Dev Agent Record")
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-146** de `docs/plano-conclusao-2026-12.md:196` (linha que começa com `| B-146 |`), aberta pelo gate da `REL-FIX-063` (B-101), achado low `TEST-RF63-01` (`docs/qa/gates/REL-FIX-063-*.yml`, `issues`), levado para a B-146 pela decisão D2 do `@po` da `REL-FIX-097` (B-116).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido).
@@ -225,8 +225,8 @@ Proposta para o orquestrador (uma linha física, 6 colunas, 7 barras; conferido 
 ## Tarefas
 
 - [x] `@po` decide D1 a D7 e fixa o diff final (numstat, SHA-256) e a lista de mutantes.
-- [ ] `@dev` aplica o patch fixado (`git apply`), confere o SHA-256 do arquivo e confere que, **com Q8 e Q9 aplicados em cópia**, o teste novo falha; depois confere que passa na cabeça (AC2, AC3).
-- [ ] `@dev` mede os 39 mutantes na cabeça (AC4), roda `lint`, `typecheck`, `test` e `check:migrations` da raiz (AC7), varre invisíveis (AC8) e atualiza a File List.
+- [x] `@dev` aplica o patch fixado (`git apply`), confere o SHA-256 do arquivo e confere que, **com Q8 e Q9 aplicados em cópia**, o teste novo falha; depois confere que passa na cabeça (AC2, AC3).
+- [x] `@dev` mede os 39 mutantes na cabeça (AC4), roda `lint`, `typecheck`, `test` e `check:migrations` da raiz (AC7), varre invisíveis (AC8) e atualiza a File List.
 - [ ] `@qa` refaz Q8 e Q9 e a lista, confere que `web/src` não mudou (AC6) e aplica a regra de parada.
 
 ## Riscos
@@ -269,9 +269,9 @@ Só teste. Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/` nem `.claud
 
 ## File List
 
-Prevista (o `@dev` confirma; esta story não altera o arquivo):
+Confirmada pelo `@dev` (`git diff --name-only 1617445`: só estes dois arquivos):
 
-- `web/tests/unit/iter003-tutores-pets-routes.test.ts` (o contrato 503 de cota; forma conforme D1 a D5)
+- `web/tests/unit/iter003-tutores-pets-routes.test.ts` (modificado: um teste novo, o 8º da lista `^test(`, com o patch fixado pelo `@po`; `+26 −0`)
 - `docs/stories/REL-FIX-125.contrato-503-de-cota-das-rotas-de-cadastro-e-de-inativar-em-teste-permanente-so-teste.md` (esta story)
 
 ## Validação do `@sm` (`story-draft-checklist`)
@@ -444,6 +444,49 @@ Nota 9/10 (o ponto 6 é PARTIAL). CodeRabbit: N/A (só no WSL do dono).
 - Diagnóstico SYNAPSE (`diagnose-synapse`) que veio anexado ao pedido: fora da missão, não rodado.
 - Tempo real de escrita (D7).
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-15, modo YOLO. Worktree `wt-b146`, branch `local/b146`, cabeça antes da implementação `c3b2321`; Node v22.23.5. Pasta de trabalho `/tmp/claude-0/s/944647417887/scratchpad/dev-b146.AwafXx/` (de `mktemp -d`, prefixo conferido antes de escrever): `b146-from-story.patch`, `tools/mut_dev.py` (os 39 mutantes reescritos pelo `@dev`, 4 workers, 120 s por execução; cada troca exige uma ocorrência e a lista de ids é conferida contra os 39 da tabela), `tools/apply_one.py` (Q8 e Q9 para a suíte), `out/` (logs). Cópias por `git archive` fora da árvore: `base/w1..w4` (`1617445`) e `head/w1..w4` (`c3b2321` mais o patch), `web/node_modules` por link só nelas.
+
+### Aplicação do patch (AC1, AC2, AC6)
+
+| Medida | Resultado |
+|---|---|
+| Patch extraído da story (bloco `diff` de "Patch fixado") contra a cópia do `@po` | `cmp` igual; SHA-256 dos dois `9e1cab8bc72f8977fbc9a97a6a6b1016a5959ce6655e7938db6e92a95196a9d8` |
+| `git apply --check` e `git apply` no worktree | limpos |
+| `git diff --numstat` | `26	0	web/tests/unit/iter003-tutores-pets-routes.test.ts` |
+| Arquivo final | SHA-256 `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`, 606 linhas, 21 linhas `^test(`; `cmp` igual à cópia do `@po` |
+| Lista `^test(` contra `1617445` | `diff` só acrescenta a 8ª linha (o teste novo); 0 `.skip(`, `.todo(` ou `.only(` |
+| Arquivo isolado | base 20/20; cabeça **21 pass, 0 fail** |
+| Rotas (AC6) | SHA-256 das quatro rotas no worktree, na base e na cabeça iguais aos de "Validação do `@po`"; `git diff --name-only 1617445`: só o arquivo de teste e esta story |
+
+### Mutantes (AC3, AC4)
+
+`tools/mut_dev.py`, saídas `out/mut-base.txt` e `out/mut-head.txt`. **Base: 8 mortos de 39** (T-client, T-scope, P-drop, P-status, P-client, P-write, I-client, TI-client). **Cabeça: 38 de 39**, vivo só `T-header` (21/21, declarado). **Morre na base e vive na cabeça: nenhum** (conferido por script). Veredito e contagens `pass`/`fail` de cada mutante iguais aos de `po-b146.MsxHQe/out/mut-base.txt` e `out/mut-head3.txt` (comparação por script: nenhuma divergência). Q8 e Q9 no arquivo da cabeça: 20 pass, 1 fail cada. Q8 e Q9 **na suíte** da cabeça (cópia `head/w1`, um de cada vez): cada um **2809 tests, 2808 pass, 1 fail**, exit 1, "Piso de cobertura: OK."; o único teste que falha é o novo (`out/suite-Q8.log`, `out/suite-Q9.log`).
+
+Durante a rodada dos mutantes o ambiente avisou que o kernel matou um processo por falta de memória (sem dizer qual). Nenhuma linha saiu sem resumo `# pass`/`# fail` nem com `TIMEOUT`, e todas as 78 linhas coincidem com as do `@po`; não reexecutei com menos workers.
+
+### Gate (AC7), da raiz do worktree, com link temporário de `web/node_modules` (removido antes do commit)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | **2809 tests, 2809 pass**, 0 fail, 0 cancelled, 0 skipped, 0 todo, "Piso de cobertura: OK.", exit 0 (base 2808 + 1) |
+| `npm run check:migrations` | exit 0, "Migration integrity PASS: 46 active file(s)" |
+
+### Decisões e notas
+
+- IDS: REUSE do patch fixado pelo `@po` (nenhuma linha escrita pelo `@dev` no arquivo de teste); o roteiro de mutantes é do `@dev`, com as trocas da tabela do `@po`.
+- `[AUTO-DECISION]` Trailer do commit: o do lembrete do sistema (aceito pelo pedido do orquestrador), no lugar do da regra comum 9.
+- Invisíveis (AC8): varredura por Python (Cf, Zs fora de U+0020, CR) no arquivo de teste e nesta story antes do commit: 0.
+- CodeRabbit e diagnóstico SYNAPSE anexados ao pedido: não rodados (CodeRabbit só no WSL do dono; SYNAPSE fora da missão).
+
+### Não conferido pelo `@dev`
+
+- CI e o Node 22.18.0 do CI; CodeRabbit; E2E.
+- Rodada dos mutantes com menos de 4 workers depois do aviso de falta de memória.
+- Suíte inteira em `1a47fc4` (`main`) com o patch (só o `@po` mediu).
 
 ## Change Log
 
@@ -451,3 +494,4 @@ Nota 9/10 (o ponto 6 é PARTIAL). CodeRabbit: N/A (só no WSL do dono).
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-125`, item B-146 do plano, sobre `1617445`: medidas refeitas (suíte 2808; arquivo 20 testes; Q8 e Q9 ainda vivos, cada um na suíte inteira), cinco protótipos medidos (P1 +23 −0, suíte 2809), 29 mutantes, decisões D1 a D7 sem escolha, linhas B-146, B-198 e B-199 propostas | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D1 teste novo; D2 `deepEqual` do corpo; D3 `p_scope` dentro; D4 lista exata das RPCs do usuário; D5 quarta rota dentro; D6 patch fixado (+26 −0; arquivo final SHA-256 `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`); D7 0,1 d. Título, ACs, Tarefas e "Textos para o plano" reescritos; 39 mutantes; suíte 2809 | Pax (`@po`) |
+| 2026-12-15 | 0.3.0 | Implementada — Status: Ready → InReview. Patch fixado aplicado com `git apply` (patch e arquivo final com os SHA-256 do `@po`; numstat `26 0`; 606 linhas; 21/21); 39 mutantes refeitos por roteiro próprio (base 8, cabeça 38, nenhum que morre na base vive na cabeça); Q8 e Q9 na suíte 2808 de 2809; gate da raiz verde (suíte 2809/2809); Dev Agent Record e File List | Dex (`@dev`) |

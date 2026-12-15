@@ -466,6 +466,21 @@ Real (`@dev`, Opção A; `git diff --name-only c0cd651` dá só estes dois):
 
 **Não conferido (`@dev`).** CI e Node 22.18.0; CodeRabbit (só no WSL do dono); `tsc`, `eslint` e plantio das formas da sonda (medidas do `@po`, não refeitas); a suíte no `main` atual (`a9ab7ad`) e rebase sobre B-161, B-181 e B-182; a falha individual de `m2` a `m4` sem a regra (só a sonda F2 a F4 com 0 na base, porque o `assertAccused` para em `m1`).
 
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-15. **Gate: CONCERNS (não bloqueante; aprova com ressalva, sem retorno ao `@dev`).** Arquivo: `docs/qa/gates/REL-FIX-120-guardrail-dos-componentes-subida-da-atribuicao-por-as-satisfies-t-e-nao-nulo-fechar-ou-declarar-so-teste.yml`. Status fica InReview (o Done é do orquestrador depois do merge).
+
+**Regra de parada: nenhum item de FAIL acionado.** Medido pelo `@qa` com scripts próprios (`/tmp/claude-0/s/944647417887/scratchpad/qa-b148/tools/`), em cópias `git archive` de `c0cd651` e `db66110`:
+
+- SHA-256 do arquivo `ef4543c9…` e das 15 linhas `+`/`-` `d12838df…` iguais ao fixado; `numstat` `11 4`; as 15 linhas do diff da story iguais às do `git diff`; 42 testes com os mesmos nomes e ordem; `RF89_L10_TERMS` com 13 trechos, cada um 1 vez no L10.
+- Mutantes: Q9 a Q18 (com Q10b) iguais na base e na cabeça (1, 1, 1, 3, 1, 1, 1, 2, 1, 1, 1 /45, mesmos testes); Q1 vivo nas duas; MA1 a MA6 1/45. Nenhum mutante que morre na base vive na cabeça.
+- Sonda: com o `cases.json` do `@po`, 22 embrulhadas 0 na base e 1 na cabeça, 43 válidas 0 nas duas; `tsc` sobre as 66 plantadas: 22 de 22 embrulhadas com erro, 0 de 43 válidas. Formas próprias: 19 de 20 embrulhadas (parênteses misturados, `as` encadeado, `satisfies` + `!`, valor padrão, `for-of`/`for-in` sem parênteses, embrulho acima do array) acusadas na cabeça; a 20ª e a E5 são erro de sintaxe; 21 válidas próprias com `tsc` 0 e 0 problemas. Instanciação pós-fixa `{…}<never>` escapa, mas não roda (`tsc` emite JS inválido; o Node recusa). Varredura de 248 arquivos de `web/src`: base e cabeça idênticas, 0 `LOADER_PROBLEM`.
+- Da raiz (worktree, link temporário removido): `lint` 0, `typecheck` 0, `npm test` 2755/2755 (base `c0cd651` também 2755, rodada pelo `@qa`), "Piso de cobertura: OK.", `check:migrations` PASS (46). Invisíveis: 0.
+
+**Achados (low, linha nova B-189 proposta no gate):** TEST-RF120-01, os quatro mutantes que aceitam o embrulho só colado no objeto literal ficam vivos (0/45), porque `m1` a `m4` não têm embrulho acima do array; DOC-RF120-01, o comentário das amostras diz "só com // @ts-expect-error compila", mas o `tsc` sozinho também aceita `// @ts-ignore` e `// @ts-nocheck` (o `eslint` do projeto recusa os dois). O L10 (2) e o JSDoc de `assignmentTarget` não têm frase falsa nem mais larga que o medido.
+
+**Condições:** rebase com o SHA-256 das 15 linhas refeito e CI verde (base do `main` + 0); B-148 e B-189 no plano no mesmo PR. Não conferido: CI e Node 22.18.0, suíte no `main` atual, `next build`, `eslint`/Node sobre as formas da sonda (só `tsc`), CodeRabbit.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -473,3 +488,4 @@ Real (`@dev`, Opção A; `git diff --name-only c0cd651` dá só estes dois):
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-120`, item B-148 do plano, sobre `c0cd651`: as duas saídas da linha medidas (A `10 3`, B `8 2`; suíte 2755, base + 0, nas duas), sem escolha; mutantes candidatos, ponto (2) OBS-RF106-01 registrado, textos de linha B-148 (A e B) e B-188 (só se B) propostos | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Decisão do `@po`: Opção A (fechar), diff fixado (+11 −4, SHA-256 `ef4543c9…`; o JSDoc de `assignmentTarget` entra), lista fechada de mutantes (Q9 a Q18, Q1, MA1 a MA6), sonda de 22 embrulhadas e 43 válidas, regra de parada (máximo 2 iterações do `@dev`), linha B-148 de fechamento; sem linha nova | Pax (`@po`) |
 | 2026-12-15 | 0.3.0 | Implementada (`@dev`, 1ª iteração): diff fixado aplicado por `git apply` sem mudança (SHA-256 `ef4543c9…`, numstat `11 4`, linhas `+`/`-` `d12838df…`), commit `9cdd1a0`; mutantes Q9 a Q18 iguais à base, Q1 vivo nas duas, MA1 a MA6 mortos; sonda 22/22 acusadas e 43/43 limpas; `lint`, `typecheck`, `test` (2755, base + 0) e `check:migrations` verdes. Status: Ready → InReview | Dex (`@dev`) |
+| 2026-12-15 | 0.4.0 | Gate do `@qa`: CONCERNS não bloqueante (regra de parada sem FAIL; SHA-256, numstat `11 4`, 42 testes, 13 trechos, Q9 a Q18 iguais à base, MA1 a MA6 mortos, sonda 22/22 e 43/43, suíte 2755 base + 0, `lint`, `typecheck`, `check:migrations` verdes); achados low TEST-RF120-01 e DOC-RF120-01 na linha nova B-189 proposta no gate; Status segue InReview | Quinn (`@qa`) |

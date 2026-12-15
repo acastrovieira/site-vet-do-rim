@@ -1,0 +1,209 @@
+schema: 1
+storyId: REL-FIX-120
+story: 'REL-FIX-120'
+title: 'Guardrail dos componentes depois da REL-FIX-116: a subida do alvo de atribuição desestruturada passa também por as, satisfies, <T> e ! (Opção A do @po, fechar) (só teste, item B-148)'
+verdict: CONCERNS
+gate: CONCERNS
+status_reason: >-
+  Regra de parada da story conferida por inteiro e por execução própria: nenhum item de FAIL acionado (SHA-256,
+  numstat, 42 testes, suíte base + 0, Q9 a Q18 iguais à base, MA1 a MA6 mortos, 22 embrulhadas acusadas e 43 válidas
+  limpas, gate local verde, 0 invisível). O teto vem de dois achados low fora da lista fechada: um grupo de mutantes
+  vivo na cabeça (embrulho aceito só colado no objeto literal) e uma frase do comentário das amostras m1 a m4 mais
+  estreita que o medido ("só com // @ts-expect-error compila").
+decision_for_orchestrator: >-
+  APPROVED com ressalva: CONCERNS não bloqueante, sem retorno ao @dev (iteração 1 do @dev, nenhuma devolução). O texto
+  fixado entrou sem mudança; o L10 (2) e o JSDoc de assignmentTarget não têm frase falsa nem mais larga que o medido.
+  TEST-RF120-01 e DOC-RF120-01 (low) vão para a linha nova B-189 (closure_proposals). Libera o PR depois do rebase e
+  do CI (COND-RF120-01), com as linhas B-148 e B-189 no plano no mesmo PR (COND-RF120-02).
+scope: technical
+iteration: 1
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T20:14:14Z'
+base: c0cd651
+head: db66110
+branch: 'local/b148 (worktree wt-b148; sem push, sem PR)'
+commits_reviewed: >-
+  fc2f6a1 (Draft do @sm), b380cee (GO do @po, Opção A), 9cdd1a0 (teste), db66110 (story InReview). Cadeia linear
+  sobre c0cd651.
+story_status_transition: >-
+  [AUTO-DECISION] Status fica InReview, anotado com o veredito (motivo: CONCERNS não bloqueante aprova, mas o Done é do
+  orquestrador depois do merge, como na REL-FIX-116; o @qa só edita QA Results e o Change Log).
+
+environment:
+  worktree: >-
+    No worktree: git, leitura e o gate da raiz (lint, typecheck, test, check:migrations) com link temporário de
+    web/node_modules, removido em seguida (git status limpo antes da edição do @qa).
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b148/: base (c0cd651), head (db66110), plant
+    (cabeça com fontes plantadas em src/components/zz/), rt (um .cts rodado no Node). web/node_modules por link só nas
+    cópias; Node v22.23.5. Ferramentas próprias em qa-b148/tools/: qamut.py (mutantes escritos do zero a partir das
+    tabelas da story, cada troca casa exatamente uma vez na região de assignmentTarget ou na linha do L10; roda o
+    arquivo mais guardrails-sem-import com node --experimental-strip-types --test; restaura e confere o SHA-256),
+    probe.sh (cópia do arquivo de teste com um teste no fim que chama errorUseProblems sobre fontes em JSON; a cópia é
+    apagada no fim), mkcases.py (fontes próprias, qa-cases.json), x8probe.py, ast.mjs. De po-b148 só foi lido o
+    cases.json (66 fontes).
+
+diff_scope: >-
+  git diff --numstat c0cd651 db66110: web/tests/unit/guardrails/erros-nos-componentes.test.ts 11 4 e a story 475 0;
+  git diff --name-only: só esses dois. web/src, .github/, supabase/, web/package.json e os package-lock.json sem diff.
+
+texto_exato:
+  sha256_arquivo: 'ef4543c907e7efeebef294b329588f5ac353855b8dfefae7b5e0c39834074cd4 no worktree e na cópia head: igual ao fixado; base 4ec446760ddaad8c65e93dc69c89a6c9f81c91fd89764d70ca9fb1a9c15d5754 (igual à story).'
+  sha256_linhas_mais_menos: 'd12838dfbaf0ccff6e4ecae7c66852f4baa01a2107768d6daa640ddcc953160c (15 linhas), igual ao fixado.'
+  diff_da_story: 'As 15 linhas + e − do bloco diff da seção "Texto exato (fixado)" da story, extraídas por script, são iguais, na ordem, às 15 de git diff -U0 c0cd651 db66110.'
+  termos: 'RF89_L10_TERMS com 13 trechos (12 antigos iguais e na mesma ordem, o 13º "o alvo embrulhado também reprova"); cada um dos 13 aparece exatamente 1 vez na linha do L10; o trecho novo aparece 2 vezes no arquivo (L10 e a lista).'
+  comentarios: >-
+    L10 (2): "subindo parênteses, as, satisfies, <T> e ! (REL-FIX-120, B-148: o alvo embrulhado também reprova)" é
+    verdadeira e não mais larga que o medido: 22 de 22 formas do cases.json e 18 de 18 formas próprias válidas como
+    sintaxe (E1 a E24, menos E5 e E15, que são erro de sintaxe TS1005) dão 1 LOADER_PROBLEM cada na cabeça e 0 na
+    base. JSDoc de assignmentTarget ("subindo parênteses, as, satisfies, <T>, !, array, espalhamento e objetos
+    aninhados, chega ao left de = ou ao initializer de for-of/for-in"): igual ao código do while e do return. Leitura:
+    "<T>" no L10 é a asserção prefixa (TypeAssertionExpression), como na frase da chamada direta; a instanciação
+    pós-fixa {…}<T> (E13) não sobe, mas não roda (ver probe_propria). Comentário das amostras m1 a m4: ver DOC-RF120-01.
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no arquivo de teste, 0 na story e 0 neste gate (depois da edição do @qa).'
+
+nada_afrouxou:
+  testes: '42 test( na base e na cabeça; diff dos nomes vazio (mesma ordem); 0 .skip(, .todo(, .only( nas linhas +.'
+  linhas_removidas: >-
+    4, lidas no diff inteiro: L10 (só ganha o trecho fixado), JSDoc de assignmentTarget (ganha "as, satisfies, <T>,
+    !,"), a 1ª linha do while (partida em duas, com as quatro condições novas) e o último termo de RF89_L10_TERMS ("]"
+    vira ","). Nenhuma linha de assertAccused ou assertClean removida; nenhuma outra regra de errorUseProblems mudou.
+
+gates_run_by_qa:
+  arquivo_mais_sem_import: 'base 45/45; cabeça 45/45 (sem mutante; inclui a varredura real REL-FIX-027 AC8/AC10).'
+  test: 'Worktree (db66110), da raiz: ℹ tests 2755, pass 2755, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."; exit 0. Cópia base c0cd651, rodada pelo @qa: tests 2755, pass 2755, fail 0, "Piso de cobertura: OK.", exit 0. Base + 0.'
+  lint: 'exit 0 (worktree, npm run lint da raiz).'
+  typecheck: 'exit 0 (worktree, npm run typecheck da raiz).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+
+mutations:
+  lista_fechada: >-
+    Base e cabeça iguais, falhas/45 e quem mata iguais à tabela da story: Q9 1, Q10 1, Q10b 1, Q11 3 (REL-FIX-083 AC2,
+    REL-FIX-088 AC2, REL-FIX-089 AC3), Q12 1, Q13 1, Q14 1, Q15 2 (REL-FIX-083 AC2, REL-FIX-089 AC1), Q16 1 (089 AC3),
+    Q17 1, Q18 1 (089 AC3); os demais por REL-FIX-089 AC1. Q1 0/45 nas duas (vivo, registrado). Cabeça: MA1 a MA4 1/45
+    (REL-FIX-089 AC1), MA5 e MA6 1/45 (REL-FIX-089 AC4). Critério duro (nenhum mutante que morre na base vive na
+    cabeça): atendido.
+  fora_da_lista: >-
+    X1 while → if: 1/45 nas duas. X2 EqualsToken → BarBarEqualsToken: 4/45 nas duas. X3 parent.left → parent.right:
+    5/45 nas duas. X4 satisfies → as, X5 ! → parênteses, X6 <T> → as (só cabeça): 1/45 cada. X7 PropertyAssignment
+    sem initializer === top: 0/45 nas duas (o mesmo que Q1). X8 (cada um dos quatro embrulhos aceito só quando
+    top === literal, isto é, colado no objeto literal): 0/45 na cabeça, os quatro (as, satisfies, <T>, !); não existe
+    na base. Ver TEST-RF120-01.
+
+probe:
+  cases_json_do_po: 'po-b148/tools/cases.json (66 fontes), sonda própria: base 22 embrulhadas 0 cada, 43 válidas 0 cada, controle 3a 1; cabeça 22 embrulhadas 1 cada (todas LOADER_PROBLEM), 43 válidas 0 cada, controle 1.'
+  tsc_do_cases_json: 'As 66 plantadas pelo @qa em src/components/zz/ da cópia plant (pacote trocado por node:path), tsc --noEmit -p tsconfig.json: 22 de 22 embrulhadas com erro, 0 de 43 válidas com erro, controle sem erro, nenhum erro de sintaxe.'
+  probe_propria_embrulhos: >-
+    20 formas do @qa (qa-cases.json): parênteses misturados com as e ! (E1), as encadeado (E2), satisfies + as (E3),
+    ! + satisfies (E4), embrulho em valor padrão (E5, E6), for-of com array (E7), for-of e for-in sem parênteses (E8,
+    E22), embrulho acima do array e do objeto (E9, E23, E24), espalhamento (E10, E12), aninhado (E11), <T><T> (E14),
+    !! (E16), chave de texto (E18), parênteses aninhados (E21): base 0 cada; cabeça 1 cada em 19. E15 ({ a: { require:
+    box.r } as never = {} } = …) dá 0 nas duas, mas é erro de sintaxe (TS1005, TS1128, TS1136; o parser lê "never ="
+    fora do objeto); E5 também é TS1005. As outras 18, tsc: TS2364 em 15, E8 TS2322 e TS2487, E12 TS2701, E22 TS2405.
+    E25 (for-of com dois arrays e !): 0 na base, 1 na cabeça.
+  escape_achado_e13: >-
+    E13 [{ require: box.r }<never>] = [module] (instanciação pós-fixa, ExpressionWithTypeArguments) dá 0 na base e na
+    cabeça. tsc: TS2364 e TS2635; com // @ts-expect-error TS2364 na linha de cima, tsc 0 e eslint 0. Mas não entrega
+    o carregador: o tsc emite [({ require: box.r })] = [module] em CommonJS ES2017 e ES2022, e o Node recusa
+    (SyntaxError: Invalid destructuring assignment target); em .cts com --experimental-strip-types o Node recusa
+    (ERR_INVALID_TYPESCRIPT_SYNTAX, "Cannot assign to this"). Não é achado; fica registrado.
+  probe_propria_validas: >-
+    21 formas válidas do @qa (Va a Vw: as const, satisfies, <T> e ! no valor, no lado direito de =, ||=, em padrão
+    com valor padrão, em for-of e for-in, em membro, em parâmetro, destino simples ou membro com !): tsc 0 nas 21 e 0
+    problemas na base e na cabeça. Nenhuma forma válida e plausível passou a reprovar.
+  varredura_real: >-
+    errorUseProblems sobre os 248 arquivos .ts/.tsx de web/src (inclusive fora do escopo do guardrail), base e
+    cabeça: resultado idêntico arquivo a arquivo (62 problemas nas duas, todos pré-existentes), 0 LOADER_PROBLEM. A
+    varredura do próprio arquivo (REL-FIX-027 AC8/AC10) verde na cabeça.
+
+ac_trace:
+  AC1: 'OK. 42 → 42, nomes e ordem iguais, sem skip/todo/only; assertAccused do AC1 da 089 só cresce (m1 a m4); RF89_L10_TERMS 12 → 13 com os 12 iguais e na mesma ordem; 083 AC4, 088 AC4 e 089 AC2 verdes sem edição; só o while de assignmentTarget muda na regra.'
+  AC2: 'OK. web/src, web/package.json e os package-lock.json sem diff; 45/45; varredura real sem acusação nova.'
+  AC3: 'OK. lint 0, typecheck 0, test 2755/2755 (base c0cd651 2755, rodada pelo @qa), "Piso de cobertura: OK.", check:migrations PASS (46); git diff --name-only: o teste e a story.'
+  AC4: 'OK. 0 invisível; amostras sintéticas, sem PII.'
+  AC5: 'OK. SHA-256 do arquivo e das 15 linhas iguais ao fixado; numstat 11 4; trecho 1 vez no L10 e 1 vez na lista.'
+  AC6: 'OK. while com as quatro condições; JSDoc atualizado; m1 a m4 no REL-FIX-089 AC1 com LOADER_PROBLEM; L10 (2) diz a subida.'
+  AC7: 'Não se aplica (Opção B não escolhida; nenhuma amostra l8).'
+  AC8: 'OK. Q9 a Q18 iguais à base; MA1 a MA6 1/45; Q1 vivo nas duas.'
+  AC9: 'OK. 43 válidas 0; 22 embrulhadas 1 (LOADER_PROBLEM); controle 1.'
+  AC10: 'OK. Seção "Ponto (2): OBS-RF106-01" presente com 0/45, 1/45, 0/45; story da REL-FIX-106 sem diff.'
+
+seven_checks:
+  1_codigo: 'OK. Só teste e comentário; web/src sem diff.'
+  2_testes: 'OK com ressalva: lista fechada como a tabela; X8 vivo na cabeça (TEST-RF120-01).'
+  3_acs: 'OK. AC1 a AC10 (AC7 não se aplica).'
+  4_regressao: 'OK. 2755/2755, base c0cd651 + 0, as duas rodadas pelo @qa.'
+  5_desempenho: 'Não medido (nenhum teste novo; 4 fontes a mais numa lista).'
+  6_seguranca: 'OK. Fecha a porta medida; 0 casos reais; nenhuma forma sondada que roda e entrega o carregador escapa.'
+  7_documentacao: 'OK com ressalva: File List, Dev Agent Record e Change Log presentes; DOC-RF120-01 no comentário das amostras.'
+
+issues:
+  - id: TEST-RF120-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha nova B-189)'
+    blocking: false
+    finding: >-
+      As amostras m1 a m4 têm o embrulho colado no objeto literal. Os quatro mutantes X8 (aceitar as, satisfies, <T> ou
+      ! na subida só quando top === literal) ficam vivos na cabeça (0/45, arquivo mais guardrails-sem-import), embora a
+      regra suba o embrulho também acima do array, dos parênteses e do objeto aninhado. Na sonda, a forma com o
+      embrulho acima mata três deles: E9 ([{ require: box.r }] as never) = [module] mata o de as, E23 [{ require: box.r
+      }]! = [module] e E1 o de !, E24 ({ a: { require: box.r } } satisfies object) = { a: module } o de satisfies (cada
+      um volta a 0 com o mutante); o de <T> não foi sondado com forma própria acima do array. Não é regressão (o código
+      não existe na base) e não toca o critério duro.
+    recommendation: 'Uma amostra acusada no REL-FIX-089 AC1 por embrulho com o embrulho acima do array ou do objeto (B-189).'
+  - id: DOC-RF120-01
+    severity: low
+    category: documentation
+    owner: 'orquestrador (linha nova B-189)'
+    blocking: false
+    finding: >-
+      O comentário das amostras ("o tsc recusa, TS2364; só com // @ts-expect-error compila") é mais estreito que o
+      medido: com // @ts-ignore na linha de cima ou // @ts-nocheck no topo do arquivo, o tsc --noEmit -p tsconfig.json
+      também dá 0 erro nas quatro formas (8 arquivos plantados). O eslint do projeto recusa os dois
+      (@typescript-eslint/ban-ts-comment, 1 erro por arquivo), então "só com // @ts-expect-error" vale para typecheck e
+      lint juntos, não para o tsc sozinho. Fora do L10 (2), do JSDoc e do AC4; não muda resultado.
+    recommendation: 'Reescrever o comentário das amostras para dizer typecheck e lint (B-189), sem mexer no L10 (2).'
+
+conditions:
+  - id: COND-RF120-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento (B-161, B-181, B-182 mexem na linha 17, no fim de RF89_L10_TERMS e na
+      vizinhança) e refazer o SHA-256 das 15 linhas + e − (d12838df…) e o gate local; se alguma linha tocada mudar, a
+      regra de parada devolve ao @po. CI do PR verde com total = base do main no momento + 0 e "Piso de cobertura: OK.";
+      web/src, .github/ e supabase/ sem diff no PR.
+  - id: COND-RF120-02
+    owner: 'orquestrador'
+    blocking: true
+    status: open
+    condition: 'As linhas B-148 (fechamento) e B-189 (nova) entram no plano no mesmo PR (closure_proposals).'
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'Suíte no main atual (a9ab7ad ou posterior) e rebase sobre B-161, B-181, B-182: não rodados.'
+  - 'Mutantes medidos por arquivo mais guardrails-sem-import, não pela suíte inteira.'
+  - 'eslint e Node sobre as 66 formas do cases.json e sobre as 18 formas próprias: só tsc (eslint só em m1 a m4 com comentários e em E13; Node só em E13).'
+  - 'Entrega do módulo em JavaScript emitido para m1 a m4 com // @ts-expect-error: medida do @sm, não refeita pelo @qa.'
+  - 'next build/Turbopack (SWC do Next) sobre as formas; o Node com --experimental-strip-types foi rodado só para E13.'
+  - 'Mutante X8 de <T> morto por forma própria acima do array: não sondado.'
+  - 'Números livres: B-189 vem do orquestrador (B-188 usada pela REL-FIX-121); no plano do worktree (c0cd651) a última linha B é a B-182; o main de hoje não foi lido.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b148 (COND-RF120-01).'
+  - 'Orquestrador: no fechamento, B-148 com closure_proposals.linha_b_148 (trocar {PR}, {merge} e {CI}) e B-189 nova (COND-RF120-02).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_148 é cópia byte a byte da story (@po),
+    conferida por script: uma linha física, 7 barras, {PR}, {merge} e {CI}, 0 invisível; o texto depois de "Texto
+    original da linha: " é igual ao resto da linha B-148 do plano em c0cd651. Números da linha conferidos pelo @qa:
+    +11 −4, SHA-256, 42, 2755, m1 a m4, 12 → 13, 22 de 22 recusadas pelo tsc e acusadas, 0 de 43 válidas mudam,
+    mutantes da base e MA1 a MA4 1/45. linha_b_189 é nova, do @qa (uma linha física, 7 barras).
+  linha_b_148: |-
+    | B-148 | **Implementada pela REL-FIX-120 (decisão do `@po`: fechar; a subida de `assignmentTarget` passa a ler `as`, `satisfies`, `<T>` e `!`)** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-120`, GO do `@po`; muda só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (+11 −4, SHA-256 `ef4543c907e7efeebef294b329588f5ac353855b8dfefae7b5e0c39834074cd4` sobre `c0cd651`; depois de rebase vale o SHA-256 das 15 linhas + e − fixado na story) e a story; `web/src` sem diff; sem teste novo (arquivo 42, suíte igual à base do `main` mais 0; 2755 sobre `c0cd651`); quatro amostras acusadas no `REL-FIX-089 AC1` (`m1` a `m4`: `as never`, `satisfies object`, `!`, `<never>`), o trecho novo do L10 (2) conta no `AC4` (de 12 para 13 trechos) e o JSDoc de `assignmentTarget` acompanha; das 22 formas embrulhadas sondadas (todas recusadas pelo `tsc`), 22 passam a reprovar e 0 de 43 formas válidas mudam; mutantes de `assignmentTarget` com o resultado da base e os quatro dos embrulhos mortos (1/45 cada); o ponto (2), OBS-RF106-01, fica registrado como correção de texto na story, sem edição da story da `REL-FIX-106`). Texto original da linha: Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-106` (B-141), só teste, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-106-guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.yml`), medidos em cópias `git archive` de `db62526` e de `39f2df0`: (1) TEST-RF106-01: a subida de `assignmentTarget` (L10 (2)) passa por parênteses, array, espalhamento e objetos aninhados, mas não por `as`, `satisfies` nem `!`; `[{ require: box.r } as never] = [module]`, `[{ require: box.r } satisfies object] = [module]` e `[{ require: box.r }!] = [module]` dão 0 problemas em `errorUseProblems` na cabeça e na base (não é regressão); o `tsc` recusa as três (TS2364), mas a de `as never` com `// @ts-expect-error` na linha de cima, plantada em `src/components/zz/` de cópia da cabeça, dá `tsc --noEmit -p tsconfig.json` 0, `eslint` 0 e passa na varredura real do arquivo (42/42), e o JavaScript emitido em CommonJS (ES2017 e ES2022) entrega o módulo (`node:path` no lugar do pacote); o L10 (2) não diz que a subida passa por esses embrulhos (nenhuma frase falsa); (2) OBS-RF106-01: a story diz "sem mutante de código que a `c6b` mate sozinha", mas isentar o nome `require` só em assinatura de método de tipo literal fica vivo na base (0/45) e morre na cabeça só pela `c6b` (1/45; sem a `c6b`, 0/45); só texto da story. Caso real hoje: 0 (`require:` em 0 linhas de `web/src`; `@ts-expect-error` em 0 linhas de `web/src`). Conserto candidato: (1) subir também `as`, `satisfies`, `<T>` e `!` em `assignmentTarget`, com as três como amostras acusadas no `REL-FIX-089 AC1` e o trecho no L10 (2) contado no `AC4`, ou declarar no L10 (2) que a forma passa e depende do `typecheck`; (2) nada no código, a story fica como registro. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-141 (REL-FIX-106) | 0,05 d (palpite, não medido) | as três formas reprovam com `LOADER_PROBLEM` e ganham amostra no `REL-FIX-089 AC1`, ou ficam declaradas no L10 (2) com amostra limpa; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_189: |-
+    | B-189 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-120` (B-148), só teste, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-120-guardrail-dos-componentes-subida-da-atribuicao-por-as-satisfies-t-e-nao-nulo-fechar-ou-declarar-so-teste.yml`), medidos em cópias `git archive` de `c0cd651` e `db66110`: (1) TEST-RF120-01: as amostras `m1` a `m4` do `REL-FIX-089 AC1` têm o embrulho colado no objeto literal; os quatro mutantes que aceitam `as`, `satisfies`, `<T>` ou `!` na subida de `assignmentTarget` só quando o nó é o próprio objeto literal ficam vivos na cabeça (0/45 no arquivo mais `guardrails-sem-import`), embora a regra suba o embrulho também acima do array e do objeto; na sonda, `([{ require: box.r }] as never) = [module]`, `[{ require: box.r }]! = [module]` e `({ a: { require: box.r } } satisfies object) = { a: module }` dão 1 problema na cabeça e voltam a 0 com o mutante do respectivo embrulho (o de `<T>` não foi sondado assim); (2) DOC-RF120-01: o comentário das amostras diz "só com // @ts-expect-error compila", mas o `tsc --noEmit -p tsconfig.json` também dá 0 erro nas quatro formas com `// @ts-ignore` na linha de cima ou `// @ts-nocheck` no topo do arquivo; o `eslint` do projeto recusa os dois (`@typescript-eslint/ban-ts-comment`), então a frase vale para `typecheck` e `lint` juntos, não para o `tsc` sozinho; não está no L10 (2) nem no `AC4`. Caso real hoje: 0 (nada em `web/src` muda de resultado). Conserto candidato: (1) uma amostra acusada no `REL-FIX-089 AC1` para cada embrulho com o embrulho acima do array ou do objeto; (2) reescrever o comentário das amostras para dizer `typecheck` e `lint`. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-148 (REL-FIX-120) | 0,05 d (palpite, não medido) | os quatro mutantes do embrulho só colado no objeto literal morrem (1/45 cada) por amostra acusada nova; o comentário das amostras diz só o que foi medido; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

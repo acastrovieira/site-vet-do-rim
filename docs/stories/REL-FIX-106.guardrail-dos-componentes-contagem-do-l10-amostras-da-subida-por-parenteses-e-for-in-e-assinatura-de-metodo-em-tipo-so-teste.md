@@ -1,6 +1,6 @@
 # REL-FIX-106 — Guardrail dos componentes depois da `REL-FIX-089`: o `AC4` conta mais trechos do L10 (2), duas amostras da subida da atribuição desestruturada (parênteses e `for-in`) e a "assinatura de método" dita "em tipo" (só teste)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-141** de `docs/plano-conclusao-2026-12.md:191` (linha que começa com `| B-141 |`): quatro pontos, três deles pendências low do gate da `REL-FIX-089` (`docs/qa/gates/REL-FIX-089-guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.yml`): `TEST-RF89-01`, `TEST-RF89-02` e `DOC-RF89-02`; o quarto, o carregador por apelido de `module`, vem do `@po` da B-130.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido; vale para o corte proposto em "Tamanho").
@@ -233,10 +233,10 @@ Conferido por script: a linha `| B-164 |` tem **7 barras**, uma linha física, s
 ## Tarefas
 
 - [x] `@po` valida o corte (D1 a D7), fixa o texto exato das frases F1 a F3 e a regra de parada (seção "Validação do `@po`").
-- [ ] `@dev` escreve primeiro as amostras `3e`, `3f` e `c6b` e os 5 termos novos, e mede o vermelho: M3a e M3b vivos sem as amostras, M2a a M2c vivos sem os termos; depois mede os 7 mortos com o texto.
-- [ ] `@dev` aplica as quatro trocas do diff (sem teste novo; arquivo 42, suíte base + 0).
-- [ ] `@dev` mede os 7 mutantes da tabela (falhas/total por mutante) e roda `lint`, `typecheck`, `test` e `check:migrations` da raiz.
-- [ ] `@dev` confere F1 a F3 por execução (plantio e sonda) e atualiza a File List.
+- [x] `@dev` escreve primeiro as amostras `3e`, `3f` e `c6b` e os 5 termos novos, e mede o vermelho: M3a e M3b vivos sem as amostras, M2a a M2c vivos sem os termos; depois mede os 7 mortos com o texto.
+- [x] `@dev` aplica as quatro trocas do diff (sem teste novo; arquivo 42, suíte base + 0).
+- [x] `@dev` mede os 7 mutantes da tabela (falhas/total por mutante) e roda `lint`, `typecheck`, `test` e `check:migrations` da raiz.
+- [x] `@dev` confere F1 a F3 por execução (plantio e sonda) e atualiza a File List.
 - [ ] Orquestrador refaz o numstat depois do rebase, se as linhas B-155, B-156 ou B-161 entrarem primeiro (D6).
 
 ## Riscos
@@ -286,6 +286,8 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 - `docs/stories/REL-FIX-106.guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.md` (esta story)
 
 Previsto pelo `@sm`: `git diff --numstat 39f2df0` no arquivo de teste dá `8 2` (medido na cópia `cand`); nenhum outro arquivo de código.
+
+Medido pelo `@dev` na árvore depois do `git apply`: `git diff --numstat 39f2df0` no arquivo de teste dá `8 2`; nenhum outro arquivo de código.
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -381,9 +383,35 @@ Diff: `/tmp/claude-0/s/944647417887/scratchpad/po-b141/REL-FIX-106.diff` (SHA-25
 - `next build`/Turbopack sobre as amostras plantadas.
 - O `@po` não aplicou o diff na árvore (cabe ao `@dev`).
 
+## Registro do `@dev`
+
+Dex (`@dev`), 2026-12-15, modo YOLO, worktree `wt-b141`, branch `local/b141` sobre `419b7d2`. Cópias `git archive` fora da árvore em `/tmp/claude-0/s/944647417887/scratchpad/dev-b141/` (`base` = `419b7d2`; `cand` = `419b7d2` mais o diff), cada uma com `web/node_modules` por link; Node v22.23.5. Nenhum link nem arquivo de experimento na árvore.
+
+| Passo | Resultado medido |
+|---|---|
+| SHA-256 do diff do `@po` | `b974a01c528411d2fe8749eab7302b177553664e8413af225e9358631af7f3fa` (confere) |
+| `git apply` na raiz | OK (`--check` limpo); `git diff --numstat` e `git diff --numstat 39f2df0`: `8 2` só no arquivo de teste |
+| SHA-256 do arquivo resultante | `c58ca09a379f026006fb1409e9d9237f8e2365b660bb348ef902108fd2c2795f` (confere); base `0ca63693…` |
+| Testes do arquivo | `grep -c '^test('` 42 antes e 42 depois; os 42 nomes iguais e na mesma ordem (`diff` vazio); 0 `.skip(`/`.todo(`/`.only(`; linhas com `assertAccused`/`assertClean` iguais (`diff` vazio); arquivo mais `guardrails-sem-import` 45/45 na `base` e na `cand` |
+| `npm test` | `base` 2714/2714 e `cand` 2714/2714, 0 falhas, "Piso de cobertura: OK." nas duas (base + 0) |
+| `npm run lint` / `npm run typecheck` (`cand`) | exit 0 / exit 0 |
+| `npm run check:migrations` (`cand`) | exit 0, "Migration integrity PASS: 45 active file(s)" |
+| Vermelho na `base` (sem o diff) | M2a, M2b, M2c, M3a, M3b vivos, 0/45 cada; M4a e M4b não se aplicam (0 casamentos no L10) |
+| Mutantes com o diff (`cand`) | 7 de 7 mortos, 1/45 cada: M2a, M2b, M2c, M4a, M4b no `REL-FIX-089 AC4`; M3a, M3b no `REL-FIX-089 AC1` |
+| F1 (plantio na cópia, `tsc` 0 `--module commonjs --target es2022`) | `3e`: TS2364 e, no Node, `SyntaxError: Invalid destructuring assignment target`; `3f`: TS2491 e, no Node, roda com `m` `undefined`; controle `3a`: `MODULE_NOT_FOUND` (chama o carregador) |
+| F2 / F3 | `c6`, `c6b`, `1d` e `1e` verdes no arquivo (acusadas com `LOADER_PROBLEM`) |
+| Caracteres invisíveis (Cf, Zs fora de U+0020, CR) | 0 no arquivo de teste e 0 na story |
+
+Script dos mutantes: `/tmp/claude-0/s/944647417887/scratchpad/dev-b141-tools/mut.py` (L10: troca a primeira ocorrência dentro da linha `// L10.`; código: troca que casa exatamente uma vez no arquivo; restaura o arquivo no fim; SHA-256 conferido depois).
+
+**Desvios:** nenhum no texto do diff.
+
+**Não conferido pelo `@dev`:** a parte contrafactual da F3 (isentar o nome deixaria passar) por mutante de código; o mutante `initializer === top`; CI (Node 22.18.0); CodeRabbit (só no WSL do dono); conflito com B-155, B-156 e B-161 (D6).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
+| 2026-12-15 | 0.3 | `@dev`: diff do `@po` aplicado (arquivo `c58ca09a…`, numstat `8 2`); gate verde (2714, base + 0); 7 mutantes mortos, 5 vivos na base; F1 conferida por plantio; Status InReview | Dex (`@dev`) |
 | 2026-12-15 | 0.2 | Validação do `@po`: GO 10/10, Status Ready; D1 a D7 decididas; diff exato fixado (SHA-256 `b974a01c…`; arquivo `c58ca09a…`), mutantes e gate reconferidos por execução (suíte base + 0), F1 a F3 verdadeiras; regra de parada fixada (máximo 1 iteração); linhas B-141 e B-164 fixadas; `eslint` das amostras 3e e 3f medido (0) | Pax (`@po`) |
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-106`, item B-141 do plano, sobre `39f2df0`: corte (2), (3), (4); (1) para a B-164; protótipo em cópia (+8 −2), 7 mutantes medidos, suíte 2714 (base + 0) | River (`@sm`) |

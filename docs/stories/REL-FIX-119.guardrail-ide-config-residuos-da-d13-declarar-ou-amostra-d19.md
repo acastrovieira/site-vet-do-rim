@@ -1,6 +1,6 @@
 # REL-FIX-119 — Guardrail do `core-config.yaml`: resíduos da D-13 (`REL-FIX-105`), um a um, declarados no cabeçalho com frase verdadeira ou cobertos por amostra (só comentário e/ou amostra de teste)
 
-**Status:** Ready (2026-12-15; gate do `@qa` FAIL, iteração 1 de 2, por QA-RF119-01; o `@po` refez a frase S1 e o comentário de seção do teste `REL-FIX-119`, diff novo sobre `37fd0f9` em "Correção do `@po` após o gate"; o `@dev` aplica e o `@qa` faz o re-gate, iteração 2 de 2. Antes: implementada pelo `@dev`, commit `37fd0f9`; GO 9/10 do `@po`)
+**Status:** InReview (2026-12-15; iteração 1 do gate aplicada pelo `@dev`, commit `5b9f3e1`, sha256 `3bca6852...60bb6`; aguarda o re-gate do `@qa`, iteração 2 de 2. Antes: gate do `@qa` FAIL, iteração 1 de 2, por QA-RF119-01; o `@po` refez a frase S1 e o comentário de seção do teste `REL-FIX-119`, diff novo sobre `37fd0f9` em "Correção do `@po` após o gate"; implementada pelo `@dev`, commit `37fd0f9`; GO 9/10 do `@po`)
 **Tipo:** comentário de teste e/ou amostras no guardrail (SDC); o que entra de cada tipo é decisão do `@po` (D1 a D8 abaixo) · **Data:** 2026-12-15
 **Origem:** item **D-19** de `docs/plano-conclusao-2026-12.md:262` (linha que começa com `| D-19 |`), resíduos da D-13 (`REL-FIX-105`, Done, PR #177, `11449ba`, ancestral da base por `git merge-base --is-ancestor`): story `docs/stories/REL-FIX-105.guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.md` e gate `docs/qa/gates/REL-FIX-105-guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.yml` (CONCERNS não bloqueante; OBS-RF105-01 vira o item (8) da D-19).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** 0,1 d (a do plano, "palpite, não medido"; ver Riscos: a estimativa só vale se o `@po` escolher "declarar" na maioria dos pontos).
@@ -154,7 +154,7 @@ Fixados pelo `@po` (versão 0.2.0); o texto, o diff e os números estão em "Val
 - [x] T4. Rodar `lint`, `typecheck`, `npm test` (base + 1, "Piso de cobertura: OK."), `check:migrations`, `guardrails-sem-import`.
 - [x] T5. Varrer o arquivo e a story com Python (Unicode Cf, Zs fora do espaço comum e CR) antes do commit.
 - [x] T6. Atualizar a File List e o Change Log; entregar ao `@qa`.
-- [ ] T7. Iteração 1 do gate: aplicar o diff da "Correção do `@po` após o gate" sobre `37fd0f9` e conferir o sha256 `3bca6852...60bb6`; refazer o gate local (2756); entregar ao `@qa` (re-gate, iteração 2 de 2).
+- [x] T7. Iteração 1 do gate: aplicar o diff da "Correção do `@po` após o gate" sobre `37fd0f9` e conferir o sha256 `3bca6852...60bb6`; refazer o gate local (2756); entregar ao `@qa` (re-gate, iteração 2 de 2).
 
 ## Riscos
 
@@ -187,7 +187,7 @@ Migrations não tocadas (1); tenancy, service role, cron (2 a 4) sem relação; 
 
 ## File List
 
-- `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (modificado pelo diff fixado do `@po`: frases S1 a S8 no cabeçalho e teste novo `REL-FIX-119`; commit `37fd0f9`, numstat 48/14; iteração 1 do gate: S1 e o comentário de seção do teste novo, numstat 8/3 sobre `37fd0f9`).
+- `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (modificado pelo diff fixado do `@po`: frases S1 a S8 no cabeçalho e teste novo `REL-FIX-119`; commit `37fd0f9`, numstat 48/14; iteração 1 do gate: S1 e o comentário de seção do teste novo, numstat 8/3 sobre `37fd0f9`, commit `5b9f3e1`).
 - `docs/stories/REL-FIX-119.guardrail-ide-config-residuos-da-d13-declarar-ou-amostra-d19.md` (esta story).
 - Depois do gate, fora da story: `docs/qa/gates/REL-FIX-119-*.yml` (`@qa`) e as linhas D-19, D-22 e D-23 do plano (orquestrador).
 
@@ -575,6 +575,19 @@ Base: 4 vivos (M4, M4b, M8, M9); cabeça: 17 de 17 mortos; nenhum morto na base 
 
 - Trailer dos commits → o do lembrete do sistema (`Claude Opus 5.5`), aceito pelo orquestrador (razão: o pedido diz que esse trailer é aceito; o de `regras-comuns.md` cita outro modelo).
 
+### Iteração 1 do gate (T7, QA-RF119-01)
+
+Dex (`@dev`), 2026-12-15, modo YOLO, sobre `c9bdd6c` (guardrail igual ao de `37fd0f9`: `git diff --quiet` sem diferença, sha256 `ffa83829...fad4c`, 560 linhas). Node v22.23.5.
+
+- **Diff.** O bloco `diff` de "Texto fixado da iteração 1" (extraído desta story com `awk`) é byte a byte igual a `po2-d19/fix1.diff` (`cmp` sem diferença; sha256 dos dois `30781cd082ee1c8580b08b77fc87db50b0bf5a23259d7b4e3cd15b382b6eac7f`). `git apply --check` limpo; depois de `git apply`: sha256 `3bca68526ad6cd11b31bca6c88150a98107366ce6a3fdbd15fe5125dae260bb6`, 565 linhas, `git diff --numstat` 8/3 contra `37fd0f9` e 53/14 contra `09dc1a6`. Nada adaptado. Commit `5b9f3e1` (`test(guardrails): ...`), só o guardrail.
+- **Código sem comentários.** Script próprio `dev2-d19/tools/strip2.cjs` (`createPrinter({ removeComments: true })`): o de `37fd0f9` e o novo são iguais (`true`, 25220 caracteres nos dois); 9 chamadas `test(` nos dois, nomes e ordem iguais.
+- **Mutantes.** Cópias `git archive` de `c9bdd6c` fora da árvore: `dev2-d19/old` (como está) e `dev2-d19/new` (com o diff aplicado, sha256 conferido `3bca6852...60bb6` e igual ao do worktree por `cmp`), `web/node_modules` por link só nas cópias; script próprio `python3 -I dev2-d19/tools/mut2.py <cópia>/web`, com as trocas da lista fechada. Sem mutante: 9 de 9 nas duas. Cada troca casou (F5 com 2, as outras com 1). **17 de 17 mortos nas duas cópias**, com os mesmos testes que falham da tabela de "Mutantes (AC5)" acima: M4, M4b, M8 e M9 só no `REL-FIX-119`; M3 8, M7 8, F1 2, F2 2, F3 4, F4 2, F5 9, os outros 1.
+- **Gate local** (raiz do worktree, link temporário para `web/node_modules`, removido antes dos commits): `npm run lint` exit 0; `npm run typecheck` exit 0; `npm run check:migrations` exit 0, "Migration integrity PASS: 46 active file(s)"; `npm test` exit 0, `ℹ tests 2756`, `ℹ pass 2756`, `ℹ fail 0`, `ℹ skipped 0`, "Piso de cobertura: OK."; os 3 testes `AC6` de `guardrails-sem-import` e o `REL-FIX-119` com ✔.
+- **Invisíveis.** Script próprio `dev2-d19/tools/scan2.py` (Cf, Zs fora de U+0020, Zl, Zp, U+0085, CR) no guardrail e nesta story: 0 achados.
+- IDS: REUSE (diff fixado pelo `@po`; as trocas de texto dos mutantes são as da lista fechada, reescritas em script próprio). Nenhum arquivo criado na árvore.
+
+**Não conferido pelo `@dev` nesta iteração:** a S1 nova e o comentário da linha 554 contra grade (é o item (3) do re-gate do `@qa`); os 22 mutantes extras do `@qa`; Node da CI (22.18.0), CI, E2E, CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE e `checklist-runner` anexados ao pedido (fora da missão, não executados).
+
 ## QA Results
 
 **Revisor:** Quinn (`@qa`), 2026-12-15. Gate: `docs/qa/gates/REL-FIX-119-guardrail-ide-config-residuos-da-d13-declarar-ou-amostra-d19.yml`. **Decisão: FAIL (NEEDS_WORK), iteração 1 de 2, volta ao `@po` (texto).** Cabeça revisada `753088f`, base `09dc1a6`. Sondas e mutantes com scripts próprios em cópias `git archive` (`/tmp/claude-0/s/944647417887/scratchpad/qa-d19/`), Node v22.23.5. A tarefa T1 (sondas da AC2) foi feita pelo `@qa` com grade própria, não com as sondas do `@po`.
@@ -604,3 +617,4 @@ Base: 4 vivos (M4, M4b, M8, M9); cabeça: 17 de 17 mortos; nenhum morto na base 
 | 2026-12-15 | 0.3.0 | Implementada: diff fixado do `@po` aplicado sem adaptação (sha256 `ffa83829...fad4c`, 560 linhas, 48/14, commit `37fd0f9`); 17 mutantes reproduzidos (base 4 vivos, cabeça 17 de 17 mortos); lint, typecheck, `npm test` 2756 com "Piso de cobertura: OK." e `check:migrations` verdes; Status: Ready → InReview | Dex (`@dev`) |
 | 2026-12-15 | 0.3.1 | Gate do `@qa`: FAIL (NEEDS_WORK), iteração 1 de 2, devolvida ao `@po` por QA-RF119-01 (frase S1 falsa no domínio que diz: miolo não restrito). O resto confere: sha256, AC3, S2 a S8, 17 de 17 mutantes, 2755 → 2756, lint, typecheck e `check:migrations` verdes. QA-RF119-02 (mutantes fora da lista vivos) vira proposta da linha D-22. Status mantido em InReview | Quinn (`@qa`) |
 | 2026-12-15 | 0.3.2 | Iteração 1 do gate (QA-RF119-01): S1 refeita (o miolo é lido como filho do bloco de cima; linha fora de `chave: valor` ou chave repetida dá a mensagem; senão, como o miolo mais fundo), medida em 61632 de 61632 formas, incluindo chave repetida (não conferida pelo `@qa`; a regra do gate erra nelas); S2 a S8 relidas, sem outro defeito; comentário de seção do teste novo restrito ao TAB do fim; diff novo sobre `37fd0f9` (8/3, sha256 do arquivo `3bca6852...60bb6`, 565 linhas), regra de parada do re-gate (iteração 2 de 2, falha vai ao orquestrador), D-22 decidida com o item (1) reescrito e linha D-19 refeita. Status: InReview → Ready | Pax (`@po`) |
+| 2026-12-15 | 0.3.3 | T7: diff da iteração 1 aplicado sem adaptação (igual a `fix1.diff`, sha256 `30781cd0...6eac7f`; arquivo `3bca6852...60bb6`, 565 linhas, 8/3 contra `37fd0f9` e 53/14 contra `09dc1a6`; commit `5b9f3e1`); código sem comentários igual ao de `37fd0f9`; 17 de 17 mutantes mortos; lint, typecheck, `npm test` 2756 com "Piso de cobertura: OK." e `check:migrations` verdes. Status: Ready → InReview (re-gate, iteração 2 de 2) | Dex (`@dev`) |

@@ -194,3 +194,24 @@ closure_proposals:
     | B-176 | **[Dono]** Conferir a Edge Function `parse-laudo` publicada em produção (achado do `@po` na `REL-FIX-114`, B-160): `docs/STATUS.md:57` registra a v11 de 2026-11-05 e nada verificado depois; o código da função no repositório chamou `populate_exam_result_items` até o commit `6d9fd7e` de 2026-12-01 (`git show 6d9fd7e~1:supabase/functions/parse-laudo/index.ts`, linha 986). Se a versão publicada for anterior a esse commit, cada laudo lido em produção provavelmente ainda grava em `exam_result_items` com a faixa sem fonte que a D17 mandou tirar (até a `20261216120000` ser aplicada) e o RF-02 do runbook da `REL-FIX-107` vai mostrar escrita depois de qualquer data de corte. Só leitura no painel do Supabase (versão e data de publicação); nada é republicado nem aplicado por esta linha | dono; `@devops` acompanha; `@data-engineer` lê o resultado | — | 0,1 d (palpite, não medido) | versão e data da `parse-laudo` publicada anotadas no `STATUS.md` (só número da versão e data); data de corte do RF-02 escolhida pelo dono com esse dado |
   linha_b_177: |-
     | B-177 | **Runbook da `REL-FIX-107` ainda diz que "ninguém chama a função"** (achado OBS-RF114-01 do `@qa` no gate da `REL-FIX-114`, B-160): `docs/runbooks/rel-fix-107-aplicacao-producao.md:49` (pré-condição 6, backup), `:189` e `:193` (rollback) afirmam que ninguém chama `private.populate_exam_result_items`, mas o parágrafo novo do RF-02 (`:113`) e a B-176 apontam que a `parse-laudo` publicada (v11 de 2026-11-05, `docs/STATUS.md:57`) provavelmente ainda chama. A D2 da `REL-FIX-114` não permitia editar essas frases. Corrigir só o texto, depois da resposta da B-176 e antes de qualquer aplicação: se a versão publicada chama a função, dizer que cada laudo lido grava na tabela e que o rollback não devolve faixa às linhas gravadas pela função nova; se não chama, citar a fonte. Nada é aplicado por esta linha | `@data-engineer`; `@qa` no gate; dono responde a B-176 | B-176 | 0,05 d (palpite, não medido) | nenhuma frase "ninguém chama a função" sem fonte no runbook; texto coerente com o RF-02 e com a resposta da B-176; blocos SQL do runbook sem diff; nenhuma data de corte escrita |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 187
+  merge: 'f3d81c2'
+  ci: >-
+    CI do PR run `49599631342` (cabeça `5fe847d`), tentativa 1: 11 jobs success e 1 skipped, 2755 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49601795375` (`f3d81c2`), tentativa 1, 11 jobs success e 1 skipped, 2755
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; **deployment de Production não ocorreu**: o status `Vercel` do commit ficou
+    `failure` com a mensagem "Deployment rate limited — retry in 24 hours." (segunda retenção seguida, depois do
+    PR #186); a produção segue no deployment `8574180264` (`ddc6099`), e os PRs #186 e #187 só mudam teste e
+    documento
+  achados: >-
+    COND-RF114-01 cumprida: "Database Contract" success no CI do PR (pgTAP com 18 arquivos, 562 testes, 559 + 3,
+    Result PASS, arquivo populate_exam_result_items_so_numeros_test.sql ok) e "Database Types" success; o
+    veredito CONCERNS do gate passa a PASS. Nada aplicado em staging nem em produção; a migration 20261216120000
+    segue sem aplicar (runbook e confirmação do dono). Story Done; linha B-160 fechada; sobras nas linhas B-176
+    e B-177. O mesmo PR levou o registro de pós-merge do PR #186.

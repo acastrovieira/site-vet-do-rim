@@ -688,6 +688,28 @@ index 448d68a..2a19287 100644
 
 **Não conferido (`@dev`):** `tsc` e `eslint` sobre cada mutante (só o arquivo de teste foi rodado); CI; navegador e E2E; CodeRabbit (CLI só no WSL do dono); Node fora de v22.23.5.
 
+## QA Results
+
+**Gate:** CONCERNS, não bloqueante, sem iteração do `@dev` (Quinn, `@qa`, 2026-12-15). Arquivo: `docs/qa/gates/REL-FIX-099-revisao-local-guardrail-onclick-return-de-saved-agregador-e-mensagem-do-disabled-so-teste.yml`. Nenhum item da regra de parada do `@po` acionado.
+
+**Onde medi:** gate local da raiz do worktree (link `web/node_modules` temporário, removido); mutantes e base em cópias `git archive` de `d7eba56` e `b57841d` fora da árvore; Node v22.23.5.
+
+| Conferência | Resultado (execução do `@qa`) |
+|---|---|
+| Diff contra `d7eba56` | só o arquivo de teste (numstat 174 4) e a story; `web/src`, `.github/`, `supabase/`, `.aiox-core/`, `.claude/` sem diff |
+| Texto exato | SHA-256 do arquivo `ac6b4ff3…062e` e do bloco do diff `27da4dc7…1eec` iguais aos fixados; `git diff` do arquivo igual ao bloco byte a byte; 0 caractere invisível |
+| Arquivo isolado / pasta `guardrails` | base 32/32 e 1137/1137; cabeça 36/36 e 1141/1141 |
+| `npm test` da raiz | base 2680/2680; cabeça 2684/2684, 0 fail, "Piso de cobertura: OK." |
+| `lint`, `typecheck`, `check:migrations` | exit 0, exit 0, PASS (45) |
+| 18 mutantes da tabela | todos mortos pelo verificador no teste `REL-FIX-099` indicado, contagens iguais à tabela |
+| Testes antigos | 32 nomes na ordem; sem `skip`, `todo`, `only`; as 4 linhas removidas são correção de frase (abaixo) |
+
+**Pontos de atenção do orquestrador:** (a) as 4 linhas `-` corrigem frases que ficariam falsas (quem chama os verificadores; C02 deixa de ser limite e passa a ser preso, provado pelo C02 em `099 AC1`; o `where` só cita o elemento, o achado continua) e não afrouxam nada; (b) o cabeçalho novo declara o `return` antecipado dentro de `extract()` "sem prova aqui": verdadeiro (AT2 0/36, `tsc` 0, `eslint` 0); (c) X01 e X01b dão 5/36 na forma do `@dev` e 6/36 na do `@po`, com `099 AC2` caindo pelo verificador nas quatro; nenhuma frase do teste cita contagem, a tabela vale para a forma do `@po`; nenhuma frase falsa; (d) `RETRY_CLICKS` reprova por desenho o handler nomeado e também `() => extract()` e `async () => { await extract() }` (`tsc` 0, `eslint` 0), com mensagem que manda ampliar a lista: custo baixo, falha fechado (OBS-RF99-01).
+
+**Achados (low, vão para a B-157):** TEST-RF99-01, mutante Q10 do `@qa` (aceitar sufixo de `RETRY_CLICKS`) vivo e não equivalente (0/36; testemunha `onClick={() => length > 0 && void extract()}`); OBS-RF99-01, custo do `RETRY_CLICKS` além do handler nomeado não declarado no cabeçalho; OBS-RF99-02, rótulo "três verificadores" do laço do `081 AC4` com o agregador já em quatro (não falso).
+
+**Condição:** CI do PR verde com base do `main` no momento + 4 (COND-RF99-01). Não conferido: CI e Node 22.18.0, mutantes pela suíte inteira, `tsc`/`eslint` na maioria dos mutantes, `check:predeploy`, CodeRabbit.
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -695,3 +717,4 @@ index 448d68a..2a19287 100644
 | 2026-12-15 | `@sm` (River) | Rascunho (Draft) do item B-125 a partir do gate da `REL-FIX-081`, com as sete formas e os protótipos medidos em cópia de `d7eba56`. |
 | 2026-12-15 | `@po` (Pax) | Validada **GO (8/10)**, Draft → Ready. Corte: pontos 1, 2, 5 e 7 aqui; 6, 4 e 3 para B-149, B-150 e B-151. ACs, mutantes e tarefas reescritos; diff exato fixado (SHA-256 do arquivo resultante `ac6b4ff3...`); regra de parada do gate; AT2 vivo registrado. |
 | 2026-12-15 | `@dev` (Dex) | Ready → InProgress → InReview. Diff aplicado com `git apply` (SHA-256 do diff e do arquivo conferidos; `174 4`); gate local verde (2684/2684, piso OK); 18 mutantes da tabela mortos; X01 e X01b dão 5/36 sem tirar a linha em branco e 6/36 na forma do `@po` (Dev Agent Record). |
+| 2026-12-15 | Quinn (`@qa`) | Gate CONCERNS, não bloqueante, sem iteração: SHA-256 conferidos, 36/36, 2684/2684 com piso OK, lint/typecheck/check:migrations verdes, 18 mutantes da tabela mortos; TEST-RF99-01, OBS-RF99-01 e OBS-RF99-02 para a B-157. QA Results acrescentado; Status mantido em InReview. |

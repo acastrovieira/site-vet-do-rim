@@ -1,6 +1,6 @@
 # REL-FIX-107 — `populate_exam_result_items` passa a gravar só os números: sem faixa de referência sem fonte e sem status calculado (migration nova, pgTAP e runbook escritos; aplicação em produção é passo do dono)
 
-**Status:** Ready
+**Status:** InReview (gate do `@qa`: CONCERNS, aguardando o CI do PR)
 **Tipo:** correção de dado clínico no SQL (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-137** de `docs/plano-conclusao-2026-12.md:187` (linha que começa com `| B-137 |`). Decisões do dono: **D17** (`docs/stories/ITER-001.integridade-dado-clinico.md:81`), **D10** na parte do SQL (`:74`), **D1** (`:65`, "o SQL fica para a Sprint 2"); pacote da B-03, linha **T-06** (`docs/clinical/iter-001-golden-cases-pacote-de-assinatura.md:76`), seções 3.2, 4 (itens 2 e 8) e 7.3; **ADR-005** (`docs/architecture/ADR-005-exam-result-items-destino.md`).
 **Executor:** `@data-engineer` (migration e pgTAP) com `@dev` só se a Pergunta 5 do dono mexer na Edge Function · **Gate:** `@qa` · **Estimativa:** 0,5 d (a do plano; palpite, não medido).
@@ -343,6 +343,30 @@ Resultado: **READY para o `@po`** com D1 a D6 e dependente das respostas do dono
 
 **Riscos para o job "Database Contract".** (1) `db lint` com `plpgsql_check`: o corpo novo usa todas as variáveis declaradas (as mesmas do corpo vigente, que passa no CI); `v_laudo.created_at` continua lido e não usado, como hoje. (2) A gravação de `resultado_ia` direto no `INSERT` de `laudos_pdf` funcionou localmente; se alguma política ou gatilho do Supabase real a impedir, o pgTAP quebra nas fixtures. (3) A saída de `SELECT set_config(...)` aparece no TAP como linha solta, igual a `laudo_ia_flow_behavior_test.sql:140`; o `pg_prove` local aceitou.
 
+## QA Results
+
+**Gate: CONCERNS ("aguardando CI", iteração 0, sem retorno ao `@data-engineer`).** Quinn (`@qa`), 2026-12-15, cabeça `ecc600a`, base `39f2df0`. Arquivo de gate: `docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml`. Pela regra de parada do `@po`, não há PASS antes do job Database Contract verde no PR; nenhum item de FAIL foi acionado.
+
+Medido pelo `@qa` (cópias `git archive` em `/tmp/claude-0/s/944647417887/scratchpad/qa-b137/`; PostgreSQL 16.15 local descartável com `pgtap` e `pg_prove` do `apt` e esqueleto de Supabase escrito pelo `@qa`; nada reaproveitado do ensaio do `@data-engineer`):
+
+| Checagem | Resultado |
+|---|---|
+| Migration contra o corpo vigente | `diff` de `20260830000000...sql:854-920` contra a nova `:31-97`: vazio (assinatura, retorno, `SECURITY DEFINER`, `search_path`, autorização, validações, espécie); grants `:1011-1015` iguais; 25 de 25 parâmetros com o mesmo caminho do `resultado_ia` |
+| Comandos e palavras | topo: só `BEGIN`, `CREATE OR REPLACE FUNCTION`, `ALTER FUNCTION ... OWNER`, `REVOKE`, `GRANT`, `COMMENT ON FUNCTION`, `COMMIT`; fora de comentários `UPDATE` 1 (o `DO UPDATE` do `ON CONFLICT`, D2), `DELETE`/`TRUNCATE`/`DROP`/`CASE` 0; lista D5 limpa por script |
+| Escopo | `web/src`, `web/tests`, `supabase/functions`, `database.generated.ts`, `.github` sem diff; nenhuma migration existente alterada; carimbo posterior à última de `39f2df0` e de `origin/main` `6e7ceca`; entrada no manifesto = `sha256sum` do arquivo |
+| pgTAP novo | corpo novo 29/29; corpo antigo 9 falhas (3, 6, 7, 16 a 20, 24): **reproduzido**. Suíte de 18 arquivos, 546 asserções, igual nos dois corpos fora do arquivo novo (2 falhas do ambiente local, as mesmas declaradas) |
+| Mutantes do `@qa` | 8 de 9 mortos (DO UPDATE sem `unidade`/`ref_min`/`status_ref` nulos, valor antigo mantido, espécie, `GRANT` a `authenticated`, `search_path`); vivo: caminho trocado de parâmetro ausente da fixture (TEST-RF107-01, low) |
+| Catálogo local | `md5(prosrc)` `9376ca5a…` → `69c11969…`; dono `postgres`, `prosecdef` true, `search_path` vazio, ACL só `postgres` e `service_role`; rollback local volta ao md5 antigo |
+| Runbook | só documento, confirmação explícita do dono antes de qualquer escrita, rollback por migration nova, sem segredo e sem PII; RF-01 a RF-03 rodam no clone local |
+| Gate local | `lint` 0, `typecheck` 0, `npm test` 2714/2714 na cabeça e na base `39f2df0` (+ 0), "Piso de cobertura: OK.", `check:migrations` PASS (46, também com `MIGRATION_BASE_REF` = `39f2df0`) |
+| Invisíveis e PII | 0 nos 5 arquivos do diff; só números e nomes sintéticos |
+
+Riscos do job Database Contract: (1) `db lint`/`plpgsql_check` baixo (não reproduzido: a extensão do `apt` não carrega; o corpo novo é subconjunto do antigo, que passa no `main`); (2) fixtures como `postgres` sem exercitar RLS/`FORCE` baixo (os vizinhos fazem o mesmo e passam; atributos do papel `postgres` na imagem da CLI não conferidos); (3) linha solta do `set_config` muito baixo (`laudo_ia_flow_behavior_test.sql:140` igual). Nenhum provável de quebrar o CI.
+
+Condições: rebase e reconferência do carimbo (COND-RF107-01); PASS só com o link do CI verde (COND-RF107-02); **a migration não foi aplicada em staging nem em produção, e aplicar exige o runbook e a confirmação explícita do dono** (COND-RF107-03). Achados low na linha nova **B-148** (texto no gate). Status Ready → InReview pelo `@qa` (o `@data-engineer` deixou Ready; OBS-RF107-01).
+
+Não conferido: CI do PR; `supabase test db`, `db lint` e advisors; Postgres e papéis da imagem Supabase; corpo e contagens em produção ou staging; bloco SQL do caminho 2 do runbook (ainda não existe); CodeRabbit (só no WSL do dono).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -350,3 +374,4 @@ Resultado: **READY para o `@po`** com D1 a D6 e dependente das respostas do dono
 | 2026-12-15 | 0.1 | Draft inicial (B-137): "hoje" conferido por leitura, desenho, ACs, riscos, perguntas ao dono, decisões do `@po` e texto proposto das linhas B-137, B-166 e B-167 | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Decisões D1 a D6 fixadas (D3 e Pergunta 3: opções conservadoras e reversíveis, perguntas do dono não respondidas); lista fechada do pgTAP (d) e caso (g) da função privada; correções da Edge Function (`index.ts:904-905`) e do `CHECK` (`:73-74`); `check:migrations` e sonda de migration nova executados; regra de parada do gate; textos B-137, B-166 e B-167 | Pax (`@po`) |
 | 2026-12-15 | 0.3.0 | Implementação: migration `20261216120000`, pgTAP novo (29 asserções, casos a a g), entrada no manifesto e runbook escrito; pgTAP executado num Postgres 16 local (29/29; 9 falhas com o corpo antigo); `check:migrations` PASS 46; `lint`, `typecheck` e `test` (2714) verdes; `supabase test db`, `db lint` e advisors não executados (só no CI) | Dara (`@data-engineer`) |
+| 2026-12-15 | 0.4.0 | Gate do `@qa`: CONCERNS aguardando CI, iteração 0; pgTAP reproduzido (29/29 no corpo novo, 9 falhas no antigo), 8 de 9 mutantes mortos, `npm test` 2714 = base, `check:migrations` PASS 46; achados low na linha nova B-148; Status Ready → InReview | Quinn (`@qa`) |

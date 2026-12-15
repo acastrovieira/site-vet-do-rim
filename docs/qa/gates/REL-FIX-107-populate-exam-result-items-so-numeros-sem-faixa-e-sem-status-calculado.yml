@@ -1,0 +1,248 @@
+schema: 1
+storyId: REL-FIX-107
+story: 'REL-FIX-107'
+title: 'private.populate_exam_result_items passa a gravar só os números: sem faixa de referência sem fonte, sem unidade fixa e sem status calculado (migration nova, pgTAP, manifesto e runbook escrito; item B-137)'
+verdict: CONCERNS
+gate: CONCERNS
+decision_for_orchestrator: >-
+  CONCERNS "aguardando CI" (regra de parada do @po: sem PASS antes do job Database Contract verde no PR). Nenhum item de
+  FAIL da regra de parada acionado; iteração 0, sem retorno ao @data-engineer. Medido pelo @qa por execução própria num
+  Postgres 16.15 local descartável com esqueleto de Supabase escrito pelo @qa: pgTAP novo 29/29 com o corpo novo e 9
+  falhas com o corpo antigo (os mesmos números 3, 6, 7, 16 a 20, 24 declarados pelo @data-engineer); npm test 2714/2714
+  na cabeça e na base 39f2df0 (+ 0), lint 0, typecheck 0, check:migrations PASS (46). Libera o PR depois do rebase sobre
+  o main do momento (COND-RF107-01); PASS só com o link do CI verde (Database Contract, Database Types e Node)
+  (COND-RF107-02). A migration NÃO foi aplicada em staging nem em produção; aplicar exige o runbook e a confirmação
+  explícita do dono (COND-RF107-03). Achados low na linha nova B-148.
+scope: database
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T12:45:00Z'
+base: 39f2df0
+head: ecc600a
+branch: 'local/b137 (worktree wt-b137; sem push, sem PR)'
+commits_reviewed: >-
+  9a3e777 (Draft do @sm), 49e2e08 (validação do @po, GO 8/10), 7b3c63d (migration, pgTAP e manifesto do
+  @data-engineer), ecc600a (story e runbook do @data-engineer). Cadeia linear sobre 39f2df0.
+story_status_transition: >-
+  Ready → InReview. O @data-engineer deixou o Status em Ready (story:3) depois de implementar (OBS-RF107-01).
+  [AUTO-DECISION] Status no fim do gate → InReview (motivo: CONCERNS aguardando CI; Done só depois do merge com CI verde).
+
+environment:
+  worktree: 'Gate local (lint, typecheck, npm test, check:migrations) rodado da raiz do worktree com link temporário web/node_modules, removido antes do commit. Node v22.23.5.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b137/: tree (ecc600a) e base (39f2df0, para a
+    contagem de npm test). Na cópia tree, e só nela, MAINTAIN retirado de
+    20260717114916_restrict_data_api_table_privileges.sql (privilégio do PostgreSQL 17; o local é 16).
+  postgres_local: >-
+    PostgreSQL 16.15 (Ubuntu) com pgtap e pg_prove do apt, cluster descartável com dados em /tmp/qa-b137-pg (o usuário
+    postgres não atravessa /tmp/claude-0, que é 0700 de root; apagado no fim). Esqueleto de Supabase escrito pelo @qa
+    (qa-b137/skeleton.sql): papéis anon, authenticated, service_role (BYPASSRLS), supabase_admin, authenticator;
+    auth.users, auth.jwt(), auth.uid(), auth.role(); storage.buckets, storage.objects (RLS ligada), storage.foldername;
+    pgcrypto em extensions; dblink em extensions só para a suíte. Bancos: dball (46 migrations), dbold (45, até
+    20261204120000), clones por TEMPLATE para mutantes e rollback. postgres é superusuário nesse cluster.
+
+diff_scope:
+  arquivos: >-
+    git diff --name-status 49e2e08 HEAD: A docs/runbooks/rel-fix-107-aplicacao-producao.md; M story; M
+    supabase/migration-integrity.json; A supabase/migrations/20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql;
+    A supabase/tests/populate_exam_result_items_so_numeros_test.sql.
+  sem_diff: 'git diff --stat 49e2e08 HEAD -- web/src web/tests supabase/functions web/src/types/database.generated.ts .github: vazio.'
+  migrations_existentes: 'git diff --name-status 39f2df0 HEAD -- supabase/migrations: só a A da migration nova; nenhuma M ou D.'
+  carimbo: >-
+    20261216120000 é posterior à última de 39f2df0 e de origin/main 6e7ceca (as duas: 20261204120000). Nenhuma outra
+    ref local ou remota deste clone acrescenta migration em relação a 39f2df0 (git diff --diff-filter=A
+    39f2df0...<ref> -- supabase/migrations: só local/b137).
+  manifesto: 'Entrada nova 9104d3e8cd3da8465c4eccb99e194e11148777f7e2ace63631c8576cd354f683 = sha256sum do arquivo; nenhuma entrada existente mudou (diff só +4).'
+
+migration:
+  comandos_de_topo: >-
+    Por script (comentários retirados, corpo $function$ isolado): BEGIN; CREATE OR REPLACE FUNCTION; ALTER FUNCTION ...
+    OWNER TO postgres; REVOKE; GRANT; COMMENT ON FUNCTION; COMMIT. Nada fora da lista da regra de parada.
+  palavras_proibidas: >-
+    Fora de comentários: UPDATE 1 (o ON CONFLICT ... DO UPDATE SET dentro do corpo, linha 145, D2), DELETE 0, TRUNCATE
+    0, DROP 0, CASE 0, ALTER TABLE 0, CREATE TABLE 0, POLICY 0, TRIGGER 0. O único INSERT é o do corpo (linha 133).
+    Confirmado: nenhum UPDATE, DELETE, TRUNCATE ou DROP como comando da migration.
+  identico_ao_vigente: >-
+    diff de 20260830000000...sql:854-920 contra a migration nova :31-97: vazio (assinatura, RETURNS integer, LANGUAGE
+    plpgsql, SECURITY DEFINER, SET search_path = '', DECLARE, bloco de autorização :875-878 do original, validações e
+    mapeamento de espécie). Primeira diferença na linha 921 do original (o WITH com as colunas de faixa). Grants: diff de
+    :1011-1015 contra :160-164 vazio. Parâmetros: 25 de 25 tuplas (parametro, categoria, caminho do resultado_ia)
+    iguais, comparadas por script.
+  lista_d5_no_corpo: >-
+    Por script no texto do corpo: d1 0 rótulos entre apóstrofos; d2 0 ref_m(in|ax)_(canino|felino) e com_refs; d3 números
+    fora de comentários e literais = ['0']; d4 0 literais com / ou % e 0 'fL'/'pg'; d5 0 CASE. unidade só em comentário e
+    em "unidade = NULL" do DO UPDATE (D2, D3). Nenhum número clínico na migration.
+  catalogo_local: >-
+    dball: md5(prosrc) 69c1196955949d712d2091198f599608, dono postgres, prosecdef true, proconfig {"search_path=\"\""},
+    ACL {postgres=X/postgres,service_role=X/postgres}. dbold: md5 9376ca5a6800cce7fc79386fd6fb5fd2, mesma ACL. Os dois md5
+    iguais aos do runbook e da story.
+
+pgtap:
+  contagem: 'plan(29) = (a) 3 + (b) 6 + (c) 6 + (d) 5 + (e) 2 + (f) 2 + (g) 5, contado no arquivo.'
+  corpo_novo: 'pg_prove em dball: 29/29 ok, "Result: PASS". Reproduzido.'
+  corpo_antigo: 'pg_prove em dbold: Failed 9/29, testes 3, 6, 7, 16, 17, 18, 19, 20, 24. Reproduzido (mesmos números do @data-engineer).'
+  suite_inteira: >-
+    pg_prove dos 18 arquivos de supabase/tests: Files=18, Tests=546 nos dois bancos. dball: falham só
+    active_clinic_admin_race_test.sql teste 2 (dblink entre conexões) e tenancy_negative_test.sql teste 32 (DELETE em
+    storage.objects, que o esqueleto não protege); dbold: as mesmas duas mais 9 do arquivo novo. sprint0_security_forward_test.sql
+    e laudo_ia_flow_behavior_test.sql ok nos dois. As duas falhas são do ambiente local, não da story (iguais nos dois corpos).
+  mutantes_do_qa: >-
+    Aplicados por CREATE OR REPLACE sobre clone de dbold: M1 tira "unidade = NULL" do DO UPDATE: 1/29; M2 tira "ref_min =
+    NULL": 1/29; M3b tira "status_ref = NULL": 1/29 (teste 24); M4 DO UPDATE mantém o valor antigo: 1/29; M5 tira
+    'felino' do mapeamento: 1/29; M6 grava 'canino' fixo: 2/29; M7 GRANT também para authenticated: 1/29; M8 search_path
+    'public': 1/29; mortos. M9 (alt_tgp lendo o caminho de ast_tgo): 0/29, vivo (TEST-RF107-01).
+  rollback_local: 'Reaplicar 20260830000000...sql:854-1015 sobre clone de dball devolve md5(prosrc) 9376ca5a6800cce7fc79386fd6fb5fd2.'
+  sintetico: >-
+    UUIDs 71..75000000-0000-4000-8000-*, só neste arquivo em supabase/tests; nomes "Clinica Sintetica REL-FIX-107",
+    "Tutor Sintetico", "Paciente Sintetico C/F/E", telefone 00000000000; números 101.0101, 202.0202, 303.0303, 909.0909,
+    111.1111, 222.2222 (os únicos decimais do arquivo, por grep); unidade 'unidade-sintetica'. Nenhum valor clínico,
+    nenhuma PII. BEGIN/ROLLBACK.
+
+riscos_ci_database_contract:
+  referencia: >-
+    ci.yml:170-191: supabase db start, db reset --local --no-seed, migration list, supabase test db --local, db lint
+    --schema public,private --level warning --fail-on warning, advisors security e performance --fail-on warn. No main
+    #174 o job Database Contract (152516544278) está success (scratchpad/ci-main-174/jobs.txt do orquestrador), com o
+    corpo antigo.
+  r1_db_lint_plpgsql_check: >-
+    Baixo. Não reproduzido: plpgsql_check 2.7.2 do apt não carrega no 16.15 local (undefined symbol: heap_datum_check).
+    Leitura: o corpo novo é subconjunto do antigo (mesmo DECLARE, as 7 variáveis usadas; sai o CTE com CASE; o
+    v_laudo.created_at lido e não usado já existe no corpo que passa no main). search_path fixo para o advisor de
+    segurança. Nenhuma construção nova.
+  r2_fixtures_superusuario_sem_rls: >-
+    Baixo, com resíduo não medido. O supabase test db conecta como postgres, o mesmo papel das fixtures vizinhas que
+    passam no CI: tenancy_negative_test.sql:100-111 insere laudos_pdf concluido e exam_result_items direto. O único
+    gatilho em laudos_pdf nas migrations é trg_laudos_pdf_updated_at (grep); nada protege resultado_ia no INSERT. A
+    função é SECURITY DEFINER com dono postgres, então grava com o mesmo papel das fixtures. SET LOCAL ROLE service_role
+    já é usado em anonymous_rate_limit_test.sql, direct_write_closure_test.sql e tenancy_negative_test.sql. Resíduo: no
+    local postgres é superusuário; no Supabase da CLI 2.107.0 os atributos do papel postgres (superusuário, BYPASSRLS)
+    não foram conferidos aqui; a evidência é indireta (os vizinhos escrevem nas mesmas tabelas como postgres e passam).
+  r3_saida_set_config: >-
+    Muito baixo. laudo_ia_flow_behavior_test.sql:140 e :162 deixam a mesma linha solta e o arquivo passa no CI; o
+    pg_prove local também aceitou (linha "service_role" antes do ok 1).
+  conclusao: 'Nenhum dos três é provável de quebrar o CI. A prova é o próprio job no PR (COND-RF107-02).'
+
+runbook:
+  arquivo: docs/runbooks/rel-fix-107-aplicacao-producao.md
+  so_documento: 'Sim: :6 "Este runbook não foi executado"; :203 não aplica nada.'
+  confirmacao_do_dono: 'Sim: pré-condição absoluta :8; condição 5 :48; "confirmo o passo 4" antes do db push (:127) e antes do bloco SQL (:144).'
+  rollback: 'Por migration nova, nunca editar a 20261216120000 (:183-184); só com decisão escrita do dono (:181). Conferido localmente: md5 volta.'
+  somente_leitura: 'RF-01, RF-02 e RF-03 em BEGIN TRANSACTION READ ONLY ... ROLLBACK; executados pelo @qa no clone local (com supabase_migrations.schema_migrations de stub): rodam sem erro; RF-03 quatro true.'
+  segredos_pii: 'Nenhum: só marcadores <ref-de-produção> e <commit-do-main-aprovado>; senha digitada só pelo dono (:133); evidências só contagens, booleanos e hashes (:190). Invisíveis 0.'
+  observacao: 'RF-02 (:109) manda parar se ultima_gravacao for "recente" sem critério escrito (OBS-RF107-02, low, B-148).'
+
+gates_run_by_qa:
+  lint: 'exit 0 (worktree).'
+  typecheck: 'exit 0 (worktree).'
+  test_cabeca: 'ecc600a: tests 2714, pass 2714, fail 0; "Piso de cobertura: OK."; exit 0.'
+  test_base: '39f2df0 (cópia): tests 2714, pass 2714, fail 0; "Piso de cobertura: OK."; exit 0. Cabeça = base + 0.'
+  check_migrations: '"Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." exit 0; o mesmo com MIGRATION_BASE_REF = 39f2df0 (hash completo).'
+  invisiveis_e_pii: 'Python nos 5 arquivos do diff 49e2e08..HEAD: 0 Cf, 0 Zs fora de U+0020, 0 CR; 0 e-mail; o único casamento de CPF/telefone é o 00000000000 sintético; os demais casamentos são carimbos e UUIDs.'
+
+ac_trace:
+  AC1: 'OK. Diff :854-920 vazio; grants iguais; D5 limpa por script e pelo pgTAP (d) 5/5; M8 morto.'
+  AC2: 'OK. pgTAP (a) e (b) 29/29; falham no corpo antigo (3, 6, 7).'
+  AC3: 'OK. (c) 6/6 nos dois corpos; 25 de 25 caminhos iguais por comparação de texto. Cobertura do (c) só em 3 caminhos (TEST-RF107-01).'
+  AC4: 'OK. (e) 2/2; nenhum UPDATE, DELETE, TRUNCATE ou DROP como comando.'
+  AC5: 'OK (D3). unidade NULL em (a), (b) e (f); M1 morto; d4 sem unidade no corpo.'
+  AC6: 'OK. (g) 5/5; sprint0_security_forward_test.sql e tenancy_negative_test.sql sem diff; sprint0 ok; tenancy_negative só o 32 do ambiente, igual nos dois corpos. M7 morto.'
+  AC7: 'OK. Manifesto com a entrada; check:migrations PASS 46; nenhuma migration existente alterada.'
+  AC8: 'Parcial. database.generated.ts sem diff; job Database Types só no PR.'
+  AC9: 'OK. web/tests sem diff; npm test 2714 = base.'
+  AC10: 'OK. Runbook existe, seções 0 a 8, não executado.'
+  AC11: 'OK. Sem PII, sem valor clínico novo, sem conteúdo de laudo real.'
+  AC12: 'Parcial. Local verde; CI do PR pendente (COND-RF107-02).'
+
+seven_checks:
+  1_codigo: 'OK. Só o corpo da função muda; cópia literal do que não muda.'
+  2_testes: 'OK com ressalva. 29 asserções, 9 que separam os corpos; 8 mutantes do @qa mortos, 1 vivo (TEST-RF107-01).'
+  3_acs: 'OK em AC1 a AC7 e AC9 a AC11; AC8 e AC12 dependem do CI.'
+  4_regressao: 'OK. npm test 2714 = base; suíte pgTAP igual nos dois corpos fora do arquivo novo.'
+  5_desempenho: 'Não medido (função que ninguém chama).'
+  6_seguranca: 'OK. SECURITY DEFINER, search_path vazio, EXECUTE só service_role, autorização idêntica; nada em produção.'
+  7_documentacao: 'OK. Story com registro do @data-engineer e File List; runbook; Status deixado em Ready (OBS-RF107-01).'
+
+issues:
+  - id: TEST-RF107-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-148)'
+    blocking: false
+    finding: >-
+      O caso (c) confere o valor de só 3 dos 25 caminhos do resultado_ia (hemacias, creatinina, plaquetas.contagem; ureia
+      como texto). O mutante M9 (alt_tgp lendo o caminho de ast_tgo) passa 29/29. Hoje o mapeamento está certo (25 de
+      25 iguais ao vigente, por script); falta trava contra regressão futura do caminho.
+    recommendation: 'B-148: fixture com um número sintético distinto em cada um dos 25 caminhos e results_eq dos 25.'
+  - id: OBS-RF107-01
+    severity: low
+    category: process
+    owner: '@qa (corrigido neste gate)'
+    blocking: false
+    finding: 'O @data-engineer implementou e deixou o Status em Ready (story:3).'
+    recommendation: 'Status posto em InReview pelo @qa com o gate.'
+  - id: OBS-RF107-02
+    severity: low
+    category: docs
+    owner: 'orquestrador (B-148)'
+    blocking: false
+    finding: 'Runbook :109: "se for recente, pare" sem critério escrito para recente.'
+    recommendation: 'Fixar o critério (data de corte escrita) antes de o dono usar o runbook.'
+
+conditions:
+  - id: COND-RF107-01
+    owner: '@devops / @data-engineer'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento (hoje origin/main 6e7ceca, à frente de 39f2df0) e reconferir o carimbo (D1): se o
+      main ganhar migration com carimbo igual ou posterior a 20261216120000, trocar arquivo e manifesto antes do merge;
+      refazer check:migrations com MIGRATION_BASE_REF = main.
+  - id: COND-RF107-02
+    owner: '@devops'
+    blocking: true
+    status: open
+    condition: >-
+      PASS só com o link do CI do PR verde: Database Contract (pgTAP com 29/29 do arquivo novo, db lint --fail-on
+      warning, advisors), Database Types (database.generated.ts sem drift) e o job de Node (npm test = base do main + 0,
+      "Piso de cobertura: OK."). Até lá o veredito é CONCERNS.
+  - id: COND-RF107-03
+    owner: 'dono / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      A migration NÃO foi aplicada em staging nem em produção. Aplicar exige o runbook
+      docs/runbooks/rel-fix-107-aplicacao-producao.md e a confirmação explícita do dono; nenhum agente aplica.
+  - id: COND-RF107-04
+    owner: 'orquestrador'
+    blocking: false
+    status: open
+    condition: 'Se o dono responder "Não" à Pergunta 1 ou (b)/(c) à Pergunta 2 antes do merge: para tudo e volta ao @po (regra de parada).'
+
+not_executed:
+  - 'CI do PR (Database Contract, Database Types, Node): sem push nem PR.'
+  - 'supabase test db, supabase db lint (plpgsql_check) e advisors: sem CLI supabase e sem Docker; o plpgsql_check do apt não carrega (heap_datum_check).'
+  - 'Comportamento no Postgres e nos papéis da imagem Supabase da CLI 2.107.0 (atributos do papel postgres, RLS com FORCE dentro da função): só no CI; local é PG16 com postgres superusuário e esqueleto escrito à mão.'
+  - 'Corpo da função em produção ou staging, contagens de exam_result_items e valor de PARSE_LAUDO_INTERPRETATION: nada consultado (sem credencial, por regra).'
+  - 'Bloco SQL do caminho 2 do runbook: não existe ainda (o @devops gera na hora); não revisado.'
+  - 'check:predeploy, E2E e navegador: não rodados.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: rebase e PR de local/b137 (COND-RF107-01); anexar o link do CI verde ao gate (COND-RF107-02).'
+  - 'Orquestrador: no fechamento, linha B-137 com closure_proposals.linha_b_137 e os marcadores preenchidos; linhas novas B-166, B-167 e B-148.'
+  - 'Dono: respostas às Perguntas 1 a 6 da story; aplicação só pelo runbook (COND-RF107-03).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_137 parte do texto do @po na story com o
+    veredito e os números do @qa; marcadores (PR {PR}, merge {merge}, CI {CI}. B-166 e B-167 copiadas do @po sem
+    mudança. B-148 nova (número livre indicado pelo orquestrador). Cada uma: 6 colunas, 7 barras, uma linha física, sem
+    invisíveis (conferido por script).
+  linha_b_137: |-
+    | B-137 | **Implementada pela REL-FIX-107; a migration NÃO foi aplicada em staging nem em produção** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-107`, GO 8/10 do `@po`; gate do `@qa` (`docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml`): CONCERNS até o Database Contract verde no PR, sem iteração, cabeça `ecc600a` (base `39f2df0`)): `private.populate_exam_result_items` passa a gravar só números (valor, data da coleta, espécie do cadastro), sem faixa sem fonte, sem unidade fixa e sem status calculado (D17 e D10 da `ITER-001`, com D1; pacote da B-03, linha T-06; ADR-005). Migration nova `20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql` (só `CREATE OR REPLACE FUNCTION`, `ALTER FUNCTION ... OWNER`, `REVOKE`, `GRANT` e `COMMENT`; cabeçalho, autorização, validações e mapeamento de espécie idênticos a `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:854-920`, os 25 caminhos do `resultado_ia` iguais), pgTAP novo `supabase/tests/populate_exam_result_items_so_numeros_test.sql` (29 asserções, casos a a g, lista D5), manifesto (46) e runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md` só escrito. Medido pelo `@qa` num Postgres 16.15 local descartável com esqueleto de Supabase: pgTAP novo 29/29 com o corpo novo e 9 falhas com o corpo antigo; suíte pgTAP de 18 arquivos (546 asserções) igual nos dois corpos fora do arquivo novo; 8 de 9 mutantes do `@qa` mortos (o vivo vai para a B-148); `npm test` 2714/2714 (base `39f2df0` 2714, + 0; no CI vale a base do `main` no momento + 0), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (46). Linhas antigas de `exam_result_items` intocadas; T-06 e guardrails sem edição; `web/src`, `web/tests`, `supabase/functions` e `database.generated.ts` sem diff. **Aplicar em staging ou produção exige o runbook e a confirmação explícita do dono**; perguntas 1 a 6 do dono sem resposta (opções conservadoras: sem unidade, linhas antigas intocadas); pendências em B-166, B-167 e B-148 | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na aplicação em produção | — | 0,5 d (palpite, não medido) | migration nova sem faixa, sem unidade e sem status na função; pgTAP novo verde no job Database Contract do CI (com `db lint` e advisors); `check:migrations` verde; T-06 e guardrails sem edição; `database.generated.ts` sem mudança; runbook em `docs/runbooks/` antes de qualquer aplicação; `lint`, `typecheck` e `test` verdes |
+  linha_b_166: |-
+    | B-166 | **[Dono]** Pendências do histórico depois da `REL-FIX-107` (B-137), cada uma só se o dono responder: (a) Pergunta 3 "(b)": zerar `ref_min`, `ref_max` e `status_ref` das linhas antigas de `exam_result_items` em migration separada, com contagem antes e depois e runbook; (b) Pergunta 2 "(b)" ou "(c)" depois do merge: gravar a unidade revisada do laudo ou a fixa, em migration nova; (c) Pergunta 5 "(a)": tirar da Edge Function `parse-laudo` o interruptor `PARSE_LAUDO_INTERPRETATION` e o pedido do bloco interpretativo (`supabase/functions/parse-laudo/index.ts:50-63`, `:338`, `:373-374`, `:833-844`), com deploy manual da função; Pergunta 6 registrada como informação. Sem resposta, não fazer | `@sm` `@po` `@data-engineer` `@dev` `@qa`; dono na decisão | B-137 | não estimado | resposta do dono registrada na story; uma story por item respondido; migration ou mudança da função com teste; runbook antes de qualquer aplicação; `lint`, `typecheck` e `test` verdes |
+  linha_b_167: |-
+    | B-167 | **[Dono]** Remoção física de `public.exam_result_items` e de `public`/`private.populate_exam_result_items(uuid)` (ADR-005 §4, `docs/architecture/ADR-005-exam-result-items-destino.md:35-44`), só com confirmação escrita do dono (Pergunta 4 da `REL-FIX-107`): conferência somente leitura de que nada chama, `count(*)`, backup lógico fora do Supabase, migration nova com `DROP` e rollback por restauração; guardrails que citam a tabela ou a função (T-06 em `referencias-clinicas.test.ts:301-312`, `sprint0_security_forward_test.sql`, `tenancy_negative_test.sql`, `staging-audit-safety.test.ts:103`, `sql-e-migrations.test.ts:395-420`) mudam por decisão citada, editados e não apagados | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na confirmação e na aplicação | B-137 | não estimado | confirmação escrita do dono; runbook com backup e rollback; pgTAP e guardrails ajustados com a decisão citada; nada aplicado sem confirmação |
+  linha_b_148: |-
+    | B-148 | Depois da `REL-FIX-107` (B-137), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml`), medidos num Postgres 16 local descartável: (1) TEST-RF107-01: o caso (c) do pgTAP `supabase/tests/populate_exam_result_items_so_numeros_test.sql` confere o valor de só 3 dos 25 caminhos do `resultado_ia`; um mutante que troca o caminho de um parâmetro ausente da fixture (`alt_tgp` lendo o caminho de `ast_tgo`) passa 29/29; hoje os 25 caminhos estão iguais aos de `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:924-952` (comparados por script); (2) OBS-RF107-02: o RF-02 do runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md:109` manda parar se `ultima_gravacao` for "recente", sem critério escrito. Conserto candidato: (1) fixture com um número sintético distinto em cada um dos 25 caminhos e `results_eq` dos 25; (2) escrever a data de corte no RF-02 antes de o dono usar o runbook. Baixa prioridade | `@sm` `@po` `@data-engineer` `@qa` | B-137 | 0,05 d (palpite, não medido) | o mutante de caminho morre no caso (c); o critério do RF-02 escrito no runbook; nenhum teste existente afrouxado; pgTAP verde no CI; `lint`, `typecheck` e `test` verdes |

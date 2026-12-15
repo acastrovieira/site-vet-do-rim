@@ -406,6 +406,21 @@ Medido na cópia `qa-b144/fix`: SHA-256 `c429c7fe437f34cd5aaeeed0d73d2280433c55d
 
 **Não conferido:** CI e Node 22.18.0; o runner do GitHub Actions; `npm test` na cabeça sobre `6860232` (vale a medida sobre `93c9e9f`); pontos (1) a (4) da B-153 e da B-154 (não remedidos); `check:predeploy`; CodeRabbit.
 
+### Re-gate (iteração 1, 2026-12-15): PASS
+
+Cabeça `68af739` (`097f577` teste, `68af739` story). Medido em cópias `git archive` de `68af739` e de `d8cdd8e` (`main` atual) em `.../scratchpad/qa-b144/`.
+
+| Medida | Resultado |
+|---|---|
+| Troca | única diferença do teste entre `9a5a977` e `097f577`: linha 863, "começa por" → "traz"; arquivo igual byte a byte ao da cópia `qa-b144/fix` |
+| SHA-256 e diff | `c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f`; `numstat` 13 0 contra `6860232`; linhas 857 a 866 iguais ao bloco atualizado; fontes letra a letra |
+| F5 | verdadeira: com cada forma no fim do `ci.yml`, o erro do `REL-FIX-086 (AC7)` traz "chave de input" na linha seguinte a `ci.yml:702: NODE-VERSION: 22 (...)` e a `ci.yml:701: Persist-Credentials ficam (...)` |
+| Arquivo isolado | 748/748; MC, MD e M2 1 vermelho cada (nomes previstos); M1 5; M3 0 |
+| Suíte sobre `d8cdd8e` | 2714/2714 sem o arquivo novo e 2717/2717 com ele (+3), "Piso de cobertura: OK.", `exit 0`; `lint` 0; `typecheck` 0; `check:migrations` PASS (45) |
+| Invisíveis | 0 no teste e 0 na story |
+
+**Sobras declaradas pelo `@dev` (decisão do `@qa`: registro histórico datado, sem correção e sem nova iteração).** (a) Em "Validação do `@po`", "Comprimentos: 127, 122, 124, 123, 119, 121, 122, 124, 124 e 115 caracteres" descreve o texto fixado antes da FIX-RF102-01 e conta bytes UTF-8: no texto atual a 7ª linha tem 115 bytes (114 caracteres); em caracteres o bloco atual tem 126, 121, 122, 123, 119, 121, 114, 121, 123 e 111. (b) O SHA-256 `06fa9fb8…ce141` na medição do `@po`, no "Registro do `@dev`" e no Change Log 0.3 é o do arquivo de `9a5a977`, verdadeiro para aquela rodada; o atual é `c429c7fe…fab00f` (File List e Change Log 0.5). Nenhuma das duas vai para o código nem muda AC.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -415,3 +430,4 @@ Medido na cópia `qa-b144/fix`: SHA-256 `c429c7fe437f34cd5aaeeed0d73d2280433c55d
 | 2026-12-15 | 0.3 | Implementada (Ready → InProgress → InReview): 3 fontes em `SOURCES_092` e 10 linhas de comentário após `:856`; `numstat` 13/0; SHA-256 `06fa9fb8…ce141`; arquivo 748/748; suíte 2705 → 2708; MC, MD e M2 vivos na base e mortos com as fontes (1 vermelho cada); M1 morto (5); M3 vivo (B-154) | Dex (`@dev`) |
 | 2026-12-15 | 0.4 | Gate do `@qa`: FAIL, iteração 1 de 1 pedida só pela frase F5 (linha 863, "começa por" vira "traz"; SHA-256 esperado `c429c7fe…ab00f`); resto confere (13/0, 745 → 748, 2710 → 2713 sobre `93c9e9f`, MC, MD e M2 mortos) | Quinn (`@qa`) |
 | 2026-12-15 | 0.5 | FIX-RF102-01 do gate do `@qa` (iteração 1 de 1): linha 863 do comentário, "começa por" trocado por "traz" no arquivo e no bloco "Texto exato do comentário"; SHA-256 `c429c7fe…fab00f`; `numstat` contra `6860232` 13/0; File List atualizada. O "Registro do `@dev`" (versão 0.3) e os comprimentos do `@po` seguem com os valores de antes da troca (a linha 7 do bloco passou a 115 bytes UTF-8) | Dex (`@dev`) |
+| 2026-12-15 | 0.6 | Re-gate do `@qa` (iteração 1): PASS. FIX-RF102-01 conferida (SHA-256 `c429c7fe…fab00f`, numstat 13/0, F5 verdadeira, 748/748, MC, MD e M2 mortos); suíte sobre `d8cdd8e` 2714 → 2717; sobras (a) e (b) anotadas como registro histórico | Quinn (`@qa`) |

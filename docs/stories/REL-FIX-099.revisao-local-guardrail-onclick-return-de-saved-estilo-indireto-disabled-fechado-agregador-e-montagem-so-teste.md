@@ -1,6 +1,6 @@
 # REL-FIX-099 — Revisão local do laudo: o guardrail passa a prender o `onClick` que retorna cedo e o aviso no `return` de `saved`, ganha autoteste do agregador e mensagem curta do `disabled` (só testes)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-125** de `docs/plano-conclusao-2026-12.md:175` (linha que começa com `| B-125 |`): o que sobra da `REL-FIX-081` (B-118), os achados `TEST-RF81-01` a `TEST-RF81-06` (todos low) de `docs/qa/gates/REL-FIX-081-revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.yml` (`issues:` em `:200-287`; formas do `@qa` em `ataques_do_qa`, `:117-148`; falsos positivos em `:150-164`) e o C02 (o `onClick` que retorna cedo), registrado na story `REL-FIX-081` (Divergências e "Decisão do `@po` sobre o gate"). Story de origem: `docs/stories/REL-FIX-081.revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.md` (Done, no `main`). O N07 citado pela linha está na `REL-FIX-069` (`docs/stories/REL-FIX-069.revisao-local-guardrail-ve-ancestrais-lista-de-atributos-disabled-e-setphase.md:72` e `:85`: "`abort()` extra no `onClick`", declarado como limite).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (palpite, não medido) para os pontos 1, 2, 5 e 7 (decisão 1 do `@po`); a linha dizia 0,15 d para os sete. Baixa prioridade.
@@ -192,14 +192,14 @@ Princípios: **falhar fechado**; a regra mais simples que fecha a forma medida; 
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira (sobretudo "Decisões do `@po`" e "Textos exatos e regra de parada do gate").
-- [ ] Base: arquivo 32/32, pasta `guardrails` 1137, `npm test` 2680 na cabeça do worktree; SHA-256 do arquivo de teste de hoje `fd038151570867222a6d39cc387be0c03ea273f9e59344ae27d9b2a7334e8067`.
-- [ ] Vermelho: em cópia fora da árvore, aplicar só a seção nova (os quatro testes) sem os verificadores e ver os quatro caírem (ou usar os mutantes V1, V4, V5 e R4 da tabela, que são o vermelho de cada teste).
-- [ ] Aplicar o diff fixado com `git apply` e conferir o SHA-256 do arquivo resultante (AC1 a AC5).
-- [ ] Conferir AC6 (`git diff -U0`, 174 `+` e 4 `-`), AC8 a AC10 e as contagens (36, 1141, 2684).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."), `npm run check:migrations`.
-- [ ] Mutantes (AC7): cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem do teste `REL-FIX-099`; apagar a cópia.
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira (sobretudo "Decisões do `@po`" e "Textos exatos e regra de parada do gate").
+- [x] Base: arquivo 32/32, pasta `guardrails` 1137, `npm test` 2680 na cabeça do worktree; SHA-256 do arquivo de teste de hoje `fd038151570867222a6d39cc387be0c03ea273f9e59344ae27d9b2a7334e8067`.
+- [x] Vermelho: em cópia fora da árvore, aplicar só a seção nova (os quatro testes) sem os verificadores e ver os quatro caírem (ou usar os mutantes V1, V4, V5 e R4 da tabela, que são o vermelho de cada teste).
+- [x] Aplicar o diff fixado com `git apply` e conferir o SHA-256 do arquivo resultante (AC1 a AC5).
+- [x] Conferir AC6 (`git diff -U0`, 174 `+` e 4 `-`), AC8 a AC10 e as contagens (36, 1141, 2684).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."), `npm run check:migrations`.
+- [x] Mutantes (AC7): cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem do teste `REL-FIX-099`; apagar a cópia.
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Frases de comentário do teste novo
 
@@ -246,6 +246,8 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 | `docs/stories/REL-FIX-099.revisao-local-guardrail-onclick-return-de-saved-estilo-indireto-disabled-fechado-agregador-e-montagem-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
 Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
+
+**File List real (`@dev`):** igual à prevista. `git diff --numstat` do arquivo de teste: `174 4`; `git diff --stat origin/main -- web/src`: vazio.
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
 
@@ -640,9 +642,56 @@ index 448d68a..2a19287 100644
 | B-150 | Revisão local do laudo, ponto (4) da B-125 (TEST-RF81-03, low) e o `return` antecipado dentro de `extract()`, só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`. (1) Botão travado só com o nome `disabled` passa nos verificadores (medido pelo `@po` da `REL-FIX-099` em cópia de `d7eba56`): reatribuição no corpo (`disabled = !file.name.includes('.')`, `tsc` 0, `eslint` 0, 0 de 32), alias (`{ file, file: disabled, ..., disabled: travar = false }` com `disabled: !!disabled` em `canSaveLocalReview`; sem essa troca o `tsc` dá 1 erro; `eslint` 1 aviso; 3 de 32, só montagem e texto igual) e tautologia (`disabled` OU `!disabled` no valor do botão, 1 de 32, só âncora antiga); `{ disabled = true }` passa (INFO-RF81-02, medido pelo `@sm`). Aceitar só `{ disabled }` ou `{ disabled = false }`, nenhuma atribuição a `disabled` e no valor só `disabled`, `(disabled)` e `!!disabled`. (2) AT2 do `@po` da `REL-FIX-099`: `if (!length) return` na primeira linha de `extract()` deixa o botão sem efeito e passa em tudo (`tsc` 0, `eslint` 0, 0 de 36 com a `REL-FIX-099`); prender o começo de `extract()` ou declarar. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | testes que falham com cada forma, aplicada ao fonte real pela AST, pelo verificador e não pela montagem, e passam no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
 | B-151 | Revisão local do laudo, ponto (3) da B-125 (TEST-RF81-02, low), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: folha de estilo por caminho indireto passa em tudo; medido pelo `@po` da `REL-FIX-099` em cópia de `d7eba56`: `createElement('style', null, '[role=alert]{display:none}')` irmão do alerta, com `createElement` importado de `react` (`tsc` 0, `eslint` 0, 0 de 32); tag dinâmica com o literal `'style'` e `dangerouslySetInnerHTML` por atributo espalhado (0 de 32, medido pelo `@sm`). Reprovar atributo espalhado, `createElement` e `cloneElement` e os literais `'style'` e `'link'` no componente (0 hoje), com custo declarado (`{...props}` em qualquer elemento reprova), ou só os três últimos, ou declarar; tag montada sem o literal segue sem prova. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | testes que falham com as três formas, aplicadas ao fonte real pela AST, pelo verificador, e passam no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-15. Worktree `wt-b125`, branch `local/b125`, partindo de `46ea136` (sobre `d7eba56`). Node v22.23.5.
+
+**Diff aplicado, não redigitado.** Bloco extraído da story entre as cercas (`awk`) e aplicado com `git apply`. Conferido por `sha256sum`:
+
+| O quê | Esperado | Medido |
+|---|---|---|
+| Arquivo de partida | `fd038151...8067` | `fd038151570867222a6d39cc387be0c03ea273f9e59344ae27d9b2a7334e8067` |
+| Diff extraído | `27da4dc7...1eec` | `27da4dc76e0caeb4f6d0f809178f8751fafed2e347066bcc582dc2e2def71eec` |
+| Arquivo resultante | `ac6b4ff3...062e` | `ac6b4ff37c5928fac2c85e9c611fb03eaf196eead9fc8d8c7ecb6bfd958d062e` |
+| `git diff --numstat` | `174 4` | `174 4`; as 4 linhas `-` são as três do cabeçalho da 081 e a do `where` de `disabledPropOnlyProblems` |
+| Linhas, `grep -c '^test('` | 3053, 36 | 3053, 36 |
+
+**Base (`d7eba56`, cópia `git archive`):** arquivo 32/32, pasta `guardrails` 1137/1137, `npm test` 2680/2680 com "Piso de cobertura: OK.".
+
+**Gate local (raiz do worktree, com o diff):** `npm run lint` 0; `npm run typecheck` 0; `npm test` **2684/2684**, 0 falha, "Piso de cobertura: OK."; `npm run check:migrations` 0. Arquivo isolado 36/36; pasta `guardrails` 1141/1141 (cópia `git archive` de `f4beb99`). Caracteres invisíveis (Cf, Zs fora de U+0020, CR) no arquivo de teste e na story: 0.
+
+**Mutantes (AC7)**, cada um sozinho numa cópia `git archive HEAD` (`f4beb99`) fora da árvore, arquivo rodado com `node --experimental-strip-types --test`; cópia apagada depois de cada um. Os **18** mutantes da tabela do `@po` (C02, C02b, C02c, N07, X01, X01b, R1 a R5, V1 a V7) estão **mortos** pelo teste `REL-FIX-099` indicado, pelo verificador, nenhum por "ponto não encontrado pela AST":
+
+| # | Arquivo (falhou/36) | Teste `REL-FIX-099` que mata e primeira mensagem |
+|---|---|---|
+| C02 | 6/36 | AC1, "fonte real": `(k) src/components/lab/LocalExtractionReview.tsx:208: onClick do botão de extração fora de RETRY_CLICKS: onClick={() => { if (!length) return; void extract() }}; conserto: ...` (273 caracteres) |
+| C02b, C02c, N07 | 6/36 cada | AC1, "fonte real", `(k)` |
+| X01 | 5/36 (ver Divergências) | AC2, "fonte real": `(l) src/components/lab/LocalExtractionReview.tsx:178: o alerta está no return de if (phase==='saved'), não no último comando de LocalExtractionReview(); conserto: ...` (270 caracteres) |
+| X01b | 5/36 (ver Divergências) | AC2, "fonte real", `(l)` |
+| R1, R2, R3, R4, R5 | 1/36 cada | AC4, "rf81Problems difere dos quatro verificadores na ordem" |
+| V1 | 2/36 (`099 AC1`, `AC4`) | AC1, "handler nomeado: o verificador não acusou nada" |
+| V2 | 2/36 (`099 AC1`, `AC4`) | AC1, "abort() extra (N07): o verificador não acusou nada" |
+| V3 | 1/36 | AC1, "dois onClick: o verificador não acusou nada" |
+| V4 | 1/36 | AC2, "alerta no return de saved: o verificador não acusou nada" |
+| V5 | 1/36 | AC3, "casca do fonte real: (k) sem citar parâmetro de LocalExtractionReviewInner(): disabled = false" |
+| V6 | 2/36 (`081 AC5`, `099 AC1`) | AC1, "onClick em bloco" |
+| V7 | 1/36 | AC1, "onClick em bloco com ponto e vírgula" |
+| Custo: handler nomeado | 7/36 (`023 AC6 (h)`, `081 AC1` a `AC5`, `099 AC1`) | AC1, "fonte real", `(k)` (reprova por desenho) |
+| Legítimo: `onClick` em bloco | 7/36 (`038 AC10`, `069 AC5`, `081 AC1` a `AC5`), nenhum `099` | — |
+
+**Divergências entre a story e a medição:**
+
+- **X01 e X01b: 5/36 na minha forma, 6/36 na do `@po`.** Minha primeira forma tirou o bloco do alerta e deixou a linha em branco que o seguia, sem reindentar; aí `REL-FIX-031 AC3` não cai. Com a forma do `@po` (tira também a linha em branco e reindenta dois espaços) medi **6/36** nas duas posições (`031 AC3`, `069 AC1`, `081 AC1`, `081 AC4`, `081 AC5`, `099 AC2`), igual à tabela. Nas quatro medições o `099 AC2` mata pelo verificador. A diferença é de espaço em branco e está na âncora antiga da `031 AC3`, não no teste novo.
+- Nenhuma outra: hashes, `174 4`, 36, 1141, 2684 e as mensagens `:208` e `:178` conferem com a story.
+
+**`[AUTO-DECISION]`** Forma do V1 (o `@po` não fixou o texto) → `if (source.length >= 0) return []` na primeira linha de `retryClickProblems` (motivo: equivalente a "sempre `[]`" sem código inalcançável). V4 → `&& source.length < 0` na condição do último comando (motivo: desliga a regra sem apagar o bloco). R5 → `[...].find((list) => list.length > 0) ?? []`.
+
+**Não conferido (`@dev`):** `tsc` e `eslint` sobre cada mutante (só o arquivo de teste foi rodado); CI; navegador e E2E; CodeRabbit (CLI só no WSL do dono); Node fora de v22.23.5.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-15 | `@sm` (River) | Rascunho (Draft) do item B-125 a partir do gate da `REL-FIX-081`, com as sete formas e os protótipos medidos em cópia de `d7eba56`. |
 | 2026-12-15 | `@po` (Pax) | Validada **GO (8/10)**, Draft → Ready. Corte: pontos 1, 2, 5 e 7 aqui; 6, 4 e 3 para B-149, B-150 e B-151. ACs, mutantes e tarefas reescritos; diff exato fixado (SHA-256 do arquivo resultante `ac6b4ff3...`); regra de parada do gate; AT2 vivo registrado. |
+| 2026-12-15 | `@dev` (Dex) | Ready → InProgress → InReview. Diff aplicado com `git apply` (SHA-256 do diff e do arquivo conferidos; `174 4`); gate local verde (2684/2684, piso OK); 18 mutantes da tabela mortos; X01 e X01b dão 5/36 sem tirar a linha em branco e 6/36 na forma do `@po` (Dev Agent Record). |

@@ -1,0 +1,153 @@
+schema: 1
+storyId: REL-FIX-112
+story: 'REL-FIX-112'
+title: 'Tabela evolutiva da ficha do paciente: quatro casos da marca "sem unidade" sem teste depois da REL-FIX-109 (só teste), item B-171'
+verdict: PASS
+gate: PASS
+decision_for_orchestrator: >-
+  APPROVED, sem retorno ao @dev (iteração 0). Nenhum item de volta da regra de parada do @po acionado: diff contra a
+  base = só o teste novo e a story (com este gate, 3 arquivos); web/src, suporte de teste e o teste existente com 0
+  linha de diff; arquivo novo byte a byte igual à "Forma final do teste" da story (SHA-256 igual ao do @dev); Q1, Q2,
+  Q3, Q11 e QCOL mortos, cada um só no teste do seu caso, com as mesmas contagens das tabelas do @po e do @dev; gate
+  local verde com base + 4 (2736 → 2740), piso OK; invisíveis 0; sem PII. Achado low sem iteração (OBS-RF112-01).
+  Condição do PR: as linhas B-171 (substituída) e B-178 (nova) entram no plano no mesmo PR (COND-RF112-01).
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T16:26:51Z'
+base: 0926b9f
+head: a1a3371
+branch: 'local/b171 (worktree wt-b171; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  c0ab97c (Draft do @sm), 7c4efea (validação do @po, GO 9/10, Ready), 35be13f (teste novo), a1a3371 (story
+  InReview). Cadeia linear sobre 0926b9f.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Nenhum comando rodado com node_modules no worktree (sem link); toda execução em cópia.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b171/: cp (a1a3371, gate local e mutantes) e
+    base (0926b9f, contagem da base); web/node_modules por link só nas cópias; Node v22.23.5. Componente da cópia
+    restaurado ao fim e conferido com cmp contra o do worktree: igual.
+  desvio_da_regra_de_parada: >-
+    [AUTO-DECISION] A regra de parada do @po (item 1) pede o gate "no worktree"; a regra comum 3 do orquestrador e o
+    pedido desta missão mandam rodar em cópia → rodado em cópia git archive de a1a3371 (árvore igual à do HEAD do
+    worktree; git status --porcelain do worktree: 0 linha).
+
+diff_scope: >-
+  git diff --name-status 0926b9f HEAD: 2 linhas A (a story, 459 inserções; web/tests/unit/lab-evolucao-valor-sem-unidade-bordas.test.ts,
+  145 inserções), 0 deleção. git diff 0926b9f HEAD -- web/src web/tests/unit/support
+  web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts supabase .github .aiox-core docs/plano-conclusao-2026-12.md
+  docs/STATUS.md: 0 linha. Com este gate: 3 arquivos.
+
+arquivo_novo:
+  sha256: '13daa5b06fa462a1eed11618d99e02e3f7ad3ccc02ea6c97d136bd4eeb875d08 (igual ao registrado pelo @dev)'
+  igual_ao_bloco: >-
+    Corpo do bloco ts da "Forma final do teste" (story :222-366 em a1a3371; :215-359 em 7c4efea) extraído por sed:
+    cmp sem diferença com o arquivo nas duas versões da story; cmp com a cópia do @po (po-b171/final.test.ts) sem
+    diferença. Cabeçalho, comentários e os quatro títulos portanto iguais. 145 linhas.
+  conteudo: 'Quatro testes; sem .only, .skip nem .todo (grep); importa só o suporte existente e o componente.'
+
+mutantes:
+  metodo: >-
+    Script próprio do @qa (qa-b171-tools/mut.py), uma troca de cada vez na cópia cp com assert de ocorrência única;
+    node --experimental-strip-types --test por arquivo; "existente" = lab-evolucao-valor-sem-unidade.test.ts (12),
+    "novo" = lab-evolucao-valor-sem-unidade-bordas.test.ts (4); nome do teste que cai lido da saída spec.
+  base: 'existente 12 pass 0 fail; novo 4 pass 0 fail'
+  Q1: 'groups.slice(0, 1).some( em temValorSemUnidade: existente 12/0 (vivo); novo 3/1, cai B-171 (1): morto'
+  Q2: 'rows.slice(0, 1).some( em temValorSemUnidade: existente 12/0 (vivo); novo 3/1, cai B-171 (2): morto'
+  Q3: 'Boolean(value.value) em marcaSemUnidade: existente 12/0 (vivo); novo 3/1, cai B-171 (3): morto'
+  Q11: 'outro.unit && outro.value !== null em marcaSemUnidade: existente 12/0 (vivo); novo 3/1, cai B-171 (4): morto'
+  QCOL: '.filter((value) => value.unit && value.value !== null) em laboratoryUnits: existente 12/0 (vivo); novo 3/1, cai B-171 (4): morto'
+  conclusao: 'Igual, linha a linha, às tabelas do @po e do @dev. Sonda P1 não rodada (fora da lista fechada).'
+
+gates_run_by_qa:
+  test_cabeca_a1a3371: 'tests 2740, pass 2740, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK." (exit 0)'
+  test_base_0926b9f: 'tests 2736, pass 2736, fail 0; "Piso de cobertura: OK." (exit 0). Base + 4.'
+  lint: 'exit 0 (cópia cabeça); 0 linha com warning ou error no log.'
+  typecheck: 'exit 0 (cópia cabeça).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 na story, 0 no teste novo, 0 neste gate, 0 em po-b171/linhas.txt.'
+  pii: >-
+    Nenhuma. Regex de e-mail, CPF, telefone, 11 dígitos e caminho de storage: 0 acerto. Ids e datas sintéticos
+    (laudo-sintetico-b171-a a -h); nenhum nome, e-mail ou dado clínico real.
+
+ac_trace:
+  AC1: 'OK. Ordem Creatinina < Hemoglobina, linha da creatinina sem marca, célula 2,2 com a marca, legenda 1, "sem unidade" 2; Q1 o derruba.'
+  AC2: 'OK. Ordem Ureia < Creatinina, ureia sem marca, creatinina 2,2 marcada, legenda 1; Q2 o derruba.'
+  AC3: 'OK. Coluna mg/dL, célula "0 sem unidade registrada neste exame", legenda 1; Q3 o derruba.'
+  AC4: 'OK. Células [Creatinina, mg/dL, —, —, 1,8 + marca], legenda 1; comentário do caso 4 com o texto exato; Q11 e QCOL o derrubam.'
+  AC5: 'OK. Q1, Q2, Q3, Q11 e QCOL reproduzidos pelo @qa, cada um mata só o seu caso; componente de hoje 4/4 e 12/12.'
+  AC6: 'OK. Só o teste novo e a story; web/src, support e o teste existente com 0 linha de diff.'
+  AC7: 'OK. Invisíveis 0; sem PII; mg/dL e números do teste existente, declarados sintéticos no cabeçalho.'
+  AC8: 'OK. lint 0, typecheck 0, 2736 → 2740 com piso OK, check:migrations PASS; git status --porcelain do worktree 0 linha.'
+
+seven_checks:
+  1_codigo: 'OK. Nenhum código de produto muda; só um teste novo.'
+  2_testes: 'OK. 4 testes novos que matam os 5 mutantes da lista fechada; nenhum teste existente tocado.'
+  3_acs: 'OK. AC1 a AC8.'
+  4_regressao: 'OK. 2736 → 2740, 0 fail.'
+  5_desempenho: 'Não se aplica (4 renderizações em memória).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo, nada em produção.'
+  7_documentacao: 'OK. Story com Dev Agent Record, File List real e, com este gate, Change Log do @dev e do @qa.'
+
+issues:
+  - id: OBS-RF112-01
+    severity: low
+    category: docs
+    owner: 'nenhum (só registro)'
+    blocking: false
+    finding: >-
+      O Dev Agent Record diz que o teste veio das "linhas 215 a 359 desta story"; isso vale para a story em 7c4efea.
+      Depois da File List real inserida pelo próprio @dev, o bloco está em :222-366 de a1a3371 (conferido por sed +
+      cmp nas duas versões). O conteúdo é o mesmo; só a referência de linha ficou velha.
+    recommendation: 'Nenhuma ação; o QA Results registra as duas numerações.'
+
+conditions:
+  - id: COND-RF112-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      As linhas B-171 (substitui a de docs/plano-conclusao-2026-12.md:220) e B-178 (nova) de closure_proposals entram
+      no plano no mesmo PR; CI do PR verde com total = base do main no momento + 4 e "Piso de cobertura: OK."; no PR,
+      web/src e testes existentes sem diff. Se o main andar e tocar LabEvolutionTable.tsx ou transform-laudo-data.ts,
+      refazer os 5 mutantes. Se B-178 já estiver tomada no main, o orquestrador escolhe outro número e avisa.
+  - id: COND-RF112-02
+    owner: 'orquestrador'
+    blocking: true
+    status: open
+    condition: >-
+      Regra de parada do @po: se, antes do merge, o dono responder à pergunta 2 da B-54 com outra redação ou à B-178
+      que a unidade de exame sem número não vale para a coluna, não mesclar; a story volta ao @po (não conta como
+      iteração do @qa).
+
+not_executed:
+  - 'Mutantes fora da lista fechada e a sonda P1: não rodados (a regra de parada os põe como linha nova, sem iteração).'
+  - 'Navegador, 360 px, leitor de tela e contraste (B-169, B-172): não vistos.'
+  - 'E2E (Playwright): não rodado; sem relação com a story.'
+  - 'CI do PR e Node do CI: sem push nem PR; só v22.23.5 local.'
+  - 'lint, typecheck e check:migrations na base 0926b9f: não rodados (só na cabeça).'
+  - 'Suíte sobre um main mais novo que 0926b9f: não medida.'
+  - 'Se os quatro casos ocorrem em laudos reais: não consultado (sem dados reais).'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b171 com as linhas B-171 e B-178 no plano (COND-RF112-01).'
+  - 'Orquestrador: no fechamento, preencher {PR}, {merge} e {CI} da linha B-171; levar a pergunta da B-178 ao dono.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_171 = a do @po (story :160 e
+    po-b171/linhas.txt, iguais) com o veredito do gate e a medida do @qa acrescentados numa frase; substitui a linha
+    atual (plano :220); o "Texto anterior da linha" dentro dela é igual, caractere a caractere, à coluna Tarefa de hoje
+    (conferido por script); a coluna Critério passa de "os quatro mutantes morrem" para "Q1, Q2, Q3, Q11 e QCOL
+    morrem, cada um só no teste do seu caso" (decisão do @po); as demais colunas não mudam. linha_b_178 = a do @po, sem
+    mudança (B-178 não existe no plano em 0926b9f). Cada uma: 6 colunas, 7 barras, uma linha física (conferido por
+    script).
+  linha_b_171: |-
+    | B-171 | **Implementada pela REL-FIX-112 (PR {PR}, merge {merge}, CI {CI}).** Story GO 9/10 do `@po`: arquivo novo `web/tests/unit/lab-evolucao-valor-sem-unidade-bordas.test.ts` (4 testes, só teste, `web/src` sem diff, nenhum teste existente editado). Medido pelo `@po` em cópia `git archive` de `c0ab97c` (base `0926b9f`) com o teste da "Forma final" da story: cada mutante, sozinho, derruba só o teste do seu caso (1 de 4) e passa nos 12 de `lab-evolucao-valor-sem-unidade.test.ts` (12 de 12): (1) `groups.slice(0, 1)` e (2) `rows.slice(0, 1)` em `temValorSemUnidade`, (3) `Boolean(value.value)` e (4) `outro.unit && outro.value !== null` em `marcaSemUnidade`, e a sonda QCOL (`laboratoryUnits` sem a unidade de exame sem número), que derruba o caso 4; com a resposta "sim" à pergunta 1 da B-54 (B-168) os 4 seguem verdes; `npm test` 2740 = 2736 + 4 com "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (46) (no CI vale a base do `main` no momento + 4). Gate do `@qa` PASS (`docs/qa/gates/REL-FIX-112-tabela-evolutiva-quatro-casos-sem-teste-so-teste.yml`), refeito em cópia `git archive` de `a1a3371`: teste igual byte a byte à "Forma final", os 5 mutantes mortos com as mesmas contagens, `npm test` 2736 → 2740. O caso 4 fixa um comportamento de hoje que não é decisão do dono (a coluna "Unidade" conta a unidade de exame sem número), dito no comentário do teste; a pergunta ao dono é a B-178. Texto anterior da linha: Tabela evolutiva da ficha do paciente depois da `REL-FIX-109` (B-54), só teste, achado low TEST-RF109-01 do gate do `@qa` (`docs/qa/gates/REL-FIX-109-tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.yml`), medido em cópia `git archive` de `20be5da`: quatro mutantes de `web/src/components/lab/LabEvolutionTable.tsx` mudam o que a tela mostra e passam em `web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts` (0 de 12 cada); só a comparação de HTML do `@qa` os pega. (1) A legenda olha só a primeira categoria (`groups.slice(0, 1)`) ou (2) só a primeira linha de cada categoria (`rows.slice(0, 1)`): com o valor sem unidade fora delas, a célula tem a marca e a legenda some. (3) Valor zero sem unidade deixa de ser marcado (`Boolean(value.value)` no lugar de `value.value !== null`). (4) Unidade registrada só num exame sem valor (célula "—") deixa de contar (`outro.unit && outro.value !== null`): a coluna continua mostrando a unidade e o valor sem unidade fica sem marca. O componente de hoje faz certo nos quatro (medido). Acrescentar amostras sintéticas desses casos, sem editar as existentes. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,05 d (palpite, não medido) | Q1, Q2, Q3, Q11 e QCOL morrem, cada um só no teste do seu caso, e o componente de hoje passa; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_178: |-
+    | B-178 | Tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx:283-297`), pergunta ao dono vinda da `REL-FIX-112` (B-171), **parada até o dono responder**: hoje a coluna "Unidade" conta a unidade registrada num exame que não trouxe número (célula "—"), e o caso 4 de `web/tests/unit/lab-evolucao-valor-sem-unidade-bordas.test.ts` fixa isso dizendo no comentário que não é decisão do dono. Se o dono responder que essa unidade não vale para a coluna: story própria que muda `laboratoryUnits`, decide junto a marca do valor sem unidade nessa linha e edita o caso 4 por essa decisão (sem apagá-lo). Se responder que vale: registrar a resposta por escrito e fechar sem código. Baixa prioridade | Dono (decisão), `@sm` `@po` `@dev` `@qa` | B-171 (`REL-FIX-112` mesclada) | 0,1 d (palpite, não medido) | resposta do dono registrada por escrito; se mudar o comportamento, teste que falha antes e passa depois; `lint`, `typecheck` e `test` verdes |

@@ -287,6 +287,30 @@ Executado em `local/b143` sobre `876e6e2`, árvore limpa no início. Diff do `@p
 - Os mutantes (varredura das 36, QSYM, `Symbol.unscopables`): ficam com o `@qa`, como pede a story.
 - Total sobre o `main` atual e Node 22.18.0 do CI.
 
+## QA Results
+
+**Gate: PASS** (Quinn, `@qa`, 2026-12-15, iteração 0). Arquivo: `docs/qa/gates/REL-FIX-103-redacao-do-bloco-da-rel-fix-091-e-do-jsdoc-da-lista-chave-simbolica-e-constructor-so-comentario.yml`. Nenhum item da regra de parada acionado; sem volta ao `@dev`; nenhuma linha nova.
+
+Medido pelo `@qa` em cópias `git archive` fora da árvore (`.../scratchpad/qa-b143/`), Node v22.23.5:
+
+| Conferência | Medido |
+|---|---|
+| SHA-256 do arquivo, numstat, escopo | `dd88e286…1645` (igual); `4 4`; `git diff --numstat 6860232 059b87a`: só o arquivo e a story; as 8 linhas trocadas são comentário |
+| Texto | `:30` = F1, `:50-51` = F2, `:64` = F3, caractere a caractere |
+| Fatos de F2 | 40 chaves de texto em `Array.prototype`, 39 funções, `length` a única não função; entradas 27 + 9 = 36, todas funções próprias; fora: `length`, `constructor`, `toLocaleString`, `toString`; as três funções em `Object.prototype` (`true`), `length` não; simbólicas `Symbol.iterator` e `Symbol.unscopables`; nenhuma entrada com chave simbólica |
+| Fatos de F1 e F3 | guarda `items?.['k']` + empréstimo, 36 chaves × tabela e exportação: 72 de 72 mortas (2/105 e 1/105); `constructor`, `toString`, `toLocaleString`, `length`: mortas (3/105, 1/105) |
+| Declarados vivos (não achado) | `Symbol.iterator` e `Symbol.unscopables` com empréstimo: 0/105 tabela e exportação; com método lido de `items`: 0/105 |
+| Vizinhas `:11-14` | verdadeira: 5 reescritas com método lido de `items` mortas (1 a 28/105) e guarda por cada uma das 36 + `items.find?.(…)`: 36 de 36 mortas |
+| Vizinhas `:34-36` | verdadeira: `typeof items?.find === 'function'` + empréstimo 0/105 (a entrada não a pega, como a frase diz) |
+| Vizinhas `:46-47` | verdadeira no parágrafo (sozinha deixa de fora as três que `:49-51` nomeia); INFO-RF103-01, sem linha nova |
+| Suíte | cópia de `93c9e9f` com o arquivo: 2710/2710, 0 fail; `93c9e9f` sem mudança: 2710/2710 (base + 0); cabeça `059b87a`: 2705/2705; "Piso de cobertura: OK." nas três |
+| `lint`, `typecheck`, `check:migrations` | exit 0, exit 0, PASS (45) |
+| Invisíveis | 0 no arquivo e na story |
+
+**Não conferido:** CI e Node 22.18.0; `npm test` da base `6860232`; mutantes pela suíte inteira (só os 105 dos consumidores) e `tsc`/`eslint` dos mutantes; linha 2 da tabela "Reprodução".
+
+**Condição:** COND-RF103-01 (rebase sobre o `main` do momento, CI verde com base + 0).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -294,3 +318,4 @@ Executado em `local/b143` sobre `876e6e2`, árvore limpa no início. Diff do `@p
 | 2026-12-15 | 0.1 | Draft: reprodução do TEST-RF91-01, rascunho de F1 e F2 com prova por execução, decisões D1 a D4 | `@sm` |
 | 2026-12-15 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. F3 (`:64`) acrescentada; F2 sem "todos"; D1 a D4 decididas; regra de parada e texto do plano | `@po` |
 | 2026-12-15 | 0.3.0 | Implementada: diff do `@po` aplicado (SHA-256 e numstat `4 4` conferidos), base + 0 (2705), lint, typecheck e check:migrations verdes, invisíveis 0. Status: Ready → InProgress → InReview | `@dev` |
+| 2026-12-15 | 0.4.0 | QA gate PASS, sem iteração (2710 → 2710 sobre `93c9e9f`; 72 guardas por chave de texto mortas; frases F1, F2, F3 e vizinhas verdadeiras). Status mantido InReview | `@qa` |

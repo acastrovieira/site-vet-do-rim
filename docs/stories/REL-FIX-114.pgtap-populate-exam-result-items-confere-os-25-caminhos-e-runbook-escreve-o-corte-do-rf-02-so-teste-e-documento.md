@@ -545,9 +545,34 @@ Linha B-160 (substitui a atual, `docs/plano-conclusao-2026-12.md:210`; marcadore
 
 **Não conferido.** Job "Database Contract" do CI (Supabase real, `db lint`, advisors): só no PR (T6, `@devops`). CodeRabbit (só no WSL do dono). Colação ICU (medida só pelo `@po`; aqui só a padrão do cluster). Contrato de chaves da `parse-laudo` contra as 25 chaves da função SQL. Nada consultado em staging ou produção.
 
+## QA Results
+
+**Veredito: CONCERNS ("aguardando CI").** Quinn (`@qa`), 2026-12-15, iteração 0, sobre `fa4a5d9` (base `0926b9f`). Gate: `docs/qa/gates/REL-FIX-114-pgtap-populate-exam-result-items-confere-os-25-caminhos-e-runbook-escreve-o-corte-do-rf-02-so-teste-e-documento.yml`. Nenhum item de FAIL da "Regra de parada do gate" acionado (D2, D3 e D4 sem desvio). PASS só com o link do CI do PR com "Database Contract", "Database Types" e Node verdes (COND-RF114-01). Status segue InReview.
+
+**Medido pelo `@qa` (execução própria):**
+
+| Medida | Resultado |
+|---|---|
+| `git diff 0926b9f HEAD --numstat` | só pgTAP (119/1), runbook (10/1) e story; `supabase/migrations`, manifesto, `web/`, `supabase/functions`, `.github/`: sem diff |
+| pgTAP contra D3 | reconstrução a partir de `0926b9f` com os 4 blocos da story nas âncoras de D3: idêntica byte a byte ao arquivo de `HEAD`; única linha removida `SELECT plan(29);` |
+| Runbook contra D2 | reconstrução a partir de `0926b9f` com os 3 blocos: idêntica byte a byte; SQL do RF-02 (base `:92-107`, `HEAD` `:93-108`) igual por `cmp`; `2026-12-04` = 0, `recente` = 0; nenhuma data de corte (só 2026-12-15, data de escrita) |
+| PostgreSQL 16.15 próprio (porta 55474, parado no fim) | 46 migrations aplicam; `md5(prosrc)` = `69c1196955949d712d2091198f599608`; arquivo antigo 29/29, novo 32/32 (`Result: PASS`) |
+| Lista fechada D4 | M9, M10, M12, M13, M14, M16, M17, M20: antigo 29 ok, novo falha só a 18. M11: 10, 11 → 10, 11, 18. M18: 10 → 10, 18. M19: 10, 11, 12 → 10, 11, 12, 18. M15: 0 rodadas, `exam_result_items_parametro_check`, "Bad plan" |
+| Gate local no worktree | `lint` 0; `typecheck` 0; `npm test` 2736/2736 (base + 0), "Piso de cobertura: OK."; `check:migrations` PASS, 46 arquivos |
+| Invisíveis e PII | Cf 0, Zs fora de U+0020 0, CR 0 nos arquivos tocados; sem PII nas linhas novas |
+| Contrato da `parse-laudo` no repositório | `supabase/functions/parse-laudo/index.ts:257-316` tem as mesmas 25 chaves que a função SQL lê (versão publicada não conferida) |
+
+**Achado novo (low, não bloqueia):** OBS-RF114-01. O runbook ainda diz "ninguém chama a função" em `:49`, `:189` e `:193`, o que o parágrafo novo do RF-02 (`:113`) e a B-176 põem em dúvida. Fora do escopo de D2; proposta linha nova B-177 no gate.
+
+**Não conferido:** CI do PR (Supabase real, `db lint`, advisors); colação ICU (só a do `@po`); `parse-laudo` publicada e conteúdo de produção; CodeRabbit (só no WSL do dono).
+
+[AUTO-DECISION] Linha B-160 do `@po` adotada com o estado do gate e os números do `@qa` no lugar de "(Ready, `@po` GO 8/10)" → decisão: adaptar (motivo: a linha é de fechamento; "Ready" ficaria desatualizado). B-176 adotada sem mudança (fontes conferidas).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1.0 | Story criada (Draft) a partir da B-160 | @sm (River) |
 | 2026-12-15 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. D1 a D6: runbook sem data de corte (dono escreve antes de executar), SQL do RF-02 sem diff, textos exatos do (c2) e do runbook, lista fechada de mutantes (M15 fora), regra de parada, perguntas e textos B-160 e B-176 | @po (Pax) |
+| 2026-12-15 | 0.3.0 | Implementada — Status: Ready → InReview. Caso (c2) no pgTAP com o texto de D3, `plan(32)` (`c826228`); três edições de D2 no runbook (`1b5df10`); registro com 32/32 local e lista D4 medida (`fa4a5d9`). Entrada do Change Log preenchida pelo `@qa` no gate, a partir do Dev Agent Record | @data-engineer (Dara) |
+| 2026-12-15 | 0.4.0 | Gate CONCERNS ("aguardando CI"), iteração 0: pgTAP e runbook iguais a D3 e D2 byte a byte, 32/32 e lista D4 reproduzidos em Postgres próprio, `npm test` 2736 + 0; achado low OBS-RF114-01 (linha nova B-177); Status segue InReview | @qa (Quinn) |

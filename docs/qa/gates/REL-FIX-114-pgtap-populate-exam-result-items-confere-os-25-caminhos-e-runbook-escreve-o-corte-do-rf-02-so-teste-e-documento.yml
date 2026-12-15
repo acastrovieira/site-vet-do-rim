@@ -1,0 +1,196 @@
+schema: 1
+storyId: REL-FIX-114
+story: 'REL-FIX-114'
+title: 'O pgTAP de populate_exam_result_items passa a conferir os 25 caminhos do resultado_ia e o RF-02 do runbook da REL-FIX-107 ganha critério escrito com data de corte do dono (só teste SQL e documento; item B-160)'
+verdict: CONCERNS
+gate: CONCERNS
+decision_for_orchestrator: >-
+  CONCERNS "aguardando CI" (regra de parada da story: sem PASS antes do job Database Contract verde no PR). Nenhum item
+  de FAIL da regra de parada acionado; iteração 0, sem retorno ao @data-engineer. Medido pelo @qa por execução própria
+  num PostgreSQL 16.15 local descartável (cluster próprio, porta 55474, parado no fim): 46 migrations aplicam; pgTAP
+  29/29 no arquivo de 0926b9f e 32/32 no novo; lista fechada D4 reproduzida (8 obrigatórios vivos hoje e mortos na
+  asserção 18; controles M11, M18, M19 com as mesmas falhas da story; M15 morre pela CHECK, "Bad plan"). pgTAP e
+  runbook idênticos byte a byte a uma reconstrução do @qa a partir de 0926b9f e dos blocos de D3 e D2 da story; SQL do
+  RF-02 byte a byte igual; 2026-12-04 e "recente" com 0 ocorrência. npm test 2736/2736 (+ 0), "Piso de cobertura:
+  OK.", lint 0, typecheck 0, check:migrations PASS (46). PASS só com o link do CI do PR (COND-RF114-01). Achado low
+  novo: o runbook ainda diz "ninguém chama a função" em :49, :189 e :193 (OBS-RF114-01, linha nova B-177).
+scope: tests-and-docs
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T17:00:00Z'
+base: 0926b9f
+head: fa4a5d9
+branch: 'local/b160 (worktree wt-b160; sem push, sem PR)'
+commits_reviewed: >-
+  b20679a (Draft do @sm), 2be886b (validação do @po, GO 8/10, Ready), c826228 (pgTAP do @data-engineer), 1b5df10
+  (runbook do @data-engineer), fa4a5d9 (story InReview). Cadeia linear sobre 0926b9f.
+story_status_transition: >-
+  InReview (mantido). [AUTO-DECISION] Status no fim do gate → InReview (motivo: CONCERNS aguardando CI; Done só
+  depois do merge com o Database Contract verde).
+
+environment:
+  worktree: >-
+    Gate local (lint, typecheck, npm test, check:migrations) rodado da raiz do worktree com link temporário
+    web/node_modules (npm-ci.log terminado em exit 0), removido em seguida; git status limpo depois. Node v22.23.5.
+  copias: >-
+    git archive HEAD supabase e git archive 0926b9f supabase em /tmp/claude-0/s/944647417887/scratchpad/qa-b160/
+    (fora da árvore). As 46 migrations das duas cópias são idênticas (diff -r vazio). Na cópia de HEAD, e só nela,
+    MAINTAIN retirado da linha 3 de 20260717114916_restrict_data_api_table_privileges.sql (privilégio do PostgreSQL
+    17; o local é 16).
+  postgres_local: >-
+    PostgreSQL 16.15 (Ubuntu) com pgtap e pg_prove do apt; cluster descartável iniciado pelo @qa em /tmp/qa-b160-pg,
+    porta 55474, socket só local, parado no fim (pg_ctl stop). O cluster de /tmp/b160-pg (porta 55460) não é do @qa e
+    não foi tocado. Esqueleto de Supabase reaproveitado do gate da REL-FIX-107
+    (scratchpad/qa-b137/skeleton.sql, 35 linhas, lido antes: papéis, auth.*, storage.*, pgcrypto, pgtap).
+    Scripts do @qa: qa-b160/build.sh, qa-b160/mut.py (escrito pelo @qa a partir da lista D4; não copiado),
+    qa-b160/recon.py.
+
+diff_scope:
+  arquivos: >-
+    git diff 0926b9f HEAD --numstat: docs/runbooks/rel-fix-107-aplicacao-producao.md 10/1; story 553/0;
+    supabase/tests/populate_exam_result_items_so_numeros_test.sql 119/1. Nada mais.
+  sem_diff: >-
+    git diff --stat 0926b9f HEAD -- supabase/migrations supabase/migration-integrity.json web supabase/functions
+    .github: vazio (inclui web/src/types/database.generated.ts).
+  linhas_removidas: >-
+    pgTAP: só "SELECT plan(29);". Runbook: só o parágrafo antigo do RF-02 (o de "se for recente, pare").
+
+pgtap:
+  corpo_verdadeiro: >-
+    46 migrations aplicam sem erro sobre o esqueleto; md5(prosrc) de private.populate_exam_result_items(uuid) =
+    69c1196955949d712d2091198f599608 (igual ao "depois" do runbook :34). pg_prove: arquivo de 0926b9f 29/29, Result:
+    PASS; arquivo de HEAD 32/32, Result: PASS. As novas são a 16 ("devolve 25"), a 17 (fixture, 25 folhas distintas)
+    e a 18 (results_eq dos 25).
+  texto_d3: >-
+    recon.py extrai da story os 4 blocos de "Texto exato do caso (c2)" e os insere no arquivo de 0926b9f nas âncoras
+    de D3 (depois de :9 e :34, plan em :39, fixture antes de :88, asserções antes da linha de traços de :244, cada
+    bloco grande seguido de linha em branco): resultado idêntico byte a byte ao arquivo de HEAD (True).
+  mutantes_d4: >-
+    Cada mutante = troca de texto numa linha do VALUES de 20261216120000 (M17 em 2 linhas; contagem de linhas
+    diferentes conferida por script), aplicado por psql -f do arquivo inteiro sobre CREATE DATABASE mut TEMPLATE base.
+    Atual (29) e novo (32): M9, M10, M12, M13, M14, M16, M17, M20 → atual 29 ok sem falha (vivos), novo 31 ok e
+    falha só a 18 (mortos). M11 → atual falham 10 e 11; novo falham 10, 11 e 18. M18 → atual falha 10; novo 10 e 18.
+    M19 → atual falham 10, 11, 12; novo 10, 11, 12 e 18. M15 → 0 rodadas nos dois, "Bad plan. You planned 32 tests
+    but ran 0.", erro "violates check constraint exam_result_items_parametro_check" (proposto.sql:174). Igual à
+    tabela de D4 e ao registro do @data-engineer.
+  sintetico: >-
+    UUIDs novos: 74000000-0000-4000-8000-000000000006 (laudo), reaproveitados 71000000-...-000000000001 e
+    73000000-...-000000000001. Números 1001.0001 a 1025.0025, fora de faixa clínica; data_coleta 2026-01-03.
+  contrato_parse_laudo: >-
+    Conferido pelo @qa (item "Não conferido" do @sm e do @po): o schema de saída da parse-laudo no repositório
+    (supabase/functions/parse-laudo/index.ts:257-316) tem exatamente as 25 chaves que a função SQL lê (7 em
+    serie_vermelha, 7 em serie_branca, contagem e vpm em plaquetas, 9 em bioquimica). A versão publicada (v11) não
+    foi conferida. Observação sem efeito: o schema declara number e a fixture usa string; ->> devolve texto nos dois
+    casos, como no fixture do caso (c) já existente.
+
+runbook:
+  texto_d2: >-
+    recon.py aplica os 3 blocos de "Texto exato do runbook" ao arquivo de 0926b9f (linha nova depois da linha 6 da
+    tabela, :49; parágrafo de :109 trocado; RF-02c depois de RF-02a, :195): idêntico byte a byte ao de HEAD (True).
+  sql_rf02: >-
+    Base :92-107 = HEAD :93-108 (deslocado pela pré-condição 7), cmp sem diferença; e todos os blocos ```sql do
+    runbook iguais entre 0926b9f e HEAD (True).
+  data_de_corte: >-
+    grep -c '2026-12-04' = 0; grep -c 'recente' = 0. Datas AAAA-MM-DD restantes no runbook: só 2026-12-15 (data em
+    que foi escrito e da conferência local, :6, :28, :193), nenhuma de corte.
+  tabelas: 'Seção 1: 7 linhas com 4 barras; seção 7: RF-01a a RF-04 com 5 barras, RF-02c incluída.'
+  nao_executado: '":6 Este runbook não foi executado." intacto; nenhuma linha nova aplica algo.'
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0 (eslint src/ scripts/ tests/ sem saída).'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: 'npm test: exit 0; tests 2736, pass 2736, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK.". Base informada 2736 (0926b9f) + 0.'
+  check_migrations: 'MIGRATION_BASE_REF=0926b9f946ca71bd06d8f63b6cc70cbc9d09d2d5 npm run check:migrations: exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  invisiveis: 'Script Python nos 3 arquivos tocados e no gate: Cf 0, Zs fora de U+0020 0, CR 0, outros Cc 0, tab 0.'
+  pii: >-
+    Varredura das linhas acrescentadas (e-mail, CPF, telefone, URL, path de storage): só falsos positivos (carimbos
+    de migration, nomes de agente com @). Paciente das fixtures é "Paciente Sintetico", já existente.
+
+ac_trace:
+  AC1: 'OK. Caso (c2) idêntico a D3 (reconstrução byte a byte); pgTAP 32/32.'
+  AC2: 'OK. plan(32); única linha removida é plan(29); termina com finish() e ROLLBACK.'
+  AC3: 'OK. Nenhuma asserção existente editada ou removida (diff sem outra linha -).'
+  AC4: 'OK local. 32/32 com o corpo verdadeiro; 8 obrigatórios morrem na 18; controles iguais à D4; M15 fora (CHECK). CI pendente.'
+  AC5: 'OK. Três edições de D2, byte a byte; SQL do RF-02 sem diff; 2026-12-04 e recente = 0.'
+  AC6: 'OK. Sem migration; manifesto sem diff; check:migrations PASS com 46.'
+  AC7: 'OK. UUIDs no padrão; números sintéticos; sem PII; sem unidade nova.'
+  AC8: 'OK local. web/, supabase/functions, .github/ e database.generated.ts sem diff; npm test 2736 + 0, piso OK. Node e Database Types do CI pendentes.'
+  AC9: 'OK. Runbook segue "não foi executado"; nada consultado em staging ou produção.'
+
+seven_checks:
+  1_codigo: 'OK. Só teste SQL e documento; texto exato de D3 e D2.'
+  2_testes: 'OK. 3 asserções novas; 8 mutantes antes vivos agora mortos; nenhum teste afrouxado.'
+  3_acs: 'OK em AC1 a AC9 localmente; AC4 e AC8 dependem também do CI.'
+  4_regressao: 'OK. npm test 2736 = base; pgTAP existente 29/29 no arquivo de 0926b9f no mesmo banco.'
+  5_desempenho: 'N/A (teste e documento).'
+  6_seguranca: 'OK. Nada em produção; fixture lida só como postgres; chamada pelo mesmo papel simulado do caso (a).'
+  7_documentacao: 'OK com ressalva. Runbook com critério escrito; restam 3 frases "ninguém chama a função" fora do escopo de D2 (OBS-RF114-01).'
+
+issues:
+  - id: OBS-RF114-01
+    severity: low
+    category: docs
+    owner: 'orquestrador (plano, linha nova B-177)'
+    blocking: false
+    finding: >-
+      docs/runbooks/rel-fix-107-aplicacao-producao.md:49 (pré-condição 6, "função que ninguém chama"), :189 e :193
+      ("ninguém chama a função") afirmam algo que o parágrafo novo do RF-02 (:113) e o achado do @po (B-176) põem em
+      dúvida: a parse-laudo publicada (v11, 2026-11-05, docs/STATUS.md:57) provavelmente ainda chama a função
+      (git show 6d9fd7e~1:supabase/functions/parse-laudo/index.ts linha 986, conferido pelo @qa). A D2 proíbe
+      editar o runbook fora das três edições, então não é desvio desta story.
+    recommendation: 'B-177: corrigir as três frases (só documento) depois da resposta da B-176; antes de qualquer aplicação.'
+
+conditions:
+  - id: COND-RF114-01
+    owner: '@devops'
+    blocking: true
+    status: open
+    condition: >-
+      PASS só com o link do CI do PR: Database Contract verde (pgTAP com o arquivo novo, Result: PASS; db lint e
+      advisors sem falha; contagem esperada = a do main no momento + 3), Database Types e o job de Node verdes (npm
+      test = base do main + 0, "Piso de cobertura: OK."). Até lá, CONCERNS.
+  - id: COND-RF114-02
+    owner: 'orquestrador / @po'
+    blocking: true
+    status: open
+    condition: >-
+      Regra de parada: se o CI falhar no (c2) por diferença do Supabase real e o conserto exigir mudar asserção
+      existente ou o texto de D3 além de fixture, ou se o dono pedir a data de corte escrita no runbook antes do
+      merge: para tudo e volta ao @po.
+  - id: COND-RF114-03
+    owner: 'dono / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      A migration 20261216120000 da REL-FIX-107 segue NÃO aplicada em staging e produção. Aplicar exige o runbook, a
+      data de corte escrita pelo dono (pré-condição 7) e a confirmação explícita do dono; recomendado resolver B-176 e
+      B-177 antes.
+
+not_executed:
+  - 'CI do PR (Database Contract com Supabase real, CLI 2.107.0, db lint/plpgsql_check, advisors; Database Types; Node): sem push nem PR.'
+  - 'Colação ICU: o @qa rodou só na colação padrão do cluster (C.UTF-8); a medição em ICU en-US é do @po.'
+  - 'Versão e data da parse-laudo publicada e se ela chama a função; conteúdo de exam_result_items em produção: nada consultado (sem credencial, por regra).'
+  - 'Fuso do SQL Editor de produção para ultima_gravacao.'
+  - 'check:predeploy, E2E e navegador: não rodados (sem diff em web/).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+  - 'Mutantes M1 a M8 do gate da REL-FIX-107: não refeitos (corpo e asserções a a g sem diff).'
+
+next_steps:
+  - '@devops: PR de local/b160 (rebase sobre o main do momento); anexar o link do CI verde (COND-RF114-01).'
+  - 'Orquestrador: no fechamento, linha B-160 com closure_proposals.linha_b_160 e marcadores preenchidos; linhas novas B-176 e B-177.'
+  - 'Dono: Perguntas 1 e 2 do @po (data de corte; versão da parse-laudo publicada) antes de usar o runbook.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_160 parte do texto do @po na story,
+    trocando "(Ready, @po GO 8/10)" pelo estado e veredito do gate e acrescentando os números do @qa e a referência à
+    B-177; marcadores {PR}, {merge}, {CI}. linha_b_176 copiada do @po sem mudança (fontes conferidas pelo @qa:
+    docs/STATUS.md:57; git show 6d9fd7e~1:supabase/functions/parse-laudo/index.ts linha 986; 6d9fd7e de 2026-12-01).
+    linha_b_177 nova do @qa (número indicado pelo orquestrador). Cada uma: 6 colunas, 7 barras, uma linha física,
+    sem invisíveis (conferido por script).
+  linha_b_160: |-
+    | B-160 | **Story `REL-FIX-114` (`@po` GO 8/10; gate do `@qa` `docs/qa/gates/REL-FIX-114-pgtap-populate-exam-result-items-confere-os-25-caminhos-e-runbook-escreve-o-corte-do-rf-02-so-teste-e-documento.yml`: CONCERNS até o Database Contract verde no PR, iteração 0, cabeça `fa4a5d9`, base `0926b9f`):** só teste SQL e texto de runbook, sem migration nova e sem aplicar nada em banco (a `20261216120000` da `REL-FIX-107` segue **não aplicada** em staging e produção). (1) TEST-RF107-01: o caso (c) do pgTAP `supabase/tests/populate_exam_result_items_so_numeros_test.sql` conferia o valor de só 3 dos 25 caminhos do `resultado_ia`; a story acrescenta o caso (c2), laudo sintético com um número distinto em cada um dos 25 caminhos, trava da fixture e `results_eq` dos 25 (`plan(29)` para `plan(32)`, nenhuma asserção existente editada). Medido pelo `@po` e repetido pelo `@qa` em PostgreSQL 16.15 local descartável: 46 migrations aplicam; 29/29 no arquivo antigo e 32/32 no novo; 8 mutantes de caminho, grupo e categoria (M9, M10, M12, M13, M14, M16, M17, M20) passam 29/29 no antigo e falham na asserção 18 do novo; M11, M18 e M19 já morriam; M15 (nome `chmc`) morre pela `CHECK` da tabela, não pelo teste. (2) OBS-RF107-02: o RF-02 do runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md` mandava parar se `ultima_gravacao` fosse "recente"; a story troca por critério escrito com a **data de corte definida pelo dono antes de executar** (pré-condição 7 nova; sem a data, parar) e a evidência RF-02c; o runbook não traz data e o SQL do RF-02 não muda (byte a byte, conferido pelo `@qa`); 2026-12-04 fica só como candidata na story (`docs/STATUS.md:8`). `npm test` 2736/2736 (base + 0), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (46). Implementação: {PR}, merge {merge}, CI {CI}. Pendências: B-176 (versão da `parse-laudo` publicada) e B-177 (frases "ninguém chama a função" do runbook). Baixa prioridade | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na data de corte | B-137 | 0,05 d (palpite, não medido) | os 8 mutantes obrigatórios morrem no caso (c2); runbook sem data de corte escrita, com pré-condição da data do dono e parada; SQL do RF-02 sem diff; nenhum teste existente afrouxado; `check:migrations` PASS sem migration nova; job Database Contract verde no CI do PR; `lint`, `typecheck` e `test` verdes (base do `main` + 0) |
+  linha_b_176: |-
+    | B-176 | **[Dono]** Conferir a Edge Function `parse-laudo` publicada em produção (achado do `@po` na `REL-FIX-114`, B-160): `docs/STATUS.md:57` registra a v11 de 2026-11-05 e nada verificado depois; o código da função no repositório chamou `populate_exam_result_items` até o commit `6d9fd7e` de 2026-12-01 (`git show 6d9fd7e~1:supabase/functions/parse-laudo/index.ts`, linha 986). Se a versão publicada for anterior a esse commit, cada laudo lido em produção provavelmente ainda grava em `exam_result_items` com a faixa sem fonte que a D17 mandou tirar (até a `20261216120000` ser aplicada) e o RF-02 do runbook da `REL-FIX-107` vai mostrar escrita depois de qualquer data de corte. Só leitura no painel do Supabase (versão e data de publicação); nada é republicado nem aplicado por esta linha | dono; `@devops` acompanha; `@data-engineer` lê o resultado | — | 0,1 d (palpite, não medido) | versão e data da `parse-laudo` publicada anotadas no `STATUS.md` (só número da versão e data); data de corte do RF-02 escolhida pelo dono com esse dado |
+  linha_b_177: |-
+    | B-177 | **Runbook da `REL-FIX-107` ainda diz que "ninguém chama a função"** (achado OBS-RF114-01 do `@qa` no gate da `REL-FIX-114`, B-160): `docs/runbooks/rel-fix-107-aplicacao-producao.md:49` (pré-condição 6, backup), `:189` e `:193` (rollback) afirmam que ninguém chama `private.populate_exam_result_items`, mas o parágrafo novo do RF-02 (`:113`) e a B-176 apontam que a `parse-laudo` publicada (v11 de 2026-11-05, `docs/STATUS.md:57`) provavelmente ainda chama. A D2 da `REL-FIX-114` não permitia editar essas frases. Corrigir só o texto, depois da resposta da B-176 e antes de qualquer aplicação: se a versão publicada chama a função, dizer que cada laudo lido grava na tabela e que o rollback não devolve faixa às linhas gravadas pela função nova; se não chama, citar a fonte. Nada é aplicado por esta linha | `@data-engineer`; `@qa` no gate; dono responde a B-176 | B-176 | 0,05 d (palpite, não medido) | nenhuma frase "ninguém chama a função" sem fonte no runbook; texto coerente com o RF-02 e com a resposta da B-176; blocos SQL do runbook sem diff; nenhuma data de corte escrita |

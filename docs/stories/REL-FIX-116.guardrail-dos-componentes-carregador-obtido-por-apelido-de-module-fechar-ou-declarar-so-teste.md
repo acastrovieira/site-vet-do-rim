@@ -292,6 +292,36 @@ Prevista e realizada (`@dev`, `git diff --name-only bd946b2`):
 
 **Veredito: GO, 10/10.** Ajustes do `@po` sobre o rascunho: decisão B; comentário da `l7` reescrito (o do `@sm` não cumpria o AC6-B dele); "REL-FIX-116, B-173:" no trecho do L10; mutantes MB3 a MB7 acrescentados; linhas B-181 (opção não escolhida) e B-182 (formas que nem a A alcança) reescritas para a escolha B; tabela de formas reconferida caso a caso (25 casos, base e regra da A).
 
+## QA Results
+
+**Gate: CONCERNS (não bloqueante, iteração 0, sem retorno ao `@dev`).** Quinn (`@qa`), 2026-12-15, cabeça `702cba6`, base `bd946b2`. Arquivo de gate: `docs/qa/gates/REL-FIX-116-guardrail-dos-componentes-carregador-obtido-por-apelido-de-module-fechar-ou-declarar-so-teste.yml`. Cópias `git archive` em `/tmp/claude-0/s/944647417887/scratchpad/qa-b173/` (`base`, `head`, `probe`, `run`), ferramentas próprias em `/tmp/claude-0/s/944647417887/scratchpad/qa-b173/tools/` (nenhum script de outro agente reaproveitado); Node v22.23.5.
+
+**Regra de parada do `@po`, passo 1 (conferido por execução):**
+
+| Item | Medido pelo `@qa` |
+|---|---|
+| SHA-256 do arquivo de teste | `4ec446760ddaad8c65e93dc69c89a6c9f81c91fd89764d70ca9fb1a9c15d5754` (igual ao fixado); reconstruído por script próprio a partir dos blocos da story sobre a base: mesmo SHA-256 |
+| Diff sobre `bd946b2` | arquivo de teste `6 2`, story `301 0`; nenhum outro arquivo |
+| Testes do arquivo | 42 na base e na cabeça, nomes iguais e na mesma ordem; 0 `.skip(`/`.todo(`/`.only(`; arquivo mais `guardrails-sem-import` 45/45 nos dois |
+| Mutantes MB1 a MB7 (script próprio) | cabeça: 1/45 cada (MB1, MB3, MB4 no `REL-FIX-089 AC4`; MB2, MB5, MB6, MB7 no `AC3`; MB6 cai na `l7b`, MB7 na `l7`). Base: MB2, MB5, MB6, MB7 0/45; MB1, MB3, MB4 não se aplicam. Igual à tabela |
+| F-B | verdadeira: a1, a2, p1 e p1b 0 problemas; `const { require: r } = m` 1 (e com `rules` no lugar de `m`, 1: só o nome); `get require()` que devolve o apelido 1, o mesmo acessor chamado `go` 0; a1 e a2 em `.cts` no Node entregam `node:path` |
+| F-C | verdadeira: `l7` e `l7b` limpas, `c5` e `1d` acusadas, só pelo nome (sondas acima) |
+| F-D | verdadeira: com a regra da Opção A (MB5), o `REL-FIX-089 AC3` falha; p1 e p1b dão 1 cada |
+| Gate local (cópia `head`, da raiz) | `lint` 0, `typecheck` 0, `npm test` 2748/2748 (base `bd946b2` + 0), "Piso de cobertura: OK.", `check:migrations` PASS (46) |
+| Higiene | 0 invisível (Cf, Zs fora de U+0020, CR) no teste e na story; sem PII nas linhas adicionadas |
+
+**Passo 2 (sem iteração, teto CONCERNS):** `TEST-RF116-01` (low): cinco variantes do apelido fora das 15 sondadas também entregam o carregador e passam (0 problemas): `m?.require.bind(m)`, `(m as NodeModule).require.bind(m)`, `m.require.apply(m, [pacote])`, `const m = (module)` e o apelido do apelido (`const n = m`). Plantadas em `src/components/zz/` de cópia: `tsc` 0 e `eslint` 0; no Node entregam o módulo. O L10 (2) declara "o apelido de module" de forma genérica, então não há frase falsa. Com a regra da Opção A as cinco dão 1 problema cada: cabem na **B-181**, sem linha nova (B-187 não usada).
+
+**Passo 3:** nada acionado.
+
+**Linhas B-181 e B-182 conferidas** com fontes reescritas pelo `@qa`: 12 de 15 formas fechadas pela regra da A, e4 a e6 não, c1 falso positivo; `= module` em 0 linhas. Textos em `closure_proposals` do gate, cópia exata dos do `@po` (uma linha física, 7 barras cada).
+
+**Condições:** rebase e CI com base do `main` + 0 (COND-RF116-01); B-173, B-181 e B-182 no plano no mesmo PR (COND-RF116-02).
+
+**Não conferido pelo `@qa`:** CI e Node 22.18.0; `npm test` na base (2748 é número da story); emissão CommonJS por `tsc` (só `.cts` no Node); plantio de a3 a a6, e1 a e9, n1 a n4 (só do `@sm`); variante A' da B-182 e varredura por AST; conflito real com B-148 e B-161; números livres B-181, B-182 e B-187 só no plano de `bd946b2`; CodeRabbit (só no WSL do dono).
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-116-guardrail-dos-componentes-carregador-obtido-por-apelido-de-module-fechar-ou-declarar-so-teste.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -299,3 +329,4 @@ Prevista e realizada (`@dev`, `git diff --name-only bd946b2`):
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-116`, item B-173 do plano, sobre `bd946b2`: Opção A (seguir o apelido, `numstat` 28 3, 12 mutantes mortos) e Opção B (declarar, `numstat` 6 2, 2 mutantes mortos, 1 vivo na base); suíte 2748 (base + 0) nas duas; sobreposição com B-148 e B-161; linhas B-181 e B-182 propostas | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (10/10) — Status: Draft → Ready. Decisão: Opção B (declarar); texto exato fixado (SHA-256 `4ec44676…5754`, numstat 6 2), mutantes MB1 a MB7 medidos, regra de parada (máx. 2 iterações, teto CONCERNS para linha nova), linhas B-173, B-181 e B-182 | Pax (`@po`) |
 | 2026-12-15 | 0.3.0 | Implementada pelo `@dev`: texto fixado aplicado por script a partir da story (SHA-256 `4ec44676…5754`, numstat 6 2, commit `ddb26ba`); MB1 a MB7 iguais à tabela; `lint`, `typecheck`, `test` (2748, "Piso de cobertura: OK.") e `check:migrations` verdes; 0 invisíveis — Status: Ready → InReview | Dex (`@dev`) |
+| 2026-12-15 | 0.4.0 | Gate do `@qa`: CONCERNS não bloqueante (iteração 0); passo 1 da regra de parada conferido por execução (SHA-256 `4ec44676…5754` reconstruído da story, numstat `6 2`, 42 nomes iguais, MB1 a MB7 iguais à tabela, F-B a F-D verdadeiras, 2748 base + 0); `TEST-RF116-01` (cinco variantes do apelido que passam) vai para a B-181, sem linha nova; seção QA Results; Status segue InReview (Done depois do merge, pelo orquestrador) | Quinn (`@qa`) |

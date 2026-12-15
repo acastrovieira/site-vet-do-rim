@@ -1,6 +1,6 @@
 # REL-FIX-106 — Guardrail dos componentes depois da `REL-FIX-089`: o `AC4` conta mais trechos do L10 (2), duas amostras da subida da atribuição desestruturada (parênteses e `for-in`) e a "assinatura de método" dita "em tipo" (só teste)
 
-**Status:** InReview
+**Status:** InReview (gate do `@qa`: CONCERNS, não bloqueante, iteração 0; o Done fica para o orquestrador depois do merge)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-141** de `docs/plano-conclusao-2026-12.md:191` (linha que começa com `| B-141 |`): quatro pontos, três deles pendências low do gate da `REL-FIX-089` (`docs/qa/gates/REL-FIX-089-guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.yml`): `TEST-RF89-01`, `TEST-RF89-02` e `DOC-RF89-02`; o quarto, o carregador por apelido de `module`, vem do `@po` da B-130.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido; vale para o corte proposto em "Tamanho").
@@ -408,10 +408,36 @@ Script dos mutantes: `/tmp/claude-0/s/944647417887/scratchpad/dev-b141-tools/mut
 
 **Não conferido pelo `@dev`:** a parte contrafactual da F3 (isentar o nome deixaria passar) por mutante de código; o mutante `initializer === top`; CI (Node 22.18.0); CodeRabbit (só no WSL do dono); conflito com B-155, B-156 e B-161 (D6).
 
+## QA Results
+
+**Gate: CONCERNS (não bloqueante, iteração 0, sem retorno ao `@dev`).** Quinn (`@qa`), 2026-12-15, cabeça `db62526`, base `39f2df0`. Arquivo de gate: `docs/qa/gates/REL-FIX-106-guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.yml`. Cópias `git archive` em `/tmp/claude-0/s/944647417887/scratchpad/qa-b141/`, ferramentas próprias em `/tmp/claude-0/s/944647417887/scratchpad/qa-b141-tools/` (nenhum script de outro agente reaproveitado); Node v22.23.5.
+
+**Regra de parada do `@po`, passo 1 (conferido por execução):**
+
+| Item | Medido pelo `@qa` |
+|---|---|
+| SHA-256 do arquivo de teste | `c58ca09a379f026006fb1409e9d9237f8e2365b660bb348ef902108fd2c2795f` (igual ao fixado) |
+| numstat sobre `39f2df0` | arquivo de teste `8 2`, story `417 0`; `web/src`, `.github/`, `supabase/`, `.aiox-core/`, `.claude/` sem diff |
+| Testes do arquivo | 42 na base e na cabeça, nomes iguais e na mesma ordem; 0 `.skip(`/`.todo(`/`.only(`; arquivo mais `guardrails-sem-import` 45/45 nos dois |
+| Mutantes da tabela | cabeça: M2a, M2b, M2c, M4a, M4b 1/45 (`REL-FIX-089 AC4`); M3a, M3b 1/45 (`REL-FIX-089 AC1`). Base: M2a a M3b 0/45 (vivos); M4a, M4b não se aplicam |
+| F1 | verdadeira: `tsc` TS2364 (3e) e TS2491 (3f); Node (CommonJS ES2017 e ES2022): 3e `SyntaxError`, 3f roda com `m` `undefined`; sonda 1 `LOADER_PROBLEM` cada |
+| F2 | verdadeira: interface 1, tipo literal 1, método de classe 0 (sonda) |
+| F3 | verdadeira, **inclusive a contrafactual**: com o nome isento em assinatura de método, `get`, `set` e membro de enum (mutante Q3), a `1d` dá 0 problemas, `tsc` 0 e entrega o módulo no Node (ES2017 e ES2022); hoje a `1d` dá 1 e o mesmo acessor chamado `go` dá 0 |
+| Gate local (worktree) | `lint` 0, `typecheck` 0, `npm test` 2714/2714 (base `39f2df0` 2714/2714: **base + 0**), "Piso de cobertura: OK." nos dois, `check:migrations` PASS (45) |
+
+**Passo 2 (linha nova, sem iteração):** `TEST-RF106-01` (low): `[{ require: box.r } as never] = [module]`, com `satisfies object` e com `!` dão 0 problemas na cabeça e na base (não é regressão); o `tsc` recusa (TS2364), mas com `// @ts-expect-error` a forma de `as never` plantada em `src/components/zz/` passa em `tsc`, `eslint` e na varredura real, e entrega o módulo no Node. Vai para a linha nova **B-148**. `OBS-RF106-01` (low, texto da story): "Sem mutante de código que a `c6b` mate sozinha" não vale: isentar o nome só em assinatura de método de tipo literal fica vivo na base (0/45) e só a `c6b` o mata (1/45; sem ela, 0/45). O mutante `initializer === top` segue vivo (0/45 nos dois), equivalente só por leitura.
+
+**Passo 3:** nada acionado. **Mutantes próprios:** 11 trocas (regra e teste), resultados no gate.
+
+**Condições:** rebase e CI com base do `main` + 0 (COND-RF106-01); B-164 no plano no mesmo PR (COND-RF106-02). Linhas propostas em `closure_proposals` do gate: `linha_b_141`, `linha_b_164` (sem mudança) e `linha_b_148` (nova; números livres B-148, B-160, B-163, B-165).
+
+**Não conferido pelo `@qa`:** CI e Node 22.18.0; SHA-256 do diff do `@po` (só o do arquivo); equivalência do `initializer === top`; as seis formas do apelido da B-164, `= module` em 0 linhas e os 15 de 17 trechos vivos (não reproduzidos); conflito com B-155, B-156 e B-161; `next build`/Turbopack sobre a forma de `TEST-RF106-01` e a suíte inteira com o plantio; `<T>` não sondado; CodeRabbit (só no WSL do dono).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
+| 2026-12-15 | 0.4 | Gate do `@qa`: CONCERNS não bloqueante (iteração 0); passo 1 da regra de parada conferido por execução (arquivo `c58ca09a…`, numstat `8 2`, 7 mutantes mortos e 5 vivos na base, F1 a F3 verdadeiras com a contrafactual da F3, 2714 base + 0); `TEST-RF106-01` e `OBS-RF106-01` para a linha nova B-148; seção QA Results | Quinn (`@qa`) |
 | 2026-12-15 | 0.3 | `@dev`: diff do `@po` aplicado (arquivo `c58ca09a…`, numstat `8 2`); gate verde (2714, base + 0); 7 mutantes mortos, 5 vivos na base; F1 conferida por plantio; Status InReview | Dex (`@dev`) |
 | 2026-12-15 | 0.2 | Validação do `@po`: GO 10/10, Status Ready; D1 a D7 decididas; diff exato fixado (SHA-256 `b974a01c…`; arquivo `c58ca09a…`), mutantes e gate reconferidos por execução (suíte base + 0), F1 a F3 verdadeiras; regra de parada fixada (máximo 1 iteração); linhas B-141 e B-164 fixadas; `eslint` das amostras 3e e 3f medido (0) | Pax (`@po`) |
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-106`, item B-141 do plano, sobre `39f2df0`: corte (2), (3), (4); (1) para a B-164; protótipo em cópia (+8 −2), 7 mutantes medidos, suíte 2714 (base + 0) | River (`@sm`) |

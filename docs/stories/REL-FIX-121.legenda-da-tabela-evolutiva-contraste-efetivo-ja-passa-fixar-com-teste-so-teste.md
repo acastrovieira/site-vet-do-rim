@@ -501,7 +501,7 @@ Refixado na reabertura do `@po`. Linha **B-169** de fechamento e linha nova **B-
 - [x] `@qa`: aplicar a regra de parada (sha256, M1 a M15, V1 a V5, V7, V8, V9, AC5, AC6) em cópia fora da árvore.
 - [x] `@po`: reabertura única depois do gate PASS (achados (a) e (b) do gate); diff fixado sobre `11c6add`, 21 mutantes e 9 formas válidas medidos, regra de parada do re-gate, linhas B-169 e B-188 refixadas.
 - [x] `@dev`: aplicar o diff da seção "Reabertura do `@po`" sobre `11c6add` (sem edição à mão), conferir `sha256sum` `a5073c81…7fd265` e numstat `27	8`; sem tocar `web/src`; gate do AC6; 1 iteração.
-- [ ] `@qa`: re-gate pela regra de parada da reabertura (sha256, M1 a M21, V1 a V5, V7, V8 a V11, AC5, AC6); achado low vira dado da B-188, sem nova reabertura.
+- [x] `@qa`: re-gate pela regra de parada da reabertura (sha256, M1 a M21, V1 a V5, V7, V8 a V11, AC5, AC6); achado low vira dado da B-188, sem nova reabertura.
 
 ## Dev Agent Record
 
@@ -586,6 +586,16 @@ Quinn (`@qa`), 2026-12-15, cabeça `3927918` (base `c0cd651`), iteração 0. **G
 - **Achado informativo (não FAIL, pela regra de parada):** passam no teste com contraste efetivo abaixo de 4,5:1 `opacity-60` no contêiner (2,51 claro / 2,95 escuro), `dark:opacity-50` (2,45 escuro) e `text-slate-400 text-white` no mesmo elemento (vence `.text-white`, 1,06); tamanhos válidos `text-[11px]/4` e `text-[.6875rem]` param com mensagem enganosa. Proposta de linha nova **B-188** no gate.
 - **Só navegador confirmaria:** a classe `dark` no `<html>`, a cor pintada, CSS injetado em tempo de execução, axe.
 
+### Re-gate (iteração 1, Quinn, 2026-12-15, cabeça `1d713ac`)
+
+**Gate: PASS** (mesmo arquivo de gate; decisão nova, iteração 0 preservada em `history`). Medido em cópia `git archive 1d713ac` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/qa2-b169/src`), script próprio `qa2-b169/tools/regate.py`.
+
+- **Regra de parada.** (1) `sha256sum` `a5073c81…7fd265`, 174 linhas; `git diff --numstat 11c6add HEAD -- web` só `27	8` do teste. (2) M1 a M21 morrem com as mensagens das tabelas do `@po` e do `@dev` (M1 a M8 com 1,39; 1,86; 2,68; 2,47; 2,47; 2,74; 2,68; 1,86); V1 a V5 e V8 a V11 passam 3/0; V7 para 1/2 com `sem cor de letra no componente para o modo light` / `dark`. (3) `npm test` 2758/2758 (base 2755 da iteração 0, + 3), "Piso de cobertura: OK."; `lint` 0; `typecheck` 0; `check:migrations` PASS (46).
+- **Achados anteriores resolvidos.** (a) `text-[11px]/4`, `text-[.6875rem]`, `text-[11px]/[14px]` e `text-[0.6875rem]/tight` passam. (b) `opacity-60`, `dark:opacity-50`, `opacity-60!`, `opacity-100`, `group-hover:opacity-50`, `style` com `opacity` e duas cores da mesma variante param com mensagem declarada.
+- **Comentário de cabeçalho.** Nenhuma frase falsa. Duas mais largas que o medido: "trocar o tamanho (também arbitrário…)" (`text-[length:11px]`, tamanho válido, para com "cor de letra em forma não prevista") e "opacidade no rótulo ou em volta dele" (`!opacity-60` e `[opacity:0.6]` no contêiner e `opacity-60` na página passam, 2,51:1 claro / 2,95:1 escuro).
+- **Busca curta (16 formas).** Também passam `dark:brightness-50` e `style` com `filter: brightness(0.5)` (1,94:1 no escuro, conta em sRGB, sem navegador) e `ilha-clara` no contêiner junto com tirar o `dark:` (2,74:1 no escuro; cabe na frase "token redefinido em seletor que não seja exatamente `.dark`"). Todas de severidade low (pouco plausíveis ou fora do componente): **dado da B-188**, sem nova reabertura. Nenhum achado medium ou acima.
+- **Não conferido:** navegador, axe, `next build`; espaço de cor do filtro `brightness()` no navegador; a base 2755 não foi refeita nesta iteração.
+
 ## File List
 
 - `docs/stories/REL-FIX-121.legenda-da-tabela-evolutiva-contraste-efetivo-ja-passa-fixar-com-teste-so-teste.md` (esta story)
@@ -602,3 +612,4 @@ Quinn (`@qa`), 2026-12-15, cabeça `3927918` (base `c0cd651`), iteração 0. **G
 | 2026-12-15 | `@qa` (Quinn) | Gate PASS pela regra de parada: sha256 conferido, M1 a M15 morrem, V1 a V5, V8, V9 passam, V7 para; 2758/2758 (base 2755), piso OK, lint e typecheck 0, migrations PASS; premissa refeita com script próprio (5,66 / 5,79 / 2,63); achado informativo de opacidade e conflito de cor proposto como B-188; status mantido InReview até o merge |
 | 2026-12-15 | `@po` (Pax) | Reabertura única depois do gate PASS, por decisão do orquestrador: achados (a) e (b) do gate medidos de novo com script próprio (cópia `git archive 468ebf5`; 2,51 / 2,95 / 2,45 / 1,06 conferem); diff fixado sobre `11c6add` (numstat `27	8`, 174 linhas, sha256 `a5073c81…7fd265`): tamanho arbitrário com entrelinha aceito (V10, V11), parada declarada para `opacity-*`/`style` com opacidade no caminho do rótulo (M16 a M19) e para duas cores de letra da mesma variante no mesmo elemento (M20, M21); contagem segue 2758; X8 (`html.dark`) e X10 (cartão na ficha) declarados na B-188; linhas B-169 e B-188 refixadas; AC4 a AC6 refeitos; regra de parada do re-gate; InReview → Ready |
 | 2026-12-15 | `@dev` (Dex) | Reabertura, 1 iteração: diff fixado aplicado por `git apply` sem edição à mão (sha256 `a5073c81…7fd265`, 174 linhas, numstat `27	8` sobre `11c6add` e `174	0` sobre `c0cd651` conferidos); M1 a M21 morrem, V1 a V5 e V8 a V11 passam, V7 para com a mensagem declarada (script próprio, fora da árvore); gate verde (2758/2758, piso OK, lint e typecheck 0, migrations PASS 46); AC4 a AC6 marcados; Ready → InReview |
+| 2026-12-15 | `@qa` (Quinn) | Re-gate (iteração 1) PASS pela regra de parada da reabertura: sha256 `a5073c81…7fd265` e numstat `27	8` conferidos; M1 a M21 morrem, V1 a V5 e V8 a V11 passam, V7 para com a mensagem declarada (script próprio, cópia `git archive 1d713ac`); 2758/2758, piso OK, lint e typecheck 0, migrations PASS 46; achados (a) e (b) resolvidos; busca curta de 16 formas com 6 achados low (opacidade por `!`/propriedade arbitrária/página, filtro de brilho, `ilha-clara`, `text-[length:…]`) registrados como dado da B-188; gate YAML com decisão nova e `closure_proposals` (B-169 e B-188 copiadas da story); status mantido InReview até o merge |

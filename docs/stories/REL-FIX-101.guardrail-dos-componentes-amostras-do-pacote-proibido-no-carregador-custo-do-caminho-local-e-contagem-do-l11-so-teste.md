@@ -493,6 +493,28 @@ Script dos mutantes: `/tmp/claude-0/s/944647417887/scratchpad/dev-b139/mut.py` (
 
 **Não conferido pelo `@dev`:** `npm test` em `6860232` sem o diff (o 2705 da base do `main` é do orquestrador); os três mutantes de `B-139` na base (M7b do `@sm`); plantio em `src/components/zz/`; CI (Node 22.18.0); CodeRabbit (só no WSL do dono).
 
+## QA Results
+
+**Gate: CONCERNS (não bloqueante, iteração 0, sem retorno ao `@dev`).** Quinn (`@qa`), 2026-12-15, cabeça `ffd5eec`, base `d7eba56`. Arquivo de gate: `docs/qa/gates/REL-FIX-101-guardrail-dos-componentes-amostras-do-pacote-proibido-no-carregador-custo-do-caminho-local-e-contagem-do-l11-so-teste.yml`.
+
+Medido pelo `@qa` (cópias `git archive` em `/tmp/claude-0/s/944647417887/scratchpad/qa-b139/`, Node v22.23.5; nada reaproveitado do `@dev`):
+
+| Checagem | Resultado |
+|---|---|
+| Escopo e texto | `git diff --numstat d7eba56 ffd5eec`: teste `16 8`, story `502 0`; `web/src`, `.github/`, `supabase/`, `.aiox-core/`, `.claude/` sem diff; SHA-256 do arquivo `0ca63693…` e do diff `b5723fa7…` iguais aos fixados; diff igual byte a byte ao bloco da story |
+| Nada afrouxou | 42 `test(` antes e depois, nomes e ordem iguais, 0 `skip`/`todo`/`only`; as 8 linhas removidas endurecem ou preservam; `AC4`: 17 dos 18 termos antigos seguem com mínimo 1 ou 2, `B-139` sai pela D1 (0 no arquivo) e entram `B-155` ≥ 2, `B-156` ≥ 1, `caminho local` ≥ 1; os 20 mínimos iguais à contagem do L11 |
+| Mutantes da tabela | cabeça: 11 de 11 mortos, 1/45 cada (M5a, M5b, M5c, M6a, M6b no `REL-FIX-088 AC1`; M6, M7a1, M7a2, M7b1, M7b2, M7c no `AC4`); base: 10 vivos, 0/45 (M5a a M5c, M6a, M6b, M7a1, M7a2 e as três ocorrências de `B-139`) |
+| Frases | F1 a F8 verdadeiras por execução: 259 de 259 fontes com exatamente um `LOADER_ARGUMENT_PROBLEM`; 0 de 259 no verificador de `39552e2`; por AST só a35 tem 2º argumento, sem o pacote; F2 e F3 dependem das linhas B-155 e B-156 no plano no mesmo PR |
+| Gate local (worktree) | `lint` 0, `typecheck` 0, `check:migrations` PASS (45), `npm test` 2680/2680 com "Piso de cobertura: OK." |
+| Suíte no `main` | `93c9e9f` sem mudança 2710/2710 e com o arquivo novo 2710/2710 (+ 0), "Piso de cobertura: OK." nos dois; nenhuma execução morreu com 137 |
+| Invisíveis | 0 (Cf, Zs fora de U+0020, CR) no teste e na story |
+
+Mutantes próprios: 12 mortos, Q2 equivalente, Q11 informativo; **vivos fora da tabela**: Q8 (texto cru no meio e na cauda do template) e Q9 (texto cru do literal de texto), 0/45 cada, não equivalentes (TEST-RF101-01). Sonda: o pacote por caminho de `node_modules` passa no guardrail (TS2307 hoje; igual na base; TEST-RF101-02); `String.raw` com escape é acusado sem ser o pacote em execução (OBS-RF101-01). Pela regra de parada da D5, nada disso devolve: vai para a linha nova **B-161** (texto no gate).
+
+Condições: rebase e CI com total = base do `main` + 0 (COND-RF101-01); linhas B-155 e B-156 no plano no mesmo PR (COND-RF101-02).
+
+Não conferido: CI e Node 22.18.0; plantio dos pontos (1) a (6) da story; protótipos de B-155 e B-156; CodeRabbit (só no WSL do dono).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -500,3 +522,4 @@ Script dos mutantes: `/tmp/claude-0/s/944647417887/scratchpad/dev-b139/mut.py` (
 | 2026-12-15 | 0.1 | Draft inicial (B-139): sete pontos reproduzidos, corte proposto ((5), (6) e (7) agora; (2) a (4) em B-155; (1) em B-156), texto aplicado em cópia (arquivo 45/45, suíte 2680/2680, 9 mutantes) | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validada pelo `@po`: GO 9/10; corte (5), (6), (7) agora, (2) a (4) na B-155, (1) na B-156; D1 a D5; diff exato (+16 −8, SHA-256 do diff `b5723fa7…`, do arquivo `0ca63693…`), F4 reescrita, M6a e M6b novos, regra de parada; Status Draft → Ready | Pax (`@po`) |
 | 2026-12-15 | 0.3 | Implementada: diff do `@po` aplicado (SHA-256 do arquivo `0ca63693…`), arquivo 42 testes, suíte 2680/2680 (base `d7eba56`) e 2705/2705 (`6860232` mais o diff), 11 de 11 mutantes mortos; Status Ready → InProgress → InReview | Dex (`@dev`) |
+| 2026-12-15 | 0.4 | Gate do `@qa`: CONCERNS, não bloqueante, iteração 0; 11 de 11 mutantes da tabela mortos; `main` `93c9e9f` 2710 → 2710; achados low na linha nova B-161 | Quinn (`@qa`) |

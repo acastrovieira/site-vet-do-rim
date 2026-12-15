@@ -1,6 +1,6 @@
 # REL-FIX-105 — Guardrail do `core-config.yaml` depois da `REL-FIX-095`: frases do cabeçalho para os 7 alvos, `[` com comentário, fecho com TAB e fecho em coluna sem bloco; limite do arquivo real e pendência nova declarados (só comentário)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **D-13** de `docs/plano-conclusao-2026-12.md:226` (linha que começa com `| D-13 |`), resíduos do gate da `REL-FIX-095` (D-09): `docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml` (veredito PASS na iteração 4; `issues:` QA-RF95-R1, TEST-RF95-02 e TEST-RF95-03 fechados, `closure_proposals.linha_d_13`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** 0,1 d (a do plano; mantida: só comentário, com a medida já feita nesta story).
@@ -180,12 +180,12 @@ Frases do cabeçalho de hoje mantidas sem reconferência pelo `@po`: "Segue sem 
 
 ## Tarefas (ordem TDD; aqui o "teste" é a conferência por execução)
 
-- [ ] T1. Refazer a grade das frases (apêndice) sobre a base e confirmar 740 formas, oráculo 0 divergências, 0 passaram, LF e CRLF iguais (vermelho esperado: nenhuma; a frase ainda não existe).
-- [ ] T2. Aplicar o diff fixado pelo `@po` (`git apply`, texto da seção Desenho) ao guardrail; conferir o sha256 `4eb01514...07f0` e o diff do código vazio.
-- [ ] T3. Refazer R6, R6a, R6b, R6c e a troca conjunta e confirmar 8/8 verde em cada (F6).
-- [ ] T4. Rodar `lint`, `typecheck`, `npm test` (2705, "Piso de cobertura: OK."), `check:migrations`, `guardrails-sem-import`.
-- [ ] T5. Varrer o arquivo e a story com Python (Unicode Cf, Zs fora do espaço comum e CR) antes do commit.
-- [ ] T6. Atualizar a File List e o Change Log; entregar ao `@qa`.
+- [x] T1. Refazer a grade das frases (apêndice) sobre a base e confirmar 740 formas, oráculo 0 divergências, 0 passaram, LF e CRLF iguais (vermelho esperado: nenhuma; a frase ainda não existe).
+- [x] T2. Aplicar o diff fixado pelo `@po` (`git apply`, texto da seção Desenho) ao guardrail; conferir o sha256 `4eb01514...07f0` e o diff do código vazio.
+- [x] T3. Refazer R6, R6a, R6b, R6c e a troca conjunta e confirmar 8/8 verde em cada (F6).
+- [x] T4. Rodar `lint`, `typecheck`, `npm test` (2705, "Piso de cobertura: OK."), `check:migrations`, `guardrails-sem-import`.
+- [x] T5. Varrer o arquivo e a story com Python (Unicode Cf, Zs fora do espaço comum e CR) antes do commit.
+- [x] T6. Atualizar a File List e o Change Log; entregar ao `@qa`.
 
 ## Riscos
 
@@ -230,7 +230,7 @@ Migrations não tocadas (1); tenancy, service role, cron (2 a 4) sem relação; 
 
 ## File List (prevista)
 
-- `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (modificado: só comentário, +17 -6 no protótipo).
+- `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (modificado: só comentário, +17 -6; diff do `@po` aplicado com `git apply`, sha256 `4eb015149a360255410a20be5166f6dd7c85fc330e4796d783ae32fb783d07f0`, 526 linhas).
 - `docs/stories/REL-FIX-105.guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.md` (esta story).
 - Depois do gate, fora da story: `docs/qa/gates/REL-FIX-105-*.yml` (`@qa`) e as linhas D-13 e D-19 do plano (orquestrador).
 
@@ -296,9 +296,22 @@ Extrair o `rejection` do arquivo, na cópia (nunca na árvore): `sed -n 1,172p` 
 
 Oráculo (coluna absoluta `c` do fecho; `col` = recuo da chave; TAB = 0; espaços e TAB = `col`): nível (`ide`, `configs`, `ideSync`, `targets`) com `c > col`: `core-config.yaml sem <bloco>`; alvo com `c > col`: `bloco ideSync.targets: alvo <nome> com valor na linha do nome`; `c == col`: `bloco <o de cima>: fora de "chave: valor" sem aspas: <linha do fecho>` (`(raiz)` para `ide` e `ideSync`, `ide` para `configs`, `ideSync` para `targets`, `ideSync.targets` para o alvo); `c == 0` e `col > 0`: `bloco (raiz): ...`; alvo com `c == 2`: `bloco ideSync: ...`; `c == 1` abaixo de `configs`: `bloco ide: recuo fora do nível: <fecho>`; `c == 1` abaixo de `targets` ou do alvo: `bloco ideSync: recuo fora do nível: ...`; `c == 3` abaixo do alvo: `bloco ideSync.targets: recuo fora do nível: ...`. Medido: 740 formas, 0 divergências, 0 passaram, LF igual a CRLF.
 
+## Registro do `@dev`
+
+Cópias `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/dev-d13/base`, de `e74bbb3`, e `.../dev-d13/new`, a mesma mais o guardrail com o diff), `node_modules` por link só nas cópias, Node v22.23.5.
+
+- T1: `_lib.ts` extraído da base pelas linhas do apêndice (sha256 igual ao do `@po`, `2b6aee65...13e1`); `_po1.ts` do `@po` rodado na cópia da base: 740 formas, 0 passaram, 0 divergências do oráculo, LF igual a CRLF, 128 com `recuo fora do nível`; com `{` e outro `{` dentro: 914, 0, 0, 160.
+- T2: diff sha256 `3710e19f...91f2cb` conferido; `git apply` sem erro; arquivo `4eb01514...07f0`, numstat 17 e 6, 526 linhas; texto a partir de `import assert` igual ao da base; TypeScript sem comentários (`createPrinter({ removeComments: true })`) `cbed6ce1...91d9` na base e no resultado.
+- T3: R6, R6a, R6b, R6c e os quatro juntos: 8 pass, 0 fail cada; controle R6d: 4 pass, 4 fail.
+- T4: arquivo 8 de 8 (mesmos 8 nomes); `guardrails-sem-import` 3 de 3; `npm run lint` 0; `npm run typecheck` 0; `npm run check:migrations` 0; `npm test` 2705 na base e 2705 com o diff (base + 0), 0 fail, "Piso de cobertura: OK." nos dois.
+- T5: varredura (Cf, Zs fora de U+0020, CR) no guardrail e nesta story: nada.
+- Não conferido pelo `@dev`: Node da CI (22.18.0), CI, E2E, CodeRabbit (CLI só no WSL do dono); números herdados (546, 334) e os da seção "Não conferido" do `@sm`.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft: medição de P1 a P13 em cópia da base `6860232`, corte proposto (A), protótipo do diff (17 e 6), 6 frases, regra de parada, textos das linhas D-13 e D-19, decisões D1 a D7 | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Texto do comentário fixado (F1 a F6, sem números de grade e sem frase de processo; D5 e D6), R6b, R6c e troca conjunta medidos, regra de parada com até 2 iterações, linhas D-13 e D-19 fixadas | Pax (`@po`) |
+| 2026-12-15 | 0.3.0 | Status: Ready → InProgress. Diff do `@po` aplicado ao guardrail (só comentário); T1 a T5 refeitos em cópia (ver "Registro do `@dev`") | Dex (`@dev`) |
+| 2026-12-15 | 0.4.0 | Status: InProgress → InReview. File List atualizada; entregue ao `@qa` | Dex (`@dev`) |

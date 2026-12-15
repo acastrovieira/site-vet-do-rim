@@ -488,6 +488,31 @@ Durante a rodada dos mutantes o ambiente avisou que o kernel matou um processo p
 - Rodada dos mutantes com menos de 4 workers depois do aviso de falta de memória.
 - Suíte inteira em `1a47fc4` (`main`) com o patch (só o `@po` mediu).
 
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-15, iteração 1. **Decisão: CONCERNS (não bloqueante; aprova com ressalva).** Gate: `docs/qa/gates/REL-FIX-125-contrato-503-de-cota-das-rotas-de-cadastro-e-de-inativar-em-teste-permanente-so-teste.yml`.
+
+Medido pelo `@qa` (worktree `94e330d` e cópias `git archive` em `/tmp/claude-0/s/944647417887/scratchpad/qa-b146.GzaJZk/`; Node v22.23.5; no máximo 2 processos em paralelo):
+
+| Item | Resultado |
+|---|---|
+| Arquivo de teste | SHA-256 `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`, 606 linhas, `cmp` igual à cópia do `@po`; diff igual ao patch fixado (SHA-256 `9e1cab8b…`) |
+| AC1 | numstat `26 0`; 20 nomes antigos iguais e na mesma ordem, o novo é a 8ª linha `^test(`; 0 `.skip(`/`.todo(`/`.only(` |
+| AC6 | `git diff --name-only 1617445`: o teste e a story; `web/src` sem diff; SHA-256 das quatro rotas iguais aos da "Validação do `@po`"; arquivo, rotas e dublê com o mesmo blob em `1617445` e `1a47fc4` |
+| AC7 | `lint` 0, `typecheck` 0, `npm test` 2809/2809 (0 fail, 0 skipped, 0 todo), "Piso de cobertura: OK.", `check:migrations` PASS (46) |
+| AC3 | Q8 e Q9 na suíte (um por vez): 2809 tests, 2808 pass, 1 fail, exit 1; só o teste novo falha |
+| Mutantes próprios | 80 (20 por rota: status, `ok`, `code`, texto, fallthrough para 429, fail-open, service role no ramo, gravação pelo service role, pelo cliente do usuário e em tabela, cota em dobro, escopo, campo a mais, e 4 formas válidas). Base 9 mortos; cabeça 64 de 64 formas erradas mortas; **morre na base e vive na cabeça: nenhum** |
+| Controle sem a lista das RPCs do usuário | gravação pelo cliente do usuário viva nas quatro rotas; escopo e cota em dobro vivos em três (em `POST /api/tutores` morrem pelo teste do sucesso): a frase "neste teste, só a lista exata acusa…" é verdadeira |
+| Comentário | as sete frases se sustentam por medida (ver `texto_exato.comentarios` do gate) |
+| Falso positivo | `Retry-After`, chaves em outra ordem e leitura do corpo antes da cota passam; nada válido reprovado fora da lista declarada |
+| AC8 | 0 invisível no teste e na story; dados sintéticos |
+
+**Regra de parada:** nenhum dos quatro motivos de FAIL. Achado low fora da união (TEST-RF125-01): trocar `privateApiJson` por `Response.json` no 503 (sem `Cache-Control: no-store`, `Expires`, `Pragma`) passa o arquivo nas quatro rotas, base e cabeça, e a suíte inteira (2809/2809). Vira a linha nova **B-198** (texto no gate, `closure_proposals.linha_b_198`), sem reabrir a story. `linha_b_146` do gate é cópia byte a byte de "Textos para o plano" (1 linha física, 7 barras, `{PR}`/`{merge}`/`{CI}`).
+
+**Condições:** COND-RF125-01 (rebase sobre o `main`, SHA-256 do arquivo, CI com base do `main` + 1); COND-RF125-02 (B-146 e B-198 no plano no mesmo PR).
+
+**Não conferido pelo `@qa`:** CI e Node 22.18.0; suíte em `1a47fc4` com o patch e suíte da base (números do `@po`); os 39 mutantes pelo roteiro do `@po`/`@dev` (o `@qa` usou só os 80 próprios, das mesmas classes); validação inteira antes da cota; telemetria; CodeRabbit (só WSL do dono); diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora da missão). Status fica InReview; o Done é do orquestrador depois do merge. O checkbox da tarefa do `@qa` em "Tarefas" não foi marcado (o `@qa` só edita QA Results e Change Log).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -495,3 +520,4 @@ Durante a rodada dos mutantes o ambiente avisou que o kernel matou um processo p
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-125`, item B-146 do plano, sobre `1617445`: medidas refeitas (suíte 2808; arquivo 20 testes; Q8 e Q9 ainda vivos, cada um na suíte inteira), cinco protótipos medidos (P1 +23 −0, suíte 2809), 29 mutantes, decisões D1 a D7 sem escolha, linhas B-146, B-198 e B-199 propostas | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D1 teste novo; D2 `deepEqual` do corpo; D3 `p_scope` dentro; D4 lista exata das RPCs do usuário; D5 quarta rota dentro; D6 patch fixado (+26 −0; arquivo final SHA-256 `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`); D7 0,1 d. Título, ACs, Tarefas e "Textos para o plano" reescritos; 39 mutantes; suíte 2809 | Pax (`@po`) |
 | 2026-12-15 | 0.3.0 | Implementada — Status: Ready → InReview. Patch fixado aplicado com `git apply` (patch e arquivo final com os SHA-256 do `@po`; numstat `26 0`; 606 linhas; 21/21); 39 mutantes refeitos por roteiro próprio (base 8, cabeça 38, nenhum que morre na base vive na cabeça); Q8 e Q9 na suíte 2808 de 2809; gate da raiz verde (suíte 2809/2809); Dev Agent Record e File List | Dex (`@dev`) |
+| 2026-12-15 | 0.4.0 | QA gate CONCERNS (não bloqueante), iteração 1: SHA-256, numstat `26 0`, 21 testes, suíte 2809/2809 e gate da raiz medidos pelo `@qa`; Q8 e Q9 na suíte 2808 de 2809; 80 mutantes próprios (64 de 64 formas erradas mortas na cabeça, nenhum que morre na base vive na cabeça); achado low TEST-RF125-01 (503 sem cabeçalhos privados passa a suíte) vira B-198 proposta; status segue InReview | Quinn (`@qa`) |

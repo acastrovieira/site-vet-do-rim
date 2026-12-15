@@ -378,6 +378,34 @@ Cópia `git archive` de `961498c` em `.../scratchpad/dev-b144/x`, `web/node_modu
 
 Não conferido pelo `@dev`: CI, Node 22.18.0 do CI, `check:predeploy`, CodeRabbit (CLI só no WSL do dono), a suíte sobre o `main` de hoje e como o runner do GitHub Actions lê as formas.
 
+## QA Results
+
+**Gate do `@qa` (Quinn, 2026-12-15): FAIL, iteração 1 de 1 pedida** (regra de parada do `@po`, item 3: frase falsa por execução). Gate: `docs/qa/gates/REL-FIX-102-guardrails-de-workflow-fixam-falso-positivo-da-chave-em-outra-grafia-e-lista-aninhada-de-tres-niveis-so-teste.yml`. Base `6860232`, cabeça `9a5a977`; medido em cópias `git archive` em `.../scratchpad/qa-b144/` (Node v22.23.5, `yaml` 2.9.0, PyYAML 6.0.3 com libyaml).
+
+| Medida | Resultado |
+|---|---|
+| Escopo | `numstat` 13 0 no arquivo de teste e 387 0 na story; `web/src`, `.github/`, `supabase/`, `.aiox-core/`, `.claude/` sem diff |
+| SHA-256 | `06fa9fb800ed103042d671a267fdb494df8085918173a56539b8aff71a6ce141`, igual ao fixado |
+| Texto | linhas 857 a 866 iguais ao bloco "Texto exato do comentário"; as três fontes letra a letra (`:2983`, `:3005`, `:3006`); 0 invisível no arquivo e na story |
+| Arquivo isolado | base 745/745; cabeça 748/748 |
+| Suíte sobre `93c9e9f` | 2710/2710 sem o arquivo novo e 2713/2713 com ele (+3), "Piso de cobertura: OK.", `exit 0`; `lint` 0; `typecheck` 0; `check:migrations` PASS (45) |
+| Mutantes da tabela | MC, MD, M2 vivos na base (0/745) e mortos com as fontes (1/748 cada, nomes previstos); M1 4/745 e 5/748; M3 vivo |
+| Declarados (B-154) | último pedaço e aspa de fechamento independente: 0/745 e 0/748 |
+| Próprios do `@qa` | M4 `{0,4}` vivo; MC2 (linha duas abaixo de `env:`) vivo em 748/748; Q7 morto só pela fonte nova; Q1, Q2, Q15 mortos já na base; MD3 morto |
+| F1 a F9 | F1 a F4 e F6 a F9 verdadeiras por execução; **F5 falsa** |
+
+**Achado que devolve (FIX-RF102-01, low, bloqueante pela regra):** a linha 863 diz que a mensagem do teste `REL-FIX-086 (AC7)` começa por "chave de input" nas duas formas; com cada forma no fim do `ci.yml` de uma cópia, a mensagem começa por `.github/workflows/ci.yml:702: NODE-VERSION: 22 (chave "NODE-VERSION")` (e `ci.yml:701: Persist-Credentials ficam (chave "Persist-Credentials")`), e "chave de input" abre a segunda linha (`assertNoCaseKeys`, `:2744-2748`). **Troca exata (só a palavra):** na linha 863, "começa por" vira "traz":
+
+```text
+//     mensagem do teste REL-FIX-086 (AC7) traz "chave de input" também nelas (D7 da REL-FIX-092). Outra forma sem
+```
+
+Medido na cópia `qa-b144/fix`: SHA-256 `c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f`; contra `6860232` 13 `+` e 0 `-`; 748/748; `eslint` do arquivo 0; MC, MD e M2 1 vermelho cada. O `@dev` cola a linha, atualiza a mesma palavra no bloco "Texto exato do comentário" e o SHA-256 da File List.
+
+**Sem iteração:** OBS-RF102-01 (os "Comprimentos" do bloco são bytes UTF-8, não caracteres); INFO-RF102-01 (MC2 e `{0,4}` vivos, acrescentados à linha B-154 do gate).
+
+**Não conferido:** CI e Node 22.18.0; o runner do GitHub Actions; `npm test` na cabeça sobre `6860232` (vale a medida sobre `93c9e9f`); pontos (1) a (4) da B-153 e da B-154 (não remedidos); `check:predeploy`; CodeRabbit.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -385,3 +413,4 @@ Não conferido pelo `@dev`: CI, Node 22.18.0 do CI, `check:predeploy`, CodeRabbi
 | 2026-12-15 | 0.1 | Draft inicial (B-144): oito pontos reproduzidos ou declarados; corte (7) e (8) agora, (1)-(3) para a B-153 e (4)-(6) para a B-154; MC, MD e M2 vivos em 745/745 e mortos em 748/748; textos propostos para o plano | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Números do `@sm` refeitos por execução (745/745, 748/748, MC/MD/M2 vivos e mortos, suíte 2705 → 2708); "600/745" reproduzido; D1 a D6 decididas; texto do comentário reescrito (D6); regra de parada; AC4 e AC5 ajustados ("base + 3"); corrigidos `:2533-2548` e os códigos de erro do ponto (2); textos do plano do `@po` (B-144, B-153, B-154); fecho da B-140 = texto da `REL-FIX-100` | Pax (`@po`) |
 | 2026-12-15 | 0.3 | Implementada (Ready → InProgress → InReview): 3 fontes em `SOURCES_092` e 10 linhas de comentário após `:856`; `numstat` 13/0; SHA-256 `06fa9fb8…ce141`; arquivo 748/748; suíte 2705 → 2708; MC, MD e M2 vivos na base e mortos com as fontes (1 vermelho cada); M1 morto (5); M3 vivo (B-154) | Dex (`@dev`) |
+| 2026-12-15 | 0.4 | Gate do `@qa`: FAIL, iteração 1 de 1 pedida só pela frase F5 (linha 863, "começa por" vira "traz"; SHA-256 esperado `c429c7fe…ab00f`); resto confere (13/0, 745 → 748, 2710 → 2713 sobre `93c9e9f`, MC, MD e M2 mortos) | Quinn (`@qa`) |

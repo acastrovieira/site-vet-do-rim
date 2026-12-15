@@ -218,3 +218,20 @@ closure_proposals:
     | B-151 | Revisão local do laudo, ponto (3) da B-125 (TEST-RF81-02, low), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: folha de estilo por caminho indireto passa em tudo; medido pelo `@po` da `REL-FIX-099` em cópia de `d7eba56`: `createElement('style', null, '[role=alert]{display:none}')` irmão do alerta, com `createElement` importado de `react` (`tsc` 0, `eslint` 0, 0 de 32); tag dinâmica com o literal `'style'` e `dangerouslySetInnerHTML` por atributo espalhado (0 de 32, medido pelo `@sm`). Reprovar atributo espalhado, `createElement` e `cloneElement` e os literais `'style'` e `'link'` no componente (0 hoje), com custo declarado (`{...props}` em qualquer elemento reprova), ou só os três últimos, ou declarar; tag montada sem o literal segue sem prova. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | testes que falham com as três formas, aplicadas ao fonte real pela AST, pelo verificador, e passam no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
   linha_b_157: |-
     | B-157 | Revisão local do laudo depois da `REL-FIX-099` (B-125), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-099-revisao-local-guardrail-onclick-return-de-saved-agregador-e-mensagem-do-disabled-so-teste.yml`), medidos em cópia `git archive` de `b57841d` (arquivo 36/36). (1) TEST-RF99-01: o `REL-FIX-099 AC1` não distingue a igualdade exata de `retryClickProblems` de um teste por sufixo; trocar `RETRY_CLICKS.includes(flat(expression))` por "termina com a forma sem o `()=>`" deixa o arquivo 0/36; testemunha `onClick={() => length > 0 && void extract()}` no componente (`tsc` 0, `eslint` 0): na cabeça cai `099 AC1` pelo verificador; com o mutante, só `081 AC1` a `AC4`, pela montagem (botão sem efeito passa no verificador). (2) OBS-RF99-01: `onClick={() => extract()}` e `onClick={async () => { await extract() }}` (`tsc` 0, `eslint` 0, edições legítimas plausíveis) reprovam por `RETRY_CLICKS` (6/36 cada, `099 AC1` pelo verificador, com a mensagem que manda ampliar a lista), mas o custo declarado no cabeçalho da `REL-FIX-099` nomeia só o handler nomeado; declarar ou ampliar a lista, decisão do `@po`. (3) OBS-RF99-02: o rótulo `${label}, três verificadores` do laço de 300 caracteres do `REL-FIX-081 AC4` roda `rf81Problems`, que agora agrega quatro; ajustar o rótulo quando o arquivo for tocado (a decisão 8 da `REL-FIX-099` deixou os textos antigos como estão; nenhum fica falso). Hoje 0 ocorrência; o componente real passa. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,05 d (palpite, não medido) | amostra de texto antes de `void extract()` no `onClick` (`length > 0 && void extract()`) reprovada pelo verificador no `REL-FIX-099 AC1`, e o mutante por sufixo morre; as duas formas sem `void` e com `await` declaradas no cabeçalho ou aceitas com amostra; o rótulo do laço diz quantos verificadores roda; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 172
+  merge: 'd8cdd8e'
+  ci: >-
+    CI do PR run `49528283111` (cabeça `3e3942f`), tentativa 1: 11 jobs success e 1 skipped, 2714 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49529937229` (`d8cdd8e`), tentativa 1, 11 jobs success e 1 skipped, 2714
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8565757810` success
+  achados: >-
+    Gate CONCERNS sem devolução. Total do CI do PR = base do main (2710 em 93c9e9f) + 4. Story Done; linha B-125
+    do plano fechada nos pontos (1), (2), (5) e (7); sobras nas linhas B-149, B-150, B-151 e B-157. O mesmo PR
+    levou o registro de pós-merge dos PRs #170 e #171, a story REL-FIX-100 cancelada e o runbook OPS-003 gravado
+    por outra sessão.

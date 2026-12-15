@@ -1,0 +1,160 @@
+schema: 1
+storyId: REL-FIX-103
+story: 'REL-FIX-103'
+title: 'Redação do bloco da REL-FIX-091 e do JSDoc de FORMATOS_NAO_LISTA: "uma dessas chaves de método" e "os 36 métodos com chave de texto, fora constructor, toString e toLocaleString" (só comentário, item B-143)'
+verdict: PASS
+gate: PASS
+decision_for_orchestrator: >-
+  APPROVED, sem iteração. Nenhum item da regra de parada do @po (D4) acionado: SHA-256 e numstat iguais aos fixados,
+  só as quatro linhas de comentário mudam, F1, F2 e F3 verdadeiras por execução, contagem base + 0 sobre o main atual
+  (2710 → 2710), lint, typecheck e test verdes. Nenhuma linha nova (B-160 segue livre). Libera o PR depois do rebase e
+  do CI (COND-RF103-01).
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T11:30:41Z'
+base: 6860232
+head: 059b87a
+branch: 'local/b143 (worktree wt-b143; sem push, sem PR)'
+commits_reviewed: >-
+  7f0f646 (Draft do @sm), 876e6e2 (validação do @po, GO 8/10), 8affe3c (arquivo), 059b87a (story InReview). Cadeia
+  linear sobre 6860232.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Nenhum comando npm rodado no worktree (sem link de node_modules nele); só git e leitura.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b143/: ed = 059b87a; mut e mut2 = 059b87a para
+    mutantes; mainbase = 93c9e9f (main atual); main = 93c9e9f com o arquivo de 059b87a copiado por cima
+    (diff contra 93c9e9f: só :30, :50-51, :64; o arquivo não mudou entre 6860232 e 93c9e9f). web/node_modules por link
+    só nas cópias; Node v22.23.5. Harnesses qa-b143/fatos.mts, f4647.mts, sweep.py e vizinhas.py (troca de texto com
+    assert de casamento único; consumidores lab-evolucao-items-nao-lista.test.ts e api-handlers-lab.test.ts, 105
+    testes); logs sweep.log, vizinhas.log, main-test.log, mainbase-test.log, ed-test.log, main-lint.log, main-tc.log.
+
+diff_scope: >-
+  git diff --numstat 6860232 059b87a: web/tests/unit/support/laudo-items-nao-lista.ts 4 4 e a story 296 0. web/src,
+  .github/, supabase/, .aiox-core/ e .claude/ sem diff. As 8 linhas trocadas do arquivo começam todas com // ou *
+  (nenhuma linha fora de comentário no diff).
+
+texto_exato:
+  sha256_arquivo: 'dd88e2860bc652b8c537f32abf38d2631cf7cbb7863b5f140d6d4d63054d1645 no worktree: igual ao fixado.'
+  diff: 'git diff 6860232 HEAD do arquivo lido inteiro: as quatro linhas são F1 (:30), F2 (:50, :51) e F3 (:64) da seção "Texto fixado pelo @po", caractere a caractere; nada mais muda.'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no arquivo, 0 na story. Não-ASCII do arquivo: acentos, µ, — e … (já existentes).'
+
+fatos_medidos:
+  array_prototype: >-
+    Node v22.23.5: Object.getOwnPropertyNames(Array.prototype) = 40 chaves de texto, 39 funções; a única não função é
+    length. Chaves simbólicas: Symbol.iterator (função, === Array.prototype.values) e Symbol.unscopables (objeto).
+  entradas: >-
+    "items com chaves de métodos de lista" 27 chaves, "items com chaves de métodos que alteram a lista" 9
+    (copyWithin, fill, pop, push, reverse, shift, sort, splice, unshift); união 36, todas funções próprias de
+    Array.prototype; "items com todas as chaves de métodos de lista" = a união; "items parecido com lista e com todas
+    as chaves" = as 36 mais 0 e length. Todos os valores das chaves de método são 'x'. Nenhuma entrada tem chave
+    simbólica.
+  fora_das_36: >-
+    length, constructor, toLocaleString, toString. Object.hasOwn(Object.prototype, k): constructor true,
+    toLocaleString true, toString true, length false. As funções de Array.prototype com nome em Object.prototype são
+    exatamente essas três.
+
+frases_que_vao_para_o_main:
+  F1_linha_30: >-
+    "Reescritas que guardam pela presença de uma dessas chaves de método ... e emprestam o método de Array.prototype
+    ... leem esse item como lista ... e não passam em silêncio": verdadeira. Varredura das 36 (guarda
+    items?.['k'] + Array.prototype.find.call / Array.prototype.map.call): 72 de 72 mortas, tabela 2/105 e exportação
+    1/105 em cada; controle 0/105.
+  F2_linhas_50_51: >-
+    "cobrem os 36 métodos de Array.prototype com chave de texto, fora constructor, toString e toLocaleString (que
+    Object.prototype já tem)": verdadeira (39 funções de texto menos as três = 36 = união das duas entradas; as três
+    em Object.prototype). length fica fora por não ser método.
+  F3_linha_64: >-
+    "para que uma leitura que guarde pela presença de uma dessas chaves de método e empreste o método de
+    Array.prototype leia esse item como lista": verdadeira, mesma varredura do F1 (72 mortas).
+  declarados_vivos_nao_achado: >-
+    Guarda por Symbol.iterator e por Symbol.unscopables com empréstimo: 0/105 tabela e 0/105 exportação (vivas);
+    com método lido de items (tabela): 0/105 cada (vivas). Fora de F1, F2 e F3 ("dessas", "com chave de texto");
+    declarados na story (D1, regra de parada): não são achado.
+  guardas_fora_das_36: 'constructor, toString, toLocaleString, length com empréstimo: mortas, tabela 3/105 e exportação 1/105 (iguais à story).'
+  vizinhas:
+    linhas_11_14: >-
+      Verdadeira. Reescritas com método lido de items: items.find(...) sem guarda 28/105; items?.forEach?.(...)
+      8/105; items?.sort?.() na exportação 1/105; 'find' in items 10/105; items?.push ? items.map 1/105; guarda por
+      cada uma das 36 chaves + items.find?.(...) lido de items (tabela): 36 de 36 mortas (6 a 10/105). "deles" são os
+      métodos das entradas (as 36 de texto); a guarda simbólica com método lido de items (viva) fica fora.
+    linhas_34_36: >-
+      Verdadeira. typeof items?.find === 'function' + empréstimo (tabela) 0/105 e typeof items?.map === 'function' +
+      empréstimo (exportação) 0/105: a entrada não pega essa guarda, como a frase diz.
+    linhas_46_47: >-
+      Verdadeira no parágrafo. Sozinha ("uma chave para cada método de Array.prototype que não altera a lista") deixa de
+      fora constructor, toLocaleString e toString (30 funções que não alteram, entrada com 27, nenhuma sobrando);
+      a restrição vem no mesmo parágrafo, :49-51, que depois de F2 nomeia exatamente essas três. Ver INFO-RF103-01.
+  resultado: 'Nenhuma frase falsa como escrita.'
+
+gates_run_by_qa:
+  test_main_com_arquivo: 'cópia de 93c9e9f com o arquivo novo: tests 2710, pass 2710, fail 0, skipped 0, todo 0, cancelled 0; "Piso de cobertura: OK."; exit 0.'
+  test_main_base: 'cópia de 93c9e9f sem mudança: tests 2710, pass 2710, fail 0; "Piso de cobertura: OK." (base + 0).'
+  test_cabeca: 'cópia de 059b87a: tests 2705, pass 2705, fail 0; "Piso de cobertura: OK.".'
+  lint: 'cópia main com o arquivo: exit 0.'
+  typecheck: 'cópia main com o arquivo: exit 0.'
+  check_migrations: 'cópia main com o arquivo: "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  exit_137: 'Nenhum.'
+
+ac_trace:
+  AC1: 'OK. :30 = F1; o resto do bloco :27-36 igual à base.'
+  AC2: 'OK. :50-51 = F2 e :64 = F3; o resto do JSDoc igual.'
+  AC3: 'OK. Só comentário, numstat 4 4, SHA-256 igual; consumidores, web/src, .github/, supabase/, .aiox-core/ sem diff.'
+  AC4: 'OK. 2710 → 2710 sobre 93c9e9f, 0 falhas, piso OK; consumidores 105/105 (controle); sem skip/todo/only no diff; lint, typecheck, check:migrations verdes; guardrails-sem-import dentro da suíte verde.'
+  AC5: 'OK. 0 invisível no arquivo e na story; dados sintéticos.'
+  AC6: 'OK. Fatos de F1, F2 e F3 refeitos por execução (acima).'
+
+seven_checks:
+  1_codigo: 'OK. Só comentário de teste; web/src sem diff.'
+  2_testes: 'OK. Sem teste novo; 72 de 72 mortas na varredura; 4 de texto fora das 36 mortas; 4 simbólicas vivas, declaradas.'
+  3_acs: 'OK. AC1 a AC6.'
+  4_regressao: 'OK. 2710 → 2710, 0 fail.'
+  5_desempenho: 'N/A (só comentário).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo.'
+  7_documentacao: 'OK. Story com Dev Agent Record e File List.'
+
+issues:
+  - id: INFO-RF103-01
+    severity: info
+    category: docs
+    owner: 'nenhum (sem linha nova)'
+    blocking: false
+    finding: >-
+      :46-47, linha não tocada: "uma chave para cada método de Array.prototype que não altera a lista" deixa de fora
+      constructor, toLocaleString e toString se lida sozinha (30 funções que não alteram, 27 chaves). Não é falsa: a
+      frase seguinte do mesmo parágrafo (:49-51, F2) nomeia exatamente essas três como fora. O @po leu igual (D1).
+    recommendation: 'Nenhuma ação; se o arquivo for tocado de novo, pode virar "cada método ... que não altera a lista, fora os três abaixo".'
+
+conditions:
+  - id: COND-RF103-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento (hoje 93c9e9f; o arquivo não mudou desde 6860232) e conferir o SHA-256 do
+      arquivo; CI do PR verde com total = base do main no momento + 0 e "Piso de cobertura: OK."; só o arquivo, a
+      story e este gate no PR.
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'Mutantes medidos só nos dois consumidores (105), não pela suíte inteira; tsc e eslint dos mutantes não rodados.'
+  - 'npm test da base 6860232: não refeito (medido 2710 na base 93c9e9f e 2705 na cabeça 059b87a).'
+  - 'Linha 2 da tabela "Reprodução" da story (14 valores JSON, 0 diferenças): não reproduzida; não sustenta frase do arquivo.'
+  - 'lint e typecheck na cabeça 059b87a em si: rodados só na cópia do main com o arquivo (mesmo arquivo).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b143 (COND-RF103-01).'
+  - 'Orquestrador: no fechamento, linha B-143 com closure_proposals.linha_b_143. Nenhuma linha nova.'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_143 = a da story ("Texto proposto para o
+    plano") com o veredito do gate e os números do @qa; marcadores {PR}, {merge} e {CI}. 6 colunas, 7 barras, uma
+    linha física (conferido por script). B-160 não aberta.
+  linha_b_143: |-
+    | B-143 | **Concluída** ({PR}, `{merge}`; {CI}) (story `REL-FIX-103`, GO 8/10 do `@po`; gate do `@qa` PASS, sem iteração, `docs/qa/gates/REL-FIX-103-redacao-do-bloco-da-rel-fix-091-e-do-jsdoc-da-lista-chave-simbolica-e-constructor-so-comentario.yml`): só redação em `web/tests/unit/support/laudo-items-nao-lista.ts`, 4 linhas de comentário (numstat `4 4`, SHA-256 conferido): no bloco da `REL-FIX-091` (`:30`) e no JSDoc da última entrada (`:64`), "uma dessas chaves de método" (as 36); no JSDoc da lista (`:50-51`), "os 36 métodos de `Array.prototype` com chave de texto, fora `constructor`, `toString` e `toLocaleString` (que `Object.prototype` já tem)"; medido pelo `@qa` em Node v22.23.5: 40 chaves de texto em `Array.prototype` (39 funções e `length`), 72 guardas por chave de texto mortas nos consumidores, guardas por `Symbol.iterator` e `Symbol.unscopables` vivas (não declaradas, fora das frases); base + 0 (2710 → 2710 sobre `93c9e9f`, "Piso de cobertura: OK."), `lint` e `typecheck` 0; AC9 da `REL-FIX-091` (DOC-RF91-01) fica só no gate (story Done), sem linha nova. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-131 | 0,05 d | os comentários dizem só o que a fixture garante; nenhuma entrada nem teste muda (base + 0); `lint`, `typecheck` e `test` verdes |

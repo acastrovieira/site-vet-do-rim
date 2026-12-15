@@ -1,6 +1,6 @@
 # REL-FIX-101 — Guardrail dos componentes depois da `REL-FIX-088`: três amostras que faltavam (template com escape, 2º argumento, chamada opcional), o custo do caminho local fixado e declarado, e o `AC4` que conta cada trecho do L11 (só teste)
 
-**Status:** InReview
+**Status:** Done (2026-12-15; PR #173, `39f2df0`)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-139** de `docs/plano-conclusao-2026-12.md:189` (linha que começa com `| B-139 |`): quatro formas que passam e três pendências low do gate da `REL-FIX-088` (`docs/qa/gates/REL-FIX-088-guardrail-dos-componentes-pacote-proibido-dentro-de-expressao-no-argumento-do-carregador-so-teste.yml`): `TEST-RF88-01`, `TEST-RF88-02` e `TEST-RF88-03`.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido; vale para o corte proposto em "Tamanho").
@@ -523,3 +523,4 @@ Não conferido: CI e Node 22.18.0; plantio dos pontos (1) a (6) da story; protó
 | 2026-12-15 | 0.2 | Validada pelo `@po`: GO 9/10; corte (5), (6), (7) agora, (2) a (4) na B-155, (1) na B-156; D1 a D5; diff exato (+16 −8, SHA-256 do diff `b5723fa7…`, do arquivo `0ca63693…`), F4 reescrita, M6a e M6b novos, regra de parada; Status Draft → Ready | Pax (`@po`) |
 | 2026-12-15 | 0.3 | Implementada: diff do `@po` aplicado (SHA-256 do arquivo `0ca63693…`), arquivo 42 testes, suíte 2680/2680 (base `d7eba56`) e 2705/2705 (`6860232` mais o diff), 11 de 11 mutantes mortos; Status Ready → InProgress → InReview | Dex (`@dev`) |
 | 2026-12-15 | 0.4 | Gate do `@qa`: CONCERNS, não bloqueante, iteração 0; 11 de 11 mutantes da tabela mortos; `main` `93c9e9f` 2710 → 2710; achados low na linha nova B-161 | Quinn (`@qa`) |
+| 2026-12-15 | 0.5 | Status: InReview → Done. PR #173 mesclado (`39f2df0`); CI do PR run `49531706431` (cabeça `53b4f99`), tentativa 1: 11 jobs success e 1 skipped, 2714 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; CI do `main`, run `49533421792` (`39f2df0`), tentativa 1, 11 jobs success e 1 skipped, 2714 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; deployment de Production `8566214284` success. Total do CI do PR = base do `main` (2714) + 0. Sobras do gate nas linhas B-155, B-156 e B-161 do plano | Orquestrador |

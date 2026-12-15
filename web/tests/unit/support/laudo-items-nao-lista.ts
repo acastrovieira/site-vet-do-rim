@@ -27,7 +27,7 @@
 // Story REL-FIX-091 (B-131): acrescenta `items parecido com lista e com todas as chaves de
 // métodos de lista`: as 36 chaves de `Array.prototype` (todas `'x'`) mais `length: 1` e o
 // índice `0` com a creatinina de `items parecido com lista`. Reescritas que guardam pela
-// presença de uma chave de método (`items?.find ?`, `'push' in items`, `items?.filter ?`) e
+// presença de uma dessas chaves de método (`items?.find ?`, `'push' in items`, `items?.filter ?`) e
 // emprestam o método de `Array.prototype` em vez de lê-lo de `items`
 // (`Array.prototype.find.call(items, …)`, `Array.prototype.map.call(items, …)`) leem esse
 // item como lista (evidência local na tabela, unidade `µmol/L` na linha do CSV da
@@ -47,8 +47,8 @@ export const SEM_EXTRACAO_LOCAL = Symbol('sem-extracao-local')
  * de `Array.prototype` que não altera a lista, e a entrada `items com chaves de
  * métodos que alteram a lista`, uma para cada método que altera (`copyWithin`,
  * `fill`, `pop`, `push`, `reverse`, `shift`, `sort`, `splice`, `unshift`). Juntas,
- * cobrem todos os métodos de `Array.prototype` fora `toString` e `toLocaleString`
- * (que `Object.prototype` já tem); todas as chaves têm valor `'x'` (verdadeiro e
+ * cobrem os 36 métodos de `Array.prototype` com chave de texto, fora `constructor`,
+ * `toString` e `toLocaleString` (que `Object.prototype` já tem); todas as chaves têm valor `'x'` (verdadeiro e
  * não chamável). Método novo de `Array.prototype` entra à mão na entrada da sua família
  * e nas entradas `items com todas as chaves de métodos de lista`, que repete as 36 num
  * objeto só (reescrita que exige chaves das duas famílias ao mesmo tempo), e `items
@@ -61,7 +61,7 @@ export const SEM_EXTRACAO_LOCAL = Symbol('sem-extracao-local')
  * que embrulhe `items` numa lista e procure nela a creatinina a use como evidência local.
  * A entrada `items parecido com lista e com todas as chaves de métodos de lista` repete
  * essa creatinina no índice `0` de um objeto com `length: 1` e as 36 chaves, para que uma
- * leitura que guarde pela presença de uma chave de método e empreste o método de
+ * leitura que guarde pela presença de uma dessas chaves de método e empreste o método de
  * `Array.prototype` leia esse item como lista.
  * A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem
  * evidência local".

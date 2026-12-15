@@ -1,6 +1,6 @@
 # REL-FIX-112 — Tabela evolutiva da ficha do paciente: quatro casos da marca "sem unidade" sem teste depois da REL-FIX-109 (só teste)
 
-**Status:** Ready (2026-12-15, `@po`: GO 9/10; Draft do `@sm` em `c0ab97c`)
+**Status:** InReview (2026-12-15, `@dev`: teste em `35be13f`; Ready do `@po` em `7c4efea`, GO 9/10; Draft do `@sm` em `c0ab97c`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-171** de `docs/plano-conclusao-2026-12.md:220` (linha que começa com `| B-171 |`); achado low **TEST-RF109-01** do gate do `@qa` da `REL-FIX-109` (`docs/qa/gates/REL-FIX-109-tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.yml`, achados `issues` e `mutantes`: Q1, Q2, Q3 e Q11 vivos).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano; palpite, não medido)
@@ -76,11 +76,11 @@ Lista **fechada** (`@po`): Q1, Q2, Q3, Q11 e QCOL. Cada um, sozinho, derruba **s
 
 ## Tarefas (ordem TDD)
 
-- [ ] `@dev`: ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story; conferir a base (`npm test`, contagem).
-- [ ] Escrever `web/tests/unit/lab-evolucao-valor-sem-unidade-bordas.test.ts` (AC1 a AC4). Não há vermelho contra o componente de hoje: ele já faz certo; o vermelho é o mutante (AC5).
-- [ ] Mutantes Q1, Q2, Q3, Q11 e QCOL, cada um sozinho em cópia `git archive`; registrar `falhou/total`.
-- [ ] Rodar o gate da raiz (AC8); conferir `git diff --stat`: teste novo e a story.
-- [ ] Marcar as caixas, File List real, Dev Agent Record e Change Log.
+- [x] `@dev`: ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story; conferir a base (`npm test`, contagem).
+- [x] Escrever `web/tests/unit/lab-evolucao-valor-sem-unidade-bordas.test.ts` (AC1 a AC4). Não há vermelho contra o componente de hoje: ele já faz certo; o vermelho é o mutante (AC5).
+- [x] Mutantes Q1, Q2, Q3, Q11 e QCOL, cada um sozinho em cópia `git archive`; registrar `falhou/total`.
+- [x] Rodar o gate da raiz (AC8); conferir `git diff --stat`: teste novo e a story.
+- [x] Marcar as caixas, File List real, Dev Agent Record e Change Log.
 
 ## Teste (proposta do `@sm`)
 
@@ -140,6 +140,13 @@ Migrations intocadas; tenancy e service role fora do alcance; nenhum valor clín
 | `docs/stories/REL-FIX-112.tabela-evolutiva-quatro-casos-sem-teste-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
 Nenhum arquivo de `web/src`, suporte de teste, teste existente, exportação, `.github/`, `supabase/` nem `.aiox-core/`.
+
+## File List (real, `@dev`)
+
+| Arquivo | Mudança | Commit |
+|---|---|---|
+| `web/tests/unit/lab-evolucao-valor-sem-unidade-bordas.test.ts` | novo, 145 linhas, 4 testes (AC1 a AC4); `git show --numstat`: `145 0` | `35be13f` |
+| `docs/stories/REL-FIX-112.tabela-evolutiva-quatro-casos-sem-teste-so-teste.md` | Status, caixas, esta File List e o Dev Agent Record | commit `docs(story)` seguinte |
 
 ## Critério de pronto
 
@@ -397,6 +404,52 @@ O `@qa` confere, por execução:
 `[AUTO-DECISION]` Fixar a coluna `mg/dL` no caso 4 × tirar a afirmação da coluna → fixar, com comentário de que não é decisão do dono (motivo: é a premissa do caso de engano; sem ela QCOL passa sem aviso; a pergunta ao dono não bloqueia e vai à B-178).
 `[AUTO-DECISION]` Hemoglobina com `mg/dL` no caso 1 → manter (motivo: só existem `mg/dL` e `µmol/L` nos testes; qualquer outra unidade seria texto clínico novo; o cabeçalho diz que o critério só olha se a unidade existe).
 `[AUTO-DECISION]` Divergências do plano (B-54 "aguardando CI do PR e merge" com a `REL-FIX-109` já no `main`; B-169 cita `LabEvolutionTable.tsx:187` para a cor da legenda, hoje `:200`) → só registradas para o orquestrador (motivo: o `@po` não edita o plano).
+
+## Dev Agent Record
+
+Dex (`@dev`), 2026-12-15, worktree `wt-b171`, branch `local/b171`, a partir de `7c4efea` (base `0926b9f`).
+
+### Implementação
+
+- Teste criado a partir das linhas 215 a 359 desta story (corpo do bloco `ts` da "Forma final do teste"), sem nenhuma mudança: `cmp` com a cópia de conferência do `@po` (`.../scratchpad/po-b171/final.test.ts`) sem diferença; SHA-256 dos dois `13daa5b06fa462a1eed11618d99e02e3f7ad3ccc02ea6c97d136bd4eeb875d08`; 145 linhas. Corpo, comentários e títulos iguais à "Forma final"; nada a justificar.
+- Código conferido antes de escrever (leitura no worktree): `LabEvolutionTable.tsx` com 383 linhas; `marcaSemUnidade` em `:52-57`, `temValorSemUnidade` em `:84-86`, `.filter((value) => value.unit)` de `laboratoryUnits` em `:283-287`. Conferem com a story; nenhuma contradição.
+- IDS: REUSE de `laudoSintetico`/`SEM_EXTRACAO_LOCAL` e `carregarTsx`/`renderizar` (suporte existente, sem diff); CREATE só do arquivo de teste novo, pela decisão do `@sm`/`@po` (AC6).
+
+### Gate (no worktree, link temporário de `web/node_modules` criado e removido)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | saída 0 |
+| `npm run typecheck` | saída 0 |
+| `npm test` | 2740 testes, 2740 pass, 0 fail, 0 skipped, 0 todo; "Piso de cobertura: OK." (2736 + 4) |
+| `npm run check:migrations` | PASS, 46 arquivos ativos |
+
+### Mutantes (AC5), cada um sozinho, em cópia `git archive HEAD` fora da árvore (`.../scratchpad/dev-b171/cp`) com o teste novo
+
+Contagem `pass/fail` do `node --test` por arquivo; componente restaurado e conferido com `cmp` contra o do worktree ao fim; link da cópia removido.
+
+| Variante | Linha mutada | Existente (12) | Novo (4) | Teste que cai |
+|---|---|---|---|---|
+| Base | nenhuma | 12/0 | 4/0 | nenhum |
+| Q1 | `const temValorSemUnidade = groups.slice(0, 1).some(({ rows }) =>` | 12/0 (vivo) | 3/1 | B-171 (1) |
+| Q2 | `rows.slice(0, 1).some((row) => row.values.some((value) => marcaSemUnidade(row, value))),` | 12/0 (vivo) | 3/1 | B-171 (2) |
+| Q3 | `return Boolean(value.value) && !value.unit && row.values.some((outro) => outro.unit)` | 12/0 (vivo) | 3/1 | B-171 (3) |
+| Q11 | `... row.values.some((outro) => outro.unit && outro.value !== null)` | 12/0 (vivo) | 3/1 | B-171 (4) |
+| QCOL | `.filter((value) => value.unit && value.value !== null)` | 12/0 (vivo) | 3/1 | B-171 (4) |
+
+Os cinco da lista fechada morrem, cada um só no teste do seu caso; o componente de hoje passa 4 de 4. A sonda P1 não foi rodada (fora da lista, de propósito).
+
+### Invisíveis e escopo
+
+- Varredura com Python (Cf, Zs fora de U+0020, CR) no teste novo: 0; na story, depois desta edição: 0.
+- `git diff 7c4efea --stat`: só o teste novo e esta story; `web/src/**`, `web/tests/unit/support/**` e `lab-evolucao-valor-sem-unidade.test.ts` sem diff.
+- `[AUTO-DECISION]` Change Log: não editado → motivo: o orquestrador limitou a edição da story a caixas, File List, Dev Agent Record e Status; o registro do `@dev` fica neste Dev Agent Record.
+
+### Não conferido
+
+- CI do PR (a base do `main` no momento pode ter mudado a contagem).
+- Navegador e leitor de tela reais (B-172); dados reais ou de produção.
+- CodeRabbit: não rodado (CLI só no WSL do dono).
 
 ## Change Log
 

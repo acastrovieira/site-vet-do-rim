@@ -221,7 +221,7 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 ## File List
 
-- `web/tests/unit/guardrails/ci-workflows.test.ts` (3 fontes em `SOURCES_092`; 10 linhas de comentário após `:856`; 0 linha `-`; entregue pelo `@dev`, SHA-256 `06fa9fb800ed103042d671a267fdb494df8085918173a56539b8aff71a6ce141`)
+- `web/tests/unit/guardrails/ci-workflows.test.ts` (3 fontes em `SOURCES_092`; 10 linhas de comentário após `:856`; 0 linha `-`; entregue pelo `@dev`; depois da FIX-RF102-01 do gate do `@qa`, SHA-256 `c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f`)
 - `docs/stories/REL-FIX-102.guardrails-de-workflow-fixam-falso-positivo-da-chave-em-outra-grafia-e-lista-aninhada-de-tres-niveis-so-teste.md` (esta story)
 
 ## Decisões abertas para o `@po`
@@ -309,7 +309,7 @@ CodeRabbit: habilitado no `core-config.yaml`, mas o CLI só existe no WSL do don
 //     abre com ela (`Persist-Credentials ficam`, fonte `pc-Capitalizada-em-name-de-duas-linhas`). O `yaml` 2.9.0, o PyYAML
 //     6.0.3 e o libyaml leem, sem erro, a primeira como a chave `NODE-VERSION` do mapa `env` e a segunda como parte do
 //     `name`. Conserto: trocar o nome (por exemplo `NODE_VERSION`, controle `NODE_VERSION-env`) ou reescrever o texto; a
-//     mensagem do teste REL-FIX-086 (AC7) começa por "chave de input" também nelas (D7 da REL-FIX-092). Outra forma sem
+//     mensagem do teste REL-FIX-086 (AC7) traz "chave de input" também nelas (D7 da REL-FIX-092). Outra forma sem
 //     fonte é pendência da B-154. `CONTINUATION_KEY` aceita zero ou mais `-` seguidos de espaço ou TAB antes da chave; a
 //     fonte `shell-lista-aninhada-tres-niveis` (`- - - shell: bash` e `-e {0}` embaixo, lido como `bash -e {0}` pelos três
 //     leitores acima, sem erro) fixa três níveis; quatro ou mais níveis seguem sem fonte (pendência da B-154).
@@ -414,3 +414,4 @@ Medido na cópia `qa-b144/fix`: SHA-256 `c429c7fe437f34cd5aaeeed0d73d2280433c55d
 | 2026-12-15 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Números do `@sm` refeitos por execução (745/745, 748/748, MC/MD/M2 vivos e mortos, suíte 2705 → 2708); "600/745" reproduzido; D1 a D6 decididas; texto do comentário reescrito (D6); regra de parada; AC4 e AC5 ajustados ("base + 3"); corrigidos `:2533-2548` e os códigos de erro do ponto (2); textos do plano do `@po` (B-144, B-153, B-154); fecho da B-140 = texto da `REL-FIX-100` | Pax (`@po`) |
 | 2026-12-15 | 0.3 | Implementada (Ready → InProgress → InReview): 3 fontes em `SOURCES_092` e 10 linhas de comentário após `:856`; `numstat` 13/0; SHA-256 `06fa9fb8…ce141`; arquivo 748/748; suíte 2705 → 2708; MC, MD e M2 vivos na base e mortos com as fontes (1 vermelho cada); M1 morto (5); M3 vivo (B-154) | Dex (`@dev`) |
 | 2026-12-15 | 0.4 | Gate do `@qa`: FAIL, iteração 1 de 1 pedida só pela frase F5 (linha 863, "começa por" vira "traz"; SHA-256 esperado `c429c7fe…ab00f`); resto confere (13/0, 745 → 748, 2710 → 2713 sobre `93c9e9f`, MC, MD e M2 mortos) | Quinn (`@qa`) |
+| 2026-12-15 | 0.5 | FIX-RF102-01 do gate do `@qa` (iteração 1 de 1): linha 863 do comentário, "começa por" trocado por "traz" no arquivo e no bloco "Texto exato do comentário"; SHA-256 `c429c7fe…fab00f`; `numstat` contra `6860232` 13/0; File List atualizada. O "Registro do `@dev`" (versão 0.3) e os comprimentos do `@po` seguem com os valores de antes da troca (a linha 7 do bloco passou a 115 bytes UTF-8) | Dex (`@dev`) |

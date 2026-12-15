@@ -1,6 +1,6 @@
 # REL-FIX-115 — Teste da exportação da ficha: comentário dizendo que os três casos com espaço nas pontas só valem para cabeçalho sintético (só comentário)
 
-**Status:** Ready (`@po`, 2026-12-15: GO 9/10; Draft do `@sm` em 2026-12-15)
+**Status:** InReview (`@dev`, 2026-12-15; Ready pelo `@po` em 2026-12-15, GO 9/10; Draft do `@sm` em 2026-12-15)
 **Tipo:** só comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-170** de `docs/plano-conclusao-2026-12.md:220` (linha que começa com `| B-170 |`), achado low **OBS-RF111-01** do gate da `REL-FIX-111`: `docs/qa/gates/REL-FIX-111-exportacao-da-ficha-avisa-arquivo-parcial-pelos-cabecalhos-x-export.yml` (`issues:` linha 138; `severity: low`, `blocking: false`, `recommendation` na linha 149).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** 0,05 d (a do plano; palpite, mantido).
@@ -107,12 +107,12 @@ Se o `@qa` quiser um mutante, o único com sentido é o de **conteúdo**: mudar 
 
 ## Tarefas (ordem TDD; aqui o "teste" é a conferência por execução)
 
-- [ ] T1. Na cópia da base, refazer S2 e S3 e confirmar E1 a E4 (vermelho esperado: nenhum; o comentário ainda não existe).
-- [ ] T2. Inserir o comentário (bloco acima de `TRUNCATED_INVALIDOS` e a linha de remissão em `SKIPPED_INVALIDOS`) em `web/tests/unit/lab-export-download.test.ts`; nada mais.
-- [ ] T3. Conferir S1 (numstat só adições, tokens e `removeComments` iguais, 33 testes e nomes iguais).
-- [ ] T4. Rodar `lint`, `typecheck`, `npm test` (2748, "Piso de cobertura: OK."), `check:migrations`.
-- [ ] T5. Varrer o teste e a story com Python (Cf, Zs fora de U+0020, CR) antes do commit.
-- [ ] T6. Atualizar a File List e o Change Log; entregar ao `@qa`.
+- [x] T1. Na cópia da base, refazer S2 e S3 e confirmar E1 a E4 (vermelho esperado: nenhum; o comentário ainda não existe). Feito na cópia `git archive` da cabeça do `@dev` (`008d762`), como pede a lista fechada de sondas do `@po`; o módulo e os helpers são os da base (só o comentário difere). Ver Dev Agent Record.
+- [x] T2. Inserir o comentário (bloco acima de `TRUNCATED_INVALIDOS` e a linha de remissão em `SKIPPED_INVALIDOS`) em `web/tests/unit/lab-export-download.test.ts`; nada mais.
+- [x] T3. Conferir S1 (numstat só adições, tokens e `removeComments` iguais, 33 testes e nomes iguais).
+- [x] T4. Rodar `lint`, `typecheck`, `npm test` (2748, "Piso de cobertura: OK."), `check:migrations`.
+- [x] T5. Varrer o teste e a story com Python (Cf, Zs fora de U+0020, CR) antes do commit.
+- [x] T6. Atualizar a File List e o Change Log; entregar ao `@qa`.
 
 ## Riscos
 
@@ -147,10 +147,10 @@ Nenhuma outra decisão ficou ao dono: a linha B-170 já diz a ação (comentári
 
 Nenhuma encontrada: os três casos, os números `route.ts:224-227` e o arquivo citado batem com a base `bd946b2` (E1 a E7). Um acréscimo medido que a linha não traz: TAB também é aparado e NBSP não (usado só para não generalizar o comentário).
 
-## File List (prevista)
+## File List
 
-- `web/tests/unit/lab-export-download.test.ts` (só comentário: bloco acima de `TRUNCATED_INVALIDOS` e uma linha em `SKIPPED_INVALIDOS`)
-- `docs/stories/REL-FIX-115.comentario-do-teste-de-exportacao-da-ficha-tres-casos-com-espaco-so-valem-para-cabecalho-sintetico-so-comentario.md` (esta story: marcar tarefas, File List e Change Log)
+- `web/tests/unit/lab-export-download.test.ts` (modificado pelo `@dev`; só comentário: 8 linhas acima de `TRUNCATED_INVALIDOS` e 1 linha em `SKIPPED_INVALIDOS`; 9 adicionadas, 0 removidas)
+- `docs/stories/REL-FIX-115.comentario-do-teste-de-exportacao-da-ficha-tres-casos-com-espaco-so-valem-para-cabecalho-sintetico-so-comentario.md` (esta story: tarefas, File List, Dev Agent Record, Change Log e Status)
 - (do `@qa`, depois) `docs/qa/gates/REL-FIX-115-*.yml`
 
 ## Texto proposto para o plano (não editado pelo `@sm`; SUBSTITUÍDO pela seção "Texto proposto para o plano (`@po`)", abaixo)
@@ -301,9 +301,32 @@ Nenhuma linha nova agora. Reservadas, só se o gatilho acontecer: B-179 (teste n
 - `npm test` sobre o `main` depois de outros merges: não conferido; o total vale para `bd946b2`.
 - O `@po` não aplicou o comentário na árvore (só na cópia); a cópia `po170` e os scripts ficam no scratchpad, fora do repositório.
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-15. Worktree `wt-b170`, branch `local/b170`, cabeça de partida `bd27018`. Node v22.23.5. Sem push.
+
+**Aplicação do comentário.** Gravado por script Python que lê os dois blocos `ts` da seção "Texto fixado do comentário" desta story e insere o primeiro (8 linhas) imediatamente antes de `const TRUNCATED_INVALIDOS: readonly string[] = [` e o segundo (1 linha) entre `  'abc',` e `  ' 3',`. Nenhum ajuste de redação. Resultado: SHA-256 `aa5746cc4be8daf68dfb0a1006b8c8dcae31b44488741862f1e3240670a9edb5` (igual ao fixado), 744 linhas, `git diff --numstat`: `9 0`. Commit `008d762`.
+
+**Sondas** (cópia `git archive` de `008d762` fora da árvore, `web/node_modules` por link só na cópia; cópia e scripts no scratchpad, não versionados):
+
+| Id | Resultado medido | Exigido |
+|---|---|---|
+| S1 | SHA-256 `aa5746cc...a9edb5`; `git diff --numstat bd946b2 HEAD` no teste: `9 0`; folhas da AST 6124 e 6124, iguais, 0 erro de parse dos dois lados; `transpileModule` com `removeComments: true` igual; nomes `test('...')` 33 e 33, iguais; `node --test` no arquivo: 33 testes, 33 pass, 0 fail | atendido |
+| S2 | `new Headers()`: `' 3'`, `'3 '`, `' 3 '`, `'\t3'`, `'3\t'` em `X-Export-Skipped` dão "Arquivo pronto, mas incompleto. 3 laudos concluídos não pude..."; `'total=250; limit=200 '` em `X-Export-Truncated` dá "Arquivo pronto, mas parcial. Só entraram os 200 laudos mais..."; `'\u00a03'` e `'3\u00a0'` dão `null`. `Map` igual ao do teste: `null` nos oito | atendido |
+| S3 | (a) `cabecalhosExport` com `new Headers()`: 33 testes, 31 pass, 2 fail (`not ok 27` e `not ok 28`, os dois `REL-FIX-111 AC2` de valores inválidos de `X-Export-Truncated` e de `X-Export-Skipped`); (b) só `fakeResponse` com `new Headers()`, `cabecalhosExport` intacto: 33, 31 pass, 2 fail, os mesmos `not ok 27` e `not ok 28`. Cópia restaurada depois de cada uma (`cmp` igual) | atendido |
+
+**Gate local** (raiz do worktree, com link temporário de `web/node_modules`, removido antes do commit da story): `npm run lint` 0; `npm run typecheck` 0; `npm test` 0: 2748 testes, 2748 pass, 0 fail, "Piso de cobertura: OK." (base 2748 + 0); `npm run check:migrations` 0: "Migration integrity PASS: 46 active file(s)".
+
+**Varredura de invisíveis** (Python: Unicode Cf, Zs fora de U+0020, CR) no teste e nesta story: 0 ocorrências.
+
+**Ocorrência de ambiente:** na primeira tentativa do gate, `web/node_modules` já existia no worktree como diretório (só com `.cache` vazio), e o `ln -s` criou o link dentro dele; `lint`, `typecheck` e `test` falharam por `ERR_MODULE_NOT_FOUND`/`TS2307` (pacotes não achados). Removi o link interno, o `.cache` vazio e o diretório vazio, recriei o link no lugar certo e rodei o gate de novo (resultado acima). Não sei quem criou o diretório (as datas só mostram 16:38, horário da minha execução). Nenhum arquivo versionado envolvido.
+
+**Não conferido pelo `@dev`:** navegador e runtime da Vercel; Node do CI; `Headers` com LF e CR; CodeRabbit (não usado neste fluxo); o T1 foi refeito na cópia da cabeça do `@dev`, não numa cópia separada da base `bd946b2` (o módulo e os helpers não mudaram; só o comentário).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft: story da B-170 (achado low OBS-RF111-01 da `REL-FIX-111`), só comentário de teste; medida em cópia `git archive` da base `bd946b2`; sondas no lugar de mutantes. | `@sm` (River) |
 | 2026-12-15 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. AC1 e S1 com tokens pelas folhas da AST (o `createScanner` cru dá diferença falsa, medido); texto do comentário fixado letra por letra com âncoras, diff e SHA-256; sondas S1 a S3 em lista fechada; regra de parada do gate; linha B-170 para o plano; 2748 medido na base e com o comentário. | `@po` (Pax) |
+| 2026-12-15 | 0.3 | Implementado: comentário fixado pelo `@po` aplicado por script (9 linhas adicionadas, 0 removidas; SHA-256 `aa5746cc...a9edb5` igual ao fixado); sondas S1 a S3 atendidas; gate local verde (lint 0, typecheck 0, `npm test` 2748/2748 com "Piso de cobertura: OK.", `check:migrations` PASS); varredura de invisíveis 0. Status: Ready → InReview. | `@dev` (Dex) |

@@ -47,6 +47,15 @@ function TrendIcon({ trend }: { trend: string }) {
   }
 }
 
+// B-54 (REL-FIX-109): valor sem unidade registrada ao lado de outro com unidade é
+// marcado na própria célula; o mesmo critério liga a linha da legenda.
+function marcaSemUnidade(
+  row: EvolutionDataPoint,
+  value: EvolutionDataPoint['values'][number],
+): boolean {
+  return value.value !== null && !value.unit && row.values.some((outro) => outro.unit)
+}
+
 /**
  * Tabela evolutiva de parâmetros laboratoriais para a área logada (Lab Evolution).
  * Exibe dados extraídos por IA opcional ou pelo fluxo local revisado.
@@ -70,6 +79,10 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
         laudos.filter(isLaudoInEvolution),
       ),
     [laudos],
+  )
+
+  const temValorSemUnidade = groups.some(({ rows }) =>
+    rows.some((row) => row.values.some((value) => marcaSemUnidade(row, value))),
   )
 
   function toggleCategory(cat: string) {
@@ -205,6 +218,14 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
           <Minus className="h-3 w-3 text-green-500" />
           Estável
         </span>
+        {temValorSemUnidade && (
+          <span className="flex items-center gap-1.5">
+            <span className="text-[10px] font-medium text-amber-800 dark:text-amber-300" aria-hidden>
+              sem unidade
+            </span>
+            Unidade não registrada neste exame; a coluna Unidade não vale para este valor
+          </span>
+        )}
       </div>
     </div>
   )
@@ -311,6 +332,7 @@ function CategorySection({
                 const isAbove = v.referenceStatus === 'above'
                 const isBelow = v.referenceStatus === 'below'
                 const isAbnormal = isAbove || isBelow
+                const semUnidade = marcaSemUnidade(row, v)
 
                 return (
                   <td
@@ -337,6 +359,14 @@ function CategorySection({
                       </>
                     )}
                     {formatLabValue(v.value)}
+                    {semUnidade && (
+                      <>
+                        {' '}
+                        <span className="mt-0.5 block whitespace-nowrap text-[10px] font-medium leading-tight text-amber-800 dark:text-amber-300">
+                          sem unidade<span className="sr-only"> registrada neste exame</span>
+                        </span>
+                      </>
+                    )}
                   </td>
                 )
               })}

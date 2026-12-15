@@ -1,0 +1,202 @@
+schema: 1
+storyId: REL-FIX-109
+story: 'REL-FIX-109'
+title: 'Tabela evolutiva da ficha do paciente: o valor sem unidade registrada passa a ser marcado na própria célula, em vez de aparecer sob a unidade dos outros exames (item B-54)'
+verdict: CONCERNS
+gate: CONCERNS
+decision_for_orchestrator: >-
+  APPROVED com ressalva: CONCERNS não bloqueante, sem retorno ao @dev. Nenhum item de "Volta ao @dev" da regra de
+  parada do @po acionado (AC todos verdes, M1 a M12 mortos, HTML idêntico nos casos sem marca, diff só nos três
+  arquivos da File List, nenhum teste existente tocado, texto e classes iguais à "Forma final", gate verde). Libera
+  o PR depois do rebase e do CI (COND-RF109-01). Achado low TEST-RF109-01 (quatro mutantes próprios do @qa vivos,
+  cobertura fora dos AC) vai para a linha nova B-171; navegador e leitor de tela reais, para a B-172.
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T13:31:46Z'
+base: ae9b8ed
+head: 20be5da
+branch: 'local/b54 (worktree wt-b54; sem push, sem PR)'
+commits_reviewed: >-
+  d00f1af (Draft do @sm), 3ce90e9 (texto do @ux-design-expert), cb96972 (validação do @po, GO 9/10), 3f34b0f
+  (componente e teste), 20be5da (story InReview). Cadeia linear sobre ae9b8ed.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+owner_decision: >-
+  Literal do dono (2026-12-15): "quando o valor vier sem unidade, marcar na própria célula, em vez de mostrar sob a
+  unidade dos outros exames." Perguntas 1 (marcar também a linha sem nenhuma unidade) e 2 (redação) seguem sem
+  resposta; vale a opção conservadora da story (regra de parada do @po). Nenhuma unidade presumida, nenhuma
+  conversão (leitura do diff: só o componente; transform-laudo-data.ts e canonical-observation.ts sem diff).
+
+environment:
+  worktree: 'Sem link nem arquivo de experimento no worktree; git status --short vazio antes do commit do gate.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b54/ (base = ae9b8ed, head = 20be5da, mut =
+    20be5da para mutantes), web/node_modules por link só na cópia; Node v22.23.5. Ferramentas próprias do @qa:
+    qa-b54/tools/dump.ts (renderiza 17 cenários sintéticos com o componente de uma cópia, pelos suportes
+    render.ts e laudo-items-nao-lista.ts da própria cópia), qa-b54/tools/compare.py (base x cabeça, contagem de marca
+    e legenda, texto das células) e qa-b54/tools/mutants.py (troca de texto que falha se o trecho não casar; arquivo
+    novo isolado com node --experimental-strip-types --test). Nenhum script de outro agente reaproveitado.
+
+diff_scope: >-
+  git diff --stat ae9b8ed..20be5da: web/src/components/lab/LabEvolutionTable.tsx 30 +, web/tests/unit/
+  lab-evolucao-valor-sem-unidade.test.ts 219 +, a story 493 +. Nenhuma linha removida no componente (git diff -U0).
+  Exportação (export-csv.ts, export-xlsx.ts, export-format.ts, app/api/lab/export), transform-laudo-data.ts,
+  canonical-observation.ts, web/tests/unit/support/**, testes existentes, .github/, supabase/, .aiox-core/ sem diff.
+
+forma_final:
+  conferencia: >-
+    Os quatro blocos tsx de "Decisões do @po" -> "Forma final" extraídos da story por script e procurados no
+    componente com a indentação normalizada: 4/4 presentes; const semUnidade = marcaSemUnidade(row, v) presente;
+    nenhuma linha removida. Textos exatos: visível "sem unidade"; sr-only " registrada neste exame"; legenda
+    "Unidade não registrada neste exame; a coluna Unidade não vale para este valor".
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no componente, 0 no teste novo, 0 na story (antes do gate); 0 no gate e na story depois das edições do @qa.'
+  pii: 'Só dados sintéticos (ids laudo-sintetico-b54-*, laudo-sintetico.pdf, Lab Sintetico); nenhum nome, e-mail, CPF ou telefone (grep).'
+
+gates_run_by_qa:
+  test_base_ae9b8ed: 'tests 2718, pass 2718, fail 0, skipped 0; "Piso de cobertura: OK."; exit 0.'
+  test_cabeca: 'tests 2730, pass 2730, fail 0, skipped 0 (2718 + 12); "Piso de cobertura: OK."; exit 0.'
+  lint: 'exit 0.'
+  typecheck: 'exit 0.'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  onde: 'Gate rodado da raiz da cópia git archive de 20be5da (conteúdo igual ao do worktree), para não pôr link no worktree.'
+  arquivo_novo_isolado: 'cabeça 12/12; componente da base 6/12 falham (AC1, AC6 x3, AC7 x2), igual ao declarado pelo @dev.'
+
+html_base_x_cabeca:
+  metodo: >-
+    Tabela inteira renderizada (renderToStaticMarkup) com o componente de ae9b8ed e o de 20be5da, mesmos dados
+    sintéticos; com marca, a cabeça é comparada com a base depois de tirar o trecho exato da marca (espaço + span) e o
+    span exato da linha da legenda.
+  sem_marca_identico: >-
+    10/10 idênticos, 0 marca, 0 legenda: unidades iguais; mg/dL e µmol/L (varia); nenhuma unidade (—); valor nulo
+    entre dois mg/dL; só espaços (varia); tabela sem nenhum laudo; um laudo só, sem unidade; três categorias (Ureia,
+    Creatinina, Hemoglobina) todas com unidade; valor zero com unidade; acima da referência com unidade.
+  com_marca: >-
+    7/7 com 1 marca e 1 linha de legenda, e iguais à base depois de tirá-las (diferença só na célula e na legenda):
+    sem unidades (177 sem unidade registrada neste exame); valor zero sem unidade (0 sem unidade registrada neste
+    exame); acima da referência sem unidade (Acima da referência: 2,1 sem unidade registrada neste exame); abaixo
+    da referência sem unidade (Abaixo da referência: 0,3 sem unidade registrada neste exame); três categorias com o
+    caso só na segunda (Hemoglobina 11, legenda aparece); unidade registrada só num exame sem valor (coluna mg/dL,
+    177 marcado); mg/dL, µmol/L e um sem unidade (coluna varia, 150 marcado, legenda aparece).
+  legenda: 'Em todos os 17 cenários: legenda presente se e só se alguma célula tem a marca (mesma função marcaSemUnidade).'
+  ordem_de_leitura: >-
+    Texto das células (tags tiradas, como textContent): [Acima/Abaixo da referência: ]valor sem unidade registrada
+    neste exame, a ordem da "Forma final"; a bolinha de fora da faixa e a amostra da legenda são aria-hidden. Leitor
+    de tela real: não conferido (B-172).
+  exportacao_e_tendencia: >-
+    Sem diff nos arquivos de exportação; célula da tendência igual à base em todos os cenários (vazia com valor sem
+    unidade, Descendo/Subindo nas linhas de unidade comparável).
+  observacao: >-
+    Na linha com unidades diferentes (coluna varia), o valor sem unidade também é marcado: é a regra da "Forma final"
+    (algum outro valor da linha tem unidade), coerente com a decisão do dono; não é defeito.
+
+mutations:
+  tabela_da_story: >-
+    Arquivo novo isolado, falhas/12, cada um sozinho: M1 10/12; M2 (componente da base) 6/12; M3 1/12 (AC5 (a)); M4
+    9/12; M5 3/12 (AC6 null e '', AC7 combinação); M6 5/12; M7 1/12 (AC5 (b)); M8 5/12; M9 5/12; M10 6/12; M11 1/12
+    (AC5 (b)); M12 5/12. 12/12 mortos; contagens iguais às do Dev Agent Record. Controle: componente da cabeça 12/12
+    verde.
+  proprios_do_qa: >-
+    Mortos: Q4 marca antes do número 10/12; Q5 texto sr-only alterado 5/12; Q6 texto da legenda alterado 6/12; Q7
+    amostra da legenda sem aria-hidden 1/12; Q10 espaços contam como sem unidade 1/12 (D2); Q12 marca também na
+    célula "—" 1/12. Vivos por desenho (os testes afirmam texto, não classe; classe conferida pela leitura contra a
+    "Forma final"): Q8 cor trocada 0/12, Q9 sem "block" 0/12. Vivos e não equivalentes (TEST-RF109-01): Q1 legenda
+    só da primeira categoria 0/12; Q2 legenda só da primeira linha 0/12; Q3 zero sem unidade não marcado
+    (Boolean(value.value)) 0/12; Q11 unidade de valor nulo não conta (outro.unit && outro.value !== null) 0/12. Os
+    quatro mudam a tela em cenário do @qa (várias categorias, zero, unidade só em valor nulo) e o componente de hoje
+    faz certo neles.
+  classificacao: >-
+    [AUTO-DECISION] Q1, Q2, Q3 e Q11 vivos -> linha nova B-171, sem iteração (motivo: a regra de parada manda ao @dev
+    "mutante não equivalente que sobrevive" no item 4, que é M1 a M12; os quatro são mutantes próprios do @qa sobre
+    comportamento fora dos AC, que a mesma regra classifica como "achado low fora dos AC", linha nova; o código está
+    certo nos quatro, medido).
+
+ac_trace:
+  AC1: 'OK. Célula 177 "177 sem unidade registrada neste exame", 2,1 "2,1", coluna mg/dL, legenda 1 vez; vermelho na base (M2).'
+  AC2: 'OK. Literal escrito à mão da linha (passa na base e na cabeça); varia sem marca nem legenda.'
+  AC3: 'OK. Nenhum arquivo de exportação, transform-laudo-data.ts, canonical-observation.ts nem support/** no diff; suíte inteira verde.'
+  AC4: 'OK. Tendência vazia na linha do AC1; Descendo na de unidades iguais.'
+  AC5: 'OK. Célula "—" sem marca; linha sem nenhuma unidade sem marca nem legenda (M3, M7, M11).'
+  AC6: 'OK. unit ausente, null e '''' marcados; só espaços fixado como limite (coluna varia, sem marca).'
+  AC7: 'OK. Texto visível + sr-only, espaço de texto antes da marca (M12), amostra aria-hidden (Q7), combinação acima + sem unidade.'
+  AC8: 'OK. Nenhum teste existente no diff; 2718 da base verdes na cabeça.'
+  AC9: 'OK. Dados sintéticos; 0 invisível; valores usados (2,1, 1,8, 1,9, 177, 0,5 e 1,5 da faixa sintética de OBSERVACAO_ACIMA, µmol/L do AC2) já estão na story ou no teste existente.'
+  AC10: 'OK. lint, typecheck, test 2730 com piso OK, check:migrations; worktree limpo.'
+
+seven_checks:
+  1_codigo: 'OK. 30 linhas, igual à "Forma final"; uma função de critério para célula e legenda.'
+  2_testes: 'OK com ressalva. M1 a M12 mortos; próprios: 6 mortos, 2 vivos por desenho, 4 vivos não equivalentes (TEST-RF109-01).'
+  3_acs: 'OK. AC1 a AC10.'
+  4_regressao: 'OK. 2718 -> 2730, 0 fail; HTML idêntico em 10 cenários sem marca.'
+  5_desempenho: 'Não medido; temValorSemUnidade percorre os grupos uma vez por render (O(valores)).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo; nada em produção.'
+  7_documentacao: 'OK. Story com Dev Agent Record, File List real e Change Log.'
+
+issues:
+  - id: TEST-RF109-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-171)'
+    blocking: false
+    finding: >-
+      Q1, Q2, Q3 e Q11 (ver mutations.proprios_do_qa) passam no arquivo novo (0/12 cada) e mudam a tela: legenda
+      some quando o valor sem unidade está fora da primeira categoria ou linha; zero sem unidade sem marca; valor sem
+      unidade sem marca quando a unidade da linha vem só de um exame sem valor. O componente de hoje acerta os quatro
+      (cenários M2, M5 e M6 do @qa). Cobertura, não defeito.
+    recommendation: 'B-171: amostras sintéticas dos quatro casos.'
+  - id: OBS-RF109-01
+    severity: low
+    category: a11y
+    owner: 'orquestrador (plano, linha nova B-172)'
+    blocking: false
+    finding: 'Largura da marca em 360 px, modos claro e escuro e leitor de tela real não conferidos (sem navegador no ambiente).'
+    recommendation: 'B-172.'
+
+conditions:
+  - id: COND-RF109-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento se ele andou desde ae9b8ed e refazer o gate local; CI do PR verde com total =
+      base do main no momento + 12 e "Piso de cobertura: OK."; no PR, só o componente, o teste novo, a story e este
+      gate.
+  - id: COND-RF109-02
+    owner: 'orquestrador'
+    blocking: false
+    status: open
+    condition: >-
+      Regra de parada do @po: se o dono responder às perguntas 1 ou 2 antes do merge e diferente do que a story faz,
+      parar o merge e devolver ao @po; depois do merge, B-168.
+
+not_executed:
+  - 'CI do PR: sem push nem PR; só Node v22.23.5.'
+  - 'Navegador, 360 px, claro e escuro, leitor de tela real, contraste medido na tela: não (B-172; contraste da legenda na B-169).'
+  - 'Mutantes medidos no arquivo novo isolado, não pela suíte inteira (a suíte foi rodada sem mutante, base e cabeça); tsc e eslint não rodados nos mutantes.'
+  - 'Se o fluxo real de leitura produz valor sem unidade com acima/abaixo: só montado com dados sintéticos.'
+  - 'check:predeploy e E2E: não rodados. CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b54 (COND-RF109-01).'
+  - 'Orquestrador: no fechamento, linha B-54 com closure_proposals.linha_b_54 e linhas novas B-168, B-169, B-171 e B-172.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_54 = texto do @po na story, com
+    "Ready, " tirado e o resumo do gate depois de "Implementada pela REL-FIX-109 (PR {PR}, merge {merge}, CI {CI})."
+    Substitui a linha inteira: a do main do checkout principal (2fe581e, plano :114) já começa com "**Decisão do dono
+    em 2026-12-15:** ... (falta a story; ...)"; o resto da coluna Tarefa dela é igual, letra por letra, ao "Texto
+    anterior da linha" do @po, e as colunas 3 a 5 iguais (conferido por script). B-168 e B-169 copiadas da story,
+    sem mudança. B-171 e B-172 novas (B-170 não usada, pela instrução do orquestrador). Cada uma: 6 colunas, 7
+    barras, uma linha física, 0 invisível (conferido por script).
+  linha_b_54: |-
+    | B-54 | **Decisão do dono em 2026-12-15: marcar o valor sem unidade na própria célula, em vez de mostrá-lo sob a unidade dos outros exames** (story `REL-FIX-109`, GO 9/10 do `@po`: texto visível `sem unidade` embaixo do número, ` registrada neste exame` para leitor de tela, linha na legenda só quando alguma célula tem a marca; marca só quando algum outro valor da linha tem unidade, a opção mais conservadora enquanto as perguntas 1 e 2 da story ao dono seguem sem resposta, com regra de parada; resposta diferente depois do merge vai para a B-168). **Implementada pela REL-FIX-109 (PR {PR}, merge {merge}, CI {CI}).** Gate do `@qa` (`docs/qa/gates/REL-FIX-109-tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.yml`): CONCERNS, não bloqueante, sem iteração, cabeça `20be5da` (base `ae9b8ed`); medido pelo `@qa` em cópias `git archive`: diff só no componente (30 +, 0 −), no teste novo (219 +, 12 testes) e na story; `npm test` 2718/2718 na base e 2730/2730 na cabeça (+12; no CI vale a base do `main` no momento + 12), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (45); 6 dos 12 testes caem contra o componente da base; M1 a M12 mortos (12/12); HTML da tabela inteira idêntico ao da base em 10 cenários sintéticos sem marca (inclusive tabela vazia, várias categorias, valor nulo e valor zero com unidade) e, tirados a marca e a linha da legenda, idêntico nos 7 com marca; exportação e tendência sem diferença; achados low na B-171 (cobertura dos testes) e na B-172 (navegador e leitor de tela). Texto anterior da linha: Tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx:262-276`): a coluna "Unidade" é uma por linha e é montada só com os valores que têm unidade própria; um valor **sem unidade registrada** (laudo concluído sem `unidades` e sem evidência local, e, depois da `LAB-FIX-012`, laudo com `extracao_local` ilegível) aparece na mesma linha **sob a unidade dos outros exames**. Reproduzido pelo `@po` em 2026-12-06 por renderização estática com dados sintéticos: creatinina 2,1 mg/dL num exame e 177 sem unidade noutro → a coluna mostra "mg/dL" para a linha; a tendência some (correto), a unidade não. A leitura local grava o número como impresso, sem conversão (aceita µmol/L). A exportação não tem o problema (unidade por linha do CSV). Precedente: `ITER-001`, item 7 (o PDF da planilha gratuita não afirma unidade única quando ela varia). Pergunta ao dono: deixar como está, mostrar "varia" ou "—" na coluna quando algum valor da linha não tem unidade, ou marcar na própria célula o valor sem unidade (origem: validação da `LAB-FIX-012`, D1). D11 da `ITER-001` (2026-12-13): "CONVERSÃO DE µmol/L em mg/dL ANTES DE COLOCAR NA TABELA E FAZER AS ANALISES", implementada na B-134; ela não resolve esta linha, porque valor sem unidade registrada não pode ser convertido. | Dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | — (independente da `LAB-FIX-012`) | 0,25 d | Decisão do dono registrada por escrito; teste que falha antes e passa depois com um valor sem unidade ao lado de outro com unidade; tabela com todas as unidades iguais com HTML idêntico ao de antes; exportação e tendência sem alteração; `lint`, `typecheck` e `test` verdes |
+  linha_b_168: |-
+    | B-168 | Tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx`), continuação da B-54 (`REL-FIX-109`), **parada até o dono responder** e só se a resposta chegar depois do merge e for diferente do que a story faz: pergunta 1 (marcar também o valor da linha em que nenhum exame tem unidade, coluna "—": tirar a condição "algum outro valor tem unidade" de `marcaSemUnidade`, que vale para a célula e para a legenda) e pergunta 2 (redação "sem unidade" × "unidade não registrada" no texto visível; passa de novo pelo `@ux-design-expert`, que estimou duas linhas no celular). Baixa prioridade | Dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,1 d (palpite, não medido) | resposta do dono registrada por escrito; teste que falha antes e passa depois com o caso respondido; `lint`, `typecheck` e `test` verdes |
+  linha_b_169: |-
+    | B-169 | Contraste da legenda da tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx:187`, `text-[11px] text-slate-400`): 2,63:1 sobre branco pela conta do `@ux-design-expert` na `REL-FIX-109` (refeita pelo `@po` com o mesmo script), abaixo de 4,5:1 (AA, texto pequeno); o texto da linha nova da legenda da B-54 herda essa cor. Fundo real da página e modo escuro (`dark:text-science-400`) não medidos. Comportamento anterior à B-54, fora do escopo da `REL-FIX-109` | `@ux-design-expert` (cor), `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada; mesmo trecho do arquivo) | 0,1 d (palpite, não medido) | contraste medido no fundo real da página, claro e escuro, de pelo menos 4,5:1; teste que fixa o texto e a cor; `lint`, `typecheck` e `test` verdes |
+  linha_b_171: |-
+    | B-171 | Tabela evolutiva da ficha do paciente depois da `REL-FIX-109` (B-54), só teste, achado low TEST-RF109-01 do gate do `@qa` (`docs/qa/gates/REL-FIX-109-tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.yml`), medido em cópia `git archive` de `20be5da`: quatro mutantes de `web/src/components/lab/LabEvolutionTable.tsx` mudam o que a tela mostra e passam em `web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts` (0 de 12 cada); só a comparação de HTML do `@qa` os pega. (1) A legenda olha só a primeira categoria (`groups.slice(0, 1)`) ou (2) só a primeira linha de cada categoria (`rows.slice(0, 1)`): com o valor sem unidade fora delas, a célula tem a marca e a legenda some. (3) Valor zero sem unidade deixa de ser marcado (`Boolean(value.value)` no lugar de `value.value !== null`). (4) Unidade registrada só num exame sem valor (célula "—") deixa de contar (`outro.unit && outro.value !== null`): a coluna continua mostrando a unidade e o valor sem unidade fica sem marca. O componente de hoje faz certo nos quatro (medido). Acrescentar amostras sintéticas desses casos, sem editar as existentes. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,05 d (palpite, não medido) | os quatro mutantes morrem e o componente de hoje passa; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_172: |-
+    | B-172 | Tabela evolutiva da ficha do paciente depois da `REL-FIX-109` (B-54), conferência que o gate do `@qa` não alcança (sem navegador nem leitor de tela no ambiente do agente; ordem de leitura medida só por renderização estática): largura real da marca `sem unidade` (10 px, `whitespace-nowrap`) na coluna de data em tela de 360 px, modos claro e escuro, com e sem célula vermelha ou azul (acima ou abaixo da referência); leitura em leitor de tela real (NVDA, VoiceOver, TalkBack) da célula `Acima da referência: 2,1 sem unidade registrada neste exame` e da linha da legenda, com a amostra `aria-hidden`. O contraste da legenda herdado fica na B-169. Baixa prioridade | `@ux-design-expert` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,1 d (palpite, não medido) | capturas em 360 px nos dois modos sem quebra da marca e leitura do leitor de tela registradas com dados sintéticos em ambiente local; o que divergir da story vira linha nova |

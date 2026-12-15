@@ -481,7 +481,27 @@ Nenhum teste existente, suporte de teste, arquivo de exportação, `transform-la
 
 ## QA Results
 
-(A preencher pelo `@qa`.)
+Quinn (`@qa`), 2026-12-15, cabeça `20be5da` (base `ae9b8ed`), iteração 0. Gate: `docs/qa/gates/REL-FIX-109-tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.yml`. Medido em cópias `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/qa-b54/{base,head,mut}`, `web/node_modules` por link só na cópia), com ferramentas próprias (`qa-b54/tools/dump.ts`, `compare.py`, `mutants.py`); o worktree não recebeu link nem experimento.
+
+**Veredito: CONCERNS, não bloqueante (APPROVED com ressalva), sem retorno ao `@dev`.** Nenhum item de "Volta ao `@dev`" acionado.
+
+Regra de parada do `@po`, item por item:
+
+1. Gate da raiz (cópia de `20be5da`): `lint` 0; `typecheck` 0; `npm test` 2730/2730 (base `ae9b8ed`: 2718/2718; +12), "Piso de cobertura: OK." nos dois; `check:migrations` PASS (45). Worktree limpo.
+2. `git diff --stat ae9b8ed..HEAD`: só componente (30 +, 0 −), teste novo (219 +) e story.
+3. Os quatro blocos da "Forma final" estão no componente (script, indentação normalizada); nenhuma linha removida.
+4. M1 a M12, cada um sozinho no arquivo novo: 12/12 mortos, mesmas contagens do Dev Agent Record (M1 10, M2 6, M3 1, M4 9, M5 3, M6 5, M7 1, M8 5, M9 5, M10 6, M11 1, M12 5, de 12).
+5. HTML da tabela inteira, base × cabeça, 17 cenários sintéticos do `@qa`: idêntico nos 10 sem marca (os cinco da story, mais tabela vazia, um laudo só sem unidade, três categorias, valor zero com unidade, acima da referência com unidade); nos 7 com marca (inclusive zero sem unidade, acima e abaixo da referência, caso só na segunda categoria, unidade só num exame sem valor, linha `varia`), igual à base depois de tirar a marca e a linha da legenda. Legenda presente se e só se alguma célula tem a marca, nos 17.
+6. Vermelho: componente da base 6/12 falham (AC1, AC6 ×3, AC7 ×2). Textos exatos conferidos. 0 invisível nos três arquivos; só dados sintéticos.
+
+Também: ordem de leitura da célula `[Acima/Abaixo da referência: ]valor sem unidade registrada neste exame`, a da "Forma final" (renderização estática); exportação e tendência sem diferença.
+
+Achados (linhas novas, sem iteração):
+
+- **TEST-RF109-01 (low) → B-171:** quatro mutantes próprios passam no arquivo novo (0/12) e mudam a tela: legenda só da primeira categoria; só da primeira linha; zero sem unidade sem marca; unidade registrada só em exame sem valor deixa de contar. O componente de hoje acerta os quatro (medido). `[AUTO-DECISION]` Linha nova, não iteração (motivo: fora dos AC e fora de M1 a M12; código certo).
+- **OBS-RF109-01 (low) → B-172:** navegador em 360 px, claro e escuro, e leitor de tela real não conferidos.
+
+Propostas para o plano (`linha_b_54`, `linha_b_168`, `linha_b_169`, `linha_b_171`, `linha_b_172`) no gate, em `closure_proposals`. Condição: rebase e CI do PR com base do `main` + 12 (COND-RF109-01). Não conferido: CI, navegador, leitor de tela, fluxo real de leitura com acima/abaixo sem unidade, CodeRabbit (só no WSL do dono).
 
 ## Change Log
 
@@ -491,3 +511,4 @@ Nenhum teste existente, suporte de teste, arquivo de exportação, `transform-la
 | 2026-12-15 | `@ux-design-expert` (Uma): seção "Texto e forma" com textos exatos (`sem unidade` visível embaixo do número; ` registrada neste exame` em `sr-only`), cor `text-amber-800 dark:text-amber-300` com contraste calculado (mínimo 6,61:1 claro, 8,87:1 escuro), linha nova na legenda (D4) e recomendação para a Pergunta 2; tarefa do `@ux-design-expert` marcada |
 | 2026-12-15 | `@po` (Pax): validação GO 9/10, Status Draft → Ready. D1 a D5 e legenda condicional decididas; "Forma final" fixada num só lugar; AC1, AC2, AC4 a AC7 precisados (AC6 pelo caminho da evidência local, que é o que entrega `null`/`''`); mutantes M9 a M12; reprodução, HTML idêntico, suíte (2718/2718 com o protótipo) e 12/12 mutantes medidos em cópia; regra de parada para as perguntas ao dono e para o gate do `@qa`; texto do plano para B-54, B-168 e B-169 |
 | 2026-12-15 | `@dev` (Dex): implementação da "Forma final" em `LabEvolutionTable.tsx` e teste novo `lab-evolucao-valor-sem-unidade.test.ts` (12 testes; 6 vermelhos contra a base); gate da cópia verde (2730 = 2718 + 12, "Piso de cobertura: OK."); HTML idêntico nos cinco casos sem marca; M1 a M12 12/12 mortos; Status Ready → InReview (commit `3f34b0f`) |
+| 2026-12-15 | `@qa` (Quinn): gate CONCERNS, não bloqueante, sem iteração (cabeça `20be5da`): 2730 = 2718 + 12, "Piso de cobertura: OK.", `lint`, `typecheck` e `check:migrations` verdes; M1 a M12 mortos; HTML idêntico à base em 10 cenários sem marca e diferença só na célula e na legenda em 7 com marca; achados low nas linhas novas B-171 e B-172; QA Results preenchido. Status segue InReview |

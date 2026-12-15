@@ -10,13 +10,18 @@
 // Passam sem editar o teste (formas válidas): trocar a classe de cor por outra que meça
 // 4,5:1 ou mais (ex.: `text-slate-500`, `dark:text-slate-400`), tirar o `dark:` (vale a
 // classe sem variante), pôr a cor em cada rótulo em vez do contêiner, trocar o tamanho
-// ou o elemento HTML. Param com mensagem, de propósito, e pedem o par medido aqui:
-// cor por `style`, cor arbitrária (`text-[#...]`, `text-(...)`), opacidade (`/80`),
-// variante que não seja `dark:`, rótulo sem cor de letra no componente (herdaria a da
-// página, que o teste não lê) e fundo próprio (`bg-*`) em volta do rótulo. Trocar,
-// tirar ou reordenar rótulo é decisão de texto: edite a lista abaixo na mesma story.
-// Não coberto: a ficha passar a pôr a tabela num cartão com fundo (o teste não lê a
-// página) e o que só o navegador mostra. Limiar 4,5:1: docs/ux/especificacao-contraste-e-field.md.
+// (também arbitrário, com ou sem entrelinha: `text-[11px]/4`, `text-[.6875rem]`) ou o
+// elemento HTML. Param com mensagem, de propósito, e pedem o par medido aqui: cor por
+// `style`, cor arbitrária (`text-[#...]`, `text-(...)`), opacidade na cor (`/80`),
+// opacidade no rótulo ou em volta dele (`opacity-*` com ou sem variante, `style` com
+// opacity), duas cores de letra da mesma variante no mesmo elemento (quem vence é a
+// ordem do CSS compilado, que o teste não lê), variante que não seja `dark:`, rótulo sem
+// cor de letra no componente (herdaria a da página, que o teste não lê) e fundo próprio
+// (`bg-*`) em volta do rótulo. Trocar, tirar ou reordenar rótulo é decisão de texto:
+// edite a lista abaixo na mesma story. Não coberto: a ficha passar a pôr a tabela num
+// cartão com fundo (o teste não lê a página), token de cor redefinido em seletor que não
+// seja exatamente `.dark` (ex.: `html.dark`; support/contrast.ts só lê esse) e o que só o
+// navegador mostra. Limiar 4,5:1: docs/ux/especificacao-contraste-e-field.md.
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import test from 'node:test'
@@ -93,7 +98,7 @@ function tokenDeCor(classe: string): { variante: string | null; token: string } 
   const m = /^(?:(.+):)?text-(.+)$/.exec(classe)
   if (!m) return null
   const [, variante = null, valor] = m
-  if (/^\[\d+(\.\d+)?(px|rem|em|%)\]$/.test(valor)) return null // tamanho arbitrário, ex. text-[11px]
+  if (/^\[(\d+|\d*\.\d+)(px|rem|em|%)\](\/.+)?$/.test(valor)) return null // tamanho arbitrário: text-[11px], text-[.6875rem]/4
   if (/^[[(]/.test(valor)) assert.fail(`cor de letra em forma não prevista: ${classe} (meça o par e declare aqui)`)
   const [token, opacidade] = valor.split('/')
   if (!ehCor(token)) return null // tamanho (text-xs), alinhamento (text-center) etc.
@@ -107,6 +112,10 @@ function corDeLetra(no: No, modo: Theme): { cor: Rgb; classe: string } {
   for (let atual: No | null = no; atual && atual.tag !== '#raiz'; atual = atual.pai) {
     assert.ok(!/\sstyle="[^"]*color/.test(atual.attrs), `cor por style não prevista em <${atual.tag}> (meça o par e declare aqui)`)
     const cores = atual.classes.map(tokenDeCor).filter((c) => c !== null)
+    for (const variante of [null, 'dark']) {
+      const iguais = cores.filter((c) => c.variante === variante).map((c) => c.token)
+      assert.ok(iguais.length <= 1, `duas cores de letra em <${atual.tag}>: ${iguais.join(', ')} (meça o par e declare aqui)`)
+    }
     const escolhida =
       (modo === 'dark' ? cores.find((c) => c.variante === 'dark') : undefined) ?? cores.find((c) => c.variante === null)
     if (escolhida) {
@@ -123,6 +132,15 @@ function assertSemFundoProprio(no: No) {
     const fundos: string[] = atual.classes.filter((c) => /^(?:.+:)?bg-/.test(c))
     assert.deepEqual(fundos, [], `fundo próprio em volta da legenda não previsto (meça o par e declare aqui)`)
     assert.ok(!/\sstyle="[^"]*background/.test(atual.attrs), `fundo por style em volta da legenda não previsto`)
+  }
+}
+
+/** Opacidade no rótulo ou em volta dele clareia a letra sobre o fundo; o teste não compõe. */
+function assertSemOpacidade(no: No) {
+  for (let atual: No | null = no; atual && atual.tag !== '#raiz'; atual = atual.pai) {
+    const opacidades: string[] = atual.classes.filter((c) => /^(?:.+:)?opacity-/.test(c))
+    assert.deepEqual(opacidades, [], `opacidade em volta da legenda não prevista (meça o par e declare aqui)`)
+    assert.ok(!/\sstyle="[^"]*opacity/.test(atual.attrs), `opacidade por style em volta da legenda não prevista`)
   }
 }
 
@@ -144,6 +162,7 @@ for (const modo of ['light', 'dark'] as const) {
     for (const rotulo of ROTULOS) {
       const no = elementoDoRotulo(raiz, rotulo)
       assertSemFundoProprio(no)
+      assertSemOpacidade(no)
       const { cor, classe } = corDeLetra(no, modo)
       const razao = truncate2(contrastRatio(cor, fundo))
       assert.ok(

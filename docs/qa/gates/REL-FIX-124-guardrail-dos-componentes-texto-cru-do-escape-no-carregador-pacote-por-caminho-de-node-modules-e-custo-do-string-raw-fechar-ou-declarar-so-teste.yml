@@ -1,0 +1,226 @@
+schema: 1
+storyId: REL-FIX-124
+story: 'REL-FIX-124'
+title: 'Guardrail dos componentes depois da REL-FIX-101 e da REL-FIX-120: texto cru do escape no carregador, pacote por caminho de node_modules, custo do String.raw e embrulho acima do array (só teste, itens B-161 e B-189)'
+verdict: CONCERNS
+gate: CONCERNS
+status_reason: >-
+  Regra de parada da story aplicada por execução própria: nenhum dos quatro motivos de FAIL acionado (casos novos como
+  escritos, T1 a T7 verdadeiras, nenhum mutante que morre na base vive na cabeça, nenhuma forma válida e plausível
+  reprovada sem declaração). O teto vem de achados low fora da união: quatro mutantes vivos da regra nova, um mutante
+  vivo anterior e formas implausíveis ou de falso negativo, todos para a linha nova B-197.
+decision_for_orchestrator: >-
+  APPROVED com ressalva: CONCERNS não bloqueante, sem retorno ao @dev (iteração 1). O patch entrou byte a byte como
+  fixado pelo @po. Libera o PR depois do CI (COND-RF124-01), com B-161 e B-189 fechadas, B-196 e B-197 novas no plano no
+  mesmo PR (COND-RF124-02).
+scope: technical
+iteration: 1
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T22:33:27Z'
+base: 1617445
+head: 448b9b0
+branch: 'local/b161 (worktree wt-b161; sem push, sem PR)'
+commits_reviewed: >-
+  6b748cb (Draft do @sm), 0286813 (GO do @po), 6fca88d (teste), 448b9b0 (story InReview). Cadeia linear sobre 1617445.
+story_status_transition: >-
+  [AUTO-DECISION] Status fica InReview, anotado com o veredito (motivo: o pedido autoriza o @qa a editar só QA Results e
+  Change Log; o Done fica com o orquestrador depois do merge, como na REL-FIX-120 e na REL-FIX-116).
+
+environment:
+  worktree: >-
+    No worktree: git, leitura e o gate da raiz (lint, typecheck, test, check:migrations) com link temporário de
+    web/node_modules, removido em seguida (git status limpo antes da edição do @qa).
+  copias: >-
+    Pasta /tmp/claude-0/s/944647417887/scratchpad/qa-b161.7UItea/ (mktemp -d, prefixo conferido): base (git archive
+    1617445), head (git archive 448b9b0), pre088 (git archive 39552e2), plant (cabeça com 49 fontes em
+    src/components/zzqa/). web/node_modules por link só nas cópias; Node v22.23.5. Ferramentas próprias em tools/:
+    probe.py (cópia do arquivo de teste com um teste no fim que chama errorUseProblems; a cópia é apagada e o SHA-256
+    conferido), mkcases.py (92 fontes próprias), mut.py (uma troca por vez, casa exatamente 1 vez, arquivo mais
+    guardrails-sem-import, restaura e confere SHA-256). Listas de mutantes da story lidas como entrada:
+    po-b161.gc1Coq/tools/mut-new.json e sm-b161.0yjp6Z/tools/mut-reg.json (rodadas pelo mut.py do @qa); os scripts
+    originais po-b141-tools/mut.py, po-b173/tools/mut.py e po-b148/tools/mut.py rodados nas cópias do @qa.
+
+diff_scope: >-
+  git diff --numstat 1617445 448b9b0: web/tests/unit/guardrails/erros-nos-componentes.test.ts 25 6 e a story 677 0;
+  git diff --name-only: só esses dois. web/src, web/package.json, os package-lock.json, .github/ e supabase/ sem diff.
+
+texto_exato:
+  sha256_arquivo: 'e187d99a0e868c48364326b513ead2bffe6b32e1bc5caf5df640817402b0fad4, 1990 linhas (worktree e cópia head): igual ao fixado; base 1617445 ef4543c907e7efeebef294b329588f5ac353855b8dfefae7b5e0c39834074cd4, 1971 linhas.'
+  patch: 'Bloco diff da seção "Patch exato" extraído da story por script: SHA-256 eb61a99faf48ad5a2d56a5b3ffea2ecf7f5ebad34f2a58ba223c0c6c48910a8a, igual byte a byte a git diff 1617445 6fca88d do arquivo; git apply --check limpo na cópia base.'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no arquivo de teste, 0 na story e 0 neste gate.'
+
+nada_afrouxou:
+  testes: '42 test( na base e na cabeça; diff dos nomes vazio (mesma ordem); 0 .skip(, .todo(, .only( no arquivo e nas linhas +.'
+  linhas_removidas: '6, lidas no diff: L11 (só ganha trechos), JSDoc e corpo de isForbiddenBoundaryModule (ganha a 3ª alternativa), comentário do RF88_ARGS (ganha a38 a a42), último elemento de L11_TERMS (cresce) e comentário de m1 a m4 (T7). Nenhuma asserção removida.'
+
+gates_run_by_qa:
+  arquivo_mais_sem_import: 'base 45/45; cabeça 45/45 (inclui a varredura real REL-FIX-027 AC8/AC10).'
+  test: 'Worktree (448b9b0), da raiz: tests 2808, pass 2808, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."; exit 0. Cópia base 1617445, rodada pelo @qa: tests 2808, pass 2808, fail 0, "Piso de cobertura: OK.", exit 0. Base + 0.'
+  lint: 'exit 0 (worktree, npm run lint da raiz).'
+  typecheck: 'exit 0 (worktree, npm run typecheck da raiz).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  codigo_real: 'git grep node_modules e react-error-boundary em web/src (448b9b0): 0 arquivos; web/package.json e os package-lock.json sem o nome.'
+
+mutations:
+  lista_da_story: >-
+    27 trocas de po-b161.gc1Coq/tools/mut-new.json, rodadas pelo mut.py do @qa: R1 e R7 1/45 nas duas; R2, R3, R4, R5,
+    R6, R8, T-raw 0/45 na base e 1/45 na cabeça (REL-FIX-088 AC1); E1 a E4 0/45 e 1/45 (REL-FIX-089 AC1); N8 0/45 e 1/45
+    (REL-FIX-041 AC4); N1 a N6 1/45 (REL-FIX-041 AC4), N9 a N12 1/45 (REL-FIX-088 AC3), L-pasta, L-marcado e L-B196 1/45
+    (REL-FIX-088 AC4) na cabeça, sem trecho na base. Igual à tabela da story, inclusive quem mata.
+  stories_anteriores: >-
+    mut-reg.json (15: M5a, M5b, M5c, M6a, M6b, M6, M7a1, M7a2, M7b1, M7b2, M7c, MA1 a MA4): 1/45 cada nas duas.
+    po-b141-tools/mut.py: M2a, M2b, M2c, M3b, M4a, M4b 1/45; Mi 0/45; M3a não se aplica; iguais nas duas.
+    po-b173/tools/mut.py: MB1 a MB7 1/45 nas duas. po-b148/tools/mut.py: Q9, Q10, Q10b, Q12, Q13, Q14, Q16, Q17, Q18,
+    MA1 a MA6 1/45; Q11 3/45; Q15 2/45; Q1 0/45; iguais nas duas. SHA-256 restaurado nas duas cópias.
+  proprios_codigo_antigo: >-
+    11 trocas do @qa na regra antiga (base e cabeça): Q1 só template no 1º argumento 1 e 2; Q2 só literal de texto 1 e
+    1; Q3 tudo cru 1 e 1; Q6 startsWith sem barra 5 e 5; Q7 sem o nome exato 5 e 5; Q8 includes no 1º argumento 1 e 1;
+    Q9 includes no especificador 5 e 6; Q10 sem a exclusão do literal sozinho 3 e 3; Q11 endsWith 3 e 4; Q4
+    (isStringLiteralLike(loaded) por isStringLiteral) 0 e 0; Q5 (sem o nó do topo) 0 e 0 (equivalente por leitura:
+    o topo só é literal quando loaded é literal). Critério duro: nenhum que morre na base vive na cabeça.
+  proprios_regra_nova: >-
+    15 trocas do @qa em NODE_MODULES_BOUNDARY (só cabeça). Mortos (1/45): H6 âncora aceita _ . - (REL-FIX-041 AC4),
+    H8 barras repetidas e H9 /./ aceito (REL-FIX-088 AC3), H12 fim aceita hífen, H19 só o último segmento, H20 regra
+    nova só na expressão, H22 flag g (REL-FIX-041 AC4). Vivos (0/45): H1 sem o ^ da âncora, H2 fim aceita ponto, H7
+    âncora aceita . e -, H15 fim exige algo depois da barra (TEST-RF124-01); H3 fim aceita ? e #, H4 flag i, H5 âncora
+    aceita barra invertida (ampliam para formas que carregam o pacote; não são afrouxamento); H21 âncora ./ ../ ou /
+    (equivalente a H1).
+
+probe:
+  formas_validas: >-
+    27 formas válidas ou vizinhas do @qa (FP01 a FP27: pastas node_modules_backup, vendor-node_modules,
+    my_node_modules, node_modules.bak, xnode_modules; escopos @acme e @types; nomes react-error-boundary2, .json,
+    -lite, _fork, boundaryx, .config.json; outro pacote; texto fora do carregador, fora do 1º argumento e no 2º;
+    new URL fora do carregador; ./node_modules-info; .md em docs/node_modules): 0 problemas na base e na cabeça, menos
+    FP20 require.resolve, que dá 1 LOADER_PROBLEM igual em 39552e2, na base e na cabeça (custo já declarado no L10).
+    Nenhuma forma válida e plausível passou a reprovar.
+  acusacoes_novas: >-
+    Na cabeça e não na base: import(), require(), module.require(), x.require(), (require)() de texto único, import
+    estático, import de efeito, export … from, export * from, import = require, template sem substituição sozinho,
+    subcaminho, aninhado, absoluto C:/…, file:///…, barra final, node_modules no início do texto (motivo REL-FIX-041
+    AC4); condicional, cauda de template, template sem substituição no condicional, new URL(…).href dentro do
+    carregador, ajudante com o caminho (LOADER_ARGUMENT_PROBLEM). Todas carregam o pacote ou são da classe já declarada
+    (lido e descartado). import type e export type por esse caminho também são acusados, como import type pelo nome já
+    era na base (AC21). Exceções implausíveis em OBS-RF124-01.
+  residuo_b196: 'Barra dupla, /./, x/../ e barra invertida: 0 problemas na base e na cabeça (sonda) e não acusadas pela varredura real com plantio; tsc dá TS2307 nas quatro (pacote ausente). Amostra l11 limpa.'
+  a38_a42: 'Nos 7 chamadores: 0 problemas em 39552e2 (35 de 35), 1 LOADER_ARGUMENT_PROBLEM na base e na cabeça (35 de 35).'
+  string_raw: 'node -e: String.raw do texto com escape === "react-error-boundary" dá false; o template comum dá true; o texto cru é react-error-boundar\u{79}.'
+  plantio: >-
+    Cópia plant, src/components/zzqa/, npx tsc --noEmit -p tsconfig.json e npx eslint -f json: nm1 (import() de texto
+    único) e nm2 (import estático) TS2307, eslint 0; nm3 (condicional) tsc 0, eslint 0; nm4 (require) tsc 0, eslint
+    @typescript-eslint/no-require-imports. m1 a m8: sem comentário TS2364 nas 8; com // @ts-expect-error com motivo tsc 0
+    e eslint 0 nas 8; com // @ts-expect-error sem motivo, // @ts-ignore e // @ts-nocheck no topo tsc 0 e eslint
+    @typescript-eslint/ban-ts-comment nas 24. Varredura real do arquivo na cópia: nm1, nm2, nm4 acusadas (REL-FIX-041
+    AC4), nm3 (LOADER_ARGUMENT_PROBLEM), m1 a m8 nas 5 variantes (LOADER_PROBLEM); rs1 a rs4 não. Nenhum erro de tsc
+    fora de zzqa. Plantio fica só na cópia.
+
+frases:
+  T1: 'Verdadeira: o caminho sozinho no import estático e no literal de import(), require(), module.require(), x.require() e (require)() dá 1 problema com o motivo da REL-FIX-041 AC4; dentro de expressão, 1 LOADER_ARGUMENT_PROBLEM; base 0.'
+  T2: 'Verdadeira: a42 acusada (base e cabeça) e o texto em execução não é o pacote (node -e).'
+  T3: 'Verdadeira: as quatro formas passam (0), base e cabeça; a lista é dada como exemplos ("fora da forma simples").'
+  T4: 'Verdadeira: início do texto (AC12) e depois de / acusados; -x e old_node_modules limpos; resíduo limpo. A âncora vale por texto (pedaço), ver OBS-RF124-01: não contradiz a frase, que fala do texto.'
+  T5: 'Verdadeira por leitura (três alternativas) e por N1 1/45.'
+  T6: 'Verdadeira: a38 a a42 passavam em 39552e2 (35 de 35 com 0).'
+  T7: 'Verdadeira: plantio acima, nas oito formas e cinco variantes; a frase não afirma nada sobre o pacote instalado.'
+  linhas_b161_b189: 'Os números e fatos das linhas fixadas conferem com o medido (25 6, SHA-256, 42, 2808 sobre 1617445 no lugar de 2786 sobre bfd0709, que a linha também cita, mutantes, plantio, typecheck só barra texto único e estático, require pelo eslint).'
+
+ac_trace:
+  AC1: 'OK. 42 → 42, nomes e ordem iguais, sem skip/todo/only; L11_TERMS com os 20 antigos e mais 3.'
+  AC2: 'OK. web/src, web/package.json e package-lock.json sem diff; varredura real e guardrails-sem-import verdes.'
+  AC3: 'OK. lint 0, typecheck 0, test 2808/2808 (base 1617445 2808, rodada pelo @qa), Piso OK, check:migrations PASS; diff: o teste e a story.'
+  AC4: 'OK. 0 invisível; escapes em ASCII; amostras sintéticas.'
+  AC5: 'OK. a38 a a41 nos 7 chamadores com 1 LOADER_ARGUMENT_PROBLEM e 0 em 39552e2; R1 a R8 1/45.'
+  AC6: 'OK. Âncora e fim como escrito; 4 acusados e 2 limpos (B-161); N1 a N6 e N8 1/45.'
+  AC7: 'OK. a42 nos 7 chamadores; T2 no L11; T-raw e L-marcado 1/45.'
+  AC8: 'OK. m5 a m8 com LOADER_PROBLEM; E1 a E4 0/45 na base e 1/45 na cabeça; comentário é o T7.'
+  AC9: 'OK. T3 no L11 e l11; N9 a N12 e L-B196 1/45.'
+  AC10: 'OK. SHA-256 e187d99a… e T1 a T7 reproduzidas.'
+  AC11: 'OK. 44 ids das stories anteriores com o resultado da base.'
+
+seven_checks:
+  1_codigo: 'OK. Só teste e comentário; web/src sem diff.'
+  2_testes: 'OK com ressalva: lista fechada igual à tabela; quatro mutantes próprios da regra nova vivos (TEST-RF124-01).'
+  3_acs: 'OK. AC1 a AC11.'
+  4_regressao: 'OK. 2808/2808, base 1617445 + 0, as duas rodadas pelo @qa.'
+  5_desempenho: 'Não medido (sem teste novo; 35 fontes a mais no AC1 do 088, arquivo em cerca de 2 s).'
+  6_seguranca: 'OK. Fecha o caminho por node_modules; 0 casos reais; nenhuma forma válida e plausível passou a reprovar.'
+  7_documentacao: 'OK. File List, Dev Agent Record e Change Log presentes; textos verdadeiros por execução.'
+
+issues:
+  - id: TEST-RF124-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha nova B-197)'
+    blocking: false
+    finding: >-
+      Quatro mutantes da regra nova vivem na cabeça (0/45): sem o ^ da âncora, o fim aceitando ponto, a âncora aceitando
+      . ou -, o fim exigindo algo depois da barra. Faltam a amostra acusada com node_modules no início do texto e com
+      barra final e as limpas node_modules/react-error-boundary.json e ../my-node_modules/react-error-boundary. Não é
+      regressão (o código não existe na base) e não toca o critério duro.
+    recommendation: 'Amostras no REL-FIX-041 AC4 (B-197).'
+  - id: TEST-RF124-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha nova B-197)'
+    blocking: false
+    finding: 'Trocar !ts.isStringLiteralLike(loaded) por !ts.isStringLiteral(loaded) na regra do LOADER_ARGUMENT_PROBLEM vive na base e na cabeça (0/45); anterior a esta story; equivalência não sondada.'
+    recommendation: 'Amostra que o mate, ou registro como equivalente (B-197).'
+  - id: OBS-RF124-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha nova B-197)'
+    blocking: false
+    finding: >-
+      A âncora vale por pedaço de texto: '../old_' + 'node_modules/react-error-boundary' e o template partido no mesmo
+      ponto são acusados, embora o caminho inteiro passe; node_modules/react-error-boundary/../react é acusado, como
+      react-error-boundary/../react já era na base. Formas válidas, mas implausíveis, da classe dos custos já declarados
+      no L11 (pedaço de caminho local, subcaminho); não acionam o motivo (iv) de FAIL.
+    recommendation: 'Declarar no L11 ou manter registrado (B-197).'
+  - id: OBS-RF124-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha nova B-197)'
+    blocking: false
+    finding: 'Passam na base e na cabeça: sufixo ?x ou #x, Node_Modules com maiúsculas, node_modules%2F; o nome sozinho com ?x também passa na base. Falso negativo fora da lista da B-196, nenhuma frase o nega.'
+    recommendation: 'Declarar ou manter registrado (B-197).'
+
+conditions:
+  - id: COND-RF124-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: 'Se o main mudar o arquivo antes do merge: rebase, refazer numstat, SHA-256 e gate local; se alguma linha tocada mudar, devolve ao @po. CI do PR verde com total = base do main + 0 e "Piso de cobertura: OK."; web/src, .github/ e supabase/ sem diff.'
+  - id: COND-RF124-02
+    owner: 'orquestrador'
+    blocking: true
+    status: open
+    condition: 'B-161 e B-189 fechadas, B-196 e B-197 novas no plano no mesmo PR (closure_proposals); conferir que B-196 e B-197 seguem livres no plano do dia (livres no plano de 1617445).'
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'O pacote react-error-boundary instalado (não instalado nem simulado): o que o typecheck faria com nm1, nm2 e o resíduo; next build/Turbopack; resolvedor do Node e Windows sobre o resíduo B-196 e as formas de OBS-RF124-01/02.'
+  - 'eslint e tsc sobre export … from, export *, import = require, import type por esse caminho e sobre as formas próprias FP/AC/FN (só errorUseProblems; plantio só nm1 a nm4, rs1 a rs4, import type e m1 a m8).'
+  - 'Qual amostra sozinha mata cada mutante; equivalência de Q4 e dos vivos H3, H4, H5.'
+  - 'A forma <T> em .tsx (m4 e m8 só em .ts).'
+  - 'Mutantes medidos por arquivo mais guardrails-sem-import, não pela suíte inteira.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b161 (COND-RF124-01).'
+  - 'Orquestrador: no fechamento, B-161 e B-189 com closure_proposals (trocar {PR}, {merge} e {CI}); B-196 e B-197 novas (COND-RF124-02).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_161, linha_b_189 e linha_b_196 são cópia
+    byte a byte da seção "Textos para o plano, fixados pelo @po" da story, conferida por script: uma linha física e 7
+    barras cada, {PR}, {merge} e {CI} na B-161 e na B-189, 0 invisível; o texto depois de "Texto original da linha: " é
+    igual ao resto das linhas B-161 (:211) e B-189 (:236) do plano em 1617445. linha_b_197 é nova, do @qa (uma linha
+    física, 7 barras).
+  linha_b_161: |-
+    | B-161 | **Implementada pela REL-FIX-124 (decisão do `@po`: fechar os três pontos; (1) quatro amostras acusadas `a38` a `a41`, (2) reprovar o pacote por caminho de uma pasta `node_modules` com regra ancorada, (3) declarar o custo do `String.raw` no L11 com a amostra `a42`; a B-189 entrou na mesma story)** (PR {PR}, merge {merge}, CI do PR {CI}; story `REL-FIX-124`, GO do `@po`; só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` e a story mudam, `web/src` sem diff, nenhum teste novo (arquivo 42 testes, suíte igual à base do `main` mais 0; 2786 sobre `bfd0709`); patch fixado na story, numstat `25 6`, SHA-256 do arquivo final `e187d99a0e868c48364326b513ead2bffe6b32e1bc5caf5df640817402b0fad4` sobre `bfd0709`; medido pelo `@po` em cópias `git archive` (arquivo mais `guardrails-sem-import`, 45 testes): os seis mutantes de texto cru que vivem na base (meio, cauda, meio e cauda, template sem substituição, literal de texto e a soma; 0/45 cada) morrem na cabeça (1/45 cada), e os dois que já morriam seguem mortos; a regra nova acusa o caminho até o pacote por uma pasta `node_modules` no `import()`, `require()`, `module.require()`, `import` estático, `export … from`, `export * from`, `import = require`, condicional e template, e não acusa `old_node_modules/…`, `node_modules/react-error-boundary-x`, outro pacote, pacote com escopo nem `react-error-boundary.js`; barra dupla, `/./`, `..` dobrado e barra invertida passam, declarados no L11 com amostra limpa (linha B-196); o `typecheck` só barra o `import()` de texto único e o `import` estático desse caminho (TS2307, com o pacote ausente), não o condicional, e o `require()` é recusado pelo `eslint` (`no-require-imports`); a varredura real passa a acusar as quatro formas plantadas; nenhum mutante das `REL-FIX-101`, `106`, `116` e `120` que morre na base vive na cabeça). Texto original da linha: Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-101` (B-139), só teste, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-101-guardrail-dos-componentes-amostras-do-pacote-proibido-no-carregador-custo-do-caminho-local-e-contagem-do-l11-so-teste.yml`), medidos em cópia `git archive` de `ffd5eec` (arquivo mais `guardrails-sem-import`, 45 testes): (1) TEST-RF101-01: dois mutantes da regra da `REL-FIX-088` fora da tabela ficam vivos (0/45 cada), ler o texto cru (`rawText`) no meio e na cauda do template e ler o texto cru do literal de texto (`getText` sem as aspas); a `a34` só cobre a cabeça; testemunhas `` import(`${''}react-error-boundar\u{79}`) `` e `import(cond ? 'react-error-boundar\u0079' : './x')`, plantadas em `src/components/zz/` com `tsc` sem erro e `eslint` 0, acusadas hoje pela varredura real; (2) TEST-RF101-02: o pacote por caminho de `node_modules` (`import('../../../node_modules/react-error-boundary')`, o `import` estático do mesmo caminho e o caminho num condicional) passa em `errorUseProblems` e na varredura real, porque `isForbiddenBoundaryModule` só aceita o nome e o nome com subcaminho; hoje o `typecheck` barra com TS2307 enquanto o pacote não está instalado; igual em `d7eba56`; (3) OBS-RF101-01: `` import(String.raw`react-error-boundar\u{79}`) `` é acusado, embora o texto em execução não seja o pacote (a regra lê o texto cozido); custo inofensivo, não listado no L11. Nenhum caso no código de hoje (o nome em 0 arquivos de `web/src`). Conserto candidato: (1) duas amostras em `RF88_ARGS` (escape na cauda do template e escape num literal de texto do condicional); (2) reprovar especificador que contenha `node_modules/react-error-boundary` ou declarar no L11; (3) declarar o custo no L11. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-139 (REL-FIX-101) | 0,05 d (palpite, não medido) | os dois mutantes de texto cru morrem no `REL-FIX-088 AC1`; o caminho por `node_modules` reprova com motivo próprio ou fica declarado no L11; o custo do `String.raw` declarado; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_189: |-
+    | B-189 | **Implementada pela REL-FIX-124, junto com a B-161 (decisão do `@po` na story: juntar)** (PR {PR}, merge {merge}, CI do PR {CI}; story `REL-FIX-124`, GO do `@po`; amostras `m5` a `m8` no `REL-FIX-089 AC1`, um embrulho cada acima do array ou do objeto aninhado: os quatro mutantes do embrulho só colado no objeto literal, vivos na base (0/45 cada), morrem na cabeça (1/45 cada); o comentário das amostras diz o que foi medido em `src/components/` de uma cópia, nas oito formas `m1` a `m8`: o `tsc` dá TS2364 sem comentário, `// @ts-expect-error` com motivo cala o `tsc` e passa no `eslint`, e `// @ts-ignore`, `// @ts-nocheck` e `// @ts-expect-error` sem motivo calam o `tsc` mas o `eslint` os recusa (`@typescript-eslint/ban-ts-comment`)). Texto original da linha: Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-120` (B-148), só teste, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-120-guardrail-dos-componentes-subida-da-atribuicao-por-as-satisfies-t-e-nao-nulo-fechar-ou-declarar-so-teste.yml`), medidos em cópias `git archive` de `c0cd651` e `db66110`: (1) TEST-RF120-01: as amostras `m1` a `m4` do `REL-FIX-089 AC1` têm o embrulho colado no objeto literal; os quatro mutantes que aceitam `as`, `satisfies`, `<T>` ou `!` na subida de `assignmentTarget` só quando o nó é o próprio objeto literal ficam vivos na cabeça (0/45 no arquivo mais `guardrails-sem-import`), embora a regra suba o embrulho também acima do array e do objeto; na sonda, `([{ require: box.r }] as never) = [module]`, `[{ require: box.r }]! = [module]` e `({ a: { require: box.r } } satisfies object) = { a: module }` dão 1 problema na cabeça e voltam a 0 com o mutante do respectivo embrulho (o de `<T>` não foi sondado assim); (2) DOC-RF120-01: o comentário das amostras diz "só com // @ts-expect-error compila", mas o `tsc --noEmit -p tsconfig.json` também dá 0 erro nas quatro formas com `// @ts-ignore` na linha de cima ou `// @ts-nocheck` no topo do arquivo; o `eslint` do projeto recusa os dois (`@typescript-eslint/ban-ts-comment`), então a frase vale para `typecheck` e `lint` juntos, não para o `tsc` sozinho; não está no L10 (2) nem no `AC4`. Caso real hoje: 0 (nada em `web/src` muda de resultado). Conserto candidato: (1) uma amostra acusada no `REL-FIX-089 AC1` para cada embrulho com o embrulho acima do array ou do objeto; (2) reescrever o comentário das amostras para dizer `typecheck` e `lint`. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-148 (REL-FIX-120) | 0,05 d (palpite, não medido) | os quatro mutantes do embrulho só colado no objeto literal morrem (1/45 cada) por amostra acusada nova; o comentário das amostras diz só o que foi medido; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_196: |-
+    | B-196 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-124` (B-161), só teste, resíduo declarado da regra do pacote por caminho de `node_modules`: medido em cópia `git archive` de `bfd0709` com o patch da story (`errorUseProblems`, 0 problemas cada), `import('../../../node_modules//react-error-boundary')` (barra dupla), `import('../../../node_modules/./react-error-boundary')`, `import('../../../node_modules/x/../react-error-boundary')` e o mesmo caminho com barra invertida passam; estão declarados no L11 (trecho "o caminho de node_modules fora da forma simples", com `B-196`) e fixados pela amostra limpa `l11` do `REL-FIX-088 AC3`. `tsc`, `eslint`, Windows e o resolvedor do Node sobre essas formas: não medidos. Caso real hoje: 0 (`node_modules` em 0 arquivos de `web/src`). Conserto candidato: normalizar o especificador antes de comparar (barra invertida como `/`, segmentos vazios e `.` descartados, `..` dobrado), mover as quatro formas da amostra limpa `l11` para acusadas e tirar o trecho do L11 junto; ou manter declarado. Baixíssima prioridade | `@sm` `@po` `@dev` `@qa` | B-161 (REL-FIX-124) | 0,05 d (palpite, não medido) | as quatro formas reprovam com o motivo do pacote proibido e o L11 deixa de declará-las, ou seguem declaradas; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_197: |-
+    | B-197 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-124` (B-161), só teste, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-124-guardrail-dos-componentes-texto-cru-do-escape-no-carregador-pacote-por-caminho-de-node-modules-e-custo-do-string-raw-fechar-ou-declarar-so-teste.yml`), medidos em cópias `git archive` de `1617445` e `448b9b0` (arquivo mais `guardrails-sem-import`, 45 testes): (1) TEST-RF124-01: quatro mutantes da regra nova `NODE_MODULES_BOUNDARY` vivem na cabeça (0/45 cada; não existem na base): sem o `^` da âncora (nenhuma amostra com `node_modules/react-error-boundary` no início do texto, embora o JSDoc diga "no início do texto"), o fim aceitando `.` (nenhuma amostra limpa como `node_modules/react-error-boundary.json`), a âncora aceitando `.` ou `-` (nenhuma amostra limpa como `../my-node_modules/react-error-boundary`) e o fim exigindo algo depois da barra (nenhuma amostra acusada com barra final, `node_modules/react-error-boundary/`); (2) TEST-RF124-02: trocar `!ts.isStringLiteralLike(loaded)` por `!ts.isStringLiteral(loaded)` na regra do `LOADER_ARGUMENT_PROBLEM` vive na base e na cabeça (0/45), anterior a esta story; não sondado se é equivalente; (3) OBS-RF124-01: a âncora vale por pedaço de texto: `import('../old_' + 'node_modules/react-error-boundary')` e `` import(`../old_${''}node_modules/react-error-boundary`) `` são acusados (`LOADER_ARGUMENT_PROBLEM`), embora `import('../old_node_modules/react-error-boundary')` passe; `import('../node_modules/react-error-boundary/../react')` é acusado (`REL-FIX-041 AC4`), como `import('react-error-boundary/../react')` já era na base; formas implausíveis, da classe do custo "pacote como pedaço de um caminho local" e do subcaminho já declarados no L11; (4) OBS-RF124-02: passam na base e na cabeça (0 problemas) o caminho com sufixo `?x` ou `#x`, `Node_Modules` com maiúsculas e `node_modules%2Freact-error-boundary` (o nome sozinho com `?x` também passa na base); fora da lista declarada da B-196. Caso real hoje: 0 (`node_modules` e `react-error-boundary` em 0 arquivos de `web/src`). Conserto candidato: (1) amostra acusada `import('node_modules/react-error-boundary/')` e limpas `node_modules/react-error-boundary.json` e `../my-node_modules/react-error-boundary` no `REL-FIX-041 AC4`; (2) uma amostra que mate o mutante ou o registro como equivalente; (3) e (4) declarar no L11 ou manter registrado. Baixíssima prioridade | `@sm` `@po` `@dev` `@qa` | B-161 (REL-FIX-124) | 0,05 d (palpite, não medido) | os quatro mutantes da regra nova morrem por amostra; o de `isStringLiteral` morre ou fica registrado como equivalente; as formas de (3) e (4) declaradas ou registradas; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

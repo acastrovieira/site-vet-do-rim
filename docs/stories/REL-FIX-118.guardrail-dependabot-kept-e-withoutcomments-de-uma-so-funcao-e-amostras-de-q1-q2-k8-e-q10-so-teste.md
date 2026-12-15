@@ -1,6 +1,6 @@
 # REL-FIX-118 — Guardrail do `dependabot.yml` depois da `REL-FIX-104`: `kept` e `withoutComments` derivam de uma só função (`keptLines`), com amostras para a linha de um espaço, a linha só de tabulação, `# c` depois de U+00A0 ou U+000C e U+0085 antes de `x: 1` (só teste)
 
-**Status:** Ready (reaberta pelo `@po` em 2026-12-15, depois do gate CONCERNS do `@qa`: o `@dev` aplica o diff da reabertura sobre `6dc38a3`; ver "Reabertura do `@po`")
+**Status:** InReview (diff da reabertura aplicado pelo `@dev` em 2026-12-15 sobre `6dc38a3`; ver "Dev Agent Record", "Reabertura: aplicação pelo `@dev`")
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-162** de `docs/plano-conclusao-2026-12.md:212` (linha que começa com `| B-162 |`): desenho B da B-127, adiado pela `REL-FIX-104` (D2 do `@po`), mais o acréscimo do gate do `@qa` da `REL-FIX-104` (`docs/qa/gates/REL-FIX-104-guardrail-dependabot-amostras-de-kept-separadores-de-linha-espaco-antes-do-comentario-e-linha-em-branco-so-teste.yml`, `TEST-RF104-01`, low: mutantes Q1, Q2 e Q10 vivos).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano, palpite, não medido; mantida: uma função, um teste e três frases de comentário).
@@ -334,10 +334,10 @@ O `@qa` confere em cópia `git archive` da cabeça do `@dev`: (a) SHA-256 do arq
 - [x] `@dev` roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; registra a contagem (base + 1).
 - [x] `@dev` varre o arquivo por invisíveis literais (Cf, Zs fora de U+0020, CR): 0.
 - [x] `@po` reabre a story (gate CONCERNS, `TEST-RF118-01`): refaz a medida, varre 189 trocas, fixa o diff da reabertura, o SHA-256 final `59b6d68b...27b0` e a regra de parada atualizada.
-- [ ] `@dev` mede o vermelho em cópia `git archive` de `6dc38a3`: R6, B-notab e D-hash aplicados a `keptLines` 0/33 (vivos).
-- [ ] `@dev` aplica o diff da reabertura (`git apply`) sobre `6dc38a3`; confere SHA-256 `59b6d68b...27b0`, numstat 12 e 7 (44 e 5 contra `ddc6099`), 33/33 no arquivo.
-- [ ] `@dev` mede o verde: lista fechada atualizada (coluna "Cabeça"); teste novo em Base+T 33/33.
-- [ ] `@dev` roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; registra a contagem (base + 1) e varre invisíveis (0).
+- [x] `@dev` mede o vermelho em cópia `git archive` de `6dc38a3`: R6, B-notab e D-hash aplicados a `keptLines` 0/33 (vivos).
+- [x] `@dev` aplica o diff da reabertura (`git apply`) sobre `6dc38a3`; confere SHA-256 `59b6d68b...27b0`, numstat 12 e 7 (44 e 5 contra `ddc6099`), 33/33 no arquivo.
+- [x] `@dev` mede o verde: lista fechada atualizada (coluna "Cabeça"); teste novo em Base+T 33/33.
+- [x] `@dev` roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; registra a contagem (base + 1) e varre invisíveis (0).
 
 ## Decisões propostas (para o `@po`; o `@sm` não decide no lugar dele)
 
@@ -493,9 +493,38 @@ Vermelho medido na base: Q1, Q2 e Q10 0/32 (vivos). Verde na cabeça: nenhum mut
 - Equivalência para todo texto (só por construção e pelos dois corpus de 20000); o corpus de 40000 do `@sm` (`diff-eq.mjs`) não foi refeito.
 - Total da suíte na ponta do `main` no dia do PR (vale base + 1).
 
+### Reabertura: aplicação pelo `@dev` (2026-12-15)
+
+Cabeça de partida `a627f71` (blob do arquivo `a222a070...`, o de `6dc38a3`; `git diff 6dc38a3 a627f71` só toca a story e o gate). Cópias `git archive` em `/tmp/claude-0/s/944647417887/scratchpad/dev2-b162/` (`base` = `ddc6099`, `head` = `6dc38a3`, `baseT` = base com o teste AC2 da reabertura apendado, `fix` = cabeça com o diff da reabertura; uma cópia por coluna), link próprio para `node_modules`, Node v22.23.5, script próprio `tools/mut2.py` (SHA-256 `b0cf788463ec6941956e5d27c4f6876d18769dedf8375b378b6ec910cee8d909`) que lê as 25 trocas do bloco `text` da regra de parada desta story (texto exato) e acrescenta a lista fechada; saída `mut2.tsv`.
+
+- **Diff:** o bloco `diff` desta story extraído é igual (`cmp`) ao arquivo `po2-b162/REL-FIX-118.reabertura.diff`; SHA-256 dos dois `0ab5c39a...b8bf`. `git apply --check` e `git apply` sem erro. `git diff --numstat`: **12 e 7** contra `6dc38a3`; **44 e 5** contra `ddc6099`. SHA-256 depois: **`59b6d68b9783fb0944cd933a3bee6cc544c8a5067de8408262080c6c2fea27b0`**, blob `d5ee00c1ba58faee4cc6d8b1b99bab69baaf9e0f` (iguais aos fixados). `git diff --full-index 6dc38a3` do arquivo igual, byte a byte, ao diff fixado. `/^\s*#/` 1 vez; 33 `test(`. Nenhuma linha do verificador muda (o diff só toca comentário, título e três linhas da tabela); `.github/dependabot.yml` sem diff.
+- **Base+T:** montada com o bloco do teste AC2 da cabeça apendado à base; SHA-256 `ac2d7a57022729541f8178fb24ca9bb5347b8c211927151e3d4e8c899a2603c8`, igual ao da regra de parada.
+- **Vermelho em `6dc38a3`:** R6, B-notab e D-hash aplicados a `keptLines`: 0/33 (vivos); também as outras 21 da lista e F-sp_hash: 0/33.
+- **Verde (arquivo isolado, falhas/total; sem mutante: base 0/32, Base+T 0/33, `6dc38a3` 0/33, cabeça 0/33):**
+
+| Id | Base `kept` | Base `withoutComments` | Base nos dois | Base+T `kept` | Base+T `withoutComments` | `6dc38a3` | Cabeça | Bate com `sweep-3.tsv` do `@po` |
+|---|---|---|---|---|---|---|---|---|
+| K6 (`withoutComments` = Q10) | 1/32 | 0/32 | 1/32 | 1/33 | 1/33 | 2/33 | 2/33 | sim |
+| K7, K7f | 1/32 | 1/32 | 1/32 | 1/33 | 2/33 | 2/33 | 2/33 | sim |
+| K7v | 1/32 | 0/32 | 1/32 | 1/33 | 0/33 | 1/33 | 1/33 | sim |
+| K8 (`withoutComments` = E9), K8n, K8f, E5, X5, X5c | 1/32 | 1/32 | 0/32 | 2/33 | 2/33 | 1/33 | 1/33 | sim |
+| X5b | 1/32 | 1/32 | 0/32 | 1/33 | 2/33 | 1/33 | 1/33 | sim |
+| Q1, Q2 | 0/32 | 0/32 | 0/32 | 1/33 | 1/33 | 1/33 | 1/33 | sim |
+| as 24 (R6, R13, R16, R18, A-sp2_3, A-st2, A-ws2p, A-even, A-end2sp, F-ws2only, F-end2ws, F-endsp2p, F-sp2lead_e, F-tabsp_any, B-notab, F-sp_fvnb, D-noanchor, D-hash, D-sphash, F-dot_hash, F-hash_sp, F-hash_ws, F-ws_hash, F-mid_hash) | 1/32 | 1/32 | 0/32 | 2/33 | 2/33 | **0/33** | **1/33** | sim |
+| F-sp_hash | 0/32 | 0/32 | 0/32 | 1/33 | 1/33 | 0/33 | 1/33 | sim |
+| E1, E1d, E1e, E3, E4, E4f, E4t | 0/32 | 0/32 | 0/32 | 0/33 | 0/33 | 0/33 | 0/33 | sim (vivo declarado, B-185) |
+
+- **Critério (45 trocas: 8 de divisão e 37 de regex):** nenhuma troca que morre na base (em `kept`, só em `withoutComments` ou nos dois) fica viva na cabeça (lista vazia, conferida por script sobre `mut2.tsv`). Vivas na cabeça: só E1, E1d, E1e, E3, E4, E4f, E4t, vivas também na base. Todas as 45 linhas iguais às de `po2-b162/sweep-3.tsv` nas sete colunas em comum (0 divergência).
+- **Gate local (da raiz do worktree, cabeça com o diff, link temporário, removido antes do commit):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, **tests 2752, pass 2752, fail 0, cancelled 0, skipped 0, todo 0**, "**Piso de cobertura: OK.**" (base `ddc6099`: 2751; base + 1); `npm run check:migrations` exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."
+- **Invisíveis (Python, `tools/scan2.py`: Cf, Zs fora de U+0020, CR; e outros Cc literais além de `\n`):** 0 e nenhum em `dependabot.test.ts`, no diff e nesta story. Nas amostras novas, a tabulação está como escape (`\t` no texto, `'\\u0009# c'` no `details`) e os dois espaços de R6 e o recuo de D-hash são U+0020 literais, como no diff fixado.
+- [AUTO-DECISION] Mutantes da reabertura medidos com script próprio que lê as trocas da própria story, não com `sweep.py` do `@po` (razão: reprodução independente e sem redigitar regex).
+- [AUTO-DECISION] Trailer do commit: o do lembrete do sistema (`Claude Opus 5.5`) (razão: o pedido o aceita, como nos commits anteriores).
+
+**Não conferido pelo `@dev` na reabertura:** sonda de corpus aleatório contra a cabeça nova (código do verificador sem mudança, conferido pelo diff; a equivalência medida antes vale por construção); as 189 trocas da varredura do `@po` além das 45 acima; ablação por amostra (só do `@po`); mutantes pela suíte inteira (só arquivo isolado; a suíte rodou sem mutante); mutantes estruturais de `keptLines`; CI do PR e Node 22.18.0 do CI; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); total da suíte na ponta do `main` no dia do PR (vale base + 1).
+
 ### File List
 
-- `web/tests/unit/guardrails/dependabot.test.ts` (modificado: `keptLines`, `withoutComments` e `kept` leem dela, três linhas de comentário de `analyze`, teste `REL-FIX-118 AC2`)
+- `web/tests/unit/guardrails/dependabot.test.ts` (modificado: `keptLines`, `withoutComments` e `kept` leem dela, três linhas de comentário de `analyze`, teste `REL-FIX-118 AC2`; na reabertura, linhas R6, B-notab e D-hash da tabela do AC2, título do teste e dois comentários, pelo diff da reabertura)
 - `docs/stories/REL-FIX-118.guardrail-dependabot-kept-e-withoutcomments-de-uma-so-funcao-e-amostras-de-q1-q2-k8-e-q10-so-teste.md` (esta story: Status, tarefas, Dev Agent Record, Change Log)
 
 ## QA Results
@@ -560,3 +589,4 @@ Gate: CONCERNS → docs/qa/gates/REL-FIX-118-guardrail-dependabot-kept-e-without
 | 2026-12-15 | 0.3.0 | Implementada: diff fixado aplicado com `git apply` (SHA-256 `c69dcd46...01dd`, numstat 39/5); lista fechada de mutantes reproduzida em base, cabeça e Base+T (igual à do `@po`); sonda de equivalência idêntica nas sementes 7 e 424242; gate local verde (2752, "Piso de cobertura: OK."). Status: Ready → InReview | Dex (`@dev`) |
 | 2026-12-15 | 0.3.1 | QA Gate CONCERNS (não bloqueante, iteração 0): diff, SHA-256, lista fechada, equivalência (sementes 20261215 e 31337) e gate local (2752) conferidos; TEST-RF118-01 (R6, R13, R16, R18 perdem a morte da base) vira B-186; Status mantido em InReview | Quinn (`@qa`) |
 | 2026-12-15 | 0.4.0 | Reaberta pelo `@po` depois do gate (TEST-RF118-01, OBS-RF118-01): medida do `@qa` refeita; varredura de 189 trocas (24 morriam na base e viviam na cabeça); diff da reabertura fixado (linhas R6, B-notab e D-hash no AC2, título e dois comentários; SHA-256 final `59b6d68b...27b0`; 12 e 7 sobre `6dc38a3`); 0 de 189 divergentes com ele; D-PO1, a frase da validação e a de qual asserção pega K7 e K7f corrigidas; regra de parada, AC2, AC4, linhas B-162 e B-185 atualizadas, B-186 não usada. Status: InReview → Ready | Pax (`@po`) |
+| 2026-12-15 | 0.5.0 | Diff da reabertura aplicado com `git apply` sobre `6dc38a3` (SHA-256 `59b6d68b...27b0`, blob `d5ee00c1...`, numstat 12/7, 44/5 contra `ddc6099`); vermelho de R6, B-notab e D-hash em `6dc38a3` (0/33); lista fechada mais as 25 trocas medidas em base, Base+T, `6dc38a3` e cabeça (45 trocas, igual a `sweep-3.tsv`; nenhuma morre na base e vive na cabeça); gate local verde (2752, "Piso de cobertura: OK.", migrations PASS 46); 0 invisível. Status: Ready → InReview | Dex (`@dev`) |

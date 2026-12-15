@@ -1,0 +1,224 @@
+schema: 1
+storyId: REL-FIX-102
+story: 'REL-FIX-102'
+title: 'Guardrails de workflow fixam com fonte o falso positivo da chave em outra grafia (env: e name: em duas linhas) e a lista aninhada de três níveis (só teste, item B-144, pontos (7) e (8))'
+verdict: PASS
+gate: PASS
+decision_for_orchestrator: >-
+  APPROVED na iteração 1 (re-gate). A FIX-RF102-01 foi aplicada pelo @dev exatamente como fixada: a única diferença
+  do arquivo de teste entre 9a5a977 e 097f577 é a palavra da linha 863 ("começa por" → "traz"); SHA-256
+  c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f; numstat 13 0 contra 6860232; F5 agora verdadeira
+  por execução; 748/748; MC, MD e M2 mortos (1 cada), M1 morto (5); suíte sobre d8cdd8e 2714 → 2717 (+3), "Piso de
+  cobertura: OK.", lint 0, typecheck 0, check:migrations PASS; 0 invisível. Nenhum motivo do item 3 da regra de
+  parada. OBS-RF102-01 e as duas sobras da story declaradas pelo @dev são registro histórico datado (QA Results).
+  INFO-RF102-01 vai para a linha B-154. Libera o PR (COND-RF102-02).
+scope: technical
+iteration: 1
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T11:37:58Z'
+base: 6860232
+head: 68af739
+branch: 'local/b144 (worktree wt-b144; sem push, sem PR)'
+commits_reviewed: >-
+  13cad93 (Draft do @sm), 961498c (validação do @po, GO 9/10), fa43909 (teste), 9a5a977 (story InReview), 8bcb875
+  (gate do @qa, rodada 1, FAIL), 097f577 (FIX-RF102-01 no teste), 68af739 (FIX-RF102-01 na story). Cadeia linear
+  sobre 6860232. Entre 8bcb875 e 68af739: teste 1 + e 1 - (linha 863); story 3 + e 2 - (bloco "Texto exato do
+  comentário", File List e Change Log 0.5).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+iteration_history:
+  - iteration: 0
+    head: 9a5a977
+    verdict: FAIL
+    motivo: >-
+      Frase F5 falsa por execução (linha 863: a mensagem do REL-FIX-086 (AC7) "começa por" "chave de input"; medida,
+      começa por ".github/workflows/ci.yml:<linha>: ..."). Troca exata FIX-RF102-01 devolvida ao @dev. Tudo o mais
+      conferia (números da rodada abaixo, em 93c9e9f: 2710 → 2713).
+  - iteration: 1
+    head: 68af739
+    verdict: PASS
+    motivo: >-
+      Troca aplicada letra a letra (SHA-256 igual ao medido na cópia qa-b144/fix, cmp sem diferença). Re-gate por
+      execução em cópias git archive de 68af739 (head2) e de d8cdd8e (mainbase2, main2 com o arquivo novo).
+
+environment:
+  worktree: 'Nenhum comando rodado na árvore além de git e leitura; sem link de node_modules no worktree.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b144/: base (6860232), head (9a5a977), mut
+    (9a5a977, recebe cada mutante), fix (9a5a977 com a troca proposta), mainbase (93c9e9f) e main (93c9e9f com o
+    ci-workflows.test.ts de 9a5a977); web/node_modules por link só nas cópias. Node v22.23.5, yaml 2.9.0, PyYAML 6.0.3
+    com libyaml (CSafeLoader). Harness qa-b144/tools/mut.py e muts.py (troca de texto que falha se o trecho não casar
+    exatamente uma vez); arquivo isolado com node --experimental-strip-types --test; saídas em qa-b144/out/.
+
+diff_scope: >-
+  git diff --numstat 6860232 68af739: web/tests/unit/guardrails/ci-workflows.test.ts 13 0 (e a story e este gate, docs). web/src,
+  .github/, supabase/, .aiox-core/ e .claude/ sem diff (git diff --stat vazio). Nenhuma linha "-" no arquivo de teste.
+
+texto_exato:
+  sha256_arquivo: 'Rodada 1: 06fa9fb8…ce141 (igual ao fixado pelo @po). Iteração 1: c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f no worktree em 68af739, igual ao da cópia qa-b144/fix (cmp).'
+  comentario: >-
+    Linhas 857 a 866 iguais, caractere a caractere, ao bloco "Texto exato do comentário" da story (comparação de lista
+    de linhas por script); 856 é "//     forma de qualquer modo." e 867 é a linha em branco.
+  fontes: >-
+    As três linhas de fonte do "Desenho" aparecem uma vez cada, letra a letra: :2983 (logo depois de
+    shell-lista-aninhada-coluna-11), :3005 e :3006 (logo depois de CRLF-no-fim-da-linha; :3007 é o "]").
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no arquivo de teste e 0 na story, nas duas rodadas.'
+
+nada_afrouxou:
+  linhas_removidas: '0. Nenhum test(, asserção, fonte ou laço existente alterado (13 linhas +, todas novas).'
+  contagens: 'arquivo 745 → 748; suíte 2710 → 2713 sobre 93c9e9f (rodada 1) e 2714 → 2717 sobre d8cdd8e (iteração 1), +3 nas duas.'
+
+gates_run_by_qa:
+  arquivo_isolado: 'base 745/745; 9a5a977 748/748; 68af739 748/748.'
+  test_main_d8cdd8e: 'iteração 1, sem o arquivo novo: tests 2714, pass 2714, fail 0, "Piso de cobertura: OK.", exit 0.'
+  test_main_d8cdd8e_com_o_arquivo: 'iteração 1: tests 2717, pass 2717, fail 0, "Piso de cobertura: OK.", exit 0 (inclui guardrails-sem-import.test.ts). Nenhum 137.'
+  test_main_93c9e9f: 'rodada 1: 2710/2710 sem e 2713/2713 com o arquivo de 9a5a977, "Piso de cobertura: OK.".'
+  lint: 'npm run lint na cópia main2 (d8cdd8e com o arquivo de 68af739): exit 0. Rodada 1 (93c9e9f): exit 0.'
+  typecheck: 'npm run typecheck na cópia main2: exit 0. Rodada 1: exit 0.'
+  check_migrations: 'main2: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)". Rodada 1: igual.'
+
+mutations:
+  tabela_da_story: >-
+    Arquivo isolado; cada trecho "De" casou exatamente 1 vez. Base (745): MC 0, MD 0, M2 0 (vivos); M1 4 vermelhos (as
+    quatro shell-lista-aninhada*). Cabeça (748): MC 1 ("REL-FIX-092 (AC5): case nv-MAIUSCULA-em-env (falso positivo
+    fixado, ci.yml) reprova"), MD 1 ("REL-FIX-092 (AC5): case pc-Capitalizada-em-name-de-duas-linhas (falso positivo
+    fixado, ci.yml) reprova"), M2 1 ("REL-FIX-092 (AC1): continuation shell-lista-aninhada-tres-niveis (burla, ci.yml)
+    reprova"); M1 5 (as quatro e a nova). Iguais à tabela. Na cópia com a troca: MC, MD e M2 1 cada, M3 0. Iteração 1 (68af739): 748/748; MC 1, MD 1, M2 1 (mesmos nomes), M1 5, M3 0.
+  declarados_vivos: >-
+    M3 ({0,3}) 0/745 e 0/748; último pedaço (.find por .filter(...).at(-1)) 0/745 e 0/748; aspa de fechamento
+    independente (\2 por ["']?) 0/745 e 0/748. Vão para a B-154 sem iteração (regra de parada, item 2).
+  proprios_do_qa: >-
+    M4 ({0,4}) 0/745 e 0/748 (vivo; coberto por "quatro ou mais níveis seguem sem fonte"). Q7 (continuationProblems
+    devolve [] quando o recuo tem mais de dois "-") 0/745 e 1/748 (morto só pela fonte nova). Q1 (caseKeyProblems pula
+    chave toda em maiúsculas) 39/745 e 41/748; Q2 (CASE_KEY exige ":" depois da chave) 8/745 e 9/748; Q15 (pula linha
+    sem ":" depois de linha com valor) 7/745 e 8/748: mortos já na base, a fonte nova soma 1 ou 2. MC2 (pula a linha
+    duas abaixo de "env:") 0/748: vivo, a fonte nv-MAIUSCULA-em-env fixa só a primeira chave do mapa (outra forma de
+    falso positivo: B-154, sem iteração). MD3 (pula a linha duas abaixo de "- name:") 2/748: morto por acaso pela fonte
+    de env (o "- name:" fica duas linhas acima) e por corpo-de-run-Node-Version.
+
+frases_que_vao_para_o_main:
+  F1: 'Verdadeira. As duas fontes FP reprovam com key igual à escrita (748/748; MC e MD as derrubam).'
+  F2: 'Verdadeira (decisão D2 do @po).'
+  F3: >-
+    Verdadeira. yaml 2.9.0 (0 erros), PyYAML 6.0.3 SafeLoader e CSafeLoader (libyaml), sozinhas sob steps e no fim do
+    ci.yml real: {"name": "Env extra", "env": {"NODE-VERSION": 22}, "run": "echo ok"} e {"name": "Passo que
+    Persist-Credentials ficam", "run": "echo ok"}.
+  F4: 'Verdadeira. "ok 611 - REL-FIX-086 (AC4): case NODE_VERSION-env (controle, ci.yml) passa".'
+  F5: >-
+    Rodada 1: FALSA ("começa por"; a mensagem começa por ".github/workflows/ci.yml:<linha>:", FIX-RF102-01).
+    Iteração 1: VERDADEIRA ("traz"). Com cada forma no fim do ci.yml de uma cópia de 68af739 (37/748 vermelhos), o
+    erro do REL-FIX-086 (AC7) é '.github/workflows/ci.yml:702: NODE-VERSION: 22 (chave "NODE-VERSION")' e
+    '.github/workflows/ci.yml:701: Persist-Credentials ficam (chave "Persist-Credentials")', cada um seguido de
+    "chave de input escrita em outra caixa ...": a mensagem traz "chave de input" nas duas.
+  F6: 'Verdadeira por leitura: CONTINUATION_KEY (:2531) tem (?:-[ \t]+)* depois de [ \t]* e antes da aspa opcional e da chave.'
+  F7: 'Verdadeira. Os três leitores, sozinho e no fim do ci.yml: [[{"shell": "bash -e {0}"}]], 0 erros.'
+  F8: 'Verdadeira. M2 morto, 1 vermelho, pela fonte nova.'
+  F9: 'Verdadeira. M3 vivo em 748/748; nenhuma fonte com "- - - -" no arquivo ("- - -" aparece 2 vezes: a fonte e o comentário).'
+  outras: >-
+    "pelos três leitores acima" refere-se a yaml 2.9.0, PyYAML 6.0.3 e libyaml da mesma frase: verdadeira. "pendência
+    da B-154" vale quando o orquestrador aplicar a linha B-154 (o plano de hoje termina na B-152, dito pelo @po).
+
+falso_positivo:
+  workflows_reais: 'Os 7 workflows passam (748/748 na cabeça; 2713/2713 na suíte); "- - -" 0 vezes em cada um.'
+  custo: 'Sem custo novo: o código dos verificadores não muda; as duas formas FP já reprovavam na base (só ganharam fonte).'
+
+ac_trace:
+  AC1: 'OK. Fontes FP letra a letra, key NODE-VERSION e Persist-Credentials, file ci.yml, linha na faixa (laço :3014-3032).'
+  AC2: 'OK. shell-lista-aninhada-tres-niveis letra a letra, grupo B, key shell.'
+  AC3: 'OK. MC, MD e M2 vivos na base e mortos com as fontes (1 cada, nome previsto); M1 morto (4 e 5).'
+  AC4: 'OK na iteração 1. Linhas 857 a 866 iguais ao bloco da story atualizado pelo @dev (só a palavra da 863); F1 a F9 verdadeiras. Rodada 1: F5 falsa.'
+  AC5: 'OK. 13 + e 0 -; 745 → 748; 2710 → 2713; REL-FIX-086 (AC7), REL-FIX-079 (AC4) e REL-FIX-092 verdes sem editar workflow.'
+  AC6: 'OK. lint, typecheck, test com piso, guardrails-sem-import dentro da suíte, check:migrations.'
+  AC7: 'OK. Sem diff fora do arquivo de teste e da story; caseKeyProblems e CONTINUATION_KEY intactos; 0 invisível; árvore sem experimento.'
+  AC8: 'OK. Não muda CASE_KEY_FIX, não pede o runner, não abre os pontos (1) a (6).'
+
+seven_checks:
+  1_codigo: 'OK. Só teste; web/src sem diff.'
+  2_testes: 'OK. Os 5 da tabela como previsto; próprios do @qa: 4 mortos, 1 morto por acaso, 2 vivos (M4, MC2) dentro do item 2 da regra de parada.'
+  3_acs: 'OK. AC1 a AC8 (AC4 depois da iteração 1).'
+  4_regressao: 'OK. 2714 → 2717 sobre d8cdd8e, 0 fail (rodada 1: 2710 → 2713 sobre 93c9e9f).'
+  5_desempenho: 'Não medido (+3 testes de dados).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo.'
+  7_documentacao: 'OK na iteração 1 (F5 corrigida). A story diz "Comprimentos: 127, 122, ..." do bloco: são bytes UTF-8, não caracteres (em caracteres 126, 121, 122, 123, 119, 121, 120, 121, 123, 111): OBS-RF102-01, sem iteração (não é F1 a F9 nem texto do arquivo).'
+
+issues:
+  - id: FIX-RF102-01
+    severity: low
+    category: docs
+    owner: '@dev (colar a troca)'
+    blocking: false
+    status: 'resolved (iteração 1, 097f577 e 68af739)'
+    finding: >-
+      Linha 863 do ci-workflows.test.ts: "a mensagem do teste REL-FIX-086 (AC7) começa por "chave de input" também
+      nelas" é falsa por execução: a mensagem começa por ".github/workflows/ci.yml:<linha>: <texto> (chave "<chave>")"
+      e "chave de input" abre a segunda linha (F5 acima).
+    fix_exato: >-
+      Trocar só a palavra "começa por" por "traz" na linha 863. De
+      '//     mensagem do teste REL-FIX-086 (AC7) começa por "chave de input" também nelas (D7 da REL-FIX-092). Outra forma sem'
+      para
+      '//     mensagem do teste REL-FIX-086 (AC7) traz "chave de input" também nelas (D7 da REL-FIX-092). Outra forma sem'.
+      Medido na cópia qa-b144/fix: SHA-256 do arquivo c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f;
+      contra 6860232 13 linhas + e 0 -; arquivo 748/748; eslint do arquivo exit 0; MC, MD e M2 1 vermelho cada. O
+      @dev atualiza na story o bloco "Texto exato do comentário" (só essa palavra) e a File List com o SHA novo.
+  - id: OBS-RF102-01
+    severity: low
+    category: docs
+    owner: 'nenhum (registro histórico)'
+    blocking: false
+    status: 'anotado em QA Results; sem correção'
+    finding: >-
+      Sobras da story, todas em seções datadas de outro agente: (a) "Comprimentos: 127, 122, 124, 123, 119, 121, 122,
+      124, 124 e 115 caracteres" (validação do @po) são bytes UTF-8 do texto de 9a5a977; no texto de 68af739 a 7ª
+      linha tem 115 bytes (114 caracteres); em caracteres o bloco tem 126, 121, 122, 123, 119, 121, 114, 121, 123,
+      111. (b) O SHA-256 06fa9fb8…ce141 na medição do @po, no Registro do @dev e no Change Log 0.3 é o do arquivo de
+      9a5a977, verdadeiro para aquela rodada; o atual (c429c7fe…fab00f) está na File List e no Change Log 0.5.
+      Nenhuma é frase que vai para o código nem AC; não pedem iteração.
+  - id: INFO-RF102-01
+    severity: info
+    category: tests
+    owner: 'orquestrador (linha B-154)'
+    blocking: false
+    finding: >-
+      MC2 (pular a linha duas abaixo de "env:" em caseKeyProblems) vive em 748/748: a fonte nv-MAIUSCULA-em-env fixa só
+      a primeira chave do mapa. M4 ({0,4}) vive em 745/745 e 748/748. Ambos no item 2 da regra de parada.
+    recommendation: 'Acrescentados à linha B-154 (closure_proposals).'
+
+conditions:
+  - id: COND-RF102-01
+    owner: '@dev, depois @qa'
+    blocking: true
+    status: 'closed (iteração 1; SHA-256, numstat e 748/748 conferidos)'
+    condition: 'Aplicar FIX-RF102-01 exatamente; o @qa confere SHA-256 c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f, numstat 13 0 e 748/748.'
+  - id: COND-RF102-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: 'CI do PR verde com total = base do main no momento + 3 e "Piso de cobertura: OK."; web/src, .github/ e supabase/ sem diff no PR.'
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'Como o runner do GitHub Actions lê as três formas: sem execução hospedada.'
+  - 'Mutantes medidos por arquivo isolado, não pela suíte inteira (a suíte foi rodada sem mutante, sobre 93c9e9f com e sem o arquivo novo).'
+  - 'npm test na cabeça sobre 6860232: não rodado; valem as medidas sobre 93c9e9f (rodada 1) e d8cdd8e (iteração 1).'
+  - 'Pontos (1), (2) e (3) da B-153 e (4) da B-154: não remedidos pelo @qa; textos copiados da story (medidos pelo @sm e pelo @po).'
+  - 'check:predeploy: não rodado. CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: PR de local/b144 (COND-RF102-02).'
+  - 'Orquestrador: no fechamento, linha B-144 com closure_proposals.linha_b_144 e linhas novas B-153 e B-154.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_144 = a da story (texto do @po) com o
+    prefixo de implementação e o resumo deste gate no começo da coluna Tarefa; marcadores {PR}, {merge} e {CI}; o
+    veredito do prefixo é o do re-gate (iteração 1). linha_b_153 copiada da story sem mudança (o @qa não a
+    remediu). linha_b_154 = a da story com uma frase do @qa (MC2 e {0,4}) antes de "Como o runner". Cada uma: 6
+    colunas, 7 barras, uma linha física (conferido por script).
+  linha_b_144: |-
+    | B-144 | **Implementada pela REL-FIX-102 nos pontos (7) e (8)** (PR {PR}, merge {merge}, CI {CI}); (1), (2) e (3) passaram à B-153 e (4), (5) e (6) à B-154. Gate do `@qa` (`docs/qa/gates/REL-FIX-102-guardrails-de-workflow-fixam-falso-positivo-da-chave-em-outra-grafia-e-lista-aninhada-de-tres-niveis-so-teste.yml`): PASS na iteração 1 (a rodada 1 deu FAIL só pela frase F5 do comentário, "começa por" trocado por "traz" na linha 863 pela FIX-RF102-01), cabeça `68af739` (base `6860232`); medido pelo `@qa` em cópias `git archive`: SHA-256 do arquivo `c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f`, numstat 13 0, fontes e comentário iguais à story; arquivo 745/745 na base e 748/748 na cabeça; `npm test` sobre `d8cdd8e` 2714/2714 e 2717/2717 com o arquivo novo (+3; no CI vale a base do `main` no momento + 3), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (45); MC, MD e M2 vivos na base e mortos com as fontes (1 vermelho cada), M1 morto (4 e 5); M3, `{0,4}`, último pedaço e aspa de fechamento independente vivos (B-154). Guardrails de texto dos workflows depois da `REL-FIX-092` (B-123 e B-140), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Corte do `@po` (story `REL-FIX-102`, D1, 2026-12-15): ficam aqui os pontos (7) e (8); os pontos (1), (2) e (3) foram para a B-153 e os pontos (4), (5) e (6) para a B-154, com o texto medido. (7) Mutante do gate final do `@qa` da `REL-FIX-092` vivo sem frase falsa: `CONTINUATION_KEY` com no máximo dois `-` antes da chave (`(?:-[ \t]+){0,2}`) deixa o arquivo 745/745 (nenhuma fonte com `- - - shell:`); a forma `- - - shell: bash` com `-e {0}` embaixo reprova na cabeça em duas posições reais do `ci.yml` (600/745, refeito pelo `@po` em cópia de `13cad93`), e o `yaml` 2.9.0, o PyYAML 6.0.3 e o libyaml leem `bash -e {0}`, sem erro; fecha com a fonte `shell-lista-aninhada-tres-niveis` (o mutante morre, 1 vermelho, em 748/748); o mutante com no máximo três `-` segue vivo e foi para a B-154. (8) Resíduo da B-140 (`INFO-RF86-02`; story `REL-FIX-100`, cancelada pelo `@po` em 2026-12-15, D1): `caseKeyProblems` reprova `NODE-VERSION: 22` em `env:` e `Persist-Credentials` na linha de continuação de um `name:` em duas linhas, e o `yaml` 2.9.0, o PyYAML 6.0.3 e o libyaml leem, sem erro, a chave `NODE-VERSION` do mapa `env` e o `name` juntado; os mutantes MC (pular a linha depois de `env:`) e MD (pular a linha depois de `- name:`) vivem em 745/745 e morrem, 1 vermelho cada, com as fontes `nv-MAIUSCULA-em-env` e `pc-Capitalizada-em-name-de-duas-linhas` no grupo FP de `SOURCES_092` (748/748, medido pelo `@sm` e refeito pelo `@po`); decisão do `@po` (D2): falso positivo aceito, regra intacta, com frase no comentário do item (x); a mensagem "chave de input" fica (D7 da `REL-FIX-092`). Suíte: base + 3. Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-123 (REL-FIX-092) | 0,1 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+  linha_b_153: |-
+    | B-153 | Guardrails de texto dos workflows (resto da B-144, pontos (1), (2) e (3); corte da story `REL-FIX-102`), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. (1) Continuação de valor em outras chaves que os guardrails leem só na linha: medido pelo `@sm` e refeito pelo `@po` em 2026-12-15 em cópias de `13cad93` (arquivo de teste igual ao de `6860232`), uma linha `x` dois espaços mais recuada logo depois de `options: --user 1001` do `container:` de `e2e-public` (`ci.yml:316`), de `image:` (`ci.yml:315`) ou de `working-directory: web` (`ci.yml:36`) deixa o arquivo 745/745, e o PyYAML 6.0.3 lê `options` como `--user 1001 x`; depois de `uses:` do primeiro checkout (`ci.yml:39`) reprova (98 vermelhos de 745, entre eles `AC22 (REL-FIX-025)`). (2) Chave em fluxo (`{ shell: sh }`): a amostra `{ shell: bash }` com `x` mais recuado embaixo deixa o arquivo 745/745, mas é YAML inválido (`yaml` 2.9.0: 2 erros, `MISSING_CHAR` e `IMPOSSIBLE`; PyYAML 6.0.3: `ScannerError`); falta procurar forma em fluxo válida que passe. (3) Alternativa W da B-140: reprovar CR, U+0085, U+2028 e U+2029 em toda linha de workflow (0 de cada nos 7 workflows de hoje; não prototipada). Pede desenho (reprovar ou declarar) por ponto. Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-144 (REL-FIX-102) | 0,1 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+  linha_b_154: |-
+    | B-154 | Guardrails de texto dos workflows (resto da B-144, pontos (4), (5) e (6); corte da story `REL-FIX-102`), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. (4) TAB no recuo da linha de continuação: `shell: bash` com `-e {0}` embaixo começando por TAB na coluna 0 ou por dois espaços e TAB, e `- - shell: bash` com `-e {0}` começando por TAB, acrescentados ao fim do `ci.yml`, deixam o arquivo 745/745 (refeito pelo `@po` em 2026-12-15); o `yaml` 2.9.0 acusa 1 erro `UNEXPECTED_TOKEN` e lê só `bash`, e o PyYAML 6.0.3 recusa (`ScannerError`): YAML inválido, limite declarado. (5) Outras formas sem fonte de escrever `shell:`, `- project:`, `persist-credentials` ou `node-version` (burla) e outras formas de falso positivo da regra de caixa fora do `with:`: caça aberta; cada gate da `REL-FIX-092` achou uma variante. (6) Mutantes vivos (refeitos pelo `@po`: 745/745 na base e 748/748 com a `REL-FIX-102`): último pedaço em vez do primeiro em `continuationProblems` (`.find(...)` por `.filter(...).at(-1)`), aspa de fechamento independente em `CONTINUATION_KEY` (`\2` por `["']?`) e `CONTINUATION_KEY` com no máximo três `-` (`{0,3}`, sem fonte de quatro níveis). Achado do gate do `@qa` da `REL-FIX-102` (cópia de `9a5a977`, 748/748): o mutante que pula a linha duas abaixo de `env:` em `caseKeyProblems` (`NODE-VERSION` como segunda chave do mapa) fica vivo, porque a fonte `nv-MAIUSCULA-em-env` fixa só a primeira chave; `{0,4}` também vive (745/745 e 748/748). Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-144 (REL-FIX-102) | 0,1 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |

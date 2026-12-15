@@ -1,6 +1,6 @@
 # REL-FIX-120 — Guardrail dos componentes depois da `REL-FIX-116`: a subida do alvo de atribuição desestruturada não passa por `as`, `satisfies`, `<T>` nem `!`; fechar (subir os quatro embrulhos) ou declarar no L10 (2) com amostras limpas (só teste)
 
-**Status:** Draft (2026-12-15)
+**Status:** Ready (2026-12-15; GO do `@po`, Opção A)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-148** de `docs/plano-conclusao-2026-12.md:198` (linha que começa com `| B-148 |`), aberta pelo gate da `REL-FIX-106` (B-141), achados low `TEST-RF106-01` e `OBS-RF106-01` (`docs/qa/gates/REL-FIX-106-guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.yml`, `issues`; story `docs/stories/REL-FIX-106.guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.md`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano; palpite, não medido).
@@ -8,7 +8,7 @@
 **Árvore do levantamento:** worktree `wt-b148`, branch `local/b148`, base `c0cd651` (`origin/main`, merge do PR #189). Último commit do arquivo de teste: `cf7dccc` (a `REL-FIX-116`); SHA-256 do arquivo na base `4ec446760ddaad8c65e93dc69c89a6c9f81c91fd89764d70ca9fb1a9c15d5754` (igual ao que a 116 fixou).
 **Numeração:** `REL-FIX-120` indicada pelo orquestrador; linhas novas do plano, se houver, a partir da **B-188** (ver "Textos para o plano").
 **Sem banco, sem migration, sem E2E, sem tela, sem `web/src`, sem `.github/`, sem `supabase/` e sem `.aiox-core/`.** Muda um arquivo de código: `web/tests/unit/guardrails/erros-nos-componentes.test.ts`.
-**A escolha entre as duas saídas da linha é do `@po`; esta story mede as duas e não escolhe** (ver "Decisões abertas para o `@po`").
+**Escolha do `@po`: Opção A (fechar)**, com texto exato, mutantes e regra de parada em "Decisão do `@po`". O `@sm` mediu as duas saídas sem escolher (seções "Decisões abertas para o `@po`" e "Mutantes, lista candidata", mantidas como registro).
 **Como foi conferido:** leitura mais **execução**, em cópias `git archive HEAD` de `c0cd651` fora da árvore, em `/tmp/claude-0/s/944647417887/scratchpad/sm-b148/`: `base` (sem mudança), `candA` e `candB` (as duas saídas aplicadas por script próprio, `tools/apply.py`), `mutBase`, `mutA`, `mutB` (cópias dos mutantes), `old106` (`39f2df0`), `noc6b` (a base sem a `c6b`), `plant` (plantio em `src/components/zz/`); `web/node_modules` por link só nas cópias; Node v22.23.5. "Arquivo" = o arquivo mais `guardrails-sem-import` (45 testes) com `node --experimental-strip-types --test`; "suíte" = `npm test`. Sonda: cópia do arquivo de teste com um trecho no fim que chama `errorUseProblems` sobre fontes dadas (só na cópia).
 
 ## Problema
@@ -80,7 +80,7 @@ Lidas as linhas B-161 (`docs/plano-conclusao-2026-12.md:211`), B-181 e B-182 (`:
 
 Ordem: a `REL-FIX-116` já está no `main`; esta story e as da B-161, B-181 e B-182 rebaseiam entre si, e o `@dev` mede de novo o numstat.
 
-## Decisões abertas para o `@po` (a story não escolhe)
+## Decisões abertas para o `@po` (registro do `@sm`; resolvidas em "Decisão do `@po`")
 
 Critério herdado do pedido: o guardrail não pode ter frase falsa, e um guardrail novo não pode reprovar forma válida e plausível sem declarar.
 
@@ -159,6 +159,124 @@ o alvo da atribuição desestruturada embrulhado em as, satisfies, <T> ou ! (REL
 3. Se B: registrar a Opção A inteira (desenho e custo medidos acima) em linha nova **B-188** (texto proposto adiante).
 4. Fixar o texto exato (SHA-256 e numstat), os mutantes e a regra de parada, como na 106 e na 116.
 
+## Decisão do `@po` (2026-12-15): Opção A, fechar
+
+**Decisão: Opção A** (a subida de `assignmentTarget` passa a ler `as`, `satisfies`, `<T>` e `!`). A Opção B **não** será feita; nenhuma linha nova do plano é necessária (a B-188 do `@sm` fica sem uso).
+
+**Por quê, com medida** (refeita pelo `@po` com scripts próprios em cópias `git archive` de `c0cd651`, em `/tmp/claude-0/s/944647417887/scratchpad/po-b148/`: `base`, `candA`, `candB`, `pBase`, `pA`, `pB` (cópias com a sonda), `plant`; scripts em `po-b148/tools/`: `apply.py`, `mkcases.py`, `tail.ts`, `mut.py`, `gates.sh`; Node v22.23.5):
+
+1. **Fecha tudo o que foi sondado.** Sonda (`errorUseProblems` sobre 66 fontes, `po-b148/tools/cases.json`): das **22** formas com embrulho no alvo (F1 a F4 do `@sm` e G1 a G18, entre elas 14 com o mesmo desenho das G1 a G14 do `@sm` mais quatro do `@po`: G15 `(<never>{ require: box.r }) = module`, G16 `[{ require: box.r }! as never] = [module]`, G17 `({ a: { require: box.r } satisfies object } = { a: module })`, G18 `[{ require: box.r } as const] = [module]`), **22 dão 0 problemas na base e 1 cada na A**; na B, 0 cada. Controle `3a`: 1 nas três.
+2. **Não reprova forma válida.** As mesmas 66 fontes plantadas em `src/components/zz/` da cópia `plant` (pacote trocado por `node:path`) e `tsc --noEmit -p tsconfig.json`: as **22 formas embrulhadas são recusadas pelo `tsc`** (TS2364 em 18; G5 TS2491; G8 TS2701; G11 TS2322 e TS2487; G12 TS2405); as **43 formas válidas** (as 17 V1 a V17 do `@sm` e 26 do `@po`, W1 a W25 e W13b: `as const` em valor, padrão com valor padrão embrulhado em array, em atalho e em propriedade, `[obj as T][0] = v`, `(obj as T).require = v`, `(obj)!.require = v`, `??=`, atribuição encadeada, seta que devolve `(obj) as const`, `for-of` com padrão e valor padrão embrulhado, `(x as T) = obj as const`, `x! = <T>obj`, propriedade de classe com `satisfies`, parâmetro com valor padrão, `export default obj satisfies`, padrão aninhado com valor padrão embrulhado, `[x = <T>obj] = []`, `({ k: y = obj as const } = …)`, `for-in` sobre objeto embrulhado, lista `as const`, ternário, chave computada no destino, `return obj satisfies T`, e em `.tsx` o atributo JSX `{ require: true } as const` e o espalhamento JSX com `satisfies`) **compilam sem erro e dão 0 problemas na base, na A e na B**. Varredura real (`REL-FIX-027 AC8/AC10`) sobre o plantio: na base acusa só o controle (`c00`); na A acusa o controle e os 22 embrulhados (`c00` a `c22`) e **nenhum dos 43 válidos** (`c23` a `c65`). (No plantio, `REL-FIX-027 AC20 (d) (iv)` falha igual na base e na A; é efeito do plantio, não da regra.)
+3. **Custo baixo e sem perda.** `lint` exit 0, `typecheck` exit 0, `npm test` **2755/2755** (0 fail, 0 skipped, 0 todo), "Piso de cobertura: OK.", `check:migrations` PASS (46 arquivos ativos), na cópia `candA`; a cópia `base` dá os mesmos números (2755). Nenhum mutante que morre na base vive na A (tabela adiante).
+4. A B deixaria aberta, só declarada, uma porta que fecha com 2 linhas de regra e sem falso positivo medido.
+
+**Correção ao candidato A do `@sm`:** o candidato (+10 −3, `88596c6d…`) deixava o JSDoc de `assignmentTarget` (`:466`) dizendo "subindo parênteses, array, espalhamento e objetos aninhados", incompleto depois da mudança. O texto fixado atualiza também esse comentário: **+11 −4**. A Opção B do `@sm` foi reaplicada pelo meu script e confere (+8 −2, `8aa0b86f…`), só como referência.
+
+### Texto exato (fixado)
+
+- Arquivo: `web/tests/unit/guardrails/erros-nos-componentes.test.ts`, sobre `c0cd651` (SHA-256 da base `4ec446760ddaad8c65e93dc69c89a6c9f81c91fd89764d70ca9fb1a9c15d5754`). O `main` em `a9ab7ad` não toca o arquivo (`git diff --stat c0cd651 a9ab7ad -- <arquivo>` vazio).
+- `git diff --numstat`: **`11	4`**.
+- SHA-256 do arquivo final: **`ef4543c907e7efeebef294b329588f5ac353855b8dfefae7b5e0c39834074cd4`**.
+- SHA-256 das 15 linhas `+`/`-` (vale depois de rebase, enquanto nenhuma delas mudar): **`d12838dfbaf0ccff6e4ecae7c66852f4baa01a2107768d6daa640ddcc953160c`**, com `git diff -U0 <base> -- web/tests/unit/guardrails/erros-nos-componentes.test.ts | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' | sha256sum`.
+- Contagens esperadas: `grep -c '^test('` **42** (igual); arquivo mais `guardrails-sem-import` **45/45**; `RF89_L10_TERMS` de **12 para 13** trechos; `REL-FIX-089 AC1` com **4 amostras a mais** (`m1` a `m4`); suíte **base do `main` + 0** (2755 sobre `c0cd651`); `web/src` sem diff.
+- Trecho novo do L10 (2) (`:17`), contado no `AC4`: **`o alvo embrulhado também reprova`**. A frase da subida fica: `na atribuição, o objeto literal alvo de =, de for-of ou de for-in, subindo parênteses, as, satisfies, <T> e ! (REL-FIX-120, B-148: o alvo embrulhado também reprova), array, espalhamento de array ou de objeto e objetos aninhados`.
+- JSDoc de `assignmentTarget`: `/** O objeto literal é alvo de atribuição: subindo parênteses, as, satisfies, <T>, !, array, espalhamento e objetos aninhados, chega ao left de = ou ao initializer de for-of/for-in. */`.
+- Comentário das amostras: `// m1 a m4: o alvo embrulhado em as, satisfies, ! ou <T> (o tsc recusa, TS2364; só com // @ts-expect-error compila) é acusado como as irmãs 3a a 3f (B-148).` (ordem dos embrulhos igual à das amostras `m1` a `m4`).
+
+Diff completo (aplicável com `git apply` na raiz sobre `c0cd651`; conferido com `git apply --check` no worktree):
+
+```diff
+diff --git a/web/tests/unit/guardrails/erros-nos-componentes.test.ts b/web/tests/unit/guardrails/erros-nos-componentes.test.ts
+--- a/web/tests/unit/guardrails/erros-nos-componentes.test.ts
++++ b/web/tests/unit/guardrails/erros-nos-componentes.test.ts
+@@ -14,7 +14,7 @@
+ // L7. Fora do alcance: src/app/api/**, src/lib/**, src/proxy.ts, src/types/**, src/content/**.
+ // L8. Nome de fronteira (getDerivedStateFromError, componentDidCatch) ou o pacote react-error-boundary montados em tempo de execução (concatenação, variável não literal) ficam fora, como no L4; ler ou chamar esses nomes fora de chave de classe reprova também em uso legítimo (super.componentDidCatch), falha fechado (REL-FIX-041, decisão do @po).
+ // L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira, menos nó de tipo (typeOnly, TEST-RF70-02: anotação de parâmetro ou de retorno, typeof, genérico, assinatura em tipo literal, como reset: (error?: Error) => void, não é uso, porque tipo não existe em execução); expressão dentro de as, satisfies e <T>, a classe em extends e a instanciação f<T> continuam lidas; (4) chave error repetida no padrão da fronteira do Next: todo elemento error é vigiado, e a chave computada sem nome de texto falha fechado (L10). Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
+-// L10. A REL-FIX-083 (B-119) fecha três formas; onde ampliar, regra por regra: (1) chave computada sem nome de texto no padrão da fronteira do Next ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado com NEXT_COMPUTED_KEY_PROBLEM, sem adivinhar o nome: staticName continua lendo só literal de texto; custo aceito: chave montada de outro nome (['re' + 'set']) também reprova; (2) carregador de módulo por apelido falha fechado com LOADER_PROBLEM: require (identificador ou literal de texto) fora de posição de nome e fora da chamada direta (subindo parênteses, as, satisfies, <T> e !), createRequire (identificador ou literal de texto) em qualquer posição, module.require como valor (receptor por unwrap), a propriedade require desestruturada em declaração e em atribuição (const { require: r } = module, ({ require: r } = module), for ({ require: r } of …); na atribuição, o objeto literal alvo de =, de for-of ou de for-in, subindo parênteses, array, espalhamento de array ou de objeto e objetos aninhados) e require ou import com argumento espalhado; custos aceitos: typeof require, require.resolve, chave de objeto createRequire, o literal de texto require ou createRequire fora de posição de nome (x['require']), desestruturar a propriedade require de qualquer objeto, em declaração ou atribuição (function Field({ require: isRequired }), const { require: r } = rules), a ligação chamada require (const { require } = props) e o nome require em assinatura de método em tipo (interface e tipo literal), acessor (get require(), set require(v)) e membro de enum, porque a regra não lê de onde vem o valor: ler só module deixaria passar const m = module; const { require: r } = m, e isentar o nome em assinatura de método em tipo, acessor ou membro de enum deixaria passar uma forma que entrega o carregador pelo apelido de module (get require() que o devolve) (REL-FIX-089, B-130); ampliar a lista de embrulhos em directCallee ou o receptor module; ficam fora, declarados: .require como valor em outro receptor (process.mainModule.require, Module.prototype.require.call), o apelido de module (REL-FIX-116, B-173: const m = module; const load = m.require.bind(m) e load(pacote) passam, como m.require.call(m, pacote); const { require: r } = m e o acessor get require() que devolve o apelido reprovam só pelo nome), o pacote em variável (L8) e carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4); o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x')) não fica mais fora: reprova com LOADER_ARGUMENT_PROBLEM (L11, B-128); (3) typeof error (ou typeof info, typeof error.name) como anotação inteira de parâmetro ou de retorno e o predicado error is Error passam (R-L15, R-L18), porque typeOnly pula esses nós de tipo; mudar typeOnly exige manter RF83_LEGIT limpo.
++// L10. A REL-FIX-083 (B-119) fecha três formas; onde ampliar, regra por regra: (1) chave computada sem nome de texto no padrão da fronteira do Next ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado com NEXT_COMPUTED_KEY_PROBLEM, sem adivinhar o nome: staticName continua lendo só literal de texto; custo aceito: chave montada de outro nome (['re' + 'set']) também reprova; (2) carregador de módulo por apelido falha fechado com LOADER_PROBLEM: require (identificador ou literal de texto) fora de posição de nome e fora da chamada direta (subindo parênteses, as, satisfies, <T> e !), createRequire (identificador ou literal de texto) em qualquer posição, module.require como valor (receptor por unwrap), a propriedade require desestruturada em declaração e em atribuição (const { require: r } = module, ({ require: r } = module), for ({ require: r } of …); na atribuição, o objeto literal alvo de =, de for-of ou de for-in, subindo parênteses, as, satisfies, <T> e ! (REL-FIX-120, B-148: o alvo embrulhado também reprova), array, espalhamento de array ou de objeto e objetos aninhados) e require ou import com argumento espalhado; custos aceitos: typeof require, require.resolve, chave de objeto createRequire, o literal de texto require ou createRequire fora de posição de nome (x['require']), desestruturar a propriedade require de qualquer objeto, em declaração ou atribuição (function Field({ require: isRequired }), const { require: r } = rules), a ligação chamada require (const { require } = props) e o nome require em assinatura de método em tipo (interface e tipo literal), acessor (get require(), set require(v)) e membro de enum, porque a regra não lê de onde vem o valor: ler só module deixaria passar const m = module; const { require: r } = m, e isentar o nome em assinatura de método em tipo, acessor ou membro de enum deixaria passar uma forma que entrega o carregador pelo apelido de module (get require() que o devolve) (REL-FIX-089, B-130); ampliar a lista de embrulhos em directCallee ou o receptor module; ficam fora, declarados: .require como valor em outro receptor (process.mainModule.require, Module.prototype.require.call), o apelido de module (REL-FIX-116, B-173: const m = module; const load = m.require.bind(m) e load(pacote) passam, como m.require.call(m, pacote); const { require: r } = m e o acessor get require() que devolve o apelido reprovam só pelo nome), o pacote em variável (L8) e carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4); o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x')) não fica mais fora: reprova com LOADER_ARGUMENT_PROBLEM (L11, B-128); (3) typeof error (ou typeof info, typeof error.name) como anotação inteira de parâmetro ou de retorno e o predicado error is Error passam (R-L15, R-L18), porque typeOnly pula esses nós de tipo; mudar typeOnly exige manter RF83_LEGIT limpo.
+ // L11. A REL-FIX-088 (B-128) estende a regra (1) do L9: react-error-boundary (ou subcaminho dele) como literal de texto ou como pedaço de template (cabeça, meio ou cauda de template com substituição) em qualquer ponto do 1º argumento de import(), require() ou x.require() reprova com LOADER_ARGUMENT_PROBLEM, seja em condicional, vírgula, ||, ??, array, objeto, chamada de função, função invocada na hora, template ou anotação de tipo (v as 'react-error-boundary'); um problema desta regra por chamada, e só quando o argumento, sem os embrulhos de unwrap, não é um literal de texto (o literal sozinho segue com o motivo da REL-FIX-041 AC4, e a REL-FIX-070 AC5 exige um só); onde ampliar: a regra de LOADER_ARGUMENT_PROBLEM em errorUseProblems (ao lado de loaded e moduleSpec) e loaderCall; custos aceitos: reprova também o pacote lido e descartado ((pacote, './ok')), o template cuja cabeça é o pacote mas que monta outro nome (`react-error-boundary${'-x'}`) e o pacote como pedaço de um caminho local (`./${'react-error-boundary'}-docs`, './x/' + 'react-error-boundary'), e dá um problema por chamada quando uma chamada carregadora está dentro de outra (import(import(pacote))); ficam fora, declarados: o 2º argumento (import(x, { with: … })), o pacote repassado a um ajudante do projeto (const load = (p) => import(p) e load(pacote); B-156), o pacote em tipo de importação sem chamada (import(pacote).ErrorBoundary em posição de tipo; B-155), o nome em expressão regular ou em texto JSX (/react-error-boundary/.source; B-155), o texto do pacote fora do 1º argumento (em variável, enum ou objeto declarados antes) e o pacote montado em tempo de execução (L8).
+ import assert from 'node:assert/strict'
+ import { readdirSync, readFileSync, statSync } from 'node:fs'
+@@ -464,10 +464,11 @@ function errorUseProblems(file: string, source: string): string[] {
+     return ts.isCallExpression(top.parent) && top.parent.expression === top
+   }
+   const loaderBad = (node: ts.Node) => problems.push(`${file}:${lineOf(node)}: ${LOADER_PROBLEM}`)
+-  /** O objeto literal é alvo de atribuição: subindo parênteses, array, espalhamento e objetos aninhados, chega ao left de = ou ao initializer de for-of/for-in. */
++  /** O objeto literal é alvo de atribuição: subindo parênteses, as, satisfies, <T>, !, array, espalhamento e objetos aninhados, chega ao left de = ou ao initializer de for-of/for-in. */
+   const assignmentTarget = (literal: ts.ObjectLiteralExpression) => {
+     let top: ts.Node = literal
+-    while (ts.isParenthesizedExpression(top.parent) || ts.isArrayLiteralExpression(top.parent) || ts.isSpreadElement(top.parent)
++    while (ts.isParenthesizedExpression(top.parent) || ts.isAsExpression(top.parent) || ts.isSatisfiesExpression(top.parent)
++      || ts.isTypeAssertionExpression(top.parent) || ts.isNonNullExpression(top.parent) || ts.isArrayLiteralExpression(top.parent) || ts.isSpreadElement(top.parent)
+       || ts.isSpreadAssignment(top.parent)
+       || ts.isObjectLiteralExpression(top.parent) || (ts.isPropertyAssignment(top.parent) && top.parent.initializer === top)) top = top.parent
+     const parent = top.parent
+@@ -1885,7 +1886,8 @@ test('REL-FIX-088 AC4: o comentário de limites diz o que a REL-FIX-088 fecha e
+ const RF89_L10_TERMS = ['espalhamento de array ou de objeto', 'const m = module; const { require: r } = m', 'set require(v)', 'get require() que o devolve', 'REL-FIX-089', 'B-130',
+   'const { require: r } = rules', 'porque a regra não lê de onde vem o valor', 'a ligação chamada require (const { require } = props)', 'assinatura de método em tipo (interface e tipo literal)',
+   'isentar o nome em assinatura de método em tipo, acessor ou membro de enum',
+-  'const load = m.require.bind(m) e load(pacote) passam']
++  'const load = m.require.bind(m) e load(pacote) passam',
++  'o alvo embrulhado também reprova']
+ const RF89_PKG = "'react-error-boundary'"
+ /** Destino das atribuições desestruturadas (membro de objeto, para o prefer-const do lint ficar quieto). */
+ const RF89_BOX = 'const box: { r?: (id: string) => unknown } = {}\n'
+@@ -1912,6 +1914,11 @@ test('REL-FIX-089 AC1: o carregador por apelido falha fechado também na chave d
+     ['4a ({ ...{ require: box.r } } = module)', RF41_MODULE, `${RF89_BOX};({ ...{ require: box.r } } = module)\nexport const m = box.r?.(${RF89_PKG})\n`],
+     ['4b for ({ ...{ require: box.r } } of [module])', RF41_MODULE, `${RF89_BOX}for ({ ...{ require: box.r } } of [module]) break\nexport const m = box.r?.(${RF89_PKG})\n`],
+     ['4c [{ ...{ ...{ require: box.r } } }] = [module]', RF41_MODULE, `${RF89_BOX};[{ ...{ ...{ require: box.r } } }] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
++    // m1 a m4: o alvo embrulhado em as, satisfies, ! ou <T> (o tsc recusa, TS2364; só com // @ts-expect-error compila) é acusado como as irmãs 3a a 3f (B-148).
++    ['m1 [{ require: box.r } as never] = [module]', RF41_MODULE, `${RF89_BOX};[{ require: box.r } as never] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
++    ['m2 [{ require: box.r } satisfies object] = [module]', RF41_MODULE, `${RF89_BOX};[{ require: box.r } satisfies object] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
++    ['m3 [{ require: box.r }!] = [module]', RF41_MODULE, `${RF89_BOX};[{ require: box.r }!] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
++    ['m4 [<never>{ require: box.r }] = [module]', RF41_MODULE, `${RF89_BOX};[<never>{ require: box.r }] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
+   ], LOADER_PROBLEM)
+ })
+ 
+```
+
+### Mutantes, lista fechada (medida pelo `@po`)
+
+Arquivo mais `guardrails-sem-import` (45 testes), uma troca por vez dentro de `assignmentTarget` (ou no L10, MA5 e MA6), `po-b148/tools/mut.py` (restaura e confere o SHA-256). Base = `c0cd651`; A = o texto fixado.
+
+| Id | Troca | Base | A | Quem mata na A |
+|---|---|---|---|---|
+| Q9 | sem `ts.isSpreadAssignment(top.parent)` | 1/45 | 1/45 | `REL-FIX-089 AC1` |
+| Q10 | sem `ts.isArrayLiteralExpression(top.parent)` | 1/45 | 1/45 | `REL-FIX-089 AC1` |
+| Q10b | sem `ts.isSpreadElement(top.parent)` | 1/45 | 1/45 | `REL-FIX-089 AC1` |
+| Q11 | sem `&& parent.left === top` | 3/45 | 3/45 | `REL-FIX-083 AC2`, `REL-FIX-088 AC2`, `REL-FIX-089 AC3` |
+| Q12 | sem `ts.isParenthesizedExpression(top.parent)` (na subida do alvo) | 1/45 | 1/45 | `REL-FIX-089 AC1` |
+| Q13 | sem `ts.isObjectLiteralExpression(top.parent)` | 1/45 | 1/45 | `REL-FIX-089 AC1` |
+| Q14 | sem `ts.isForInStatement(parent)` | 1/45 | 1/45 | `REL-FIX-089 AC1` |
+| Q15 | sem `ts.isForOfStatement(parent)` | 2/45 | 2/45 | `REL-FIX-083 AC2`, `REL-FIX-089 AC1` |
+| Q16 | sem `parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&` | 1/45 | 1/45 | `REL-FIX-089 AC3` |
+| Q17 | sem `\|\| (ts.isPropertyAssignment(top.parent) && top.parent.initializer === top)` | 1/45 | 1/45 | `REL-FIX-089 AC1` |
+| Q18 | sem `&& parent.initializer === top` (no `for`) | 1/45 | 1/45 | `REL-FIX-089 AC3` |
+| Q1 | sem `&& top.parent.initializer === top` (na propriedade) | 0/45 (vivo) | 0/45 (vivo) | ninguém; equivalente por leitura (nenhum nó da subida pode ser o `name` de uma `PropertyAssignment`); já registrado no gate da 106 (`OBS-RF106-02`) e na linha B-141; fora do critério por não morrer na base |
+| MA1 | sem `ts.isAsExpression(top.parent)` | não se aplica | 1/45 | `REL-FIX-089 AC1`; pela sonda, só `m1` entre as amostras (F1 volta a 0) |
+| MA2 | sem `ts.isSatisfiesExpression(top.parent)` | não se aplica | 1/45 | `REL-FIX-089 AC1`; só `m2` (F2) |
+| MA3 | sem `ts.isTypeAssertionExpression(top.parent)` | não se aplica | 1/45 | `REL-FIX-089 AC1`; só `m4` (F4) |
+| MA4 | sem `ts.isNonNullExpression(top.parent)` | não se aplica | 1/45 | `REL-FIX-089 AC1`; só `m3` (F3) |
+| MA5 | sem ` (REL-FIX-120, B-148: o alvo embrulhado também reprova)` no L10 | não se aplica | 1/45 | `REL-FIX-089 AC4` |
+| MA6 | o trecho contado duplicado no L10 | não se aplica | 1/45 | `REL-FIX-089 AC4` |
+
+Sem mutante: 0/45 nas duas árvores. "Só `m1`" etc. vem da sonda com o mutante aplicado (entre F1 a F4, só a forma da amostra volta a 0), não de remover a amostra.
+
+### Regra de parada (gate do `@qa`)
+
+- O `@dev` aplica o diff acima **sem mudar uma letra** e confere o SHA-256 `ef4543c9…` (sobre `c0cd651`) ou, depois de rebase, o SHA-256 `d12838df…` das 15 linhas `+`/`-`. Se um rebase (B-161, B-181, B-182) mudar uma das linhas tocadas (a `:17` é a mais provável), o `@dev` **para e devolve ao `@po`**, sem reescrever o texto.
+- O `@qa` reprova (FAIL) se: SHA-256 ou numstat diferentes do fixado; arquivo diferente de 42 testes ou suíte diferente de base + 0; algum Q da tabela com resultado diferente da base; algum MA vivo; alguma das 43 formas válidas acusada ou alguma das 22 embrulhadas limpa (sonda com `po-b148/tools/cases.json`); `lint`, `typecheck`, `test` ou `check:migrations` vermelhos; caractere invisível.
+- **No máximo 2 iterações do `@dev`.** Se a 2ª iteração ainda reprovar, a story volta a Draft para o `@po`, sem 3ª iteração.
+
+### Linha B-148 de fechamento (o orquestrador troca `{PR}`, `{merge}` e `{CI}`; uma linha física, 7 barras)
+
+```text
+| B-148 | **Implementada pela REL-FIX-120 (decisão do `@po`: fechar; a subida de `assignmentTarget` passa a ler `as`, `satisfies`, `<T>` e `!`)** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-120`, GO do `@po`; muda só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (+11 −4, SHA-256 `ef4543c907e7efeebef294b329588f5ac353855b8dfefae7b5e0c39834074cd4` sobre `c0cd651`; depois de rebase vale o SHA-256 das 15 linhas + e − fixado na story) e a story; `web/src` sem diff; sem teste novo (arquivo 42, suíte igual à base do `main` mais 0; 2755 sobre `c0cd651`); quatro amostras acusadas no `REL-FIX-089 AC1` (`m1` a `m4`: `as never`, `satisfies object`, `!`, `<never>`), o trecho novo do L10 (2) conta no `AC4` (de 12 para 13 trechos) e o JSDoc de `assignmentTarget` acompanha; das 22 formas embrulhadas sondadas (todas recusadas pelo `tsc`), 22 passam a reprovar e 0 de 43 formas válidas mudam; mutantes de `assignmentTarget` com o resultado da base e os quatro dos embrulhos mortos (1/45 cada); o ponto (2), OBS-RF106-01, fica registrado como correção de texto na story, sem edição da story da `REL-FIX-106`). Texto original da linha: Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-106` (B-141), só teste, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-106-guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.yml`), medidos em cópias `git archive` de `db62526` e de `39f2df0`: (1) TEST-RF106-01: a subida de `assignmentTarget` (L10 (2)) passa por parênteses, array, espalhamento e objetos aninhados, mas não por `as`, `satisfies` nem `!`; `[{ require: box.r } as never] = [module]`, `[{ require: box.r } satisfies object] = [module]` e `[{ require: box.r }!] = [module]` dão 0 problemas em `errorUseProblems` na cabeça e na base (não é regressão); o `tsc` recusa as três (TS2364), mas a de `as never` com `// @ts-expect-error` na linha de cima, plantada em `src/components/zz/` de cópia da cabeça, dá `tsc --noEmit -p tsconfig.json` 0, `eslint` 0 e passa na varredura real do arquivo (42/42), e o JavaScript emitido em CommonJS (ES2017 e ES2022) entrega o módulo (`node:path` no lugar do pacote); o L10 (2) não diz que a subida passa por esses embrulhos (nenhuma frase falsa); (2) OBS-RF106-01: a story diz "sem mutante de código que a `c6b` mate sozinha", mas isentar o nome `require` só em assinatura de método de tipo literal fica vivo na base (0/45) e morre na cabeça só pela `c6b` (1/45; sem a `c6b`, 0/45); só texto da story. Caso real hoje: 0 (`require:` em 0 linhas de `web/src`; `@ts-expect-error` em 0 linhas de `web/src`). Conserto candidato: (1) subir também `as`, `satisfies`, `<T>` e `!` em `assignmentTarget`, com as três como amostras acusadas no `REL-FIX-089 AC1` e o trecho no L10 (2) contado no `AC4`, ou declarar no L10 (2) que a forma passa e depende do `typecheck`; (2) nada no código, a story fica como registro. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-141 (REL-FIX-106) | 0,05 d (palpite, não medido) | as três formas reprovam com `LOADER_PROBLEM` e ganham amostra no `REL-FIX-089 AC1`, ou ficam declaradas no L10 (2) com amostra limpa; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+```
+
+Nenhuma linha nova (B-188 em diante): as variantes sondadas fecham todas na A, o Q1 já está registrado (gate da 106 e linha B-141) e o ponto (2) cabe nesta story.
+
 ## Ponto (2): OBS-RF106-01 (só texto, sem mudança de código nem de teste)
 
 A story da `REL-FIX-106` (`docs/stories/REL-FIX-106.guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.md:211`) diz: "Sem mutante de código que a `c6b` mate sozinha (a regra do nome `require` em assinatura é uma só; interface e tipo literal passam pelo mesmo caminho)". **Isso não vale.** Medido (script próprio `tools/mut.py`, uma troca por vez, arquivo mais `guardrails-sem-import`, 45 testes): o mutante **Q2** (isentar o nome `require` só em assinatura de método de **tipo literal**: em `isNamePosition`, acrescentar `(ts.isMethodSignature(parent) && ts.isTypeLiteralNode(parent.parent))`):
@@ -177,7 +295,7 @@ Fecha a última forma conhecida da subida do alvo de atribuição que entrega o 
 
 ## Comportamento esperado
 
-Nenhuma mudança do produto. `erros-nos-componentes.test.ts` **não ganha teste novo** (arquivo 42; suíte igual à base do `main` no momento, **base + 0**; 2755 sobre `c0cd651`). Opção A: quatro amostras acusadas no `REL-FIX-089 AC1`, um trecho no L10 (2) e em `RF89_L10_TERMS` (12 → 13), o `while` de `assignmentTarget` com quatro condições a mais. Opção B: quatro amostras limpas no `REL-FIX-089 AC3`, um trecho no L10 (2) e em `RF89_L10_TERMS` (12 → 13), nenhum código de regra.
+Nenhuma mudança do produto. `erros-nos-componentes.test.ts` **não ganha teste novo** (arquivo 42; suíte igual à base do `main` no momento, **base + 0**; 2755 sobre `c0cd651`). Opção A (escolhida): quatro amostras acusadas no `REL-FIX-089 AC1` (`m1` a `m4`), um trecho no L10 (2) e em `RF89_L10_TERMS` (12 → 13), o `while` de `assignmentTarget` com quatro condições a mais e o JSDoc dele atualizado (+11 −4).
 
 ## Critérios de Aceitação
 
@@ -185,14 +303,14 @@ Nenhuma mudança do produto. `erros-nos-componentes.test.ts` **não ganha teste 
 - **AC2 (arquivos reais).** `web/src`, `web/package.json` e os dois `package-lock.json` sem diff; `REL-FIX-027 AC8/AC10` (a varredura real) verde; `guardrails-sem-import` verde; nenhum arquivo real muda de resultado (0 ocorrências hoje).
 - **AC3 (gate).** `npm run lint`, `npm run typecheck` e `npm test` verdes da raiz; suíte **base do `main` + 0** (2755 sobre `c0cd651`); "Piso de cobertura: OK."; `npm run check:migrations` verde. `git diff --name-only` contra a base: o arquivo de teste e a story; `web/src` e `.github/` sem diff.
 - **AC4 (higiene).** Dados sintéticos, sem PII; nenhum caractere invisível literal no arquivo nem na story (Cf, Zs fora de U+0020, CR).
-- **AC5 (a escolha do `@po` entra exatamente).** O texto fixado pelo `@po` entra **exatamente**: SHA-256 do arquivo final e numstat iguais aos fixados (os candidatos medidos: A `10 3`, B `8 2`); o trecho novo aparece uma vez no L10 (2) e uma vez em `RF89_L10_TERMS`.
-- **AC6 (opção A, se escolhida; B-148 "subir também `as`, `satisfies`, `<T>` e `!`").** As formas F1 a F4 viram amostras acusadas com `LOADER_PROBLEM` no `REL-FIX-089 AC1`; o L10 (2) diz que a subida do alvo passa por esses embrulhos.
-- **AC7 (opção B, se escolhida; B-148 "declarar no L10 (2)").** As formas F1 a F4 viram amostras limpas no `REL-FIX-089 AC3`; o L10 (2) diz que a subida do alvo **não** passa por esses embrulhos, que o `tsc` recusa a forma (TS2364) e que só `// @ts-expect-error` a compila.
-- **AC8 (mutantes, a regra do pedido).** Nenhum mutante que morre na base `c0cd651` pode viver na cabeça: os mutantes de `assignmentTarget` Q9 a Q16 (tabela adiante) com o **mesmo** resultado da base (1/45, 1/45, 1/45, 3/45, 1/45, 1/45, 1/45, 2/45, 1/45); os mutantes próprios da saída escolhida morrem na cabeça, 1/45 cada, e os da B vivem na base (0/45 cada).
-- **AC9 (sem falso positivo).** As 17 formas válidas e plausíveis V1 a V17 seguem com **0** problemas na cabeça (sonda); o guardrail novo (A) só acusa o que o `tsc` recusa ou o que só compila com `@ts-expect-error`.
+- **AC5 (o texto do `@po` entra exatamente).** O diff da seção "Decisão do `@po`" entra sem mudança: numstat `11 4` e SHA-256 do arquivo `ef4543c907e7efeebef294b329588f5ac353855b8dfefae7b5e0c39834074cd4` sobre `c0cd651` (depois de rebase, SHA-256 das 15 linhas `+`/`-` igual a `d12838dfbaf0ccff6e4ecae7c66852f4baa01a2107768d6daa640ddcc953160c`); o trecho `o alvo embrulhado também reprova` aparece uma vez no L10 (2) e uma vez em `RF89_L10_TERMS` (12 → 13).
+- **AC6 (Opção A, escolhida; B-148 "subir também `as`, `satisfies`, `<T>` e `!`").** `assignmentTarget` sobe também por `as`, `satisfies`, `<T>` e `!` (uma linha do `while` vira duas) e o JSDoc dele diz isso; F1 a F4 entram como `m1` a `m4` no `REL-FIX-089 AC1` com `LOADER_PROBLEM`; o L10 (2) diz que a subida do alvo passa por esses embrulhos.
+- **AC7 (Opção B).** Não se aplica: a B não foi escolhida e nenhuma amostra limpa `l8` entra.
+- **AC8 (mutantes, a regra do pedido).** Nenhum mutante que morre na base `c0cd651` vive na cabeça: Q9 a Q18 (com Q10b) com **o mesmo** resultado da base da tabela "Mutantes, lista fechada" (1, 1, 1, 3, 1, 1, 1, 2, 1, 1, 1 /45, na ordem Q9, Q10, Q10b, Q11, Q12, Q13, Q14, Q15, Q16, Q17, Q18); MA1 a MA6 mortos na cabeça, 1/45 cada; Q1 segue vivo (0/45) nas duas, registrado.
+- **AC9 (sem falso positivo, sem brecha).** Sonda com `po-b148/tools/cases.json` na cabeça: as 43 formas válidas (V1 a V17, W1 a W25 e W13b) com **0** problemas; as 22 formas embrulhadas (F1 a F4, G1 a G18) com 1 problema (`LOADER_PROBLEM`) cada; o controle `3a` com 1.
 - **AC10 (ponto (2), registro).** A seção "Ponto (2): OBS-RF106-01" permanece na story com os três números (0/45, 1/45, 0/45); a story da `REL-FIX-106` sem diff.
 
-## Mutantes, lista candidata (o `@po` fixa a lista fechada)
+## Mutantes, lista candidata do `@sm` (registro; a lista fechada está em "Decisão do `@po`")
 
 Arquivo mais `guardrails-sem-import` (45 testes), uma troca por vez, medidos pelo `@sm` com `tools/mut.py` (restaura o arquivo no fim e confere o SHA-256). "Base" = `c0cd651` (cópia `mutBase`); "A" e "B" = as cabeças candidatas (cópias `mutA` e `mutB`).
 
@@ -242,36 +360,16 @@ A coluna "Quem mata" das linhas MA1 a MA4 e MB1 a MB4 vem do nome do teste que f
 | F-B | (B) "o alvo da atribuição desestruturada embrulhado em as, satisfies, <T> ou ! (...: [{ require: box.r } as never] = [module] passa; o tsc recusa a forma (TS2364) e só com // @ts-expect-error na linha de cima ela compila)" | F1 a F4: 0 problemas na base; `tsc` TS2364 nas quatro sem comentário e `tsc` 0 com `// @ts-expect-error TS2364`; `eslint` 0; Node entrega o módulo (plantio) |
 | F-A | (A) "subindo parênteses, as, satisfies, <T> e ! (...: o alvo embrulhado também reprova)" | F1 a F4 e G1 a G14: 1 problema (`LOADER_PROBLEM`) cada na cópia `mutA`; V1 a V17: 0 |
 
-## Textos para o plano (uma linha física cada, 7 barras; o orquestrador troca `{PR}`, `{merge}` e `{CI}`)
+## Textos para o plano
 
-Proposta; o `@po` fixa a linha da opção escolhida. O texto original da linha (coluna 2) segue sem edição depois de "Texto original da linha:", e as colunas 3 a 6 são as originais.
-
-Linha **B-148**, se a escolha for **A (fechar)**:
-
-```text
-| B-148 | **Implementada pela REL-FIX-120 (decisão do `@po`: fechar; a subida de `assignmentTarget` passa a ler `as`, `satisfies`, `<T>` e `!`)** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-120`, GO do `@po`; muda só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (candidato medido +10 −3 e SHA-256 `88596c6dbbbc61be2d1bee09e656091ab17cb44a6860b71a4b4e61b850347e7e` sobre `c0cd651`; vale o numstat do `@dev` depois de rebase) e a story; `web/src` sem diff; sem teste novo (arquivo 42, suíte igual à base do `main` mais 0; 2755 sobre `c0cd651`); quatro amostras acusadas no `REL-FIX-089 AC1` (`as never`, `satisfies object`, `!`, `<never>`) e o trecho novo no L10 (2) conta no `AC4` (de 12 para 13); o ponto (2), OBS-RF106-01, fica registrado como correção de texto na story, sem edição da story da `REL-FIX-106`). Texto original da linha: Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-106` (B-141), só teste, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-106-guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.yml`), medidos em cópias `git archive` de `db62526` e de `39f2df0`: (1) TEST-RF106-01: a subida de `assignmentTarget` (L10 (2)) passa por parênteses, array, espalhamento e objetos aninhados, mas não por `as`, `satisfies` nem `!`; `[{ require: box.r } as never] = [module]`, `[{ require: box.r } satisfies object] = [module]` e `[{ require: box.r }!] = [module]` dão 0 problemas em `errorUseProblems` na cabeça e na base (não é regressão); o `tsc` recusa as três (TS2364), mas a de `as never` com `// @ts-expect-error` na linha de cima, plantada em `src/components/zz/` de cópia da cabeça, dá `tsc --noEmit -p tsconfig.json` 0, `eslint` 0 e passa na varredura real do arquivo (42/42), e o JavaScript emitido em CommonJS (ES2017 e ES2022) entrega o módulo (`node:path` no lugar do pacote); o L10 (2) não diz que a subida passa por esses embrulhos (nenhuma frase falsa); (2) OBS-RF106-01: a story diz "sem mutante de código que a `c6b` mate sozinha", mas isentar o nome `require` só em assinatura de método de tipo literal fica vivo na base (0/45) e morre na cabeça só pela `c6b` (1/45; sem a `c6b`, 0/45); só texto da story. Caso real hoje: 0 (`require:` em 0 linhas de `web/src`; `@ts-expect-error` em 0 linhas de `web/src`). Conserto candidato: (1) subir também `as`, `satisfies`, `<T>` e `!` em `assignmentTarget`, com as três como amostras acusadas no `REL-FIX-089 AC1` e o trecho no L10 (2) contado no `AC4`, ou declarar no L10 (2) que a forma passa e depende do `typecheck`; (2) nada no código, a story fica como registro. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-141 (REL-FIX-106) | 0,05 d (palpite, não medido) | as três formas reprovam com `LOADER_PROBLEM` e ganham amostra no `REL-FIX-089 AC1`, ou ficam declaradas no L10 (2) com amostra limpa; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
-```
-
-Linha **B-148**, se a escolha for **B (declarar)**:
-
-```text
-| B-148 | **Implementada pela REL-FIX-120 (decisão do `@po`: declarar; a subida de `assignmentTarget` segue sem ler `as`, `satisfies`, `<T>` e `!`, dito no L10 (2) e fixado por quatro amostras limpas)** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-120`, GO do `@po`; muda só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (candidato medido +8 −2 e SHA-256 `8aa0b86fa61517fbad6f60240b7417dfed9489490e297f50b8b9f9f24950612f` sobre `c0cd651`; vale o numstat do `@dev` depois de rebase) e a story; `web/src` sem diff; sem teste novo (arquivo 42, suíte igual à base do `main` mais 0; 2755 sobre `c0cd651`); quatro amostras limpas no `REL-FIX-089 AC3` (`as never`, `satisfies object`, `!`, `<never>`) e o trecho novo no L10 (2) conta no `AC4` (de 12 para 13); subir os quatro embrulhos (fecha 18 de 18 formas sondadas, sem falso positivo nas 17 válidas medidas) vai para a B-188; o ponto (2), OBS-RF106-01, fica registrado como correção de texto na story, sem edição da story da `REL-FIX-106`). Texto original da linha: Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-106` (B-141), só teste, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-106-guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.yml`), medidos em cópias `git archive` de `db62526` e de `39f2df0`: (1) TEST-RF106-01: a subida de `assignmentTarget` (L10 (2)) passa por parênteses, array, espalhamento e objetos aninhados, mas não por `as`, `satisfies` nem `!`; `[{ require: box.r } as never] = [module]`, `[{ require: box.r } satisfies object] = [module]` e `[{ require: box.r }!] = [module]` dão 0 problemas em `errorUseProblems` na cabeça e na base (não é regressão); o `tsc` recusa as três (TS2364), mas a de `as never` com `// @ts-expect-error` na linha de cima, plantada em `src/components/zz/` de cópia da cabeça, dá `tsc --noEmit -p tsconfig.json` 0, `eslint` 0 e passa na varredura real do arquivo (42/42), e o JavaScript emitido em CommonJS (ES2017 e ES2022) entrega o módulo (`node:path` no lugar do pacote); o L10 (2) não diz que a subida passa por esses embrulhos (nenhuma frase falsa); (2) OBS-RF106-01: a story diz "sem mutante de código que a `c6b` mate sozinha", mas isentar o nome `require` só em assinatura de método de tipo literal fica vivo na base (0/45) e morre na cabeça só pela `c6b` (1/45; sem a `c6b`, 0/45); só texto da story. Caso real hoje: 0 (`require:` em 0 linhas de `web/src`; `@ts-expect-error` em 0 linhas de `web/src`). Conserto candidato: (1) subir também `as`, `satisfies`, `<T>` e `!` em `assignmentTarget`, com as três como amostras acusadas no `REL-FIX-089 AC1` e o trecho no L10 (2) contado no `AC4`, ou declarar no L10 (2) que a forma passa e depende do `typecheck`; (2) nada no código, a story fica como registro. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-141 (REL-FIX-106) | 0,05 d (palpite, não medido) | as três formas reprovam com `LOADER_PROBLEM` e ganham amostra no `REL-FIX-089 AC1`, ou ficam declaradas no L10 (2) com amostra limpa; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
-```
-
-Linha nova **B-188**, **só se a escolha for B** (registra a Opção A medida e não escolhida):
-
-```text
-| B-188 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-120` (B-148), só teste: o alvo de atribuição desestruturada embrulhado em `as`, `satisfies`, `<T>` ou `!` passa no guardrail e fica declarado no L10 (2), com quatro amostras limpas no `REL-FIX-089 AC3` (decisão do `@po` da B-148: declarar). Opção medida e não escolhida (cópia `git archive` de `c0cd651`): o `while` de `assignmentTarget` passa também por `isAsExpression`, `isSatisfiesExpression`, `isTypeAssertionExpression` e `isNonNullExpression` (uma linha trocada por duas); das 18 formas sondadas que dão 0 problemas hoje (as quatro e 14 variantes: dois embrulhos, em parênteses, em objeto aninhado, em `for-of`, em `for-in`, em espalhamento, com chave de texto e embrulho direto no alvo) fecha 18, com 1 problema cada; 0 de 17 formas válidas plausíveis passam a reprovar; `lint`, `typecheck` e `test` verdes (2755, base mais 0), numstat +10 −3; mutantes de `assignmentTarget` com o mesmo resultado da base. Caso real hoje: 0 (`require:` em 0 linhas de `web/src`; `@ts-expect-error` em 0 linhas de `web/src`). Conserto candidato: aplicar essa regra, reescrever o trecho do L10 (2) e passar as quatro amostras de limpas a acusadas por decisão do `@po`. Baixíssima prioridade | `@sm` `@po` `@dev` `@qa` | B-148 (REL-FIX-120) | 0,05 d (palpite, não medido) | as quatro formas reprovam com `LOADER_PROBLEM` (amostras acusadas no `REL-FIX-089 AC1`) e o trecho do L10 (2) reescrito e contado no `REL-FIX-089 AC4`; zero ocorrências no código de hoje, sem exceção nova; sem teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
-```
-
-Se a escolha for A, nenhuma linha nova é necessária (a B-188 fica sem uso).
+A linha B-148 de fechamento fixada pelo `@po` está em "Decisão do `@po`" (uma linha física, 7 barras, `{PR}`, `{merge}` e `{CI}` para o orquestrador). Os três candidatos do `@sm` (B-148 se A com +10 −3, B-148 se B, B-188 se B) ficam **superados** e foram retirados desta seção para não haver duas linhas da B-148: os números deles eram do candidato A sem o JSDoc. Nenhuma linha nova a partir da B-188.
 
 ## Tarefas
 
-- [ ] `@po` escolhe a opção (A ou B), fixa o texto exato (SHA-256 e numstat), os mutantes e a regra de parada.
-- [ ] `@dev` escreve primeiro as quatro amostras e mede MA1 a MA4 (A) ou MB1 a MB4 (B): vivos na base (B) e mortos com elas.
-- [ ] `@dev` aplica o trecho do L10 (2) e o termo novo, confere o SHA-256 fixado (AC5), mede Q9 a Q16 e Q1, e roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; varre invisíveis; atualiza a File List.
-- [ ] Orquestrador refaz o `numstat` depois do rebase, se a B-161, a B-181 ou a B-182 entrarem primeiro.
+- [x] `@po` escolhe a opção (A), fixa o texto exato (diff, numstat `11 4`, SHA-256), a lista fechada de mutantes e a regra de parada.
+- [ ] `@dev` escreve primeiro as quatro amostras `m1` a `m4` (a última hunk do diff) e confere que, sem a regra, `REL-FIX-089 AC1` falha (as quatro dão 0 na base); depois aplica o resto do diff (AC5, AC6).
+- [ ] `@dev` confere o SHA-256 fixado, mede Q9 a Q18, Q1 e MA1 a MA6 (AC8), roda a sonda (AC9) e `lint`, `typecheck`, `test` e `check:migrations` da raiz (AC3); varre invisíveis (AC4); atualiza a File List.
+- [ ] Orquestrador refaz o `numstat` e o SHA-256 das linhas `+`/`-` depois do rebase, se a B-161, a B-181 ou a B-182 entrarem primeiro (regra de parada).
 
 ## Riscos
 
@@ -297,6 +395,11 @@ Se a escolha for A, nenhuma linha nova é necessária (a B-188 fica sem uso).
 - Equivalência do mutante `initializer === top` (Q1): não provada por execução.
 - O plano `:198` e as linhas B-183 a B-187: números livres só conferidos no plano de `c0cd651` (a última linha B é a B-182).
 - As 17 formas V1 a V17 cobrem o que o `@sm` imaginou como plausível; outra forma válida com embrulho junto de `require:` pode existir.
+- (`@po`) O `tsc` sobre G1 a G18 foi rodado pelo `@po` (22 de 22 recusadas, códigos na "Decisão do `@po`"); `eslint`, Node e `// @ts-expect-error` **não** foram rodados pelo `@po` sobre as G nem sobre F1 a F4 (o plantio com comentário e a entrega do módulo são medidas do `@sm`, não refeitas).
+- (`@po`) As 43 formas válidas são as que o `@sm` e o `@po` imaginaram; não é prova de que nenhuma forma válida passa a reprovar. Por leitura, a A só muda o resultado quando o objeto literal com `require` sobe por embrulho até o lado esquerdo de `=` ou o `initializer` de `for-of`/`for-in`, e as 22 formas desse desenho foram recusadas pelo `tsc`.
+- (`@po`) A suíte no `main` atual (`a9ab7ad`, 2777 segundo o orquestrador) não foi rodada; só conferi que o arquivo de teste não muda entre `c0cd651` e `a9ab7ad`.
+- (`@po`) A falha de `REL-FIX-027 AC20 (d) (iv)` no plantio (igual na base e na A) não foi investigada.
+- (`@po`) Colisão real de rebase com B-161, B-181 e B-182: não medida (regra de parada cobre).
 
 ## Perguntas ao dono
 
@@ -308,9 +411,9 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 ## File List
 
-Prevista (`@dev`, depois da escolha do `@po`):
+Prevista (`@dev`, Opção A):
 
-- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (quatro amostras, um trecho em `RF89_L10_TERMS` e um no L10 (2); na A, também o `while` de `assignmentTarget`; nenhum teste novo)
+- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (o diff fixado: L10 (2), JSDoc e `while` de `assignmentTarget`, um trecho em `RF89_L10_TERMS`, quatro amostras `m1` a `m4`; nenhum teste novo)
 - `docs/stories/REL-FIX-120.guardrail-dos-componentes-subida-da-atribuicao-por-as-satisfies-t-e-nao-nulo-fechar-ou-declarar-so-teste.md` (esta story)
 
 ## Validação do `@sm` (`story-draft-checklist`)
@@ -324,8 +427,26 @@ Prevista (`@dev`, depois da escolha do `@po`):
 | 5. Testabilidade | PASS | mutantes e números medidos; critério "nenhum mutante da base vive na cabeça" medido para Q9 a Q16 |
 | 6. CodeRabbit | N/A | só roda no WSL do dono |
 
+## Validação do `@po` (`validate-next-story`, 10 pontos)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro | PASS | diz o arquivo, os quatro embrulhos, as duas saídas e "só teste" |
+| 2 | Descrição do problema | PASS | "Em linguagem simples" para o dono e a tabela do código com linhas da base |
+| 3 | AC testáveis | PASS | AC5 a AC9 reescritos pelo `@po` com SHA-256, numstat, mutantes e sonda medidos |
+| 4 | Escopo dentro e fora | PASS | um arquivo de teste e a story; B-161, B-181, B-182 e `web/src` fora |
+| 5 | Dependências | PASS | B-141 e B-173 Done; colisão textual com B-161, B-181 e B-182 mapeada, com regra de parada |
+| 6 | Estimativa | PARTIAL | 0,05 d, palpite do plano, não medido |
+| 7 | Valor | PASS | fecha a última porta conhecida da subida sem falso positivo medido |
+| 8 | Riscos | PASS | listados; o da A ("embrulho que a subida não conhece") segue como não conferido |
+| 9 | Critério de pronto | PASS | gate local, SHA-256, mutantes, sonda e regra de parada com no máximo 2 iterações |
+| 10 | Alinhamento com a origem | PASS | B-148 pede "subir também `as`, `satisfies`, `<T>` e `!` ... ou declarar"; a A é a primeira saída; o gate da 106 (`TEST-RF106-01`, `OBS-RF106-01`) atendido |
+
+**Resultado: GO, 9/10.** Medidas do `@sm` refeitas com scripts próprios e confirmadas (base 2755; B `8 2` e `8aa0b86f…` iguais; F1 a F4 com 0 na base; mutantes Q9 a Q16 e Q1 com os mesmos números). Correções do `@po`: JSDoc de `assignmentTarget` incluído no texto (+11 −4 no lugar de +10 −3), sonda ampliada (22 formas embrulhadas e 43 válidas, com `tsc`), mutantes Q17 e Q18 acrescentados, linha B-148 refeita com os números finais e candidatos superados retirados. `[AUTO-DECISION]` A ou B → A (razão: fecha 22 de 22 formas sondadas, todas recusadas pelo `tsc`, sem mudar 43 formas válidas; custo 2 linhas de regra; suíte base + 0).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-120`, item B-148 do plano, sobre `c0cd651`: as duas saídas da linha medidas (A `10 3`, B `8 2`; suíte 2755, base + 0, nas duas), sem escolha; mutantes candidatos, ponto (2) OBS-RF106-01 registrado, textos de linha B-148 (A e B) e B-188 (só se B) propostos | River (`@sm`) |
+| 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Decisão do `@po`: Opção A (fechar), diff fixado (+11 −4, SHA-256 `ef4543c9…`; o JSDoc de `assignmentTarget` entra), lista fechada de mutantes (Q9 a Q18, Q1, MA1 a MA6), sonda de 22 embrulhadas e 43 válidas, regra de parada (máximo 2 iterações do `@dev`), linha B-148 de fechamento; sem linha nova | Pax (`@po`) |

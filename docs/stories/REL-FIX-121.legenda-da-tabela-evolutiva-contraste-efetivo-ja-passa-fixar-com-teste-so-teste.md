@@ -1,6 +1,6 @@
 # REL-FIX-121 — Legenda da tabela evolutiva da ficha do paciente: o contraste efetivo já passa de 4,5:1 nos dois modos (a conta de 2,63:1 usou a cor errada); fixar texto e cor com teste (só teste)
 
-**Status:** Ready (2026-12-15; GO 9/10 do `@po`, Opção A)
+**Status:** InReview (2026-12-15; GO 9/10 do `@po`, Opção A; implementada pelo `@dev`, aguarda gate do `@qa`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-169** de `docs/plano-conclusao-2026-12.md:219` (linha que começa com `| B-169 |`), aberta pela `REL-FIX-109` (`docs/stories/REL-FIX-109.tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.md`, seção "3. Estilo e contraste" e "Texto proposto para o plano").
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido).
@@ -87,12 +87,12 @@ A premissa da B-169 foi **medida de novo pelo `@po`, com script próprio** (ver 
 
 ## Critérios de aceite
 
-- [ ] **AC1 (texto).** Dado o componente renderizado com um laudo sintético sem classificação (`laudoSintetico('laudo-sintetico-b169', SEM_EXTRACAO_LOCAL)`), quando o teste procura cada rótulo `Acima da referência`, `Abaixo da referência`, `Subindo`, `Descendo`, `Estável` como texto próprio de um elemento, então cada um aparece em exatamente um elemento e nessa ordem de documento.
-- [ ] **AC2 (claro).** Dado o mesmo render, quando o teste resolve a cor de letra de cada rótulo no modo claro (ancestral mais próximo com classe `text-<cor>` sem variante, valor por `theme.textColor` de `web/tests/unit/support/contrast.ts`, que segue `--text-color-*` antes de `--color-*`), então a razão truncada em duas casas sobre `--bg-main` claro é ≥ 4,5:1 (hoje 5,66).
-- [ ] **AC3 (escuro).** Idem no escuro, com `dark:text-<cor>` vencendo a classe sem variante no mesmo elemento, sobre `--bg-main` escuro: ≥ 4,5:1 (hoje 5,79).
-- [ ] **AC4 (parada declarada).** Cor por `style`, cor arbitrária (`text-[#…]`, `text-(…)`), opacidade (`/NN`), variante de cor que não seja `dark:`, rótulo sem cor de letra no componente e fundo próprio (`bg-*` ou `style` com `background`) em volta do rótulo fazem o teste falhar com mensagem que pede o par medido; as formas válidas V1 a V5 passam sem editar o teste.
-- [ ] **AC5 (nada mais muda).** `git diff --numstat c0cd651..HEAD -- web` mostra só `155	0	web/tests/unit/lab-evolucao-legenda-contraste.test.ts`; o `sha256sum` do arquivo é `7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675`.
-- [ ] **AC6 (gate).** Da raiz do worktree: `npm run lint`, `npm run typecheck` verdes; `npm test` com **2758 testes, 2758 pass, 0 fail** (base 2755 + 3) e "Piso de cobertura: OK."; `npm run check:migrations` PASS; nenhum teste existente removido nem afrouxado.
+- [x] **AC1 (texto).** Dado o componente renderizado com um laudo sintético sem classificação (`laudoSintetico('laudo-sintetico-b169', SEM_EXTRACAO_LOCAL)`), quando o teste procura cada rótulo `Acima da referência`, `Abaixo da referência`, `Subindo`, `Descendo`, `Estável` como texto próprio de um elemento, então cada um aparece em exatamente um elemento e nessa ordem de documento.
+- [x] **AC2 (claro).** Dado o mesmo render, quando o teste resolve a cor de letra de cada rótulo no modo claro (ancestral mais próximo com classe `text-<cor>` sem variante, valor por `theme.textColor` de `web/tests/unit/support/contrast.ts`, que segue `--text-color-*` antes de `--color-*`), então a razão truncada em duas casas sobre `--bg-main` claro é ≥ 4,5:1 (hoje 5,66).
+- [x] **AC3 (escuro).** Idem no escuro, com `dark:text-<cor>` vencendo a classe sem variante no mesmo elemento, sobre `--bg-main` escuro: ≥ 4,5:1 (hoje 5,79).
+- [x] **AC4 (parada declarada).** Cor por `style`, cor arbitrária (`text-[#…]`, `text-(…)`), opacidade (`/NN`), variante de cor que não seja `dark:`, rótulo sem cor de letra no componente e fundo próprio (`bg-*` ou `style` com `background`) em volta do rótulo fazem o teste falhar com mensagem que pede o par medido; as formas válidas V1 a V5 passam sem editar o teste.
+- [x] **AC5 (nada mais muda).** `git diff --numstat c0cd651..HEAD -- web` mostra só `155	0	web/tests/unit/lab-evolucao-legenda-contraste.test.ts`; o `sha256sum` do arquivo é `7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675`.
+- [x] **AC6 (gate).** Da raiz do worktree: `npm run lint`, `npm run typecheck` verdes; `npm test` com **2758 testes, 2758 pass, 0 fail** (base 2755 + 3) e "Piso de cobertura: OK."; `npm run check:migrations` PASS; nenhum teste existente removido nem afrouxado.
 
 ## Texto exato do teste (fixado pelo `@po`)
 
@@ -351,13 +351,58 @@ Linha **B-169** de fechamento (uma linha física, 6 colunas, 7 barras; `{PR}`, `
 ## Tarefas
 
 - [x] `@po`: escolher a Opção A ou B e validar (`*validate-story-draft`): Opção A, GO 9/10.
-- [ ] `@dev`: criar `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` com o texto exato acima; conferir `sha256sum`; sem tocar `web/src`; gate do AC6.
+- [x] `@dev`: criar `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` com o texto exato acima; conferir `sha256sum`; sem tocar `web/src`; gate do AC6.
 - [ ] `@qa`: aplicar a regra de parada (sha256, M1 a M15, V1 a V5, V7, V8, V9, AC5, AC6) em cópia fora da árvore.
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-15, modo YOLO, 1 iteração. Worktree `wt-b169`, branch `local/b169`, sobre `899b83a`.
+
+### Implementação
+
+- Arquivo `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` extraído por script (Python) do bloco `ts` desta story (linhas 102 a 256 do arquivo da story antes desta atualização), sem edição à mão. `sha256sum`: `7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675` (igual ao fixado); `wc -l`: 155; `git diff --numstat c0cd651 -- web`: `155	0	web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (só esta linha). Nenhum arquivo de `web/src` mudou.
+- IDS: CREATE justificado pelo texto fixado pelo `@po`; os auxiliares usados já existem (`support/contrast.ts`, `support/laudo-items-nao-lista.ts`, `support/render/render.ts`), REUSE.
+
+### Mutantes (script próprio do `@dev`, cópia `git archive HEAD` mais o arquivo novo, fora da árvore)
+
+Cópia em `/tmp/claude-0/s/944647417887/scratchpad/dev-b169/src` (link próprio para `web/node_modules`); cada troca é aplicada por substituição de texto com contagem conferida, roda só `node --test tests/unit/lab-evolucao-legenda-contraste.test.ts` em `web/` e restaura o original. Resultado (pass/fail de 3 testes):
+
+| # | Resultado | Mensagem |
+|---|---|---|
+| base (sem mutação) | 3/0 | — |
+| M1 a M8 | 2/1 cada | `< 4.5:1` |
+| M9 | 0/3 | `rótulo "Estável": 0 elementos` |
+| M10 | 2/1 | `ordem dos rótulos: 37, 39, 45, 41, 49` |
+| M11 | 0/3 | `rótulo "Descendo": 0 elementos` |
+| M12 | 1/2 | `fundo próprio em volta da legenda não previsto` |
+| M13 | 1/2 | `cor de letra em forma não prevista: text-[#90A1B9]` |
+| M14 | 1/2 | `opacidade na cor de letra não prevista: text-slate-400/60` |
+| M15 | 1/2 | `cor por style não prevista em <div>` |
+| V1 a V5, V8, V9 | 3/0 cada | — |
+| V7 | 1/2 | `sem cor de letra no componente para o modo light` / `dark` |
+| final (restaurado) | 3/0 | — |
+
+Os 15 mutantes morrem, as 7 formas válidas passam e a V7 para com a mensagem declarada: igual à tabela do `@po`.
+
+### Gate (raiz do worktree, link temporário de `web/node_modules`, removido antes do commit)
+
+- `npm run lint`: exit 0.
+- `npm run typecheck`: exit 0.
+- `npm test`: exit 0; `tests 2758`, `pass 2758`, `fail 0`; "Piso de cobertura: OK." (base 2755 + 3).
+- `npm run check:migrations`: exit 0; "Migration integrity PASS: 46 active file(s)".
+- Nenhum teste existente removido ou afrouxado (o diff de `web` é só o arquivo novo).
+- Varredura de invisíveis (Cf, Zs fora de U+0020, Zl, Zp, U+0085, CR) nos dois arquivos tocados: nenhum.
+- CodeRabbit: não aplicável neste ambiente (sem WSL).
+
+### Não conferido pelo `@dev`
+
+- A razão exata de cada mutante M1 a M8 (a coluna "Motivo" do `@po`): conferi só que falha o teste de contraste do modo esperado com `< 4.5:1`, não o valor impresso.
+- Navegador, axe e `next build`: não rodados (mesmas ressalvas da seção "Não conferido").
 
 ## File List
 
 - `docs/stories/REL-FIX-121.legenda-da-tabela-evolutiva-contraste-efetivo-ja-passa-fixar-com-teste-so-teste.md` (esta story)
-- (a criar pelo `@dev`) `web/tests/unit/lab-evolucao-legenda-contraste.test.ts`
+- `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (novo, criado pelo `@dev`; 155 linhas, texto exato da story)
 
 ## Change Log
 
@@ -365,3 +410,4 @@ Linha **B-169** de fechamento (uma linha física, 6 colunas, 7 barras; `{PR}`, `
 |---|---|---|
 | 2026-12-15 | `@sm` (River) | Story criada em Draft a partir da B-169; medida do contraste efetivo (5,66 / 5,79) e achado de que a conta de 2,63:1 usou a cor da paleta, não a cor aplicada |
 | 2026-12-15 | `@po` (Pax) | Validação GO 9/10, Draft → Ready. Medida refeita com script próprio (5,66 / 5,79 / 2,63 conferem); Opção A; AC3 e AC4 do rascunho trocados por cálculo da cor efetiva (sem prender classe); texto exato do teste (155 linhas, sha256 `7bddfd4c…0a675`), 15 mutantes e 7 formas válidas medidos, regra de parada; linha B-169 de fechamento; `text-slate-300` de `:270`/`:326` registrados como resíduo da B-07, sem linha nova |
+| 2026-12-15 | `@dev` (Dex) | Teste criado com o texto exato (sha256 e numstat `155	0` conferidos); 15 mutantes morrem, V1 a V5, V8, V9 passam, V7 para com a mensagem declarada (script próprio, fora da árvore); gate verde (2758/2758, piso OK, migrations PASS); Ready → InReview |

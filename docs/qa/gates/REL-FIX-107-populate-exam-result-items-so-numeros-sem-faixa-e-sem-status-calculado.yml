@@ -12,7 +12,7 @@ decision_for_orchestrator: >-
   na cabeça e na base 39f2df0 (+ 0), lint 0, typecheck 0, check:migrations PASS (46). Libera o PR depois do rebase sobre
   o main do momento (COND-RF107-01); PASS só com o link do CI verde (Database Contract, Database Types e Node)
   (COND-RF107-02). A migration NÃO foi aplicada em staging nem em produção; aplicar exige o runbook e a confirmação
-  explícita do dono (COND-RF107-03). Achados low na linha nova B-148.
+  explícita do dono (COND-RF107-03). Achados low na linha nova B-160.
 scope: database
 iteration: 0
 reviewer: 'Quinn (@qa)'
@@ -129,7 +129,7 @@ runbook:
   rollback: 'Por migration nova, nunca editar a 20261216120000 (:183-184); só com decisão escrita do dono (:181). Conferido localmente: md5 volta.'
   somente_leitura: 'RF-01, RF-02 e RF-03 em BEGIN TRANSACTION READ ONLY ... ROLLBACK; executados pelo @qa no clone local (com supabase_migrations.schema_migrations de stub): rodam sem erro; RF-03 quatro true.'
   segredos_pii: 'Nenhum: só marcadores <ref-de-produção> e <commit-do-main-aprovado>; senha digitada só pelo dono (:133); evidências só contagens, booleanos e hashes (:190). Invisíveis 0.'
-  observacao: 'RF-02 (:109) manda parar se ultima_gravacao for "recente" sem critério escrito (OBS-RF107-02, low, B-148).'
+  observacao: 'RF-02 (:109) manda parar se ultima_gravacao for "recente" sem critério escrito (OBS-RF107-02, low, B-160).'
 
 gates_run_by_qa:
   lint: 'exit 0 (worktree).'
@@ -166,13 +166,13 @@ issues:
   - id: TEST-RF107-01
     severity: low
     category: tests
-    owner: 'orquestrador (plano, linha nova B-148)'
+    owner: 'orquestrador (plano, linha nova B-160)'
     blocking: false
     finding: >-
       O caso (c) confere o valor de só 3 dos 25 caminhos do resultado_ia (hemacias, creatinina, plaquetas.contagem; ureia
       como texto). O mutante M9 (alt_tgp lendo o caminho de ast_tgo) passa 29/29. Hoje o mapeamento está certo (25 de
       25 iguais ao vigente, por script); falta trava contra regressão futura do caminho.
-    recommendation: 'B-148: fixture com um número sintético distinto em cada um dos 25 caminhos e results_eq dos 25.'
+    recommendation: 'B-160: fixture com um número sintético distinto em cada um dos 25 caminhos e results_eq dos 25.'
   - id: OBS-RF107-01
     severity: low
     category: process
@@ -183,7 +183,7 @@ issues:
   - id: OBS-RF107-02
     severity: low
     category: docs
-    owner: 'orquestrador (B-148)'
+    owner: 'orquestrador (B-160)'
     blocking: false
     finding: 'Runbook :109: "se for recente, pare" sem critério escrito para recente.'
     recommendation: 'Fixar o critério (data de corte escrita) antes de o dono usar o runbook.'
@@ -229,20 +229,20 @@ not_executed:
 
 next_steps:
   - '@devops: rebase e PR de local/b137 (COND-RF107-01); anexar o link do CI verde ao gate (COND-RF107-02).'
-  - 'Orquestrador: no fechamento, linha B-137 com closure_proposals.linha_b_137 e os marcadores preenchidos; linhas novas B-166, B-167 e B-148.'
+  - 'Orquestrador: no fechamento, linha B-137 com closure_proposals.linha_b_137 e os marcadores preenchidos; linhas novas B-166, B-167 e B-160.'
   - 'Dono: respostas às Perguntas 1 a 6 da story; aplicação só pelo runbook (COND-RF107-03).'
 
 closure_proposals:
   nota: >-
     Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_137 parte do texto do @po na story com o
     veredito e os números do @qa; marcadores (PR {PR}, merge {merge}, CI {CI}. B-166 e B-167 copiadas do @po sem
-    mudança. B-148 nova (número livre indicado pelo orquestrador). Cada uma: 6 colunas, 7 barras, uma linha física, sem
+    mudança. B-160 nova (número livre indicado pelo orquestrador). Cada uma: 6 colunas, 7 barras, uma linha física, sem
     invisíveis (conferido por script).
   linha_b_137: |-
-    | B-137 | **Implementada pela REL-FIX-107; a migration NÃO foi aplicada em staging nem em produção** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-107`, GO 8/10 do `@po`; gate do `@qa` (`docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml`): CONCERNS até o Database Contract verde no PR, sem iteração, cabeça `ecc600a` (base `39f2df0`)): `private.populate_exam_result_items` passa a gravar só números (valor, data da coleta, espécie do cadastro), sem faixa sem fonte, sem unidade fixa e sem status calculado (D17 e D10 da `ITER-001`, com D1; pacote da B-03, linha T-06; ADR-005). Migration nova `20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql` (só `CREATE OR REPLACE FUNCTION`, `ALTER FUNCTION ... OWNER`, `REVOKE`, `GRANT` e `COMMENT`; cabeçalho, autorização, validações e mapeamento de espécie idênticos a `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:854-920`, os 25 caminhos do `resultado_ia` iguais), pgTAP novo `supabase/tests/populate_exam_result_items_so_numeros_test.sql` (29 asserções, casos a a g, lista D5), manifesto (46) e runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md` só escrito. Medido pelo `@qa` num Postgres 16.15 local descartável com esqueleto de Supabase: pgTAP novo 29/29 com o corpo novo e 9 falhas com o corpo antigo; suíte pgTAP de 18 arquivos (546 asserções) igual nos dois corpos fora do arquivo novo; 8 de 9 mutantes do `@qa` mortos (o vivo vai para a B-148); `npm test` 2714/2714 (base `39f2df0` 2714, + 0; no CI vale a base do `main` no momento + 0), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (46). Linhas antigas de `exam_result_items` intocadas; T-06 e guardrails sem edição; `web/src`, `web/tests`, `supabase/functions` e `database.generated.ts` sem diff. **Aplicar em staging ou produção exige o runbook e a confirmação explícita do dono**; perguntas 1 a 6 do dono sem resposta (opções conservadoras: sem unidade, linhas antigas intocadas); pendências em B-166, B-167 e B-148 | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na aplicação em produção | — | 0,5 d (palpite, não medido) | migration nova sem faixa, sem unidade e sem status na função; pgTAP novo verde no job Database Contract do CI (com `db lint` e advisors); `check:migrations` verde; T-06 e guardrails sem edição; `database.generated.ts` sem mudança; runbook em `docs/runbooks/` antes de qualquer aplicação; `lint`, `typecheck` e `test` verdes |
+    | B-137 | **Implementada pela REL-FIX-107; a migration NÃO foi aplicada em staging nem em produção** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-107`, GO 8/10 do `@po`; gate do `@qa` (`docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml`): CONCERNS até o Database Contract verde no PR, sem iteração, cabeça `ecc600a` (base `39f2df0`)): `private.populate_exam_result_items` passa a gravar só números (valor, data da coleta, espécie do cadastro), sem faixa sem fonte, sem unidade fixa e sem status calculado (D17 e D10 da `ITER-001`, com D1; pacote da B-03, linha T-06; ADR-005). Migration nova `20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql` (só `CREATE OR REPLACE FUNCTION`, `ALTER FUNCTION ... OWNER`, `REVOKE`, `GRANT` e `COMMENT`; cabeçalho, autorização, validações e mapeamento de espécie idênticos a `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:854-920`, os 25 caminhos do `resultado_ia` iguais), pgTAP novo `supabase/tests/populate_exam_result_items_so_numeros_test.sql` (29 asserções, casos a a g, lista D5), manifesto (46) e runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md` só escrito. Medido pelo `@qa` num Postgres 16.15 local descartável com esqueleto de Supabase: pgTAP novo 29/29 com o corpo novo e 9 falhas com o corpo antigo; suíte pgTAP de 18 arquivos (546 asserções) igual nos dois corpos fora do arquivo novo; 8 de 9 mutantes do `@qa` mortos (o vivo vai para a B-160); `npm test` 2714/2714 (base `39f2df0` 2714, + 0; no CI vale a base do `main` no momento + 0), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (46). Linhas antigas de `exam_result_items` intocadas; T-06 e guardrails sem edição; `web/src`, `web/tests`, `supabase/functions` e `database.generated.ts` sem diff. **Aplicar em staging ou produção exige o runbook e a confirmação explícita do dono**; perguntas 1 a 6 do dono sem resposta (opções conservadoras: sem unidade, linhas antigas intocadas); pendências em B-166, B-167 e B-160 | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na aplicação em produção | — | 0,5 d (palpite, não medido) | migration nova sem faixa, sem unidade e sem status na função; pgTAP novo verde no job Database Contract do CI (com `db lint` e advisors); `check:migrations` verde; T-06 e guardrails sem edição; `database.generated.ts` sem mudança; runbook em `docs/runbooks/` antes de qualquer aplicação; `lint`, `typecheck` e `test` verdes |
   linha_b_166: |-
     | B-166 | **[Dono]** Pendências do histórico depois da `REL-FIX-107` (B-137), cada uma só se o dono responder: (a) Pergunta 3 "(b)": zerar `ref_min`, `ref_max` e `status_ref` das linhas antigas de `exam_result_items` em migration separada, com contagem antes e depois e runbook; (b) Pergunta 2 "(b)" ou "(c)" depois do merge: gravar a unidade revisada do laudo ou a fixa, em migration nova; (c) Pergunta 5 "(a)": tirar da Edge Function `parse-laudo` o interruptor `PARSE_LAUDO_INTERPRETATION` e o pedido do bloco interpretativo (`supabase/functions/parse-laudo/index.ts:50-63`, `:338`, `:373-374`, `:833-844`), com deploy manual da função; Pergunta 6 registrada como informação. Sem resposta, não fazer | `@sm` `@po` `@data-engineer` `@dev` `@qa`; dono na decisão | B-137 | não estimado | resposta do dono registrada na story; uma story por item respondido; migration ou mudança da função com teste; runbook antes de qualquer aplicação; `lint`, `typecheck` e `test` verdes |
   linha_b_167: |-
     | B-167 | **[Dono]** Remoção física de `public.exam_result_items` e de `public`/`private.populate_exam_result_items(uuid)` (ADR-005 §4, `docs/architecture/ADR-005-exam-result-items-destino.md:35-44`), só com confirmação escrita do dono (Pergunta 4 da `REL-FIX-107`): conferência somente leitura de que nada chama, `count(*)`, backup lógico fora do Supabase, migration nova com `DROP` e rollback por restauração; guardrails que citam a tabela ou a função (T-06 em `referencias-clinicas.test.ts:301-312`, `sprint0_security_forward_test.sql`, `tenancy_negative_test.sql`, `staging-audit-safety.test.ts:103`, `sql-e-migrations.test.ts:395-420`) mudam por decisão citada, editados e não apagados | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na confirmação e na aplicação | B-137 | não estimado | confirmação escrita do dono; runbook com backup e rollback; pgTAP e guardrails ajustados com a decisão citada; nada aplicado sem confirmação |
-  linha_b_148: |-
-    | B-148 | Depois da `REL-FIX-107` (B-137), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml`), medidos num Postgres 16 local descartável: (1) TEST-RF107-01: o caso (c) do pgTAP `supabase/tests/populate_exam_result_items_so_numeros_test.sql` confere o valor de só 3 dos 25 caminhos do `resultado_ia`; um mutante que troca o caminho de um parâmetro ausente da fixture (`alt_tgp` lendo o caminho de `ast_tgo`) passa 29/29; hoje os 25 caminhos estão iguais aos de `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:924-952` (comparados por script); (2) OBS-RF107-02: o RF-02 do runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md:109` manda parar se `ultima_gravacao` for "recente", sem critério escrito. Conserto candidato: (1) fixture com um número sintético distinto em cada um dos 25 caminhos e `results_eq` dos 25; (2) escrever a data de corte no RF-02 antes de o dono usar o runbook. Baixa prioridade | `@sm` `@po` `@data-engineer` `@qa` | B-137 | 0,05 d (palpite, não medido) | o mutante de caminho morre no caso (c); o critério do RF-02 escrito no runbook; nenhum teste existente afrouxado; pgTAP verde no CI; `lint`, `typecheck` e `test` verdes |
+  linha_b_160: |-
+    | B-160 | Depois da `REL-FIX-107` (B-137), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml`), medidos num Postgres 16 local descartável: (1) TEST-RF107-01: o caso (c) do pgTAP `supabase/tests/populate_exam_result_items_so_numeros_test.sql` confere o valor de só 3 dos 25 caminhos do `resultado_ia`; um mutante que troca o caminho de um parâmetro ausente da fixture (`alt_tgp` lendo o caminho de `ast_tgo`) passa 29/29; hoje os 25 caminhos estão iguais aos de `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:924-952` (comparados por script); (2) OBS-RF107-02: o RF-02 do runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md:109` manda parar se `ultima_gravacao` for "recente", sem critério escrito. Conserto candidato: (1) fixture com um número sintético distinto em cada um dos 25 caminhos e `results_eq` dos 25; (2) escrever a data de corte no RF-02 antes de o dono usar o runbook. Baixa prioridade | `@sm` `@po` `@data-engineer` `@qa` | B-137 | 0,05 d (palpite, não medido) | o mutante de caminho morre no caso (c); o critério do RF-02 escrito no runbook; nenhum teste existente afrouxado; pgTAP verde no CI; `lint`, `typecheck` e `test` verdes |

@@ -1,6 +1,6 @@
 # REL-FIX-103 — Redação do bloco da `REL-FIX-091` e do JSDoc de `FORMATOS_NAO_LISTA`: a frase "guardam pela presença de uma chave de método" passa a falar das 36 chaves, e o JSDoc passa a dizer "chave de texto, fora `constructor`, `toString` e `toLocaleString`" (só comentário)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-143** de `docs/plano-conclusao-2026-12.md` (linha que começa com `| B-143 |`): achado `TEST-RF91-01` (low, redação) do gate da `REL-FIX-091` (`docs/qa/gates/REL-FIX-091-fixture-items-nao-lista-uma-entrada-com-chaves-de-metodo-length-e-indice-so-teste.yml`, `issues:`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano). Baixa prioridade.
@@ -105,9 +105,9 @@ Nenhum: não há teste novo. O `@qa` **refaz** (não é para matar): (a) a varre
 ## Tarefas
 
 - [x] `@po` fixa F1, F2 e F3 e a regra de parada do gate.
-- [ ] `@dev` aplica as três trocas por script (troca de texto que casa exatamente uma vez) e confere `diff` de 4 linhas e o SHA-256 do arquivo.
-- [ ] `@dev` roda `lint`, `typecheck`, `npm test`, `check:migrations`; registra o total (base + 0) e o piso.
-- [ ] `@dev` varre o arquivo por caracteres invisíveis.
+- [x] `@dev` aplica as três trocas por script (troca de texto que casa exatamente uma vez) e confere `diff` de 4 linhas e o SHA-256 do arquivo.
+- [x] `@dev` roda `lint`, `typecheck`, `npm test`, `check:migrations`; registra o total (base + 0) e o piso.
+- [x] `@dev` varre o arquivo por caracteres invisíveis.
 - [ ] `@qa` refaz as linhas 4 e 5 da tabela e confere que o resto do arquivo é byte a byte o de antes.
 
 ## Riscos
@@ -263,9 +263,34 @@ B-158: não aberta (D3).
 - Node 22.18.0 do CI e outros ambientes: não conferidos.
 - Total sobre o `main` atual (`93c9e9f`, 2710 segundo o orquestrador): não conferido.
 
+## Dev Agent Record (`@dev`)
+
+Executado em `local/b143` sobre `876e6e2`, árvore limpa no início. Diff do `@po` (`.../scratchpad/po-b143/b143.git.diff`) aplicado com `git apply` (sem reescrita de frase). Execução em cópias `git archive` fora da árvore (`.../scratchpad/dev-b143` com a edição, `.../scratchpad/dev-b143-base` em `876e6e2`), `web/node_modules` por link só nas cópias.
+
+| Conferência | Medido |
+|---|---|
+| SHA-256 de `web/tests/unit/support/laudo-items-nao-lista.ts` | `dd88e2860bc652b8c537f32abf38d2631cf7cbb7863b5f140d6d4d63054d1645` (igual ao fixado) |
+| `git diff --numstat` | `4 4` (só o arquivo) |
+| `npm test`, base `876e6e2` | 2705 testes, 2705 pass, 0 fail, "Piso de cobertura: OK." |
+| `npm test`, com a edição | 2705 testes, 2705 pass, 0 fail, 0 skipped, 0 todo, "Piso de cobertura: OK." (base + 0) |
+| `npm run lint`, `npm run typecheck` | exit 0, exit 0 |
+| `npm run check:migrations` | PASS (45 arquivos ativos) |
+| Varredura de invisíveis (Cf, Zs fora de U+0020, CR) no arquivo e na story | 0 |
+
+### File List
+
+- `web/tests/unit/support/laudo-items-nao-lista.ts` (4 linhas de comentário: `:30`, `:50`, `:51`, `:64`)
+- `docs/stories/REL-FIX-103.redacao-do-bloco-da-rel-fix-091-e-do-jsdoc-da-lista-chave-simbolica-e-constructor-so-comentario.md` (esta story: Status, tarefas, este registro, Change Log)
+
+### Não conferido pelo `@dev`
+
+- Os mutantes (varredura das 36, QSYM, `Symbol.unscopables`): ficam com o `@qa`, como pede a story.
+- Total sobre o `main` atual e Node 22.18.0 do CI.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft: reprodução do TEST-RF91-01, rascunho de F1 e F2 com prova por execução, decisões D1 a D4 | `@sm` |
 | 2026-12-15 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. F3 (`:64`) acrescentada; F2 sem "todos"; D1 a D4 decididas; regra de parada e texto do plano | `@po` |
+| 2026-12-15 | 0.3.0 | Implementada: diff do `@po` aplicado (SHA-256 e numstat `4 4` conferidos), base + 0 (2705), lint, typecheck e check:migrations verdes, invisíveis 0. Status: Ready → InProgress → InReview | `@dev` |

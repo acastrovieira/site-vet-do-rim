@@ -214,3 +214,20 @@ history:
         - 'Navegador, axe e next build (a ordem do CSS veio do @tailwindcss/postcss direto).'
         - 'Se os números B-183 a B-188 estão livres no plano: usei B-188 pela instrução do orquestrador.'
         - 'CI do PR (não há PR).'
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 194
+  merge: 'ad6b24d'
+  ci: >-
+    CI do PR run `49644584774` (cabeça `05f9ba7`), tentativa 1: 11 jobs success e 1 skipped, 2782 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49646332399` (`ad6b24d`), tentativa 1, 11 jobs success e 1 skipped, 2782
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8580908155` success
+  achados: >-
+    Re-gate PASS. CI do PR verde na primeira tentativa com a base do main (2779) + 3, piso OK. O status Vercel
+    do commit do PR ficou failure por limite da conta (sem Preview); mesclado assim pela regra do dono (CI na
+    primeira tentativa), com comentário no PR. Story Done; linha B-169 fechada; sobra na linha B-188. O mesmo PR
+    levou o registro de pós-merge do PR #193.

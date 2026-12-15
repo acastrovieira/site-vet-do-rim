@@ -332,8 +332,10 @@ function analyze(text: string) {
   // meio da linha do item anterior com `# c` logo acima da linha recusada (REL-FIX-096 AC3); U+0085, U+000B ou U+000C
   // antes de `# z` na linha de `version: 2`, `# c` depois de U+00A0 ou de U+000C e linha em branco ou só de espaços, antes
   // do item /web (REL-FIX-104 AC1); linha de um ou de dois espaços, linha só de tabulação, `# c` depois de U+00A0, de U+000C
-  // ou de tabulação e `#` no meio da linha de uma chave, dentro do item /web, e U+0085 antes de `x: 1` na linha de
-  // `version: 2` (REL-FIX-118 AC2). Forma sem amostra é pendência de linha do plano.
+  // ou de tabulação, `#` no meio da linha de uma chave e `# b` depois de U+0085, de U+000C ou de U+000B no meio da linha de
+  // uma chave, dentro do item /web, U+0085 antes de `x: 1` na linha de `version: 2` e `updates:` na primeira linha, com
+  // `version:` depois do item /web e o valor na linha seguinte (REL-FIX-118 AC2). Forma sem amostra é pendência de linha
+  // do plano.
   const details = fileShapeDetails(text)
   const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
   const shapeAt = new Map(details.map(({ number, line }) => [number - 1, line]))
@@ -1646,7 +1648,9 @@ test('REL-FIX-104 AC1: U+0085, U+000C ou U+000B antes de # z na linha de version
 // REL-FIX-118 (B-162): amostras do item /web e de `details` para o que a função única `keptLines` mantém ou tira: linha de
 // um espaço e linha só de tabulação dentro do item (Q1, Q2), `# c` depois de U+00A0 ou de U+000C dentro do item (K8, K8f),
 // U+0085 seguido de texto que não é comentário na linha de `version: 2` (Q10) e, da reabertura pelo gate do @qa, linha de
-// dois espaços (R6), tabulação e `# c` (B-notab) e `#` no meio da linha `labels: a # b` (D-hash), dentro do item. O texto
+// dois espaços (R6), tabulação e `# c` (B-notab) e `#` no meio da linha `labels: a # b` (D-hash), dentro do item; da
+// segunda reabertura, `# b` depois de U+0085, de U+000C ou de U+000B no meio da linha de labels, dentro do item (N-nel,
+// N-ff, N-vt), e `updates:` na primeira linha, com `version:` depois do item e o valor na linha seguinte (U-first). O texto
 // do item é conferido inteiro: é ele que muda se a função tirar ou mantiver a linha errada, e `details` confere o número
 // de cada linha recusada.
 test('REL-FIX-118 AC2: linha de um ou dois espaços, linha só de tabulação, # c depois de U+00A0, U+000C ou tabulação, # no meio da linha e U+0085 antes de x: 1 dão o item /web e details esperados', () => {
@@ -1654,7 +1658,7 @@ test('REL-FIX-118 AC2: linha de um ou dois espaços, linha só de tabulação, #
   const head = 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n'
   const tail = '    groups:\n      - x\n'
   const item = (line: string) => `    package-ecosystem: npm\n    directory: /web\n${line}${tail}`
-  // [caso, texto, item /web inteiro, details inteiros]. Sintéticas; U+0009, U+000C, U+00A0 e U+0085 só por escape.
+  // [caso, texto, item /web inteiro, details inteiros]. Sintéticas; U+0009, U+000B, U+000C, U+00A0 e U+0085 só por escape.
   const samples: [string, string, string, [number, string, string][]][] = [
     ['Q1 (linha de um espaço no item /web)', `${head} \n${tail}`, item(' \n'), [[7, '- x', shapeName]]],
     ['Q2 (linha só de tabulação no item /web)', `${head}\t\n${tail}`, item('\t\n'), [[5, '\\u0009', CHAR_REASON], [7, '- x', shapeName]]],
@@ -1664,6 +1668,10 @@ test('REL-FIX-118 AC2: linha de um ou dois espaços, linha só de tabulação, #
     ['R6 (linha de dois espaços no item /web)', `${head}  \n${tail}`, item('  \n'), [[7, '- x', shapeName]]],
     ['B-notab (tabulação e # c dentro do item /web)', `${head}\t# c\n${tail}`, item(''), [[5, '\\u0009# c', CHAR_REASON], [7, '- x', shapeName]]],
     ['D-hash (# no meio da linha de labels no item /web)', `${head}    labels: a # b\n${tail}`, item('    labels: a # b\n'), [[5, 'labels: a # b', REASON.value], [7, '- x', shapeName]]],
+    ['N-nel (U+0085 e # b no meio da linha de labels no item /web)', `${head}    labels: a\u0085# b\n${tail}`, item('    labels: a\u0085# b\n'), [[5, 'labels: a\\u0085# b', CHAR_REASON], [7, '- x', shapeName]]],
+    ['N-ff (U+000C e # b no meio da linha de labels no item /web)', `${head}    labels: a\u000c# b\n${tail}`, item('    labels: a\u000c# b\n'), [[5, 'labels: a\\u000c# b', CHAR_REASON], [7, '- x', shapeName]]],
+    ['N-vt (U+000B e # b no meio da linha de labels no item /web)', `${head}    labels: a\u000b# b\n${tail}`, item('    labels: a\u000b# b\n'), [[5, 'labels: a\\u000b# b', CHAR_REASON], [7, '- x', shapeName]]],
+    ['U-first (updates: na primeira linha, version: depois do item /web com o valor na linha seguinte)', `updates:\n${head.slice(head.indexOf('  - '))}${tail}version:\n  2\n`, item(''), [[5, '- x', shapeName], [7, '2', REASON.notKey]]],
   ]
   for (const [id, text, webItem, details] of samples) {
     const read = analyze(text)

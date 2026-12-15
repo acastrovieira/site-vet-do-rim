@@ -1,13 +1,13 @@
 # REL-FIX-103 — Redação do bloco da `REL-FIX-091` e do JSDoc de `FORMATOS_NAO_LISTA`: a frase "guardam pela presença de uma chave de método" passa a falar das 36 chaves, e o JSDoc passa a dizer "chave de texto, fora `constructor`, `toString` e `toLocaleString`" (só comentário)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-143** de `docs/plano-conclusao-2026-12.md` (linha que começa com `| B-143 |`): achado `TEST-RF91-01` (low, redação) do gate da `REL-FIX-091` (`docs/qa/gates/REL-FIX-091-fixture-items-nao-lista-uma-entrada-com-chaves-de-metodo-length-e-indice-so-teste.yml`, `issues:`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano). Baixa prioridade.
 **Dependência:** B-131 (`REL-FIX-091`), no `main`.
 **Árvore do levantamento:** worktree `wt-b143`, branch `local/b143`, base `6860232` (`origin/main`).
 **Numeração:** `REL-FIX-103` indicada pelo orquestrador; linha nova reservada: **B-158** (ver "Decisões abertas", D3).
-**Sem banco, sem migration, sem E2E, sem tela, sem `web/src`, sem `.github/`, sem `supabase/`, sem `.aiox-core/`.** Muda um arquivo de código: `web/tests/unit/support/laudo-items-nao-lista.ts`, **só comentário**.
+**Sem banco, sem migration, sem E2E, sem tela, sem `web/src`, sem `.github/`, sem `supabase/`, sem `.aiox-core/`.** Muda um arquivo de código: `web/tests/unit/support/laudo-items-nao-lista.ts`, **só comentário** (4 linhas físicas: `:30`, `:50`, `:51`, `:64`, fixadas pelo `@po`).
 **Como foi conferido:** leitura e **execução**, em cópias `git archive HEAD` fora da árvore (`.../scratchpad/sm-b143/base` e `.../ed`), `web/node_modules` por link só nas cópias, Node v22.23.5 (CI 22.18.0). Cada mutante é troca de texto que falha se o trecho "De" não casar exatamente uma vez. "Consumidores" = `web/tests/unit/lab-evolucao-items-nao-lista.test.ts` e `web/tests/unit/api-handlers-lab.test.ts` (105 testes). Evidências: `.../scratchpad/sm-b143/` (`sweep.py`, `sweep36.log`, `uniao.mts`, `qsym-npmtest.log`, `ed-test.log`).
 
 ## Problema
@@ -50,7 +50,7 @@ Os dois comentários passam a dizer só o que a fixture garante. Quem for ler a 
 
 ## Comportamento esperado
 
-Nenhuma mudança de comportamento nem de contagem: nenhuma entrada, nenhum teste, nenhuma asserção muda. Suíte da base **2705** (igual antes e depois); consumidores 105.
+Nenhuma mudança de comportamento nem de contagem: nenhuma entrada, nenhum teste, nenhuma asserção muda. Suíte: **base + 0** (na base `6860232`, 2705 antes e depois; no `main` do momento do PR vale o total dele); consumidores 105.
 
 ## Desenho
 
@@ -63,6 +63,8 @@ Nenhuma mudança de comportamento nem de contagem: nenhuma entrada, nenhum teste
 Recomendação do `@sm`: **A** (a linha). Custo de A: nenhum falso positivo possível (só comentário); o risco é de texto, e é coberto pela regra de parada do gate abaixo.
 
 ## Frases novas (rascunho para o `@po` fixar caractere a caractere)
+
+> **Substituído pelo `@po`:** o texto que vale é o da seção "Texto fixado pelo `@po`" (F1 igual; F2 sem "todos"; F3 nova em `:64`). O rascunho abaixo fica como registro.
 
 Diferença única por frase; o resto do comentário fica como está.
 
@@ -89,22 +91,22 @@ Verdadeira por execução: linha 5 (36 = 39 funções de texto menos as três) e
 
 ## Critérios de Aceitação
 
-- **AC1 (B-143, bloco).** `laudo-items-nao-lista.ts:30` passa a ser exatamente a linha de F1; nenhuma outra linha do bloco `:27-36` muda.
-- **AC2 (B-143, JSDoc).** `:50-51` passam a ser exatamente as duas linhas de F2; nenhuma outra linha do JSDoc muda.
-- **AC3 (nada muda além da redação).** `git diff` do arquivo: **só linhas de comentário**, numstat `3 3`; nenhuma entrada de `FORMATOS_NAO_LISTA`, constante nem função muda; os dois consumidores sem diff; `web/src`, `.github/`, `supabase/` e `.aiox-core/` sem diff (`git diff --name-only`: o arquivo e a story).
-- **AC4 (contagens).** Base + 0: `npm test` **2705/2705** (a base do `main` no momento), consumidores 105/105, "Piso de cobertura: OK."; sem teste removido, pulado ou afrouxado (`git diff` sem `skip`/`todo`/`only`); `lint`, `typecheck`, `npm test` e `check:migrations` verdes; `guardrails-sem-import` verde.
+- **AC1 (B-143, bloco).** `laudo-items-nao-lista.ts:30` passa a ser exatamente a linha F1 da seção "Texto fixado pelo `@po`"; nenhuma outra linha do bloco `:27-36` muda.
+- **AC2 (B-143, JSDoc).** `:50-51` passam a ser exatamente as duas linhas F2 e `:64` passa a ser exatamente a linha F3 da seção "Texto fixado pelo `@po`"; nenhuma outra linha do JSDoc muda.
+- **AC3 (nada muda além da redação).** `git diff` do arquivo: **só linhas de comentário**, numstat `4 4`, e o `diff` é byte a byte o da seção "Texto fixado pelo `@po`" (SHA-256 do arquivo resultante `dd88e2860bc652b8c537f32abf38d2631cf7cbb7863b5f140d6d4d63054d1645`); nenhuma entrada de `FORMATOS_NAO_LISTA`, constante nem função muda; os dois consumidores sem diff; `web/src`, `.github/`, `supabase/` e `.aiox-core/` sem diff (`git diff --name-only`: o arquivo e a story).
+- **AC4 (contagens).** Base + 0: `npm test` com o mesmo total da base do `main` no momento e 0 falhas (2705/2705 sobre `6860232`), consumidores 105/105, "Piso de cobertura: OK."; sem teste removido, pulado ou afrouxado (`git diff` sem `skip`/`todo`/`only`); `lint`, `typecheck`, `npm test` e `check:migrations` verdes; `guardrails-sem-import` verde.
 - **AC5 (sem invisíveis, sem PII).** Varredura por Python (Cf, Zs fora de U+0020, CR) no arquivo e na story: 0 (o arquivo já tem `µ`, `…` e `—` de antes; não entra caractere novo fora do ASCII além de acentos). Dados sintéticos.
-- **AC6 (nenhuma frase falsa no `main`).** Cada afirmação de F1 e F2 reproduz pelas linhas 4 e 5 da tabela "Reprodução"; o `@qa` as refaz.
+- **AC6 (nenhuma frase falsa no `main`).** Cada afirmação de F1, F2 e F3 reproduz pelas linhas 4 e 5 da tabela "Reprodução" e pela tabela "Releitura do `@po`"; o `@qa` as refaz.
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
-Nenhum: não há teste novo. O `@qa` **refaz** (não é para matar): (a) a varredura das 36 chaves, tabela e exportação, 72 mortas; (b) QSYM e a guarda `Symbol.unscopables` seguem **vivas** (0/2705 e 0/105), e isso **não** é achado: é o que F1 e F2 deixam de afirmar.
+Nenhum: não há teste novo. O `@qa` **refaz** (não é para matar): (a) a varredura das 36 chaves, tabela e exportação, 72 mortas; (b) QSYM e a guarda `Symbol.unscopables` seguem **vivas** (0/2705 e 0/105), e isso **não** é achado: é o que F1, F2 e F3 deixam de afirmar; (c) a guarda `items?.[Symbol.iterator] ? items.find?.(…) : undefined` (método lido de `items`) também fica viva na tabela (0/105, medido pelo `@po`) e também não é achado (ver D1).
 
 ## Tarefas
 
-- [ ] `@po` fixa F1 e F2 (ou outra redação) e a regra de parada do gate.
-- [ ] `@dev` aplica as duas trocas por script (troca de texto que casa exatamente uma vez) e confere `diff` de 3 linhas.
-- [ ] `@dev` roda `lint`, `typecheck`, `npm test`, `check:migrations`; registra 2705 e o piso.
+- [x] `@po` fixa F1, F2 e F3 e a regra de parada do gate.
+- [ ] `@dev` aplica as três trocas por script (troca de texto que casa exatamente uma vez) e confere `diff` de 4 linhas e o SHA-256 do arquivo.
+- [ ] `@dev` roda `lint`, `typecheck`, `npm test`, `check:migrations`; registra o total (base + 0) e o piso.
 - [ ] `@dev` varre o arquivo por caracteres invisíveis.
 - [ ] `@qa` refaz as linhas 4 e 5 da tabela e confere que o resto do arquivo é byte a byte o de antes.
 
@@ -133,7 +135,7 @@ Só comentário de teste. Sem `web/src`, `.github/`, `supabase/`, `.aiox-core/`,
 
 ## File List prevista
 
-- `web/tests/unit/support/laudo-items-nao-lista.ts` (3 linhas de comentário: `:30`, `:50`, `:51`)
+- `web/tests/unit/support/laudo-items-nao-lista.ts` (4 linhas de comentário: `:30`, `:50`, `:51`, `:64`)
 - `docs/stories/REL-FIX-103.redacao-do-bloco-da-rel-fix-091-e-do-jsdoc-da-lista-chave-simbolica-e-constructor-so-comentario.md` (esta story)
 
 ## Decisões abertas para o `@po`
@@ -147,8 +149,123 @@ Só comentário de teste. Sem `web/src`, `.github/`, `supabase/`, `.aiox-core/`,
 ```
 - **D4 (regra de parada do gate)?** Proposta: o gate só pede iteração se (1) F1 ou F2 estiver diferente do texto fixado, ou outra linha do arquivo mudar (`numstat` diferente de `3 3`); (2) frase de F1 ou F2 falsa por execução; (3) contagem diferente de 2705/105 ou lint/typecheck/test vermelho. **Não** pede iteração por QSYM, `Symbol.unscopables` ou qualquer reescrita por chave simbólica viva (declaradas), nem por `length`.
 
+## Validação do `@po`
+
+**Veredito: GO, 8/10.** Confiança alta. Conferido por leitura e por execução em cópia `git archive` de `7f0f646` (`.../scratchpad/po-b143/base` e `.../ed`, `web/node_modules` por link só nas cópias, Node v22.23.5).
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Template e campos (Status, Origem, Executor, Gate, File List, Change Log) | PASS |
+| 2 | Caminhos e linhas citados (`:27-36`, `:50-51`, `transform-laudo-data.ts:296-300`, `route.ts:158-160`) | PASS (conferidos por leitura) |
+| 3 | UI/tela | N/A (só comentário de teste) |
+| 4 | ACs mensuráveis | PASS após correção: AC1 a AC3 apontam o texto fixado, numstat `4 4` e SHA-256; AC4 sem total absoluto (base + 0) |
+| 5 | Instruções de teste e mutantes a refazer | PASS (varredura de 36 x 2, QSYM, `Symbol.unscopables`) |
+| 6 | Segurança e LGPD | PASS (sem `web/src`, sem PII, dados sintéticos) |
+| 7 | Tarefas em ordem | PASS |
+| 8 | CodeRabbit | N/A (não usado neste fluxo) |
+| 9 | Anti-alucinação | PARCIAL: os números do `@sm` reproduzem, mas o corte deixou de fora `:64`, que repete a frase imprecisa (ver D1) |
+| 10 | Prontidão do `@dev` | PASS após correção (texto exato, script de troca, hash) |
+
+### Releitura do `@po` (por execução)
+
+| Fato afirmado | Medido |
+|---|---|
+| `Array.prototype` tem 40 chaves de texto, 39 funções; `length` é a única não função | 40, 39, `['length']` |
+| Entradas de método: 27 + 9 = 36, sem repetição; `todas` é a união; a última tem as 36 mais `0` e `length` | 27, 9, 36 distintas, união `true`, extras `['0', 'length']` |
+| Fora das 36: `constructor`, `toString`, `toLocaleString`, `length`; as 36 são funções próprias de `Array.prototype` | conferido |
+| As três funções fora existem em `Object.prototype` (`Object.hasOwn`); são as únicas funções de `Array.prototype` com nome em `Object.prototype` | `true`, `true`, `true`; lista `['constructor', 'toLocaleString', 'toString']` (`length`: `false`) |
+| Chaves simbólicas: `Symbol.iterator` (igual a `values`) e `Symbol.unscopables` (objeto); nenhuma entrada da fixture tem chave simbólica | conferido; 0 entradas |
+| Guarda `items?.['k']` + empréstimo, k nas 36 (72 mutantes) | 72 mortas: tabela 2/105, exportação 1/105 em cada uma |
+| Guarda por `constructor`, `toString`, `toLocaleString`, `length` | mortas: tabela 3/105, exportação 1/105 |
+| Guarda por `Symbol.iterator` e por `Symbol.unscopables` + empréstimo | vivas: 0/105 e 0/105 (tabela e exportação, só consumidores) |
+| Guarda por `Symbol.iterator` ou `Symbol.unscopables` + `items.find?.(…)` lido de `items` (tabela) | vivas: 0/105 (só consumidores) |
+| Arquivo com F1, F2 e F3 | `lint` 0, `typecheck` 0, `npm test` 2705/2705 (0 falhas, 0 skipped, 0 todo), "Piso de cobertura: OK.", `check:migrations` PASS; invisíveis 0 |
+
+## Decisões do `@po`
+
+- **D1: não declarar a guarda simbólica (desenho B rejeitado), mas o corte do `@sm` não basta.** Com a guarda simbólica viva, a frase do JSDoc em `:62-65` ("para que uma leitura que guarde pela presença de uma chave de método e empreste o método de `Array.prototype` leia esse item como lista") fica enganosa pelo mesmo motivo da `:30`: a QSYM guarda por uma chave de método (`Symbol.iterator`) e empresta o método, e **não** lê esse item como lista (0/105). Correção: F3, "uma dessas chaves de método", retomando "as 36 chaves" de `:63`. As linhas `:34-36` seguem verdadeiras. O bloco da `REL-FIX-084` (`:11-14`, "com ou sem guarda pela presença de um ou mais deles") não é tocado: "deles" são os métodos das entradas, que depois de F2 são os 36 com chave de texto; a guarda simbólica com método lido de `items` (viva, 0/105) fica fora dessa frase. A frase de `:46-47` ("uma chave para cada método ... que não altera a lista") é lida com a restrição de `:49-51` no mesmo parágrafo e não é tocada.
+- **D2: AC9 da `REL-FIX-091` (DOC-RF91-01) fica fora.** Story Done, AC é registro histórico; o defeito segue registrado no gate. Não muda arquivo do `main`.
+- **D3: a B-158 não é aberta.** D1 não pede frase nova e D2 não pede mudança; nada fica pendente com linha própria.
+- **D4: regra de parada do gate.** Ver seção abaixo. F2 do `@sm` trocado: "todos os métodos" vira "os 36 métodos" (número medido, sem quantificador universal).
+
+## Texto fixado pelo `@po`
+
+Arquivo `web/tests/unit/support/laudo-items-nao-lista.ts`, cabeça `7f0f646` (SHA-256 antes: `a6a733323c245af16d872d9c9e87944784ab6f95a70abacaf5a44abcb24adbe1`; depois: `dd88e2860bc652b8c537f32abf38d2631cf7cbb7863b5f140d6d4d63054d1645`). Três trocas, cada uma casando exatamente uma vez:
+
+- **F1, `:30`:** `// presença de uma dessas chaves de método (`items?.find ?`, `'push' in items`, `items?.filter ?`) e`
+- **F2, `:50`:** ` * cobrem os 36 métodos de `Array.prototype` com chave de texto, fora `constructor`,`
+- **F2, `:51`:** ` * `toString` e `toLocaleString` (que `Object.prototype` já tem); todas as chaves têm valor `'x'` (verdadeiro e`
+- **F3, `:64`:** ` * leitura que guarde pela presença de uma dessas chaves de método e empreste o método de`
+
+Diff esperado (`git diff -- web/tests/unit/support/laudo-items-nao-lista.ts`; SHA-256 desta saída inteira: `de5227da7e9c14a0e9a5d254b498fe815b39e277263fd2ad90cf8a948d6bc215`; numstat `4 4`):
+
+```diff
+diff --git a/web/tests/unit/support/laudo-items-nao-lista.ts b/web/tests/unit/support/laudo-items-nao-lista.ts
+index 419a640..e794a56 100644
+--- a/web/tests/unit/support/laudo-items-nao-lista.ts
++++ b/web/tests/unit/support/laudo-items-nao-lista.ts
+@@ -27,7 +27,7 @@
+ // Story REL-FIX-091 (B-131): acrescenta `items parecido com lista e com todas as chaves de
+ // métodos de lista`: as 36 chaves de `Array.prototype` (todas `'x'`) mais `length: 1` e o
+ // índice `0` com a creatinina de `items parecido com lista`. Reescritas que guardam pela
+-// presença de uma chave de método (`items?.find ?`, `'push' in items`, `items?.filter ?`) e
++// presença de uma dessas chaves de método (`items?.find ?`, `'push' in items`, `items?.filter ?`) e
+ // emprestam o método de `Array.prototype` em vez de lê-lo de `items`
+ // (`Array.prototype.find.call(items, …)`, `Array.prototype.map.call(items, …)`) leem esse
+ // item como lista (evidência local na tabela, unidade `µmol/L` na linha do CSV da
+@@ -47,8 +47,8 @@
+  * de `Array.prototype` que não altera a lista, e a entrada `items com chaves de
+  * métodos que alteram a lista`, uma para cada método que altera (`copyWithin`,
+  * `fill`, `pop`, `push`, `reverse`, `shift`, `sort`, `splice`, `unshift`). Juntas,
+- * cobrem todos os métodos de `Array.prototype` fora `toString` e `toLocaleString`
+- * (que `Object.prototype` já tem); todas as chaves têm valor `'x'` (verdadeiro e
++ * cobrem os 36 métodos de `Array.prototype` com chave de texto, fora `constructor`,
++ * `toString` e `toLocaleString` (que `Object.prototype` já tem); todas as chaves têm valor `'x'` (verdadeiro e
+  * não chamável). Método novo de `Array.prototype` entra à mão na entrada da sua família
+  * e nas entradas `items com todas as chaves de métodos de lista`, que repete as 36 num
+  * objeto só (reescrita que exige chaves das duas famílias ao mesmo tempo), e `items
+@@ -61,7 +61,7 @@
+  * que embrulhe `items` numa lista e procure nela a creatinina a use como evidência local.
+  * A entrada `items parecido com lista e com todas as chaves de métodos de lista` repete
+  * essa creatinina no índice `0` de um objeto com `length: 1` e as 36 chaves, para que uma
+- * leitura que guarde pela presença de uma chave de método e empreste o método de
++ * leitura que guarde pela presença de uma dessas chaves de método e empreste o método de
+  * `Array.prototype` leia esse item como lista.
+  * A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem
+  * evidência local".
+```
+
+O "todas as chaves têm valor `'x'`" de `:51` é texto de antes (as entradas de método têm só valores `'x'`), não frase nova.
+
+## Regra de parada para o gate do `@qa`
+
+- **Confere:** (1) SHA-256 do arquivo igual a `dd88e286…1645` e numstat `4 4`; (2) `git diff --name-only` contra a base: só o arquivo e a story (e o gate); (3) releitura dos fatos da tabela "Releitura do `@po`" (contagem 40/39/36, as três em `Object.prototype`, as 72 mortas); (4) `lint`, `typecheck`, `npm test` (base + 0, "Piso de cobertura: OK."), `check:migrations`; (5) varredura de invisíveis.
+- **Itera (volta ao `@dev`)** só se: o hash ou o numstat diferirem; outra linha do arquivo ou outro arquivo de código mudar; uma frase de F1, F2 ou F3 for falsa por execução; contagem diferente de base + 0, ou `lint`/`typecheck`/`test` vermelho.
+- **Vira linha nova sem iteração (achado low, não bloqueia):** qualquer imprecisão de redação em linha **não** tocada por esta story (por exemplo `:11-14` ou `:46-47`); reescrita viva por chave simbólica (QSYM, `Symbol.unscopables`, método lido de `items` sob guarda simbólica), que é declarada como não achado; qualquer pedido de frase nova.
+- **Máximo:** 1 iteração do `@dev`. Se a segunda rodada ainda falhar, o `@qa` registra FAIL e devolve ao `@po`, sem terceira rodada.
+
+## Texto proposto para o plano
+
+Linha B-143 ao fechar (uma linha física, 7 barras; marcadores `{PR}`, `{merge}`, `{CI}` a preencher pelo orquestrador):
+
+```
+| B-143 | **Concluída** ({PR}, `{merge}`; {CI}) (story `REL-FIX-103`, GO 8/10 do `@po`): só redação em `web/tests/unit/support/laudo-items-nao-lista.ts`, 4 linhas de comentário (numstat `4 4`): no bloco da `REL-FIX-091` (`:30`) e no JSDoc da última entrada (`:64`), "uma dessas chaves de método" (as 36); no JSDoc da lista (`:50-51`), "os 36 métodos de `Array.prototype` com chave de texto, fora `constructor`, `toString` e `toLocaleString` (que `Object.prototype` já tem)"; medido em Node v22.23.5: 40 chaves de texto em `Array.prototype` (39 funções e `length`), 72 guardas por chave de texto mortas, guardas por `Symbol.iterator` e `Symbol.unscopables` vivas e equivalentes para JSON (não declaradas, fora das frases); base + 0; AC9 da `REL-FIX-091` (DOC-RF91-01) fica só no gate (story Done), sem linha nova. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-131 | 0,05 d | os comentários dizem só o que a fixture garante; nenhuma entrada nem teste muda (base + 0); `lint`, `typecheck` e `test` verdes |
+```
+
+B-158: não aberta (D3).
+
+## Não conferido pelo `@po`
+
+- `npm test` da suíte inteira com os mutantes (QSYM 0/2705 é do `@sm`, não reproduzido); só os consumidores (105) foram refeitos.
+- `lint` e `typecheck` dos mutantes (varredura, QSYM, `Symbol.unscopables`, método lido sob guarda simbólica): não reproduzidos.
+- `npm test` da base sem a edição: não reproduzido (2705 medido só com a edição; o `@sm` mediu 2705 na base).
+- Linha 2 da tabela "Reprodução" (14 valores JSON, 0 diferenças): não reproduzida.
+- Node 22.18.0 do CI e outros ambientes: não conferidos.
+- Total sobre o `main` atual (`93c9e9f`, 2710 segundo o orquestrador): não conferido.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft: reprodução do TEST-RF91-01, rascunho de F1 e F2 com prova por execução, decisões D1 a D4 | `@sm` |
+| 2026-12-15 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. F3 (`:64`) acrescentada; F2 sem "todos"; D1 a D4 decididas; regra de parada e texto do plano | `@po` |

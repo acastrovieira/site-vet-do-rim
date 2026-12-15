@@ -1,6 +1,6 @@
 # REL-FIX-109 — Tabela evolutiva da ficha do paciente: o valor sem unidade registrada passa a ser marcado na própria célula, em vez de aparecer sob a unidade dos outros exames
 
-**Status:** Ready (2026-12-15, `@po` GO 9/10; era Draft)
+**Status:** InReview (2026-12-15, `@dev`; era Ready, `@po` GO 9/10)
 **Tipo:** correção de tela (SDC), com texto novo para o usuário · **Data:** 2026-12-15
 **Origem:** item **B-54** de `docs/plano-conclusao-2026-12.md:114` (linha que começa com `| B-54 |`); origem da pergunta: validação da `LAB-FIX-012` (D1). Reproduzido pelo `@po` em 2026-12-06 (renderização estática, dados sintéticos).
 **Decisão do dono (médico veterinário), escrita por ele em 2026-12-15, literal:** "B-54: quando o valor vier sem unidade, marcar na própria célula, em vez de mostrar sob a unidade dos outros exames." É a única decisão do dono que esta story tem; o resto vira pergunta (abaixo) ou decisão do `@po`.
@@ -124,12 +124,12 @@ Os 12 foram rodados pelo `@po` em cópia `git archive` (`.../scratchpad/po-b54/c
 
 - [x] **`@ux-design-expert`:** fixar o texto visível, o texto para leitor de tela, a cor e o contraste (claro e escuro), a ordem de leitura com "Acima/Abaixo da referência: " e se a legenda ganha uma linha. **Sem isso, o `@dev` não começa.** Registrar na story, em "Textos fixados pelo `@ux-design-expert`".
 - [x] `@po` valida e decide D1 a D5 e a legenda (2026-12-15, GO 9/10); as duas perguntas ao dono continuam abertas, com regra de parada (ver "Decisões do `@po`").
-- [ ] `@dev`: ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story; conferir a base (`npm test`, contagem).
-- [ ] Vermelho: escrever `lab-evolucao-valor-sem-unidade.test.ts` (AC1 a AC7) e ver AC1, AC5-marca e AC6 caírem contra o componente de hoje.
-- [ ] Verde: mudar `LabEvolutionTable.tsx` exatamente como em "Forma final (fixada pelo `@po`)" (célula em `CategorySection`, função `marcaSemUnidade` e linha condicional da legenda).
-- [ ] Mutantes M1 a M12, cada um sozinho em cópia `git archive`; registrar `falhou/total`.
-- [ ] Rodar o gate da raiz (AC10); conferir `git diff --stat`: componente, teste novo e a story.
-- [ ] Marcar as caixas, File List real, Dev Agent Record e Change Log.
+- [x] `@dev`: ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story; conferir a base (`npm test`, contagem).
+- [x] Vermelho: escrever `lab-evolucao-valor-sem-unidade.test.ts` (AC1 a AC7) e ver AC1, AC5-marca e AC6 caírem contra o componente de hoje.
+- [x] Verde: mudar `LabEvolutionTable.tsx` exatamente como em "Forma final (fixada pelo `@po`)" (célula em `CategorySection`, função `marcaSemUnidade` e linha condicional da legenda).
+- [x] Mutantes M1 a M12, cada um sozinho em cópia `git archive`; registrar `falhou/total`.
+- [x] Rodar o gate da raiz (AC10); conferir `git diff --stat`: componente, teste novo e a story.
+- [x] Marcar as caixas, File List real, Dev Agent Record e Change Log.
 
 ## Riscos
 
@@ -443,7 +443,41 @@ Vira **linha nova do plano, sem iteração**: largura real no navegador e 360 px
 
 ## Dev Agent Record
 
-(A preencher pelo `@dev`.)
+Dex (`@dev`), 2026-12-15, worktree `wt-b54`, branch `local/b54`, sobre `cb96972` (base `ae9b8ed`). Testes e experimentos só em cópias `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/dev-b54/{base,orig,mut,gate}`, `web/node_modules` por link só na cópia); o worktree não recebeu link nem arquivo de experimento.
+
+### File List (real)
+
+| Arquivo | Mudança | `numstat` `ae9b8ed..3f34b0f` |
+|---|---|---|
+| `web/src/components/lab/LabEvolutionTable.tsx` | função `marcaSemUnidade` (nível de módulo, comentário B-54/REL-FIX-109); `temValorSemUnidade` depois de `validLaudos`; linha condicional da legenda depois de "Estável"; `semUnidade` e a marca na célula do valor em `CategorySection`. Texto e classes copiados da "Forma final" | 30 / 0 |
+| `web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts` | novo: 12 testes (AC1, AC2 ×2, AC4, AC5 ×2, AC6 ×4, AC7 ×2), dados sintéticos, esperados escritos à mão | 219 / 0 |
+| `docs/stories/REL-FIX-109.tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.md` | Status, caixas das tarefas do `@dev`, este registro, Change Log | (commit de docs) |
+
+Nenhum teste existente, suporte de teste, arquivo de exportação, `transform-laudo-data.ts` ou `canonical-observation.ts` no diff (`git diff --numstat ae9b8ed 3f34b0f`: só os dois arquivos acima e a story).
+
+### Medições (saída de comando)
+
+- **Base** (cópia de `cb96972`, código igual ao de `ae9b8ed`): `npm test` = 2718 testes, 2718 pass, 0 fail, 0 skipped; "Piso de cobertura: OK.".
+- **Vermelho** (teste novo contra o componente da base): 6/12 falham: AC1 (cai em (a): `expected '177 sem unidade registrada neste exame'`, `actual '177'`), AC6 nas três formas, AC7 nos dois testes (legenda ausente; célula `Acima da referência: 2,1` sem a marca). Os 6 que passam na base são os que fixam o que não muda (AC2 ×2, AC4, AC5 ×2, AC6 D2). O (d) do AC1 não é alcançado depois do (a); a ausência da legenda na base aparece no AC7 (legenda) que falha.
+- **Verde:** 12/12 do arquivo novo; com `lab-evolucao-items-nao-lista.test.ts`, 58/58.
+- **Gate da raiz** (cópia `git archive 3f34b0f`): `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, **2730** testes = 2718 + 12, 2730 pass, 0 fail, 0 skipped, "Piso de cobertura: OK."; `npm run check:migrations` exit 0 ("Migration integrity PASS: 45 active file(s)").
+- **HTML idêntico** (script em cópia: componente de `cb96972` × novo, tabela inteira, mesmos dados sintéticos): IDÊNTICO nos cinco casos sem marca (unidades iguais, `varia`, nenhuma unidade, valor nulo entre dois `mg/dL`, só espaços). Nos quatro casos com marca (sem `unidades`; `unidades` com `null`; evidência local com `unidade: null`; evidência local com `unidade: ''`), o HTML novo difere e, tirados o `<span>` da marca (com o espaço antes) e a linha da legenda, fica IDÊNTICO ao antigo.
+- **Mutantes** (cada um sozinho, componente trocado numa cópia `git archive`, rodando só o arquivo novo; falhou/total): M1 10/12; M2 6/12; M3 1/12 (AC5 (a)); M4 9/12; M5 3/12 (AC6 `null` e `''`, AC7 combinação); M6 5/12 (tirado `className="sr-only"`; mata pela asserção do `<span class="sr-only">` na célula); M7 1/12 (AC5 (b)); M8 5/12 (AC1, AC6, AC7: coluna deixa de ser `mg/dL`); M9 5/12; M10 6/12; M11 1/12 (AC5 (b)); M12 5/12. **12/12 mortos.** M4 escrito como `value.value !== null && Boolean(value.unit) && row.values.some(...)`; M8 na forma da tabela; M11 com `value.value !== null && !value.unit` na legenda.
+- **Invisíveis** (Python, Cf, Zs fora de U+0020, CR): nenhum nos três arquivos tocados.
+
+### Notas de implementação
+
+- O literal do AC2 foi escrito à mão a partir do fonte; o ícone da tendência (SVG do `lucide-react`) é normalizado para `<svg class="..."></svg>` antes da comparação, para o teste não depender do desenho interno do ícone; a classe do ícone e o `sr-only` "Descendo" ficam no literal. O literal passou contra o componente da base (prova de que é o HTML de hoje).
+- AC1 (a), AC6 e AC7 afirmam, além do texto exato da célula, o trecho `sem unidade<span class="sr-only"> registrada neste exame</span>` (para o M6 não sobreviver com o mesmo texto).
+- Primeira versão do teste usava a flag `s` de regex; o `typecheck` da raiz recusou (TS1501, alvo anterior a ES2018). Trocada por `[\s\S]` e o commit local foi emendado antes do gate final; mutantes e vermelho refeitos com a versão final.
+- IDS: REUSE de `laudoSintetico`/`SEM_EXTRACAO_LOCAL` e `carregarTsx`/`renderizar` (sem editá-los); CREATE só do arquivo de teste previsto na D5.
+- `[AUTO-DECISION]` Um commit só para componente + teste (em vez de commit vermelho separado) → motivo: nenhum commit da branch fica com a suíte vermelha; o vermelho está medido e registrado acima.
+
+### Não conferido (`@dev`)
+
+- Navegador: largura real da marca, 360 px, modos claro e escuro; leitor de tela real. Fica para o `@qa`/linha nova, como a story prevê.
+- Se o fluxo real de leitura produz valor sem unidade com acima/abaixo: só montado com dados sintéticos (AC7).
+- CodeRabbit: não rodado (CLI só no WSL do dono).
 
 ## QA Results
 
@@ -456,3 +490,4 @@ Vira **linha nova do plano, sem iteração**: largura real no navegador e 360 px
 | 2026-12-15 | Draft do `@sm` (River), a partir da decisão do dono do mesmo dia |
 | 2026-12-15 | `@ux-design-expert` (Uma): seção "Texto e forma" com textos exatos (`sem unidade` visível embaixo do número; ` registrada neste exame` em `sr-only`), cor `text-amber-800 dark:text-amber-300` com contraste calculado (mínimo 6,61:1 claro, 8,87:1 escuro), linha nova na legenda (D4) e recomendação para a Pergunta 2; tarefa do `@ux-design-expert` marcada |
 | 2026-12-15 | `@po` (Pax): validação GO 9/10, Status Draft → Ready. D1 a D5 e legenda condicional decididas; "Forma final" fixada num só lugar; AC1, AC2, AC4 a AC7 precisados (AC6 pelo caminho da evidência local, que é o que entrega `null`/`''`); mutantes M9 a M12; reprodução, HTML idêntico, suíte (2718/2718 com o protótipo) e 12/12 mutantes medidos em cópia; regra de parada para as perguntas ao dono e para o gate do `@qa`; texto do plano para B-54, B-168 e B-169 |
+| 2026-12-15 | `@dev` (Dex): implementação da "Forma final" em `LabEvolutionTable.tsx` e teste novo `lab-evolucao-valor-sem-unidade.test.ts` (12 testes; 6 vermelhos contra a base); gate da cópia verde (2730 = 2718 + 12, "Piso de cobertura: OK."); HTML idêntico nos cinco casos sem marca; M1 a M12 12/12 mortos; Status Ready → InReview (commit `3f34b0f`) |

@@ -325,8 +325,9 @@ function analyze(text: string) {
   // a divisão por `\n` e o regex de comentário de `withoutComments` (kept e withoutComments não derivam de uma função só).
   // Formas com amostra que pina esse número: comentário de coluna 0 com espaço depois do `#` (REL-FIX-082 AC1, AC2);
   // `#c` sem espaço, `# c` com 2 espaços antes e tabulação antes de `# c`, antes do item /web; CR, U+2028 ou U+2029 no
-  // meio da linha do item anterior com `# c` logo acima da linha recusada (REL-FIX-096 AC3). Forma sem amostra é
-  // pendência de linha do plano.
+  // meio da linha do item anterior com `# c` logo acima da linha recusada (REL-FIX-096 AC3); U+0085, U+000B ou U+000C
+  // antes de `# z` na linha de `version: 2`, `# c` depois de U+00A0 ou de U+000C e linha em branco ou só de espaços, antes
+  // do item /web (REL-FIX-104 AC1). Forma sem amostra é pendência de linha do plano.
   const details = fileShapeDetails(text)
   const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
   const shapeAt = new Map(details.map(({ number, line }) => [number - 1, line]))
@@ -1599,6 +1600,39 @@ test('REL-FIX-096 AC3: comentário #c sem espaço, recuado ou depois de tabulaç
       read.details.map(({ number, line, reason }) => [number, line, reason]),
       details,
       `${id}: número, linha e motivo de cada entrada de details, na ordem; - x na linha 7 do texto cru (analyze, kept e withoutComments)`,
+    )
+  }
+})
+
+// REL-FIX-104 (B-145): amostras de `details` que pinam `kept` (em `updateItems`) em sete formas fora das tabelas da
+// REL-FIX-082 e da REL-FIX-096: U+0085, U+000C ou U+000B antes de `# z` na linha de `version: 2`, `# c` depois de U+00A0
+// ou de U+000C e linha em branco ou só de espaços, antes do item /web. U+001C ou U+3000 no lugar de U+0085 não têm amostra
+// aqui (E1 e E3 da story REL-FIX-104, medidos vivos com esta tabela).
+test('REL-FIX-104 AC1: U+0085, U+000C ou U+000B antes de # z na linha de version: 2, # c depois de U+00A0 ou U+000C e linha em branco ou só de espaços antes do item /web dão - x na linha 6 ou 7 do texto cru', () => {
+  const shapeName = 'nome de grupo fora da forma (6 espaços, nome sozinho antes dos dois-pontos)'
+  // Sintéticas; U+0085, U+000B, U+000C e U+00A0 só por escape. Nas sete a forma do arquivo recusa - x e a entrada da regra do
+  // nome, na mesma linha, não se repete; com K6 (em K6), K7 (em K7 e K7v), K8 (em K8 e K8f) e X5 (em X5 e X5s), mutantes de
+  // `kept` da story REL-FIX-104, soma-se uma entrada da regra do nome: na linha 7 (K6, K7), na linha 6 (K8) ou com número NaN (X5).
+  const tail = '  - package-ecosystem: npm\n    directory: /web\n    groups:\n      - x\n'
+  const headed = (separator: string) => `version: 2${separator}# z\nupdates:\n${tail}`
+  const before = (lines: string) => `version: 2\nupdates:\n${lines}${tail}`
+  // [caso, texto, details inteiros (número, linha, motivo, na ordem)]. Onde ampliar: mais uma linha nesta tabela.
+  const samples: [string, string, [number, string, string][]][] = [
+    ['K6 (U+0085 e # z na linha de version: 2)', headed('\u0085'), [[1, 'version: 2\\u0085# z', CHAR_REASON], [6, '- x', shapeName]]],
+    ['K7 (U+000C e # z na linha de version: 2)', headed('\u000c'), [[1, 'version: 2\\u000c# z', CHAR_REASON], [6, '- x', shapeName]]],
+    ['K7v (U+000B e # z na linha de version: 2)', headed('\u000b'), [[1, 'version: 2\\u000b# z', CHAR_REASON], [6, '- x', shapeName]]],
+    ['K8 (U+00A0 e # c antes do item /web)', before('\u00a0# c\n'), [[3, '\\u00a0# c', CHAR_REASON], [7, '- x', shapeName]]],
+    ['K8f (U+000C e # c antes do item /web)', before('\u000c# c\n'), [[3, '\\u000c# c', CHAR_REASON], [7, '- x', shapeName]]],
+    ['X5 (linha em branco antes do item /web)', before('\n'), [[7, '- x', shapeName]]],
+    ['X5s (linha só de espaços antes do item /web)', before('  \n'), [[7, '- x', shapeName]]],
+  ]
+  for (const [id, text, details] of samples) {
+    const read = analyze(text)
+    assert.equal(read.webItems.length, 1, `${id}: um item /web (analyze; withoutComments)`)
+    assert.deepEqual(
+      read.details.map(({ number, line, reason }) => [number, line, reason]),
+      details,
+      `${id}: número, linha e motivo de cada entrada de details, na ordem (analyze, kept)`,
     )
   }
 })

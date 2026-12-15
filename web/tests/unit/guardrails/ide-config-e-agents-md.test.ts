@@ -18,12 +18,14 @@
 // `ideSync.validation`; linha funda sob `squadsLocation`, sob o item de `ide.selected` e sob
 // `ideSync.source`; o `ide-sync` cai no padrão com tudo ligado; ver `core-config-yaml-valido.test.ts`
 // (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e declara os limites dele no
-// cabeçalho). Âncora ou alias antes de um valor escalar na mesma linha (`&a x`, `*a`): em `enabled` do
-// corpo do alvo e nos valores de `ide.configs` reprovam por `readBoolean`; em `path` e `format` do
-// alvo `codex`, em `source` e `enabled` de `ideSync` e em `markdownExploder` e `squadsLocation` da
-// raiz passam, como passam ali aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor (ver
-// `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e
-// declara os limites dele no cabeçalho); YAML 1.1 além do que o `js-yaml` aceita.
+// cabeçalho). Âncora ou alias antes de um valor escalar na mesma linha (`&a x`, `*a`), aspas abertas,
+// `? x` como valor e U+0085 ou U+3000 depois do valor: em `enabled` do corpo do alvo e nos valores de
+// `ide.configs` reprovam por `readBoolean`; nas demais linhas `chave: valor` do recorte (`path`,
+// `skillsPath` e `format` dos alvos, `enabled`, `source` e `redirects` de `ideSync`, as três de
+// `ideSync.validation`, `mcp.enabled`, `markdownExploder` e `squadsLocation`) passam (medido na story
+// REL-FIX-119; ver `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê o arquivo com um
+// leitor de YAML e declara os limites dele no cabeçalho); YAML 1.1 além do que o `js-yaml` aceita.
+// A lista do que segue sem ver é das formas medidas, não de todas.
 // REL-FIX-095 (D-09), RF78-04 reaberto: alvo ligado em `ideSync.targets` sem chave em `ide.configs`
 // reprova, no arquivo real e nas amostras do teste REL-FIX-095 (alvo novo ligado, `gemini` tirado de
 // `ide.configs` e ligado, `kimi` ligado); o teste (a) só compara alvo com chave nos dois. A regra não
@@ -40,13 +42,13 @@
 // corpo (numa linha, ou em duas com a segunda no mesmo recuo), com o bloco do alvo e a primeira linha
 // do fluxo. Coleção em fluxo (`{`, `[`, `{` seguido de comentário ou `{` com outro `{` dentro) depois
 // de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex`, medida na story
-// REL-FIX-095 (546 formas do `@po`, cada uma em LF e em CRLF, e 334 da sonda do `@qa`, LF e CRLF
-// contados à parte). Com a abertura na linha da chave depois de um espaço, o que segue vale também para
+// REL-FIX-095, em LF e em CRLF. Com a abertura na linha da chave depois de um espaço, o que segue
+// vale também para
 // o nome de cada um dos 7 alvos do recorte (`claude-code`, `codex`, `gemini`, `github-copilot`,
 // `cursor`, `antigravity` e `kimi`), numa linha e em várias linhas com o miolo no recuo da chave mais 1
 // ou mais 2, e para `[` seguido de comentário em várias linhas (medido na story REL-FIX-105). Com a
-// abertura na mesma linha da chave (depois de um espaço, dois espaços, TAB,
-// espaço e TAB, âncora `&a` ou tag `!t`): numa linha, o nível dá só o bloco que falta (por exemplo
+// abertura na mesma linha da chave (depois de um espaço, dois espaços, TAB, espaço e TAB, âncora `&a`
+// ou tag `!t`, `!!map`, `!!seq` ou `!!str`): numa linha, o nível dá só o bloco que falta (por exemplo
 // `core-config.yaml sem ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias
 // linhas com o miolo mais fundo que a chave, dá o mesmo quando o fecho (`}` ou `]`) fica mais fundo
 // que a chave, o bloco de cima e a linha do fecho quando o fecho fica no recuo da chave (amostras F3 e
@@ -62,10 +64,29 @@
 // `ideSync` ou, na coluna 3, `ideSync.targets`) e a linha do fecho. Com o mesmo miolo, o fecho com TAB
 // no começo da linha dá o mesmo que o fecho na coluna 0, e o fecho com espaços no recuo da chave e
 // depois TAB, o mesmo que o fecho no recuo da chave (a linha na mensagem mostra o TAB como `\u{9}`).
-// Ficam sem frase aqui (pendência da D-19), por exemplo: o miolo no recuo da chave ou mais raso, o
-// fluxo da linha de baixo no recuo da chave ou mais raso e o fluxo de várias linhas que começa na linha
-// de baixo; a mensagem depende da posição e algumas repetem uma das descritas aqui. As formas dessas
-// posições medidas na story REL-FIX-105 reprovam, em LF e em CRLF.
+// Com a abertura na linha da chave, o miolo no recuo dela e o fecho mais fundo que ela, `{` dá o mesmo
+// que com o miolo mais fundo e `[` dá o bloco de cima e a primeira linha do miolo. Com outra coleção
+// (`{` ou `[`) aninhada no miolo, em dois ou três níveis, inclusive no alvo `codex` e com `{` dentro na
+// linha da chave, as formas medidas na story REL-FIX-119 dão o bloco que falta numa linha e, em várias,
+// o bloco de cima e a linha do primeiro fecho no recuo da chave.
+// Com `{` ou `[` e o fluxo inteiro numa linha só, logo abaixo da chave, no recuo dela ou até 2 colunas
+// mais raso (depois dos dois-pontos nada, dois espaços, TAB, comentário, âncora `&a` ou tag `!t`,
+// `!!map`, `!!seq` ou `!!str`), dá a linha do fluxo e, pela coluna dela: na 0, `fora de "chave: valor"`
+// em `(raiz)`; na 2, `fora de "chave: valor"` em `ide` (abaixo de `configs:`) ou em `ideSync` (abaixo
+// de `targets:` ou do nome do alvo); na 4 (abaixo do nome do alvo), `fora de "chave: valor"` em
+// `ideSync.targets`; na 1, `recuo fora do nível` em `ide` (abaixo de `configs:`) ou em `ideSync`
+// (abaixo de `targets:`); na 3 (abaixo do nome do alvo), `recuo fora do nível` em `ideSync.targets`.
+// Com o fluxo de várias linhas que começa na linha de baixo (`{` ou `[` sozinho, no recuo da chave ou
+// até 2 colunas mais fundo ou mais raso, o miolo mais fundo que ele e o fecho com espaços em qualquer
+// coluna até 3 além da chave; os mesmos separadores), a mensagem cita a abertura ou o fecho: o que fica
+// no grupo de colunas mais raso (0; 1 e 2; 3 e 4; 5 em diante), a abertura se os dois ficam no mesmo
+// grupo; com âncora ou tag depois dos dois-pontos e a abertura e o fecho mais fundos que a chave, não
+// cita linha e dá o mesmo que a abertura na linha da chave, numa linha.
+// Fica sem frase aqui, como limite aceito na story REL-FIX-119 (sem regra curta): a mensagem com a
+// abertura na linha da chave e o miolo no recuo da chave ou mais raso, fora do caso descrito acima, e o
+// bloco que a mensagem cita no fluxo de várias linhas que começa na linha de baixo (salvo o corpo do
+// alvo `codex` do parágrafo de custo). Essas formas, medidas nas stories REL-FIX-105 e REL-FIX-119,
+// reprovam, em LF e em CRLF.
 // U+000D sozinho nas posições das amostras do AC4 (num comentário, no recuo de um alvo, no fim de
 // `format:` e no lugar de cada U+000A), só o número da linha.
 // As amostras dos testes REL-FIX-085 e REL-FIX-095 partem de um recorte do core-config.yaml embutido
@@ -523,4 +544,17 @@ test('REL-FIX-095: alvo ligado em ideSync.targets sem chave em ide.configs repro
     return message === '' ? [] : [`${id}: ${message}`]
   })
   assert.deepEqual(flagged, [])
+})
+
+// --- REL-FIX-119 (D-19): cada leitor lê a raiz; a linha citada sai sem espaço ou TAB no fim. -------
+
+test('REL-FIX-119: fluxo abaixo de configs: ou targets: fechado na coluna 0 reprova pela raiz nos dois leitores', () => {
+  const below = (key: string, end = '') => `  ${key}:\n    {\n      a: 1,\n      b: 2\n}${end}\n`
+  const configsBlock = section('  configs:\n', 'mcp:\n')
+  const root = 'bloco (raiz): fora de "chave: valor" sem aspas: }'
+  // Mutantes M8 e M9 da story REL-FIX-119: um dos leitores sem a própria leitura da raiz.
+  assert.throws(() => ideConfigs(variant(configsBlock, below('configs'))), { message: root })
+  assert.throws(() => ideSyncTargets(variant(section('  targets:\n', REDIRECTS), below('targets'))), { message: root })
+  // Mutante M4 da story REL-FIX-119: a linha citada sai sem o TAB do fim.
+  assert.equal(rejection(variant(configsBlock, below('configs', '\t'))), root)
 })

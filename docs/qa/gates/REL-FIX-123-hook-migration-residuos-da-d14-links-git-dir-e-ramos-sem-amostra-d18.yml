@@ -196,3 +196,20 @@ closure_proposals:
     | D-23 | **[Dono]** Itens (1) e (2) da D-18, que só se fecham mudando o script do "porteiro" das migrations (`.claude/hooks/block-existing-migration-edit.cjs`, arquivo sob `.claude/` que nenhum agente edita sem o senhor). (a) O senhor autoriza editar o script para que ele reconheça o atalho de pasta seguido de `..` (1a) e o atalho que aponta para migration ausente do disco (1b), e para que ele ignore as variáveis `GIT_*` do ambiente (2)? Resposta por item. (b) O link físico (1c: dois nomes para o mesmo arquivo) não tem correção medida: prefere uma regra nova (candidata: recusar arquivo com mais de um nome, não medida) ou aceita o limite, com o seu motivo? Sem resposta, os três seguem abertos e declarados, e a rede de trás (o `check:migrations` do CI) continua valendo | Dono responde; `@sm` `@po` `@dev` `@qa` se autorizado | D-18 (item 3) | sem estimativa (depende da resposta do dono) | Resposta do dono por item registrada no STATUS; se autorizado, story nova com amostra vermelha antes do código e o arquivo de teste inteiro verde; se aceito, a frase de limite com o motivo do dono |
   linha_d_24: |-
     | D-24 | Resíduo do gate da `REL-FIX-123` (D-18 item 3, gate `docs/qa/gates/REL-FIX-123-hook-migration-residuos-da-d14-links-git-dir-e-ramos-sem-amostra-d18.yml`), low, só teste: mutante fora da lista fechada do `@po`, vivo na base `477e044` (arquivo 25 de 25) e na cabeça `68d8415` (29 de 29) de `web/tests/unit/hook-migration-existente.test.ts`, nenhum revivido pela `REL-FIX-123`: X11, tirar o `^{commit}` do `rev-parse --verify` da escolha da referência (`.claude/hooks/block-existing-migration-edit.cjs:96`); em repositório de brinquedo com `refs/remotes/origin/main` apontando para uma árvore (não commit) sem a migration e `HEAD` com ela, o script da base nega com R1 (cai para `HEAD`) e o mutante deixa passar (usa a árvore); caso real só se `origin/main` apontar para objeto que não é commit (não visto). Equivalentes por leitura, fora da linha: Q9b, `startsWith` trocado por `includes` na `:91` e `ref = 'HEAD'` no lugar do R2 da `:101` (o `ls-tree` falha e nega com R2). Decidir amostra que mata (só no fim do arquivo de teste, sem dono) ou limite declarado com frase verdadeira. Baixa prioridade | `@po` prioriza; `@dev` `@qa` | D-18 (item 3) | 0,05 d (palpite, não medido) | X11 morto por amostra nova ou declarado como limite com frase verdadeira; nenhum mutante morto na base revive; nenhum caso existente editado; nada sob `.claude/` alterado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 195
+  merge: 'bfd0709'
+  ci: >-
+    CI do PR run `49648376119` (cabeça `e6e9f62`), tentativa 1: 11 jobs success e 1 skipped, 2786 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49650157741` (`bfd0709`), tentativa 1, 11 jobs success e 1 skipped, 2786
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8581393876` success
+  achados: >-
+    Gate CONCERNS não bloqueante. CI do PR verde na primeira tentativa com a base do main (2782) + 4, piso OK. O
+    status Vercel do commit do PR ficou failure por limite da conta (sem Preview); mesclado assim pela regra do
+    dono (CI na primeira tentativa), com comentário no PR. Story Done na parte A; itens (1) e (2) da D-18 seguem
+    abertos na D-23 (pergunta ao dono); sobra na D-24. O mesmo PR levou o registro de pós-merge do PR #194.

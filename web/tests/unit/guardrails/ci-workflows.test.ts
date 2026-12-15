@@ -885,6 +885,25 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     recuada embaixo passam: pendência da B-183. O teste REL-FIX-117 (AC2) (`separatorProblems`) reprova CR, U+0085,
 //     U+2028 e U+2029 em qualquer linha dos mesmos arquivos (a linha acusada é a física, contada por LF), inclusive o CR
 //     de fim de linha de um arquivo gravado em CRLF.
+//     REL-FIX-122 (B-154, pontos (4), (5) e (6) da B-144). O teste REL-FIX-122 (AC1) (`tabContinuationProblems`) reprova, em
+//     todo `.github/workflows/*.yml` e `.yaml`, a primeira linha depois de `persist-credentials:`, `node-version:`,
+//     `project:` ou `shell:` no começo da linha física (depois de espaços, TAB e `- `, como em `CONTINUATION_KEY`), a que
+//     não seja em branco nem comentário de linha inteira, se ela começar por zero ou mais espaços e TAB. A frase acima que
+//     põe o TAB no recuo da linha de continuação entre o que NÃO é lido vale para a regra da REL-FIX-079, que conta o recuo
+//     só em espaços. Medido com `shell: bash` e `-e {0}` embaixo, com TAB na coluna 0 ou depois de dois espaços: o PyYAML
+//     6.0.3 e o libyaml recusam o arquivo e o `yaml` 2.9.0 acusa `TAB_AS_INDENT` e `MISSING_CHAR`. A chave em linha mais
+//     recuada (recuo contado em espaços) que um cabeçalho de escalar em bloco (`BLOCK_SCALAR_HEADER`) é texto do escalar e
+//     não é lida (controle `corpo-de-run-com-TAB`), mesmo com a linha de baixo menos recuada (medido com `run: |` e TAB na
+//     coluna 0, depois de dois e depois de oito espaços: o PyYAML e o libyaml recusam o arquivo, e o `yaml` 2.9.0 acusa erro
+//     e lê a chave como texto do `run`). Falso positivo aceito (falha alto; conserto: reescrever o corpo): corpo de escalar
+//     em bloco cujo cabeçalho não é reconhecido (chave entre aspas, `- |` sem chave) com uma das quatro chaves e, embaixo,
+//     espaços e TAB. As fontes REL-FIX-122 (AC2) fixam a chave do primeiro pedaço da linha física, a aspa que fecha igual à
+//     que abriu e a lista aninhada de quatro e de cinco níveis (lida como `bash -e {0}` pelos três leitores, sem erro); a
+//     frase acima "quatro ou mais níveis seguem sem fonte" vale para seis ou mais. As fontes REL-FIX-122 (AC3) fixam como
+//     falso positivo da regra de caixa `NODE-VERSION` como segunda chave de `env:` e `Persist-Credentials` na terceira linha
+//     de um `name:` (lidos sem erro pelos três leitores como chave do mapa `env` e como parte do `name`). A busca de outras
+//     formas de burla e de falso positivo foi limitada e não prova que outra forma não passe ou não reprove (D2 da
+//     REL-FIX-122). Como o runner do GitHub Actions lê essas formas NÃO foi conferido.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -3297,6 +3316,119 @@ test('REL-FIX-117 (AC2): a falha do separador lista arquivo, linha física e tex
       assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
       assert.ok(error.message.includes(`.github/workflows/ci.yml:${start + 2}: run: echo a<U+2028>b\n`), `mensagem sem a linha: ${error.message}`)
       assert.equal(error.message.split('Conserto: apague').length, 2, `conserto repetido: ${error.message}`)
+      return true
+    },
+  )
+})
+
+// REL-FIX-122 (B-154; pontos (4), (5) e (6) da B-144). Só acrescenta: nenhuma regra, fonte ou teste existente muda.
+// Fontes (reaproveitam `Source092`, `sourceProblems092`, `P8`, `P10` e `P14` da REL-FIX-092). B = burla (reprova), C = controle
+// (passa), FP = falso positivo aceito e fixado (reprova). AC2 = ponto (6) (a regra de hoje não muda; a fonte separa a forma
+// de um mutante), AC3 = ponto (5) (corte fechado: duas formas de falso positivo da regra de caixa fora do `with:`).
+const SOURCES_122: Source092[] = [
+  // Último pedaço: com dois pedaços na mesma linha física, a chave acusada é a do primeiro.
+  { id: 'pc-antes-de-shell-na-mesma-linha-fisica', group: 'B', detector: 'continuation', key: 'persist-credentials', lines: [`${P10}persist-credentials: false\u{2028}${P8}shell: bash`, `${P10}-e {0}`] },
+  { id: 'shell-antes-de-pc-na-mesma-linha-fisica', group: 'B', detector: 'continuation', key: 'shell', lines: [`${P8}shell: bash\u{2028}${P10}persist-credentials: false`, `${P10}-e {0}`] },
+  // Aspa de fechamento: a aspa que fecha é a que abriu (sem ela o texto é de um item de lista ou de outra chave).
+  { id: 'aspa-dupla-sem-fechamento-em-item', group: 'C', detector: 'continuation', lines: ['      - "shell: bash', `${P10}-e {0}"`] },
+  { id: 'aspa-simples-sem-fechamento-em-item', group: 'C', detector: 'continuation', lines: ["      - 'shell: bash", `${P10}-e {0}'`] },
+  { id: 'aspas-desencontradas-em-item', group: 'C', detector: 'continuation', lines: ['      - "shell\': bash', `${P10}-e {0}"`] },
+  { id: 'fechamento-sem-abertura', group: 'C', detector: 'continuation', lines: ['      - name: Chave que acaba em aspa', '        run: echo ok', `${P8}shell": bash`, `${P10}-e {0}`] },
+  // Níveis de lista aninhada (a REL-FIX-102 fixa três).
+  { id: 'shell-lista-aninhada-quatro-niveis', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - - - shell: bash', `${P14}    -e {0}`] },
+  { id: 'shell-lista-aninhada-cinco-niveis', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - - - - shell: bash', `${P14}      -e {0}`] },
+  // Falso positivo da regra de caixa fora do `with:`: segunda chave do mapa `env:` e `name:` em três linhas.
+  { id: 'nv-MAIUSCULA-segunda-chave-de-env', group: 'FP', detector: 'case', key: 'NODE-VERSION', lines: ['      - name: Env extra', '        env:', '          A: 1', '          NODE-VERSION: 22', '        run: echo ok'] },
+  { id: 'pc-Capitalizada-em-name-de-tres-linhas', group: 'FP', detector: 'case', key: 'Persist-Credentials', lines: ['      - name: Passo que', `${P10}tem texto`, `${P10}Persist-Credentials ficam`, '        run: echo ok'] },
+]
+
+for (const source of SOURCES_122) {
+  const { id, group, detector, lines, key } = source
+  test(`REL-FIX-122 (AC${detector === 'case' ? 3 : 2}): ${detector} ${id} (${group === 'B' ? 'burla' : group === 'C' ? 'controle' : 'falso positivo fixado'}, ci.yml) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = sourceProblems092(source)
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    const start = workflowLineCount('ci.yml')
+    for (const problem of problems) {
+      assert.ok(problem.line > start && problem.line <= start + lines.length, `${id}: linha ${problem.line} acusada fora da fonte`)
+      assert.equal(problem.key, key, `${id}: chave acusada`)
+    }
+  })
+}
+
+// Ponto (4), TAB no recuo da linha de continuação: detector separado. Acusa a primeira linha depois da chave (a que não é em
+// branco nem comentário de linha inteira) que começa por zero ou mais espaços e TAB; o recuo da regra da REL-FIX-079 conta
+// só espaços. Como na REL-FIX-117, a linha mais recuada que um cabeçalho de escalar em bloco (`BLOCK_SCALAR_HEADER`) é
+// texto do escalar e não é lida (fonte `corpo-de-run-com-TAB`).
+function tabContinuationProblems(file: string, source: string): ContinuationProblem[] {
+  const lines = source.split('\n')
+  let body = -1
+  return lines.flatMap((text, index) => {
+    if (body >= 0 && (/^[ \t]*$/.test(text) || continuationIndent(text) > body)) return []
+    body = BLOCK_SCALAR_HEADER.exec(text)?.[1].length ?? -1
+    const match = CONTINUATION_KEY.exec(text)
+    if (!match) return []
+    const end = lines.findIndex((line, at) => at > index && !CONTINUATION_SKIP.test(line))
+    if (end < 0 || !/^ *\t/.test(lines[end])) return []
+    return [{ file, line: end + 1, key: match[3], text: lines[end].trim().slice(0, 120) }]
+  })
+}
+
+const TAB_CONTINUATION_FIX = 'TAB no recuo da linha de baixo de chave que um guardrail de texto lê só na linha da chave (REL-FIX-122, B-154): '
+  + 'G2 lê "persist-credentials: false", G3 lê "node-version", G4 lê "- project: <nome>" e G5 e o defaults.run leem "shell:"; '
+  + 'a regra da REL-FIX-079 conta o recuo da linha de baixo só em espaços. '
+  + 'Conserto: escreva o recuo dessa linha só com espaços; se ela continua o valor, apague-a e deixe o valor inteiro na linha da chave. '
+  + 'Linha em branco e comentário entre a chave e a próxima linha não reprovam. '
+  + 'Para um TAB de propósito, abra uma story que crie a exceção.'
+
+function assertNoTabContinuations(problems: ContinuationProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text} (TAB no recuo da linha de baixo de "${problem.key}")`).join('\n')}\n${TAB_CONTINUATION_FIX}`,
+  )
+}
+
+test('REL-FIX-122 (AC1): nenhuma chave persist-credentials, node-version, project nem shell dos workflows tem linha de baixo com TAB no recuo', () => {
+  assertNoTabContinuations(scanWorkflows(tabContinuationProblems, readWorkflow))
+})
+
+const SOURCES_122_TAB: Array<{ id: string, group: 'B' | 'C', key?: string, lines: string[] }> = [
+  { id: 'TAB-na-coluna-0', group: 'B', key: 'shell', lines: ['      - name: Shell extra', '        run: echo ok', `${P8}shell: bash`, '\t-e {0}'] },
+  { id: 'dois-espacos-e-TAB', group: 'B', key: 'shell', lines: ['      - name: Shell extra', '        run: echo ok', `${P8}shell: bash`, '  \t-e {0}'] },
+  { id: 'lista-aninhada-e-TAB', group: 'B', key: 'shell', lines: ['      - - shell: bash', '\t-e {0}'] },
+  { id: 'TAB-depois-de-comentario-e-branco', group: 'B', key: 'shell', lines: ['      - name: Shell extra', '        run: echo ok', `${P8}shell: bash`, '', `${P10}# nota`, '\t-e {0}'] },
+  { id: 'project-e-TAB', group: 'B', key: 'project', lines: ['      - project: chromium-tablet-smoke', '\t-e {0}'] },
+  { id: 'TAB-depois-de-escalar-em-bloco', group: 'B', key: 'shell', lines: ['      - name: Run extra', '        run: |', `${P10}echo ok`, `${P8}shell: bash`, '\t-e {0}'] },
+  { id: 'TAB-em-linha-so-de-TAB-e-irma', group: 'C', lines: ['      - name: Shell extra', '        run: echo ok', `${P8}shell: bash`, '\t', `${P8}timeout-minutes: 5`] },
+  { id: 'TAB-em-comentario-e-irma', group: 'C', lines: ['      - name: Shell extra', '        run: echo ok', `${P8}shell: bash`, '\t# nota', `${P8}timeout-minutes: 5`] },
+  { id: 'TAB-so-no-fim-do-valor', group: 'C', lines: ['      - name: Shell extra', '        run: echo ok', `${P8}shell: bash\t`, `${P8}timeout-minutes: 5`] },
+  { id: 'corpo-de-run-com-TAB', group: 'C', lines: ['      - name: Run extra', '        run: |', `${P10}cat <<-EOF`, '', `${P10}shell: bash`, `${P10}\tvalor`, `${P10}EOF`] },
+]
+
+for (const { id, group, key, lines } of SOURCES_122_TAB) {
+  test(`REL-FIX-122 (AC1): tab ${id} (${group === 'B' ? 'burla' : 'controle'}, ci.yml) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = scanWorkflows(tabContinuationProblems, withWorkflowSource('ci.yml', lines))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    const start = workflowLineCount('ci.yml')
+    assert.deepEqual(problems.map((problem) => [problem.file, problem.line, problem.key]), [['ci.yml', start + lines.length, key]], `${id}: linha acusada`)
+  })
+}
+
+test('REL-FIX-122 (AC1): a falha do TAB no recuo lista arquivo, linha física, texto aparado e a chave, e o conserto uma vez', () => {
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoTabContinuations(scanWorkflows(tabContinuationProblems, withWorkflowSource('ci.yml', [`${P8}shell: bash`, '\t-e {0}  ']))),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      assert.ok(error.message.includes(`.github/workflows/ci.yml:${start + 2}: -e {0} (TAB no recuo da linha de baixo de "shell")\n`), `mensagem sem a linha: ${error.message}`)
+      assert.equal(error.message.split('Conserto: escreva').length, 2, `conserto repetido: ${error.message}`)
+      assert.ok(error.message.includes('(REL-FIX-122, B-154)'), `mensagem sem a origem: ${error.message}`)
       return true
     },
   )

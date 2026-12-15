@@ -1,0 +1,239 @@
+schema: 1
+storyId: REL-FIX-122
+story: 'REL-FIX-122'
+title: 'Guardrails de workflow: TAB no recuo da continuação, formas sem fonte e mutantes vivos (resto da B-144, pontos (4), (5) e (6)), só teste, item B-154'
+verdict: PASS
+gate: PASS
+decision_for_orchestrator: >-
+  APPROVED (PASS com registro) na iteração 0. Nenhum dos quatro motivos de FAIL da regra de parada do @po: os casos
+  da união deram o resultado medido pelo @po; as frases do comentário (linhas 888 a 906) são verdadeiras por execução
+  ou leitura e nenhuma afirma como o runner lê as formas; nenhum mutante que morre na base vive na cabeça (59 da lista
+  fechada e 41 do @qa; 0 de 69 que rodam nos dois lados); nenhuma forma válida e plausível reprovada pela cabeça sem
+  declaração (as três grafias de cabeçalho não reconhecido achadas são da família declarada e raras). Mecânico: SHA-256
+  a4ba4d32...49f6b0cb, 3435 linhas, numstat 132/0, patch da story igual ao git diff 477e044..6db3b47, comentário igual
+  ao texto exato, 0 skip/todo/only; arquivo 770 → 792; suíte 2800/2800 (base 2778 + 22), "Piso de cobertura: OK.",
+  lint 0, typecheck 0, check:migrations PASS. Achados low fora da união: INFO-RF122-01 a INFO-RF122-04, linha nova
+  B-190 (sem reabertura). Libera o PR (COND-RF122-01).
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T21:42:02Z'
+base: 477e044
+head: e433d6c
+branch: 'local/b154 (worktree wt-b154; sem push, sem PR)'
+commits_reviewed: >-
+  bf7268d (story Draft), 12bc1d2 (validação do @po, Ready), 6db3b47 (teste, patch exato do @po), e433d6c (story
+  InReview), cadeia linear sobre 477e044. O commit deste gate só acrescenta QA Results e a linha 0.4 do Change Log na
+  story e cria este arquivo.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+main_atual: >-
+  Conferido: o main atual bfd0709 tem ci-workflows.test.ts idêntico ao de 477e044 (blob b532b3f nos dois) e
+  .github/ sem diff entre eles (git diff --stat 477e044 bfd0709 -- .github web/tests/unit/guardrails mostra só
+  dependabot.test.ts e erros-nos-componentes.test.ts). A suíte do main com o patch não foi rodada pelo @qa; o
+  esperado é 2786 + 22 = 2808 (contagem, não medida).
+
+environment:
+  worktree: >-
+    Na árvore só git, leitura e o gate local da raiz (npm run lint, typecheck, test e check:migrations) com o link
+    temporário web/node_modules, removido logo depois (git status limpo antes de editar a story e criar este arquivo).
+  copias: >-
+    Pastas de mktemp -d em /tmp/claude-0/s/944647417887/scratchpad: qa-b154.4PfMmk (cópias git archive base = 477e044 e
+    head = HEAD e433d6c para mutantes; pbase e phead para sondas; web/node_modules por link só nelas) e
+    qa-b154-tools.KuAFyG (scripts qmut.py, gen.py, probe.py, mkprobes.py, mkprobes2.py, val.cjs, val.py, yjs.cjs,
+    ypy.py, inv.py; saídas story-res.json, mine-res.json, probe-out.jsonl, probe2-out.jsonl). Node v22.23.5, yaml
+    2.9.0, PyYAML 6.0.3 com libyaml (SafeLoader e CSafeLoader; o python3 -I carrega outro PyYAML do sistema, sem
+    CSafeLoader, por isso os leitores rodaram com python3 -P). Mutantes: 4 em paralelo, limite de 180 s por execução,
+    0 estouro.
+
+diff_scope: >-
+  git diff --numstat 477e044 e433d6c: web/tests/unit/guardrails/ci-workflows.test.ts 132 0 e a story 776 0; nada mais.
+  web/src, .github/, supabase/, .aiox-core/, .claude/, docs/plano-conclusao-2026-12.md e docs/STATUS.md sem diff.
+  6db3b47 só toca o teste (132 +); e433d6c só a story.
+
+texto_exato:
+  sha256_arquivo: 'a4ba4d322fbd4a0ffba69206cbcf1636545ba96ea9896b889175fb6349f6b0cb, 3435 linhas (igual ao fixado). Na base: fcdf6b66...e0637d6.'
+  patch: >-
+    O bloco "Patch exato" extraído com o comando da story tem SHA-256
+    04a104f4e37a8108eaec659f9a527cec732d355b8cd149676712b327bf9774c3 e, sem as linhas index, é igual a git diff 477e044
+    6db3b47 do arquivo de teste (diff vazio).
+  comentario: 'Linhas 888 a 906 do arquivo final iguais (cmp) ao bloco "Texto exato do comentário"; a 887 é a última da REL-FIX-117 e a 907 é a linha em branco que fecha o item.'
+  skip_todo_only: '0 ocorrência de .skip, .todo, .only ou opção skip/todo/only no arquivo.'
+  invisiveis: 'Python: 0 Cf, 0 Zs fora de U+0020, 0 CR, 0 U+0085, U+2028, U+2029 e 0 TAB cru no teste e na story; o mesmo neste gate e na story depois das edições do @qa.'
+  pii: '0 e-mail, CPF ou telefone; amostras sintéticas.'
+
+nada_afrouxou:
+  linhas_removidas: '0 sobre 477e044.'
+  contagens: 'arquivo 770/770 na base, 792/792 na cabeça (22 testes novos, todos REL-FIX-122); suíte 2778 → 2800.'
+
+gates_run_by_qa:
+  arquivo_isolado: 'base 770/770; cabeça 792/792 (skipped 0, todo 0).'
+  test: 'raiz do worktree (e433d6c), npm test: tests 2800, pass 2800, fail 0, cancelled 0, skipped 0, todo 0, "Piso de cobertura: OK.", exit 0.'
+  lint: 'npm run lint na raiz do worktree: exit 0.'
+  typecheck: 'npm run typecheck na raiz do worktree: exit 0.'
+  check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  workflows_reais: '7 arquivos em .github/workflows, 0 TAB em cada; o teste REL-FIX-122 (AC1) sobre eles passa.'
+
+pontos_centrais:
+  uniao_refeita: >-
+    Cópias pbase e phead, linhas ao fim do ci.yml (vermelhos de 770 / de 792; AC1 = teste dos workflows reais da
+    REL-FIX-122). T1 (TAB na coluna 0): 0 / 11, AC1 vermelho, PyYAML e libyaml ScannerError, yaml TAB_AS_INDENT e
+    MISSING_CHAR. T2 (dois espaços e TAB): igual a T1. F1 (corpo de run com cat <<-EOF): 0 / 0, válido nos três. F6,
+    F7, F8 (corpo de run, shell: bash no recuo 10 e TAB na coluna 0, depois de 2 e de 8 espaços): 0 / 0, ScannerError
+    nos dois loaders, yaml BAD_INDENT e MISSING_CHAR e run lido como "echo ok\nshell: bash\n\t\n". F10 (chave "run"
+    entre aspas): 0 / 11, AC1 vermelho, válido nos três (declarado). F11 ("- |" em args): AC1 vermelho na cabeça,
+    válido nos três (declarado; a amostra do @qa usa uses: docker://, por isso 99 vermelhos já na base). Quatro e cinco
+    níveis: os três leitores leem shell = "bash -e {0}", 0 erro. env com A: 1 e NODE-VERSION: 22: os três leem
+    {A: 1, NODE-VERSION: 22}. name em três linhas: os três leem "Passo que tem texto Persist-Credentials ficam".
+  falso_positivo: >-
+    Formas tentadas (base / cabeça). Válidas nos três leitores e já vermelhas na base: run: !!str com indicador
+    (26 / 37), run: &corpo (116 / 127), github-script com script: em bloco (99 / 99, AC1 verde), aspas multilinha
+    com TAB (61 / 72). Válidas e passam nas duas: run: >+, run: |2, "run :" com espaço antes dos dois-pontos, corpo no
+    recuo 9, TAB só em comentário ou em linha só de espaços e TAB (estas duas o PyYAML recusa). Inválidas em pelo menos
+    um leitor: TAB entre os dois-pontos e o indicador (PyYAML), sequência e mapa em fluxo com TAB (PyYAML e yaml),
+    escalar simples multilinha com TAB (os três). Válidas, 0 na base e 11 na cabeça, fora das duas grafias citadas no
+    comentário: run: com o indicador de bloco literal sozinho na linha de baixo, chave com "#" (a#b) e chave que começa
+    por "-" (-x), todas com shell: bash no corpo e espaços e TAB embaixo. São "corpo de escalar em bloco cujo
+    cabeçalho não é reconhecido" (a categoria que o comentário declara; os parênteses citam duas grafias), da mesma
+    família já registrada na B-187 (a) para o detector da REL-FIX-117, e raras em workflow. Não contam como forma
+    plausível não declarada: INFO-RF122-02, item 3 da regra de parada.
+  arquivo_yaml: 'Sonda: workflow zz-extra.yaml com shell: bash e TAB embaixo na cópia phead; o AC1 acusa .github/workflows/zz-extra.yaml:9 com a mensagem TAB_CONTINUATION_FIX (frase "todo .yml e .yaml").'
+  fontes_122_arquivo: 'Sonda: com assert.equal(problem.file, ''ci.yml'') e problems.length === 1 acrescentados ao laço das SOURCES_122 numa cópia, 792/792 (INFO-RF122-03).'
+
+frases_do_comentario:
+  C1_reprova_em_todo_yml_e_yaml: 'Verdadeira. scanWorkflows lê workflowFiles (.yml e .yaml, linha 14); sonda zz-extra.yaml acusada; T1, T2, project-e-TAB, nv e pc com TAB reprovam; comentário e branco pulados (fonte TAB-depois-de-comentario-e-branco, M-t3).'
+  C2_regra_079_so_espacos: 'Verdadeira. continuationIndent é /^ */ (linha 2581); T1 e T2 dão 0 vermelho na base.'
+  C3_leitores_T1_T2: 'Verdadeira. T1 e T2: ScannerError no SafeLoader e no CSafeLoader; yaml TAB_AS_INDENT e MISSING_CHAR.'
+  C4_corpo_de_escalar: 'Verdadeira. Controle corpo-de-run-com-TAB passa; F1, F6, F7 e F8 0 na cabeça; F6 a F8 recusados pelos dois loaders e o yaml acusa erro e lê shell: bash como texto do run.'
+  C5_falso_positivo_declarado: 'Verdadeira. F10 e F11 reprovam na cabeça e são válidas nos três leitores. As outras grafias não reconhecidas (INFO-RF122-02) cabem na categoria.'
+  C6_fontes_AC2: 'Verdadeira. M-ult, M-aspa, M-h3, M-h4 vivos na base e mortos na cabeça; quatro e cinco níveis lidos como bash -e {0} pelos três, 0 erro.'
+  C7_seis_ou_mais: 'Verdadeira. M-h5 e M-h9 vivos (792/792); nenhuma fonte de seis níveis.'
+  C8_fontes_AC3: 'Verdadeira. As duas fontes FP reprovam; M-env2 morto; valores dos três leitores conferidos.'
+  C9_busca_limitada: 'Declaração de escopo; coerente com a regra de parada.'
+  C10_runner: 'Verdadeira e única frase sobre o runner: "NÃO foi conferido". A TAB_CONTINUATION_FIX fala de guardrails (G2 a G5), não do runner.'
+
+mutations:
+  lista_fechada: >-
+    Refeita com script próprio do @qa (qmut.py; "Para" escrito a partir da tabela da story; troca da primeira
+    ocorrência, com a linha registrada): 59 mutantes, 105 execuções. Resultado igual à coluna "Cabeça": M-ult 0 → 2,
+    M-aspa 0 → 4, M-h2 1 → 3, M-h3 0 → 2, M-h4 0 → 1, M-h5 e M-h9 vivos, M-env2 0 → 1, M-name2 2 → 3, M-env1 1 → 1,
+    M-name1 1 → 1; M-t1 1, M-t2 6, M-t3 3, M-t4 7, M-t5 1, M-t6 1, M-b1 1, M-b2 1, M-b3 2, M-b4 1; M-msg, M-l e M-end
+    vivos; lista da REL-FIX-117: 28 mortos com a mesma contagem nos dois lados (MB4 1 → 2) e 7 vivos (MH, ML, MV9, MB10
+    a MB13). Na cabeça o "De" casou 2 vezes em MT, ML, MB1, MB2, MB3 e MB9; a primeira ocorrência é a do código da
+    REL-FIX-117 (linha da base + 19, deslocamento do comentário). Morre na base e vive na cabeça: 0.
+  do_qa_base_e_cabeca: >-
+    23 mutantes do @qa no código que existe nos dois lados (CONTINUATION_KEY, CONTINUATION_SKIP, continuationIndent,
+    continuationProblems, BLOCK_SCALAR_HEADER, valueContinuationProblems, CASE_KEY, caseKeyProblems, withWorkflowSource,
+    workflowLineCount, DUP_KEY_BREAK, scanWorkflows, sourceProblems092), cada "De" casando 1 vez, na mesma linha
+    (+19 na cabeça). Mortos nos dois, com o mesmo número ou mais na cabeça: aspa simples fora 1 → 1, sem espaço antes
+    dos dois-pontos 3 → 3, recuo sem TAB 4 → 4, "-" só com espaço 4 → 4, SKIP sem comentário 6 → 8, "<=" por "<" 148 →
+    156, sem a guarda de TAB no recuo da chave 4 → 4, janela do separador menor 2 → 2, cabeçalho só literal 1 → 1, só
+    dobrado 1 → 2, sem chomp 1 → 1, sem comentário no cabeçalho 1 → 1, corpo da REL-FIX-117 sem linha em branco 1 → 1,
+    caseKey sem divisão 9 → 9, CASE_KEY sem aspas 3 → 3, workflowLineCount sem desconto 77 → 86, DUP_KEY_BREAK sem
+    U+2028 23 → 24, sourceProblems092 lendo o workflow real 64 → 68. Morto só na cabeça: SKIP sem TAB 0 → 2 (controles
+    novos). Vivos nos dois (anteriores, já registrados no gate da REL-FIX-117 ou na B-183/B-187): continuationIndent
+    contando TAB, BLOCK_SCALAR_HEADER sem o "- " do recuo, withWorkflowSource sem o LF final, scanWorkflows sem o
+    último arquivo. Morre na base e vive na cabeça: 0.
+  do_qa_detector_novo: >-
+    18 mutantes do @qa só na cabeça. Mortos (8): body ?? 0 (7), cabeçalho pelo grupo 0 (1), findIndex com at >= index
+    (7), salto só de linha em branco (2), regex da chave sem "- " (2), sem shell (6), caminho fora da mensagem (1),
+    length <= 1 no assert (1); M-b1 a M-b4 da lista também. Vivos (10), 792/792 cada: regex da chave sem node-version,
+    sem persist-credentials, sem aspas; TAB em qualquer ponto da linha de baixo; TAB seguido de não espaço; body > 0;
+    corpo > body + 1; recuo do corpo contado com TAB; join(' ') na mensagem; frase G2 a G5 trocada. INFO-RF122-01.
+
+ac_trace:
+  AC1: 'OK. 6 B reprovam na linha start + lines.length com a key; 4 C passam; workflows reais verdes; mensagem.'
+  AC2: 'OK. 8 fontes; M-ult, M-aspa, M-h3, M-h4 mortos na cabeça.'
+  AC3: 'OK. 2 FP com NODE-VERSION e Persist-Credentials; M-env2 morto; arquivo ci.yml por sonda (o laço não o confere: INFO-RF122-03).'
+  AC4: 'OK. Lista fechada refeita; 0 que morre na base e vive na cabeça.'
+  AC5: 'OK. 19 linhas iguais ao texto exato, entre a 887 e a linha em branco.'
+  AC6: 'OK. 132/0; SHA-256 e 3435 linhas; 770 → 792; 2778 → 2800.'
+  AC7: 'OK. lint, typecheck, test com piso, check:migrations; guardrails-sem-import na suíte verde.'
+  AC8: 'OK. Sem diff fora do teste e da story; 0 invisível; árvore sem experimento e sem web/node_modules.'
+  AC9: 'OK. CONTINUATION_KEY, continuationProblems, caseKeyProblems, CONTINUATION_FIX, CASE_KEY_FIX, BLOCK_SCALAR_HEADER e valueContinuationProblems sem linha mudada (0 "-"); nada afirmado sobre o runner.'
+  AC10: 'OK na união medida. Fora dela: INFO-RF122-02 (mesma categoria declarada).'
+
+seven_checks:
+  1_codigo: 'OK. Só teste; web/src sem diff.'
+  2_testes: 'OK. 22 testes novos; lista fechada como prevista; 10 mutantes vivos novos registrados.'
+  3_acs: 'OK. AC1 a AC10.'
+  4_regressao: 'OK. 2778 → 2800, 0 fail; os 770 testes da base passam na cabeça.'
+  5_desempenho: 'Arquivo isolado em cerca de 1,7 s.'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo.'
+  7_documentacao: 'OK. Comentário verdadeiro; o que sobra está declarado ou registrado (B-190).'
+
+issues:
+  - id: INFO-RF122-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha B-190)'
+    blocking: false
+    finding: >-
+      10 mutantes vivos no detector novo, fora da lista fechada (mutations.do_qa_detector_novo). Destaque: nenhuma
+      fonte de TAB fixa node-version nem persist-credentials (a cabeça os reprova: 11 vermelhos a mais que a base em
+      cada amostra) nem a chave entre aspas (0 na base, 11 na cabeça).
+    recommendation: 'Item 3 da regra de parada: registro na B-190, sem reabertura.'
+  - id: INFO-RF122-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha B-190)'
+    blocking: false
+    finding: >-
+      Três grafias de cabeçalho de escalar em bloco não reconhecidas, além das duas citadas no comentário (indicador
+      sozinho na linha de baixo de run:, chave com "#", chave que começa por "-"): válidas nos três leitores, 0/770 na
+      base e 11/792 na cabeça. Mesma categoria declarada ("cabeçalho não é reconhecido") e mesma família da B-187 (a);
+      raras.
+    recommendation: 'Registro na B-190 (citar no comentário ou fonte).'
+  - id: INFO-RF122-03
+    severity: info
+    category: tests
+    owner: 'orquestrador (linha B-190)'
+    blocking: false
+    finding: >-
+      O laço das SOURCES_122 confere linha e key, mas não problem.file (o das SOURCES_092 confere). Por sonda, as
+      fontes acusam só ci.yml, um problema cada; nenhum mutante do @qa sobrevive por isso (os do arquivo morrem pelas
+      fontes da REL-FIX-092).
+    recommendation: 'Registro na B-190.'
+  - id: INFO-RF122-04
+    severity: info
+    category: process
+    owner: 'orquestrador'
+    blocking: false
+    finding: >-
+      python3 -I carrega o PyYAML do sistema (sem CSafeLoader); o 6.0.3 com libyaml fica no site do usuário. Medidas de
+      leitores com -I falham; o @qa usou python3 -P.
+    recommendation: 'Só registro (para os próximos gates).'
+
+conditions:
+  - id: COND-RF122-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: 'CI do PR verde com total = base do main no momento + 22 e "Piso de cobertura: OK."; web/src, .github/ e supabase/ sem diff no PR.'
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'Suíte com o patch sobre o main atual bfd0709 (só conferido que o arquivo de teste e .github/ são iguais aos de 477e044).'
+  - 'Como o runner do GitHub Actions lê as formas (TAB no recuo, aspas, níveis de lista, separador, env: e name:).'
+  - 'N1 a N3, F2 a F5, F9, F12 a F15 e P1 a P3 da tabela do @po: não refeitas uma a uma (refeitas T1, T2, F1, F6 a F8, F10, F11 e as de (5) e (6)).'
+  - 'Mutantes por arquivo isolado, não pela suíte inteira.'
+  - 'Busca de falso positivo limitada às formas listadas em pontos_centrais.falso_positivo; não prova que outra forma não exista.'
+  - 'Esquema do GitHub Actions: as amostras são YAML válido (ou inválido, quando dito), não workflows aceitos pelo GitHub.'
+  - 'check:predeploy não rodado. CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+  - 'Que a B-190 siga livre no plano no momento do registro (no main bfd0709 constam B-181 a B-185 e B-187 a B-189).'
+
+next_steps:
+  - '@devops: PR de local/b154 (COND-RF122-01).'
+  - 'Orquestrador: no fechamento, linha B-154 (closure_proposals.linha_b_154, com {PR}, {merge} e {CI}) e linha nova B-190.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_154 é cópia byte a byte da linha da
+    seção "Texto para o plano" da validação do @po (story, linha 731), com {PR}, {merge} e {CI}. linha_b_190 é nova
+    (INFO-RF122-01 a 03). Cada linha: uma linha física, 6 colunas, 7 barras, sem barra vertical no texto (conferido
+    por script).
+  linha_b_154: |-
+    | B-154 | **Concluída** (story `REL-FIX-122` Done, GO 9/10 do `@po`; PR {PR}, merge `{merge}`; CI do PR {CI}). Guardrails de texto dos workflows (resto da B-144, pontos (4), (5) e (6); corte da story `REL-FIX-102`), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@sm` e refeito pelo `@po` em 2026-12-15 em cópias `git archive` de `477e044` (arquivo 770/770, suíte 2778) e de `8cc1b12` (mesmo arquivo de teste, suíte 2779). (4) Fechado: o teste `REL-FIX-122 (AC1)` (`tabContinuationProblems`, detector novo com mensagem própria) reprova a linha de baixo de `persist-credentials:`, `node-version:`, `project:` ou `shell:` que comece por espaços e TAB; antes passavam `shell: bash` com `-e {0}` embaixo começando por TAB na coluna 0 ou por dois espaços e TAB e `- - shell: bash` com `-e {0}` começando por TAB, que o PyYAML 6.0.3 e o libyaml recusam e em que o `yaml` 2.9.0 acusa `TAB_AS_INDENT` e `MISSING_CHAR` (o `UNEXPECTED_TOKEN` de uma medida anterior não se repetiu). A chave em linha mais recuada que um cabeçalho de escalar em bloco reconhecido não é lida (o protótipo reprovava um corpo de `run` válido com `cat <<-EOF`; o `@po` estreitou e a forma virou controle); falso positivo declarado: corpo de escalar em bloco com cabeçalho não reconhecido (chave entre aspas, item de lista sem chave). (5) Corte fechado, sem caça nova: `NODE-VERSION` como segunda chave de `env:` e `Persist-Credentials` na terceira linha de um `name:` fixados como falso positivo da regra de caixa. (6) Fechado: fontes que matam os mutantes último pedaço, aspa de fechamento independente, `{0,3}`, `{0,4}` e pular a linha duas abaixo de `env:` (vivos na base); `{0,5}` em diante segue vivo (todo limite finito sobra). Comentário do item (x) com 19 linhas acrescentadas depois da linha 887; `numstat` 132 e 0; arquivo 770 para 792; suíte base + 22; nenhum mutante que morre na base vive na cabeça (46 medidos nos dois). Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-144 (REL-FIX-102) | 0,1 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+  linha_b_190: |-
+    | B-190 | Guardrails de texto dos workflows (resto da B-154; story `REL-FIX-122`), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Achados do gate do `@qa` em 2026-12-15 (cópias `git archive` de `477e044` e da cabeça `e433d6c`; arquivo com 770 e 792 testes), fora da união medida pelo `@po` e sem fonte que os fixe no teste `REL-FIX-122 (AC1)` (`tabContinuationProblems`): (a) dez mutantes vivos do detector novo, 792/792 cada: regex da chave sem `node-version` e sem `persist-credentials` (nenhuma fonte de TAB dessas duas chaves; medido que a cabeça reprova `node-version: 22` e `persist-credentials: false` com TAB na linha de baixo, 11 vermelhos a mais que a base em cada), regex da chave sem aspas (chave `shell` entre aspas com TAB embaixo: 0 de 770 na base, 11 de 792 na cabeça), TAB em qualquer ponto da linha de baixo em vez de só no recuo, TAB seguido de caractere que não é espaço, cabeçalho de escalar em bloco no recuo 0 sem salto do corpo, corpo exigido mais recuado por 1, recuo do corpo contado com TAB, linhas da mensagem juntadas por espaço e frase de G2 a G5 trocada na mensagem; (b) grafias de cabeçalho de escalar em bloco que a `BLOCK_SCALAR_HEADER` não reconhece, além das citadas no comentário (chave entre aspas, item de lista sem chave): `run:` com o indicador de bloco literal sozinho na linha de baixo, chave com `#` e chave que começa por `-`, cada uma com `shell: bash` no corpo e espaços e TAB na linha de baixo, passam 770/770 na base e reprovam 11 de 792 na cabeça, YAML válido nos três leitores (mesma família da B-187 (a), agora também no detector de TAB; formas raras); (c) o laço das fontes `SOURCES_122` não confere o arquivo acusado (o da `REL-FIX-092` confere); medido por sonda que as fontes acusam só `ci.yml`. Pede fonte para cada forma ou declarar no comentário do item (x). Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-154 (REL-FIX-122) | 0,1 d (palpite, não medido) | a forma reprova com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |

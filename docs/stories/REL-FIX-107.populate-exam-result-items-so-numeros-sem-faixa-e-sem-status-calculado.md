@@ -1,10 +1,10 @@
 # REL-FIX-107 — `populate_exam_result_items` passa a gravar só os números: sem faixa de referência sem fonte e sem status calculado (migration nova, pgTAP e runbook escritos; aplicação em produção é passo do dono)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** correção de dado clínico no SQL (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-137** de `docs/plano-conclusao-2026-12.md:187` (linha que começa com `| B-137 |`). Decisões do dono: **D17** (`docs/stories/ITER-001.integridade-dado-clinico.md:81`), **D10** na parte do SQL (`:74`), **D1** (`:65`, "o SQL fica para a Sprint 2"); pacote da B-03, linha **T-06** (`docs/clinical/iter-001-golden-cases-pacote-de-assinatura.md:76`), seções 3.2, 4 (itens 2 e 8) e 7.3; **ADR-005** (`docs/architecture/ADR-005-exam-result-items-destino.md`).
 **Executor:** `@data-engineer` (migration e pgTAP) com `@dev` só se a Pergunta 5 do dono mexer na Edge Function · **Gate:** `@qa` · **Estimativa:** 0,5 d (a do plano; palpite, não medido).
-**Dependência:** respostas do dono às perguntas 1 a 3 (seção "Perguntas ao dono"); a 5 e a 6 não bloqueiam a migration.
+**Dependência:** nenhuma resposta pendente bloqueia a implementação (corrigido pelo `@po`; ver "Decisões do `@po`"). As Perguntas 1 a 6 **não foram respondidas**; a story segue a decisão escrita D17 e, nas Perguntas 2 e 3, a opção **mais conservadora e reversível** (sem unidade; linhas antigas intocadas). Se o dono responder "Não" à 1 ou (b)/(c) à 2 **antes do merge**, o trabalho para (regra de parada).
 **Árvore do levantamento:** worktree `wt-b137`, branch `local/b137`, base `39f2df0` (`main`). Tudo abaixo foi **lido** nessa árvore; nada foi executado (ver "Como foi conferido").
 **Numeração:** `REL-FIX-107` indicada pelo orquestrador; linhas novas do plano **B-166** e **B-167** reservadas para esta story (ver "Textos propostos para o plano").
 
@@ -37,7 +37,7 @@ Há ainda um segundo ponto do histórico que o plano manda levar a você: o text
 - **Faixas sem fonte:** `:921-953`, um `VALUES` de **25 parâmetros** com, para cada um, `ref_min_canino`, `ref_max_canino`, `ref_min_felino`, `ref_max_felino` **e a unidade fixa** (por exemplo `'mg/dL'`). Ureia: `:943` (cão 15–40, gato 20–50). Creatinina: `:944` (cão 0,5–1,5, gato 0,8–2,4). O pacote cita só estas quatro faixas e diz "sem fonte no repositório" (`...pacote-de-assinatura.md:104-107`, item 8 da seção 4 em `:155`). **Não conferido:** se as faixas dos outros 21 parâmetros têm fonte em algum documento; o pacote não as lista.
 - **Status calculado:** `:972-978`. `indisponivel` se o valor é nulo ou a espécie é `outro`; `baixo` se abaixo do mínimo; `alto` se acima do máximo; senão `normal`.
 - Gravação (`:981-1004`): `INSERT ... ON CONFLICT (laudo_id, parametro) DO UPDATE` que regrava `valor`, `ref_min`, `ref_max`, `especie`, `status_ref`, `data_coleta` e `extracted_at`. Sempre insere as 25 linhas, mesmo com valor nulo.
-- Tabela: `exam_result_items` tem `ref_min`, `ref_max` (`20260823000200_exam_result_items.sql:71-72`) e `status_ref` com `CHECK` nos quatro rótulos (`:78`) **todos anuláveis**, `unidade text` anulável (`:68`) e `especie` `NOT NULL DEFAULT 'canino'` com `CHECK` (`:73`). Então gravar sem faixa e sem rótulo não exige mudar a tabela.
+- Tabela: `exam_result_items` tem `ref_min`, `ref_max` (`20260823000200_exam_result_items.sql:71-72`) e `status_ref` com `CHECK` nos quatro rótulos (`:78`) **todos anuláveis**, `unidade text` anulável (`:68`) e `especie` `NOT NULL DEFAULT 'canino'` com `CHECK` (`:73-74`). Então gravar sem faixa e sem rótulo não exige mudar a tabela.
 
 **Quem chama a função hoje:** ninguém. `grep` em `web/src`, `supabase/functions` e `web/scripts` não acha nenhuma chamada; a Edge Function só deixa um comentário (`supabase/functions/parse-laudo/index.ts:904-905`, "D4/ADR-005 (ITER-002): exam_result_items deixou de ser escrita"). O guardrail `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts:634` e `:1180` exige que as rotas `results-local` e `exames-manuais` não a chamem. O ADR-005 (`:9-13`) lista as três chamadas antigas, todas removidas.
 
@@ -51,7 +51,7 @@ Há ainda um segundo ponto do histórico que o plano manda levar a você: o text
 | `web/tests/unit/lab-export-output.test.ts:231-287`, `lab-export-especie.test.ts:206` | itens de teste do export | não |
 | `web/tests/unit/guardrails/referencias-clinicas.test.ts:301-312` (T-06) | reprova qualquer `.from('exam_result_items')` em `web/src` | é a trava |
 | `web/scripts/staging-audit/sql/08-producao-tenancy-storage-legado.sql:200,215` e `web/tests/unit/staging-audit-safety.test.ts:103` | auditoria somente leitura lista a tabela e a função | não lê o status |
-| Edge Function `parse-laudo` | nenhuma ocorrência de `status_ref` nem de `exam_result_items` | não |
+| Edge Function `parse-laudo` | nenhuma ocorrência de `status_ref`; `exam_result_items` só no comentário `index.ts:904-905` (correção do `@po`) | não |
 
 Atenção ao nome repetido: o **status do export** (calculado no app, só pela faixa que veio impressa no laudo, regra D1/D4) é outro conceito que não será tocado. A migration desta story não altera nada do export.
 
@@ -198,7 +198,7 @@ Migrations append-only (nenhuma existente editada, hook e manifesto). Tenancy: a
 - Fonte das faixas dos 21 parâmetros além de ureia e creatinina (o pacote só lista quatro).
 - Valor atual de `PARSE_LAUDO_INTERPRETATION` em produção; existência de laudos gravados com texto interpretativo (consulta proposta para o runbook, **não executada**: contagem em `laudos_pdf` por `ia_provenance->>'interpretation_requested' = 'true'`, só `count(*)`).
 - Quantas linhas existem em `exam_result_items` em produção e quantas têm `status_ref`.
-- Se algum teste fixa a contagem de migrations em 45 (ficaria 46 depois desta).
+- ~~Se algum teste fixa a contagem de migrations em 45 (ficaria 46 depois desta).~~ Resolvido pelo `@po`: nenhum fixa 45 (ver "Validação do `@po`").
 - Outras stories com migration em andamento (afeta o carimbo, D1).
 - Se alguém consulta `exam_result_items` direto no painel do Supabase (fora do repositório).
 
@@ -228,8 +228,90 @@ Previstos para a implementação (**não criados agora**): `supabase/migrations/
 
 Resultado: **READY para o `@po`** com D1 a D6 e dependente das respostas do dono. Nada de número, hash ou contagem nesta story vem de memória: tudo é de arquivo citado ou está em "Não conferido".
 
+## Validação do `@po`
+
+**Veredito: GO 8/10** (não condicionado a resposta do dono; ver a regra de parada). Pax (`@po`), 2026-12-15, tarefa `validate-next-story` em modo autônomo, sobre `9a3e777` (`local/b137`).
+
+**Como foi conferido.** Leitura e `grep` na árvore `wt-b137`. Executado: `node scripts/verify-migration-integrity.mjs --check` em `web/` na cabeça (saída: "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."). Sonda numa cópia `git archive HEAD` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/po-b137-probe/`, apagada depois), com `git init` e a cabeça como base: (1) migration nova sem entrada no manifesto: falha com "active migration files differ from the SHA-256 manifest"; (2) com a entrada e `MIGRATION_BASE_REF` = base: "PASS: 46 active file(s)", exit 0; (3) carimbo `20261204115959` (anterior ao último): exit 1 (regra de `web/scripts/lib/migration-integrity.mjs:201-208`). **Nenhum SQL e nenhum pgTAP foi executado** (sem `supabase`/`pg_prove` aqui, como o `@sm` registrou).
+
+**Afirmações do `@sm`, reconferidas:**
+
+| Afirmação | Resultado do `@po` |
+|---|---|
+| Versão vigente em `20260830000000...sql:854-1009`, sem redefinição posterior | **Confirmado**: `grep` em `supabase/migrations/` acha `CREATE OR REPLACE FUNCTION private.populate_exam_result_items` só em `20260823000300...sql:50` e `20260830000000...sql:854`; `20261104000000...sql:9` é comentário |
+| 25 parâmetros com faixa | **Confirmado**: `:924-930` (7), `:932-938` (7), `:940-941` (2), `:943-949` (7), `:951-952` (2); cada linha com unidade fixa e 4 números de faixa |
+| Ninguém chama a função | **Confirmado** em `web/src`, `web/scripts`, `supabase/functions`: só o comentário `parse-laudo/index.ts:904-905`; guardrails `rotas-e-autorizacao.test.ts:634` (rotas `results-local` e `exames-manuais`) e `:1180` (Edge Function, `.rpc("populate_exam_result_items"`) |
+| Nenhum código lê `status_ref` do banco | **Confirmado**: em `web/src` só `database.generated.ts:163,180,197` (tipo) e o export (`export/route.ts:188`, calculado na hora; `export-csv.ts:44`, `export-xlsx.ts:59`, `export-format.ts:21`) |
+| pgTAP existentes não executam o corpo | **Confirmado**: `sprint0_security_forward_test.sql:126-199` (metadados e privilégios), `tenancy_negative_test.sql:288-301` (privilégio de `anon`/`authenticated`), `laudo_ia_flow_behavior_test.sql:980-985` (contagem 0 na tabela). **Achado novo:** nenhum pgTAP afirma `SECURITY DEFINER`, dono e `search_path` da função **privada** (o `:126-143` só afirma isso do invólucro público); o caso (g) passa a afirmar (D5) |
+| T-06 em `referencias-clinicas.test.ts:301-312` | **Confirmado** (o teste se chama "ITER-001 AC5"; o pacote `:76` o chama T-06) |
+| Tabela "Quem lê": Edge Function sem `exam_result_items` | **Corrigido**: aparece no comentário `index.ts:904-905` |
+| `especie` com `CHECK` em `:73` | **Corrigido**: `:73-74` |
+| "Não conferido: teste que fixe 45 migrations" | **Resolvido**: nenhum fixa 45. `schema-drift.test.ts:22-28` exige repositório = manifesto e `>= 44`; `especie-paciente.test.ts:203` e `status-paciente.test.ts:60` exigem `> 20`; `tipos-do-banco.test.ts:52-66` só procura `DEFAULT NULL` de funções `public`. A migration nova só precisa da entrada no manifesto (sonda acima) |
+| pgTAP roda no CI como está | **Confirmado**: job `database-contract` (`.github/workflows/ci.yml:153-191`) faz `supabase db reset --local --no-seed` e `supabase test db --local` (`:179-181`), que pega arquivo novo em `supabase/tests/`. **Não citado pelo `@sm`:** o mesmo job roda `supabase db lint --schema public,private --level warning --fail-on warning` e os advisors de segurança e desempenho (`:184-190`): o corpo novo tem de passar sem aviso |
+| Fixtures para o caso que executa o corpo | **Existem no padrão**: `tenancy_negative_test.sql:100-111` insere, como `postgres`, laudo `concluido` e linha de `exam_result_items` direto; `laudo_ia_flow_behavior_test.sql:38-103` cria usuário, clínica, membership, tutor, pet e laudo sintéticos. **Não conferido por execução:** gravar `resultado_ia` direto no `INSERT` do laudo (o `grep` só achou o gatilho `trg_laudos_pdf_updated_at` em `laudos_pdf`). Restrições a respeitar: `fk_exam_items_laudo_same_clinic` e `fk_exam_items_pet_same_clinic` (`20261118120000...sql:439-461`): laudo, pet e linha antiga na mesma clínica |
+
+**Checklist de 10 pontos (`story-lifecycle`), sobre o Draft recebido:**
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título claro e objetivo | 1 | diz o que muda e o que fica com o dono |
+| 2 | Descrição completa | 1 | linguagem simples para o dono; `arquivo:linha` conferidos; dois deslizes pequenos corrigidos (Edge Function, `:73-74`) |
+| 3 | ACs testáveis | **0** | AC5 dependia da Pergunta 2; a lista do caso (d) ficava "fixada pelo `@po`"; AC6 confiava em pgTAP que não afirma `SECURITY DEFINER`/`search_path` da função privada. Corrigido por D3 e D5 |
+| 4 | Escopo (dentro e fora) | 1 | "Fora de escopo" explícito; Edge Function só descrita |
+| 5 | Dependências | **0** | o cabeçalho dizia "depende das respostas 1 a 3", incompatível com Ready; corrigido: nada pendente bloqueia (D3, D6, regra de parada) |
+| 6 | Estimativa | 1 | 0,5 d, palpite declarado |
+| 7 | Valor | 1 | fecha a parte SQL de D1/D17 |
+| 8 | Riscos | 1 | completos; acrescento o `db lint` em nível de aviso (D6) |
+| 9 | Critério de pronto | 1 | AC12 com pgTAP no CI; regra de parada abaixo |
+| 10 | Alinhamento com a origem | 1 | linha B-137 (`plano:187`), D17 (`ITER-001:81`), D1 (`:65`), D10 (`:74`), ADR-005 §2, §4 e §5 |
+
+**Total: 8/10, GO.** Status Draft → Ready. As Decisões do `@po` prevalecem sobre o Desenho e os ACs.
+
+## Decisões do `@po` (prevalecem sobre o Desenho e os ACs)
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | Migration `supabase/migrations/20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql`. Se o `main` ganhar migration com carimbo igual ou posterior antes do merge, o `@data-engineer` troca o carimbo (arquivo e manifesto) **antes** do merge; nunca depois de aplicada | o nome casa `MIGRATION_FILE_RE` (`migration-integrity.mjs:6`); é posterior a `20261204120000` (última de 45); nenhuma branch local nem remota acrescenta migration em relação ao `main` (`git diff --diff-filter=A main...<ref> -- supabase/migrations` vazio em todas); o CI recusa carimbo não posterior à base (`ci.yml:54-57`; sonda (3)) |
+| D2 | `ON CONFLICT (laudo_id, parametro) DO UPDATE` regrava `valor`, `especie`, `data_coleta`, `extracted_at` e põe `NULL` em `ref_min`, `ref_max`, `status_ref` **e `unidade`** (hoje `unidade` não é regravada, `20260830000000...sql:997-1004`) | evita linha com número novo ao lado de faixa, rótulo ou unidade antigos. Só age se alguém chamar a função de novo para um laudo que já tem linhas (ninguém chama); **não** é a Pergunta 3 (não varre linhas antigas). Reversível: o que é apagado era função fixa de `parametro`, `especie` e `valor` pelas constantes de `:921-978`, recuperável pela migration de rollback; o número do exame (`valor`) nunca é apagado |
+| D3 | `unidade` = `NULL` em toda linha gravada; nenhuma unidade no corpo. **A Pergunta 2 não foi respondida; esta é a opção mais conservadora e reversível**: não inventa unidade (a fixa não vem do laudo, ADR-005 `:19`), e uma migration futura pode gravar a unidade revisada se o dono pedir (B-166). Resposta (b) ou (c) antes do merge: parar | No Invention; ADR-005 §1 item 3 |
+| D4 | `especie` continua gravada, com o mapeamento de `:903-919` copiado literalmente (`canino`, `felino`, `outro`) | coluna `NOT NULL` com `CHECK` (`20260823000200...sql:73-74`); é dado do cadastro, não interpretação; mudar o mapeamento seria escopo novo |
+| D5 | **Lista fechada do pgTAP (d)**, sobre `prosrc` de `private.populate_exam_result_items(uuid)`: (d1) `prosrc !~* '''(normal\|baixo\|alto\|indisponivel)'''`; (d2) `prosrc !~* '(ref_m(in\|ax)_(canino\|felino)\|com_refs)'`; (d3) depois de tirar comentários (`--[^\n]*`) e, em seguida, literais entre apóstrofos (`'[^']*'`), todo número que sobra (`\m[0-9]+(\.[0-9]+)?\M`) é `0` (o contador inicial); (d4) nenhum literal entre apóstrofos com `/` ou `%`, e nenhum `'fL'` ou `'pg'`; (d5) `prosrc !~* '\mCASE\M'`. **Caso (g) no arquivo novo**: função privada com dono `postgres`, `prosecdef = true`, `proconfig` de `search_path` vazio (mesma lista de `sprint0_security_forward_test.sql:135-139`), sem `EXECUTE` para `PUBLIC`, `anon` e `authenticated`, com `EXECUTE` para `service_role`. Casos (a) e (b) também afirmam `unidade IS NULL`; (b) usa pet de espécie aceita pelo cadastro e fora de `canino`/`felino` (por exemplo `equino`) | (d3) cobre os 100 números de faixa e (d4) as unidades sem copiar nenhum número clínico para o teste; nenhum pgTAP existente afirma `SECURITY DEFINER`/`search_path` da privada. Amostras: números sintéticos (nenhum valor clínico), UUIDs próprios do arquivo; `BEGIN`/`ROLLBACK` |
+| D6 | Corte: só migration, pgTAP novo, manifesto e runbook escrito. Nada em `web/src`, `web/tests`, `supabase/functions` nem `database.generated.ts`. O comentário do T-06 (`referencias-clinicas.test.ts:302-305`) **não** é editado: as linhas antigas ainda têm `status_ref`, e a trava continua valendo. Perguntas 2 (b/c), 3, 5 e 6 → B-166; Pergunta 4 → B-167. O corpo novo precisa passar no `supabase db lint ... --fail-on warning` e nos advisors (`ci.yml:184-190`): nenhuma variável sem uso | mantém a story pequena e a decisão do dono separada do código |
+
+**Ajustes nos ACs pelas decisões:** AC5 passa a ser "`unidade` é `NULL` em toda linha gravada (D3)". AC6 inclui o caso (g) do arquivo novo. AC12 exige o job "Database Contract" inteiro verde no CI do PR (pgTAP, `db lint`, advisors), não só o pgTAP. O caso (d) usa a lista D5, sem acréscimo.
+
+## Regra de parada do gate (`@qa`)
+
+- **FAIL (volta ao `@data-engineer`, no máximo 2 iterações; a terceira escala ao orquestrador):** qualquer migration existente com bytes diferentes (`check:migrations` com `MIGRATION_BASE_REF` falha); carimbo não posterior à última do `main`; manifesto sem a entrada; migration com `UPDATE`, `DELETE`, `TRUNCATE`, `DROP` ou qualquer comando fora de `CREATE OR REPLACE FUNCTION`, `ALTER FUNCTION ... OWNER`, `REVOKE`, `GRANT`, `COMMENT ON FUNCTION`, `BEGIN`/`COMMIT`; corpo da função com qualquer item da lista D5; assinatura, retorno, dono, `SECURITY DEFINER`, `search_path` ou bloco de autorização (`:862-901`) diferentes do texto de `20260830000000...sql`; qualquer arquivo alterado em `web/src`, `web/tests`, `supabase/functions` ou `web/src/types/database.generated.ts`; teste existente removido, pulado ou editado; número clínico, PII ou conteúdo de laudo real em migration, pgTAP ou runbook; runbook ausente ou com passo que aplica algo sem confirmação do dono.
+- **Sem PASS antes do CI:** o pgTAP só roda no CI. Antes do job "Database Contract" verde no PR, o máximo é CONCERNS ("aguardando CI"); PASS exige o link do CI verde (Database Contract, Database Types e o job de Node com `npm test` e "Piso de cobertura: OK.").
+- **Para tudo e devolve ao `@po` (não ao `@data-engineer`):** se, antes do merge, o dono responder "Não" à Pergunta 1 ou (b)/(c) à Pergunta 2. Resposta a 3, 4, 5 ou 6 não para esta story: vai para B-166 ou B-167.
+- **Vira linha nova, não reabre:** dúvida sobre a fonte das faixas (sai tudo, então não importa aqui), corpo da função em produção diferente do repositório (o runbook para e chama o `@data-engineer`), CodeRabbit não executado (só no WSL do dono).
+
+## Perguntas ao dono: o que bloqueia (registro do `@po`; respostas ainda pendentes)
+
+**Bloqueia a implementação:** nenhuma. A 1 já tem resposta escrita sua (D17); a 2 e a 3 seguem a opção que não inventa nada e pode ser desfeita depois. **Só se você responder "Não" à 1, ou (b)/(c) à 2, antes de o código entrar, paramos.**
+
+**Não bloqueia (vira tarefa nova, B-166 ou B-167):** 3 (limpar faixa e rótulo dos registros antigos), 4 (apagar a tabela antiga e a função), 5 (texto de interpretação da IA), 6 (se o interruptor existe no painel).
+
+## Textos exatos para o plano (`@po`; substituem os do `@sm`; uma linha física cada, 7 barras)
+
+```text
+| B-137 | **Story `REL-FIX-107` (Ready, `@po` GO 8/10):** `private.populate_exam_result_items` passa a gravar só números (valor, data da coleta, espécie do cadastro), sem faixa sem fonte, sem unidade fixa e sem status calculado (D17 e D10 da `ITER-001`, com D1; pacote da B-03, linha T-06; ADR-005). Versão vigente `supabase/migrations/20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:854-1009` (25 parâmetros com faixa em `:921-953`, status em `:972-978`); ninguém chama a função e ninguém lê `status_ref` da tabela; T-06 intacto. Migration nova `20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql`, pgTAP novo (casos a a g, lista D5), manifesto e runbook só escrito; perguntas do dono não respondidas, opções conservadoras (sem unidade; linhas antigas intocadas). Implementação: {PR}, merge {merge}, CI {CI} | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na aplicação em produção | — | 0,5 d (palpite, não medido) | migration nova sem faixa, sem unidade e sem status na função; pgTAP novo verde no job Database Contract do CI (com `db lint` e advisors); `check:migrations` verde; T-06 e guardrails sem edição; `database.generated.ts` sem mudança; runbook em `docs/runbooks/` antes de qualquer aplicação; `lint`, `typecheck` e `test` verdes |
+| B-166 | **[Dono]** Pendências do histórico depois da `REL-FIX-107` (B-137), cada uma só se o dono responder: (a) Pergunta 3 "(b)": zerar `ref_min`, `ref_max` e `status_ref` das linhas antigas de `exam_result_items` em migration separada, com contagem antes e depois e runbook; (b) Pergunta 2 "(b)" ou "(c)" depois do merge: gravar a unidade revisada do laudo ou a fixa, em migration nova; (c) Pergunta 5 "(a)": tirar da Edge Function `parse-laudo` o interruptor `PARSE_LAUDO_INTERPRETATION` e o pedido do bloco interpretativo (`supabase/functions/parse-laudo/index.ts:50-63`, `:338`, `:373-374`, `:833-844`), com deploy manual da função; Pergunta 6 registrada como informação. Sem resposta, não fazer | `@sm` `@po` `@data-engineer` `@dev` `@qa`; dono na decisão | B-137 | não estimado | resposta do dono registrada na story; uma story por item respondido; migration ou mudança da função com teste; runbook antes de qualquer aplicação; `lint`, `typecheck` e `test` verdes |
+| B-167 | **[Dono]** Remoção física de `public.exam_result_items` e de `public`/`private.populate_exam_result_items(uuid)` (ADR-005 §4, `docs/architecture/ADR-005-exam-result-items-destino.md:35-44`), só com confirmação escrita do dono (Pergunta 4 da `REL-FIX-107`): conferência somente leitura de que nada chama, `count(*)`, backup lógico fora do Supabase, migration nova com `DROP` e rollback por restauração; guardrails que citam a tabela ou a função (T-06 em `referencias-clinicas.test.ts:301-312`, `sprint0_security_forward_test.sql`, `tenancy_negative_test.sql`, `staging-audit-safety.test.ts:103`, `sql-e-migrations.test.ts:395-420`) mudam por decisão citada, editados e não apagados | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na confirmação e na aplicação | B-137 | não estimado | confirmação escrita do dono; runbook com backup e rollback; pgTAP e guardrails ajustados com a decisão citada; nada aplicado sem confirmação |
+```
+
+## Não conferido (registro do `@po`)
+
+- Execução de qualquer SQL ou pgTAP (sem `supabase`/`pg_prove` aqui): o caso que executa o corpo, a gravação de `resultado_ia` direto no `INSERT` do laudo, o comportamento de RLS com `FORCE` dentro da função (só a evidência indireta de `tenancy_negative_test.sql:109-111`, que grava na tabela como `postgres`), o `supabase db lint` e os advisors sobre o corpo novo.
+- `npm run lint`, `npm run typecheck` e `npm test` (a story do `@po` só muda este arquivo).
+- Corpo da função em produção, valor de `PARSE_LAUDO_INTERPRETATION` em produção, contagens de `exam_result_items` em produção.
+- Stories com migration em andamento fora deste clone (só branches locais e `origin` daqui foram vistas).
+- CodeRabbit (só no WSL do dono).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-137): "hoje" conferido por leitura, desenho, ACs, riscos, perguntas ao dono, decisões do `@po` e texto proposto das linhas B-137, B-166 e B-167 | River (`@sm`) |
+| 2026-12-15 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Decisões D1 a D6 fixadas (D3 e Pergunta 3: opções conservadoras e reversíveis, perguntas do dono não respondidas); lista fechada do pgTAP (d) e caso (g) da função privada; correções da Edge Function (`index.ts:904-905`) e do `CHECK` (`:73-74`); `check:migrations` e sonda de migration nova executados; regra de parada do gate; textos B-137, B-166 e B-167 | Pax (`@po`) |

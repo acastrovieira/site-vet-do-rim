@@ -1,6 +1,6 @@
 # REL-FIX-121 — Legenda da tabela evolutiva da ficha do paciente: o contraste efetivo já passa de 4,5:1 nos dois modos (a conta de 2,63:1 usou a cor errada); fixar texto e cor com teste (só teste)
 
-**Status:** Ready (2026-12-15; reaberta uma vez pelo `@po` depois do gate PASS do `@qa` em `3927918`, para fechar os achados informativos (a) e (b) do gate; o `@dev` aplica o diff fixado em "Reabertura do `@po`" sobre `11c6add`, 1 iteração, e o `@qa` refaz o gate pela regra de parada dessa seção)
+**Status:** InReview (2026-12-15; reaberta uma vez pelo `@po` depois do gate PASS do `@qa` em `3927918`, para fechar os achados informativos (a) e (b) do gate; o `@dev` aplicou o diff fixado em "Reabertura do `@po`" sobre `11c6add`, 1 iteração; falta o `@qa` refazer o gate pela regra de parada dessa seção)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-169** de `docs/plano-conclusao-2026-12.md:219` (linha que começa com `| B-169 |`), aberta pela `REL-FIX-109` (`docs/stories/REL-FIX-109.tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.md`, seção "3. Estilo e contraste" e "Texto proposto para o plano").
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido).
@@ -90,9 +90,9 @@ A premissa da B-169 foi **medida de novo pelo `@po`, com script próprio** (ver 
 - [x] **AC1 (texto).** Dado o componente renderizado com um laudo sintético sem classificação (`laudoSintetico('laudo-sintetico-b169', SEM_EXTRACAO_LOCAL)`), quando o teste procura cada rótulo `Acima da referência`, `Abaixo da referência`, `Subindo`, `Descendo`, `Estável` como texto próprio de um elemento, então cada um aparece em exatamente um elemento e nessa ordem de documento.
 - [x] **AC2 (claro).** Dado o mesmo render, quando o teste resolve a cor de letra de cada rótulo no modo claro (ancestral mais próximo com classe `text-<cor>` sem variante, valor por `theme.textColor` de `web/tests/unit/support/contrast.ts`, que segue `--text-color-*` antes de `--color-*`), então a razão truncada em duas casas sobre `--bg-main` claro é ≥ 4,5:1 (hoje 5,66).
 - [x] **AC3 (escuro).** Idem no escuro, com `dark:text-<cor>` vencendo a classe sem variante no mesmo elemento, sobre `--bg-main` escuro: ≥ 4,5:1 (hoje 5,79).
-- [ ] **AC4 (parada declarada; refeito na reabertura).** Cor por `style`, cor arbitrária (`text-[#…]`, `text-(…)`), opacidade na cor (`/NN`), opacidade no rótulo ou em ancestral dele dentro do componente (`opacity-*` com ou sem variante, `style` com `opacity`), duas cores de letra da mesma variante no mesmo elemento, variante de cor que não seja `dark:`, rótulo sem cor de letra no componente e fundo próprio (`bg-*` ou `style` com `background`) em volta do rótulo fazem o teste falhar com mensagem que pede o par medido; as formas válidas V1 a V5, V8 a V11 passam sem editar o teste (V10 `text-[11px]/4`, V11 `text-[.6875rem]`).
-- [ ] **AC5 (nada mais muda; refeito na reabertura).** `git diff --numstat 11c6add..HEAD -- web` mostra só `27	8	web/tests/unit/lab-evolucao-legenda-contraste.test.ts`; `git diff --numstat c0cd651..HEAD -- web` mostra só `174	0` do mesmo arquivo; o `sha256sum` do arquivo é `a5073c81ae4cc8272cc6e9b537d08697191d4ec0783e0b7130fd6fe3927fd265` (174 linhas). Valor de `11c6add` (histórico): `155	0`, `7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675`.
-- [ ] **AC6 (gate; refeito na reabertura).** Da raiz do worktree: `npm run lint`, `npm run typecheck` verdes; `npm test` com **2758 testes, 2758 pass, 0 fail** (base 2755 + 3; a reabertura não acrescenta teste) e "Piso de cobertura: OK."; `npm run check:migrations` PASS; nenhum teste existente removido nem afrouxado.
+- [x] **AC4 (parada declarada; refeito na reabertura).** Cor por `style`, cor arbitrária (`text-[#…]`, `text-(…)`), opacidade na cor (`/NN`), opacidade no rótulo ou em ancestral dele dentro do componente (`opacity-*` com ou sem variante, `style` com `opacity`), duas cores de letra da mesma variante no mesmo elemento, variante de cor que não seja `dark:`, rótulo sem cor de letra no componente e fundo próprio (`bg-*` ou `style` com `background`) em volta do rótulo fazem o teste falhar com mensagem que pede o par medido; as formas válidas V1 a V5, V8 a V11 passam sem editar o teste (V10 `text-[11px]/4`, V11 `text-[.6875rem]`).
+- [x] **AC5 (nada mais muda; refeito na reabertura).** `git diff --numstat 11c6add..HEAD -- web` mostra só `27	8	web/tests/unit/lab-evolucao-legenda-contraste.test.ts`; `git diff --numstat c0cd651..HEAD -- web` mostra só `174	0` do mesmo arquivo; o `sha256sum` do arquivo é `a5073c81ae4cc8272cc6e9b537d08697191d4ec0783e0b7130fd6fe3927fd265` (174 linhas). Valor de `11c6add` (histórico): `155	0`, `7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675`.
+- [x] **AC6 (gate; refeito na reabertura).** Da raiz do worktree: `npm run lint`, `npm run typecheck` verdes; `npm test` com **2758 testes, 2758 pass, 0 fail** (base 2755 + 3; a reabertura não acrescenta teste) e "Piso de cobertura: OK."; `npm run check:migrations` PASS; nenhum teste existente removido nem afrouxado.
 
 ## Texto exato do teste (fixado pelo `@po`)
 
@@ -500,7 +500,7 @@ Refixado na reabertura do `@po`. Linha **B-169** de fechamento e linha nova **B-
 - [x] `@dev`: criar `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` com o texto exato acima; conferir `sha256sum`; sem tocar `web/src`; gate do AC6.
 - [x] `@qa`: aplicar a regra de parada (sha256, M1 a M15, V1 a V5, V7, V8, V9, AC5, AC6) em cópia fora da árvore.
 - [x] `@po`: reabertura única depois do gate PASS (achados (a) e (b) do gate); diff fixado sobre `11c6add`, 21 mutantes e 9 formas válidas medidos, regra de parada do re-gate, linhas B-169 e B-188 refixadas.
-- [ ] `@dev`: aplicar o diff da seção "Reabertura do `@po`" sobre `11c6add` (sem edição à mão), conferir `sha256sum` `a5073c81…7fd265` e numstat `27	8`; sem tocar `web/src`; gate do AC6; 1 iteração.
+- [x] `@dev`: aplicar o diff da seção "Reabertura do `@po`" sobre `11c6add` (sem edição à mão), conferir `sha256sum` `a5073c81…7fd265` e numstat `27	8`; sem tocar `web/src`; gate do AC6; 1 iteração.
 - [ ] `@qa`: re-gate pela regra de parada da reabertura (sha256, M1 a M21, V1 a V5, V7, V8 a V11, AC5, AC6); achado low vira dado da B-188, sem nova reabertura.
 
 ## Dev Agent Record
@@ -548,6 +548,35 @@ Os 15 mutantes morrem, as 7 formas válidas passam e a V7 para com a mensagem de
 - A razão exata de cada mutante M1 a M8 (a coluna "Motivo" do `@po`): conferi só que falha o teste de contraste do modo esperado com `< 4.5:1`, não o valor impresso.
 - Navegador, axe e `next build`: não rodados (mesmas ressalvas da seção "Não conferido").
 
+### Reabertura (`@dev`, 2026-12-15, 1 iteração, sobre `13216bb`)
+
+- **Diff aplicado sem edição à mão.** Extraído por script (Python) do bloco `diff` da seção "Diff fixado sobre `11c6add`" (linhas 381 a 454 da story antes desta atualização); `cmp` com a cópia do `@po` (`po2-b169/diff-novo.patch`): iguais. Arquivo antes de aplicar: `sha256sum` `7bddfd4c…0a675` (igual ao de `11c6add`). `git apply --check` e `git apply`: exit 0. Depois: `sha256sum` `a5073c81ae4cc8272cc6e9b537d08697191d4ec0783e0b7130fd6fe3927fd265` (igual ao fixado); `wc -l` 174; `git diff --numstat 11c6add -- web`: só `27	8	web/tests/unit/lab-evolucao-legenda-contraste.test.ts`; `git diff --numstat c0cd651 -- web`: só `174	0` do mesmo arquivo. Nenhum arquivo de `web/src` mudou.
+- IDS: ADAPT do teste existente pelo diff fixado; nenhum arquivo novo.
+- **Mutantes (script próprio, `dev2-b169/tools/mutantes.py`, cópia `git archive 13216bb` mais o teste novo, fora da árvore, link próprio para `web/node_modules`).** Cada troca por substituição de texto com contagem conferida; roda só `node --test tests/unit/lab-evolucao-legenda-contraste.test.ts` em `web/` e restaura (conferido byte a byte no fim). Resultado (pass/fail de 3 testes):
+
+| # | Resultado | Mensagem |
+|---|---|---|
+| base | 3/0 | — |
+| M1 a M8 | 2/1 cada | `< 4.5:1`, razões 1.39; 1.86; 2.68; 2.47; 2.47; 2.74; 2.68; 1.86 |
+| M9, M11 | 0/3 | `rótulo "Estável": 0 elementos com esse texto próprio` / `rótulo "Descendo": 0 elementos com esse texto próprio` |
+| M10 | 2/1 | `ordem dos rótulos: 37, 39, 45, 41, 49` |
+| M12 | 1/2 | `fundo próprio em volta da legenda não previsto` |
+| M13 | 1/2 | `cor de letra em forma não prevista: text-[#90A1B9]` |
+| M14 | 1/2 | `opacidade na cor de letra não prevista: text-slate-400/60` |
+| M15 | 1/2 | `cor por style não prevista em <div>` |
+| M16, M17, M18 | 1/2 cada | `opacidade em volta da legenda não prevista` |
+| M19 | 1/2 | `opacidade por style em volta da legenda não prevista` |
+| M20 | 1/2 | `duas cores de letra em <div>: slate-400, white` |
+| M21 | 1/2 | `duas cores de letra em <div>: science-400, white` |
+| V1 a V5, V8 a V11 | 3/0 cada | — |
+| V7 | 1/2 | `sem cor de letra no componente para o modo light` / `dark` |
+| final (restaurado) | 3/0 | — |
+
+  Igual à tabela da reabertura do `@po`: M1 a M21 morrem, V1 a V5 e V8 a V11 passam, V7 para com a mensagem declarada. Na V8 a cor foi posta nos seis `<span className="flex items-center gap-1.5">` do arquivo (inclui o da linha condicional "sem unidade", que não aparece no render do teste).
+- **Gate (raiz do worktree, link temporário de `web/node_modules`, removido antes do commit):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, `tests 2758`, `pass 2758`, `fail 0`, "Piso de cobertura: OK." (base 2755 + 3); `npm run check:migrations` exit 0, "Migration integrity PASS: 46 active file(s)". Nenhum teste existente removido nem afrouxado.
+- Varredura de invisíveis (Cf, Zs fora de U+0020, Zl, Zp, U+0085, CR) nos dois arquivos tocados: nenhum. CodeRabbit: não aplicável neste ambiente (sem WSL).
+- **Não conferido nesta rodada:** navegador, axe e `next build`; que os mutantes M4 a M8 (em `globals.css`) se comportem igual no CSS compilado (o teste lê `globals.css` pelo `support/contrast.ts`, não o CSS compilado); X8 e X10 não foram rodados por mim (declarados como não cobertos, B-188).
+
 ## QA Results
 
 Quinn (`@qa`), 2026-12-15, cabeça `3927918` (base `c0cd651`), iteração 0. **Gate: PASS** (`docs/qa/gates/REL-FIX-121-legenda-da-tabela-evolutiva-contraste-efetivo-ja-passa-fixar-com-teste-so-teste.yml`). Medido em cópia `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/qa-b169/src`), com ferramentas próprias (`qa-b169/tools/compile.mjs`, `contraste.py`, `mutantes.py`).
@@ -572,3 +601,4 @@ Quinn (`@qa`), 2026-12-15, cabeça `3927918` (base `c0cd651`), iteração 0. **G
 | 2026-12-15 | `@dev` (Dex) | Teste criado com o texto exato (sha256 e numstat `155	0` conferidos); 15 mutantes morrem, V1 a V5, V8, V9 passam, V7 para com a mensagem declarada (script próprio, fora da árvore); gate verde (2758/2758, piso OK, migrations PASS); Ready → InReview |
 | 2026-12-15 | `@qa` (Quinn) | Gate PASS pela regra de parada: sha256 conferido, M1 a M15 morrem, V1 a V5, V8, V9 passam, V7 para; 2758/2758 (base 2755), piso OK, lint e typecheck 0, migrations PASS; premissa refeita com script próprio (5,66 / 5,79 / 2,63); achado informativo de opacidade e conflito de cor proposto como B-188; status mantido InReview até o merge |
 | 2026-12-15 | `@po` (Pax) | Reabertura única depois do gate PASS, por decisão do orquestrador: achados (a) e (b) do gate medidos de novo com script próprio (cópia `git archive 468ebf5`; 2,51 / 2,95 / 2,45 / 1,06 conferem); diff fixado sobre `11c6add` (numstat `27	8`, 174 linhas, sha256 `a5073c81…7fd265`): tamanho arbitrário com entrelinha aceito (V10, V11), parada declarada para `opacity-*`/`style` com opacidade no caminho do rótulo (M16 a M19) e para duas cores de letra da mesma variante no mesmo elemento (M20, M21); contagem segue 2758; X8 (`html.dark`) e X10 (cartão na ficha) declarados na B-188; linhas B-169 e B-188 refixadas; AC4 a AC6 refeitos; regra de parada do re-gate; InReview → Ready |
+| 2026-12-15 | `@dev` (Dex) | Reabertura, 1 iteração: diff fixado aplicado por `git apply` sem edição à mão (sha256 `a5073c81…7fd265`, 174 linhas, numstat `27	8` sobre `11c6add` e `174	0` sobre `c0cd651` conferidos); M1 a M21 morrem, V1 a V5 e V8 a V11 passam, V7 para com a mensagem declarada (script próprio, fora da árvore); gate verde (2758/2758, piso OK, lint e typecheck 0, migrations PASS 46); AC4 a AC6 marcados; Ready → InReview |

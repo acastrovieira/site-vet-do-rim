@@ -1,13 +1,14 @@
 # REL-FIX-109 — Tabela evolutiva da ficha do paciente: o valor sem unidade registrada passa a ser marcado na própria célula, em vez de aparecer sob a unidade dos outros exames
 
-**Status:** Draft (2026-12-15)
+**Status:** Ready (2026-12-15, `@po` GO 9/10; era Draft)
 **Tipo:** correção de tela (SDC), com texto novo para o usuário · **Data:** 2026-12-15
 **Origem:** item **B-54** de `docs/plano-conclusao-2026-12.md:114` (linha que começa com `| B-54 |`); origem da pergunta: validação da `LAB-FIX-012` (D1). Reproduzido pelo `@po` em 2026-12-06 (renderização estática, dados sintéticos).
 **Decisão do dono (médico veterinário), escrita por ele em 2026-12-15, literal:** "B-54: quando o valor vier sem unidade, marcar na própria célula, em vez de mostrar sob a unidade dos outros exames." É a única decisão do dono que esta story tem; o resto vira pergunta (abaixo) ou decisão do `@po`.
 **Executor:** `@dev` · **Gate:** `@qa` · **Texto novo:** passa pelo `@ux-design-expert` **antes** da implementação (regra do plano: nenhum texto novo sem ele) · **Estimativa:** 0,25 d (a do plano; palpite, não medido)
 **Dependência:** nenhuma (a linha diz "independente da `LAB-FIX-012`"). A B-134 (conversão para mg/dL) **não resolve** esta linha: valor sem unidade registrada não pode ser convertido, e esta story **não converte nem presume unidade**.
-**Numeração:** `REL-FIX-109` indicada pelo orquestrador. Linha nova do plano só se o `@po` cortar (D1 abaixo): **B-168** (combinado: B-168 em diante).
-**Sem banco, sem migration, sem E2E, sem `.github/`, sem `supabase/`, sem `.aiox-core/`.** Muda um componente (`web/src/components/lab/LabEvolutionTable.tsx`) e ganha um arquivo de teste novo. A exportação, `transform-laudo-data.ts` e `canonical-observation.ts` **não mudam**.
+**Numeração:** `REL-FIX-109` indicada pelo orquestrador. Linhas novas do plano propostas pelo `@po`: **B-168** (respostas do dono às perguntas 1 e 2, se chegarem depois do merge e forem diferentes do que esta story faz) e **B-169** (contraste da legenda de hoje, achado do `@ux-design-expert`, fora de escopo). Texto em "Texto proposto para o plano".
+**Forma final para o `@dev`:** está **só** em "Decisões do `@po`" → "Forma final (fixada pelo `@po`)". Ela prevalece sobre o rascunho do "Desenho" e sobre a forma de referência de "Texto e forma".
+**Sem banco, sem migration, sem E2E, sem `.github/`, sem `supabase/`, sem `.aiox-core/`.** Muda um componente (`web/src/components/lab/LabEvolutionTable.tsx`: a célula do valor em `CategorySection`, uma linha condicional na legenda de `LabEvolutionTable` e uma função de critério no mesmo arquivo) e ganha um arquivo de teste novo. A exportação, `transform-laudo-data.ts` e `canonical-observation.ts` **não mudam**.
 **Como foi conferido:** leitura (arquivo:linha) mais **execução em cópia** `git archive HEAD` fora da árvore (`.../scratchpad/sm-b54/cp`, `web/node_modules` por link só na cópia): uma sonda de renderização reproduziu o problema e um protótipo descartável do desenho passou nos 46 testes do arquivo `lab-evolucao-items-nao-lista.test.ts`. O worktree (`wt-b54`) não recebeu protótipo nem link.
 
 ## Problema
@@ -63,12 +64,14 @@ Ou seja: coluna "Unidade" = `mg/dL`, 2,1 e 177 lado a lado, **sem nenhuma marca 
 |---|---|
 | Na célula do valor (`:339`), um valor **não nulo** cuja `unit` está ausente, nula ou vazia, numa linha em que **pelo menos um outro** valor tem unidade (D1), ganha a marca "sem unidade" visível e o texto para leitor de tela | Linha em que todos os valores com unidade têm a mesma unidade e nenhum está sem unidade: HTML **idêntico** ao de hoje (AC2) |
 | Um teste novo, arquivo novo | A coluna "Unidade" (`:262-276`, `:299-302`) e o texto de `unitLabel` (1 unidade, `varia`, `—`): sem mudança |
-| (Opcional, D3) nada além do acima | A tendência (`:277-279`; `observationsHaveComparableUnits`, `detectTrend`): sem mudança; sem unidade em algum valor, continua sem setinha |
+| Legenda (`:187-208`): uma linha nova ao fim, **só** quando alguma célula da tabela recebe a marca (decisão da legenda do `@po`); tabela sem o caso sai com HTML idêntico ao de hoje, inteira | A tendência (`:277-279`; `observationsHaveComparableUnits`, `detectTrend`): sem mudança; sem unidade em algum valor, continua sem setinha |
 | | Exportação (`export-csv.ts`, `export-xlsx.ts`, `export-format.ts`, rota `api/lab/export`): sem alteração (AC3) |
 | | `transform-laudo-data.ts` e `canonical-observation.ts`: sem alteração; nenhuma conversão, nenhuma unidade presumida, nenhum valor clínico |
 | | Marca de fora da faixa (bolinha e "Acima/Abaixo da referência: "), classes de cor, `aria-expanded`, `especie`, ordenação e filtro `isLaudoInEvolution` |
 
 ## Desenho (proposta do `@sm`; "Decisões abertas para o `@po`" prevalecem)
+
+> **Superado em parte:** a regra e a forma finais estão em "Decisões do `@po`" → "Forma final (fixada pelo `@po`)". O texto abaixo fica como histórico do raciocínio.
 
 **Regra.** Em `CategorySection`, dentro do `row.values.map` (`:310`), calcular por célula:
 
@@ -87,13 +90,13 @@ Texto proposto (rascunho): visível **"sem unidade"**; para leitor de tela, a c�
 
 ## Critérios de Aceitação
 
-1. **AC1 (teste que falha antes e passa depois; valor sem unidade ao lado de outro com unidade).** Teste novo em `web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts` (nome proposto), com `carregarTsx`/`renderizar` e dados sintéticos: dois laudos concluídos, creatinina 2,1 com `unidades: { creatinina: 'mg/dL' }` e creatinina 177 sem `unidades`. Afirma, no HTML da linha da creatinina, que (a) a célula do 177 **contém** o texto visível da marca e o texto para leitor de tela (os do `@ux-design-expert`), (b) a célula do 2,1 **não** contém a marca, (c) a coluna "Unidade" continua mostrando `mg/dL`. **Falha antes da mudança e passa depois** (conferido em cópia, `git archive` fora da árvore: com o componente de `ae9b8ed` o teste cai em (a)).
-2. **AC2 (linha com unidades iguais, sem mudança).** Teste novo no mesmo arquivo: dois laudos com `mg/dL` e valores 2,1 e 1,8 (sintéticos); o HTML da linha **não** contém a marca; e uma comparação de igualdade do HTML da linha com a forma de hoje (esperado literal escrito à mão, não gerado pelo componente). Mais um caso: unidades diferentes entre si, todas registradas (`mg/dL` e `µmol/L`): coluna `varia`, nenhuma marca.
-3. **AC3 (exportação sem alteração).** Nenhum arquivo de exportação aparece no `git diff` (`export-csv.ts`, `export-xlsx.ts`, `export-format.ts`, `app/api/lab/export/**`), e os testes de exportação existentes passam sem edição. O teste novo inclui o caso sintético com `LINHA_CSV_SEM_UNIDADES` (`support/laudo-items-nao-lista.ts:99`) apenas como controle de leitura, sem editar o suporte.
-4. **AC4 (tendência como está).** Teste novo: na linha do AC1 a tendência continua sem ícone (`insuficiente`); numa linha com unidades iguais e dois valores, o ícone e o texto "Subindo"/"Descendo"/"Estável" continuam iguais aos de hoje.
-5. **AC5 (valor nulo e linha sem nenhuma unidade).** Teste novo: valor nulo (célula "—") não recebe a marca; linha em que nenhum valor tem unidade (coluna "—") **não** recebe marca nas células (D1; se o `@po` decidir o contrário, o AC muda junto).
-6. **AC6 (as três formas de "sem unidade").** Teste novo cobre `unit` ausente, `null` e `''` (como o código do filtro `:264`); mesmo resultado nas três. Unidade em branco só com espaços: conforme D2.
-7. **AC7 (acessibilidade).** A marca tem texto **visível** e texto para leitor de tela (`sr-only`); a informação não depende de cor nem de símbolo; o teste afirma o texto, não a classe de cor. Os textos exatos vêm do `@ux-design-expert` (tarefa 1).
+1. **AC1 (teste que falha antes e passa depois; valor sem unidade ao lado de outro com unidade).** Teste novo em `web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts`, com `carregarTsx`/`renderizar` e dados sintéticos: dois laudos concluídos, creatinina 2,1 com `unidades: { creatinina: 'mg/dL' }` e creatinina 177 sem `unidades` (outra data). Afirma, na linha da creatinina e pelo texto das células sem as tags: (a) a célula do 177 tem o texto exato `177 sem unidade registrada neste exame`; (b) a célula do 2,1 tem o texto exato `2,1`; (c) a coluna "Unidade" continua `mg/dL`; (d) a legenda tem, uma vez, o texto exato `Unidade não registrada neste exame; a coluna Unidade não vale para este valor`. **Falha antes da mudança e passa depois** (o `@po` conferiu em cópia: com o componente de `ae9b8ed` cai em (a) e (d)).
+2. **AC2 (linha com unidades iguais, sem mudança).** Mesmo arquivo: dois laudos com `mg/dL` e valores 2,1 e 1,8 (sintéticos): o HTML **inteiro** não contém `sem unidade` nem a linha nova da legenda, e o HTML da linha da creatinina é igual a um esperado literal escrito à mão (não gerado pelo componente). Mais um caso: unidades diferentes entre si, todas registradas (`mg/dL` e `µmol/L`): coluna `varia`, nenhuma marca, nenhuma linha nova na legenda.
+3. **AC3 (exportação sem alteração).** Nenhum arquivo de exportação aparece no `git diff` (`export-csv.ts`, `export-xlsx.ts`, `export-format.ts`, `app/api/lab/export/**`), e os testes de exportação existentes passam sem edição. Também fora do `git diff`: `transform-laudo-data.ts`, `canonical-observation.ts` e `web/tests/unit/support/**`.
+4. **AC4 (tendência como está).** Teste novo: na linha do AC1 a célula da tendência fica vazia (`insuficiente`); na linha com unidades iguais (2,1 e 1,8) o ícone e o texto `Descendo` continuam (medido pelo `@po` em cópia: hoje é `Descendo`).
+5. **AC5 (valor nulo e linha sem nenhuma unidade; D1).** Teste novo: (a) três laudos, creatinina 2,1 `mg/dL`, **sem** creatinina, 1,9 `mg/dL`: a célula "—" não recebe a marca e a legenda não ganha a linha nova; (b) linha em que nenhum valor tem unidade (2,1 e 1,8, sem `unidades`; coluna "—"): nenhuma célula recebe a marca e a legenda não ganha a linha nova.
+6. **AC6 (as três formas de "sem unidade").** Teste novo, mesmo resultado do AC1 (a) nas três: `unit` ausente (laudo sem `unidades`); `unit` `null` e `unit` `''` pela evidência local (`extracao_local: { reviewed: true, items: [{ parametro: 'creatinina', valor: 177, unidade: null, ref_min: null, ref_max: null }] }` e o mesmo com `unidade: ''`). Atenção: `unidades: { creatinina: null }` ou `''` **não** serve para isso, porque `transform-laudo-data.ts:353-355` descarta unidade falsa e o ponto chega sem `unit` (medido pelo `@po`). Unidade só com espaços: limite declarado na D2 (coluna mostra `varia`, sem marca; medido), com um teste que fixa esse comportamento.
+7. **AC7 (acessibilidade e combinação).** A marca tem texto **visível** (`sem unidade`) e texto só para leitor de tela (` registrada neste exame`, em `sr-only`), com um espaço de texto entre o número e a marca; a amostra da legenda é `aria-hidden`. Os testes afirmam texto, não classe de cor. Combinação acima da referência + sem unidade (montável com dados sintéticos: item da evidência local com `observation` na forma de `OBSERVACAO_ACIMA`, `lab-evolucao-items-nao-lista.test.ts:48-52`, mas `printedUnit: null` e `unidade: null`; medido pelo `@po` em cópia): o texto da célula é exatamente `Acima da referência: 2,1 sem unidade registrada neste exame` (ou com o valor sintético usado), com a linha vizinha tendo unidade.
 8. **AC8 (nada removido, pulado nem afrouxado).** Nenhum teste existente editado, pulado ou afrouxado; guardrails de `ui-e-textos.test.ts:390-407` e demais seguem verdes sem edição.
 9. **AC9 (sem PII, sem invisíveis, sem valor clínico).** Só dados sintéticos; sem caractere Cf, Zs fora de U+0020 nem CR nos arquivos tocados; nenhum valor clínico, unidade ou fator de conversão escrito na story ou no código além dos já presentes no suporte de teste (`mg/dL`, `2,1`).
 10. **AC10 (gate de saída).** Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (base + testes novos; "Piso de cobertura: OK.") e `npm run check:migrations` verdes; `git status --porcelain` limpo.
@@ -102,23 +105,29 @@ Texto proposto (rascunho): visível **"sem unidade"**; para leitor de tela, a c�
 
 | # | Mutante (em cópia fora da árvore) | Resultado esperado |
 |---|---|---|
-| M1 | Marca sempre ligada (`semUnidade = true`) | AC2 cai (marca em linha com unidades iguais) |
-| M2 | Marca nunca ligada (componente de hoje) | AC1 cai |
-| M3 | Marca em valor nulo (tirar `v.value !== null`) | AC5 cai |
-| M4 | Marca na célula errada (a do outro laudo) | AC1 (b) cai |
+| M1 | `marcaSemUnidade` devolve sempre `true` | AC1, AC2, AC5 caem |
+| M2 | Componente de hoje (marca e legenda nunca ligadas) | AC1 (a) e (d), AC6 caem |
+| M3 | Tirar `value.value !== null` | AC5 (a) cai |
+| M4 | Marca na célula errada (`Boolean(v.unit) && row.values.some(...)`: marca a célula que tem unidade) | AC1 (a)/(b) e AC6 caem |
 | M5 | Marca só em `unit === undefined` (esquece `null` e `''`) | AC6 cai |
-| M6 | Texto só na classe de cor, sem texto visível ou sem `sr-only` | AC7 cai |
-| M7 | Tirar `laboratoryUnits.size > 0` | AC5 cai (se D1 = só com unidade nos outros) |
-| M8 | Marcar também a coluna "Unidade" com `varia` quando falta unidade | AC1 (c) cai |
+| M6 | Tirar o `sr-only` (texto só visível) | AC1 (a), AC6 e AC7 caem |
+| M7 | Tirar `row.values.some((outro) => outro.unit)` (marca também na linha sem nenhuma unidade) | AC5 (b) cai |
+| M8 | Coluna "Unidade" deixa de mostrar a unidade quando falta unidade em algum valor (`laboratoryUnits.size === 1 && !row.values.some(...)`) | AC1 (c) cai |
+| M9 | Legenda nova sempre visível (`true &&`) | AC2 e AC5 caem |
+| M10 | Legenda nova nunca visível (`false &&`) | AC1 (d) cai |
+| M11 | Legenda com critério próprio, sem "algum outro valor tem unidade" | AC5 (b) cai |
+| M12 | Tirar o `{' '}` entre o número e a marca | AC1 (a) e AC6 caem |
+
+Os 12 foram rodados pelo `@po` em cópia `git archive` (`.../scratchpad/po-b54/cp`), contra um esboço descartável dos AC1, AC2, AC5 e AC6 e o protótipo da "Forma final": **12/12 mortos** (M8 só morreu depois de escrito como acima; a forma "`|| ...` na condição de `varia`" é mutante equivalente, porque o ramo `size === 1` vem antes). O `@dev` e o `@qa` repetem com os testes reais.
 
 ## Tarefas (ordem TDD)
 
 - [x] **`@ux-design-expert`:** fixar o texto visível, o texto para leitor de tela, a cor e o contraste (claro e escuro), a ordem de leitura com "Acima/Abaixo da referência: " e se a legenda ganha uma linha. **Sem isso, o `@dev` não começa.** Registrar na story, em "Textos fixados pelo `@ux-design-expert`".
-- [ ] `@po` valida e decide D1 a D5; o dono responde a "Perguntas ao dono" (só as que o `@po` não puder fechar).
+- [x] `@po` valida e decide D1 a D5 e a legenda (2026-12-15, GO 9/10); as duas perguntas ao dono continuam abertas, com regra de parada (ver "Decisões do `@po`").
 - [ ] `@dev`: ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story; conferir a base (`npm test`, contagem).
 - [ ] Vermelho: escrever `lab-evolucao-valor-sem-unidade.test.ts` (AC1 a AC7) e ver AC1, AC5-marca e AC6 caírem contra o componente de hoje.
-- [ ] Verde: mudar `LabEvolutionTable.tsx` só em `CategorySection`, como no desenho.
-- [ ] Mutantes M1 a M8, cada um sozinho em cópia `git archive`; registrar `falhou/total`.
+- [ ] Verde: mudar `LabEvolutionTable.tsx` exatamente como em "Forma final (fixada pelo `@po`)" (célula em `CategorySection`, função `marcaSemUnidade` e linha condicional da legenda).
+- [ ] Mutantes M1 a M12, cada um sozinho em cópia `git archive`; registrar `falhou/total`.
 - [ ] Rodar o gate da raiz (AC10); conferir `git diff --stat`: componente, teste novo e a story.
 - [ ] Marcar as caixas, File List real, Dev Agent Record e Change Log.
 
@@ -163,7 +172,7 @@ Migrations intocadas; tenancy e service role fora do alcance; nenhum valor clín
 
 | Arquivo | Mudança |
 |---|---|
-| `web/src/components/lab/LabEvolutionTable.tsx` | marca na célula do valor sem unidade (só em `CategorySection`, depois de `:339`); eventual linha na legenda (`:187-208`), se o `@ux-design-expert` pedir |
+| `web/src/components/lab/LabEvolutionTable.tsx` | função `marcaSemUnidade` (nível de módulo); marca na célula do valor (`CategorySection`, depois de `:339`); linha condicional na legenda (`:187-208`) |
 | `web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts` | novo: AC1 a AC7 |
 | `docs/stories/REL-FIX-109.tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
@@ -184,6 +193,8 @@ Nenhum arquivo de exportação, `transform-laudo-data.ts`, `canonical-observatio
 Fixados em 2026-12-15: ver a seção seguinte, "Texto e forma (`@ux-design-expert`)". Ela prevalece sobre o rascunho do "Desenho".
 
 ## Texto e forma (`@ux-design-expert`)
+
+> A forma a implementar é a de "Decisões do `@po`" → "Forma final (fixada pelo `@po`)"; esta seção fica como fundamento do texto, da cor e do contraste.
 
 Uma (`@ux-design-expert`), 2026-12-15, sobre `d00f1af`. Só a forma e o texto da marca; regra de quando marcar (`semUnidade`, D1, D2) continua a do "Desenho" e do `@po`. Nenhuma unidade é afirmada ou sugerida para o valor; nenhum termo clínico novo; nenhuma instrução clínica.
 
@@ -269,18 +280,24 @@ Número primeiro na tela; embaixo, `sem unidade` em âmbar. Leitor de tela: `[Ac
 
 ## Texto proposto para o plano
 
-O `@sm` não edita o plano. Cada linha abaixo é **uma linha física, 6 colunas, 7 barras** (conferido por script), para o orquestrador colar.
+O `@sm` e o `@po` não editam o plano. Cada linha abaixo é **uma linha física, 6 colunas, 7 barras** (conferido por script do `@po`), para o orquestrador colar. Versão do `@po` (substitui a do `@sm`).
 
-**B-54 (substitui a linha inteira; o texto anterior da coluna "Tarefa" fica dentro dela):**
-
-```
-| B-54 | **Decisão do dono em 2026-12-15: marcar o valor sem unidade na própria célula, em vez de mostrá-lo sob a unidade dos outros exames** (story `REL-FIX-109`, Draft; o texto da marca passa pelo `@ux-design-expert` antes do código; o `@po` valida D1 a D5 e o dono responde às duas perguntas da story). **Implementada pela REL-FIX-109 (PR {PR}, merge {merge}, CI {CI}).** Texto anterior da linha: Tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx:262-276`): a coluna "Unidade" é uma por linha e é montada só com os valores que têm unidade própria; um valor **sem unidade registrada** (laudo concluído sem `unidades` e sem evidência local, e, depois da `LAB-FIX-012`, laudo com `extracao_local` ilegível) aparece na mesma linha **sob a unidade dos outros exames**. Reproduzido pelo `@po` em 2026-12-06 por renderização estática com dados sintéticos: creatinina 2,1 mg/dL num exame e 177 sem unidade noutro → a coluna mostra "mg/dL" para a linha; a tendência some (correto), a unidade não. A leitura local grava o número como impresso, sem conversão (aceita µmol/L). A exportação não tem o problema (unidade por linha do CSV). Precedente: `ITER-001`, item 7 (o PDF da planilha gratuita não afirma unidade única quando ela varia). Pergunta ao dono: deixar como está, mostrar "varia" ou "—" na coluna quando algum valor da linha não tem unidade, ou marcar na própria célula o valor sem unidade (origem: validação da `LAB-FIX-012`, D1). D11 da `ITER-001` (2026-12-13): "CONVERSÃO DE µmol/L em mg/dL ANTES DE COLOCAR NA TABELA E FAZER AS ANALISES", implementada na B-134; ela não resolve esta linha, porque valor sem unidade registrada não pode ser convertido. | Dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | — (independente da `LAB-FIX-012`) | 0,25 d | Decisão do dono registrada por escrito; se a tela mudar, teste que falha antes e passa depois com um valor sem unidade ao lado de outro com unidade, e linha com todas as unidades iguais sem mudança; exportação sem alteração; `lint`, `typecheck` e `test` verdes |
-```
-
-**B-168 (linha nova, condicional: só se o `@po` cortar a D1; se não cortar, nenhuma linha nova):**
+**B-54 (substitui a linha inteira, `docs/plano-conclusao-2026-12.md:114`; o texto anterior da coluna "Tarefa" fica dentro dela):**
 
 ```
-| B-168 | Tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx`), continuação da B-54 (`REL-FIX-109`): a marca "sem unidade" também na célula do valor quando **nenhum** valor da linha tem unidade (a coluna "Unidade" mostra "—"). Só existe se o `@po` cortar a D1 da `REL-FIX-109`; depende da resposta do dono à pergunta 1 dela (hoje sem decisão). Baixa prioridade | Dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | B-54 (REL-FIX-109) | 0,1 d (palpite, não medido) | resposta do dono registrada por escrito; teste que falha antes e passa depois com linha sem nenhuma unidade; texto do `@ux-design-expert`; `lint`, `typecheck` e `test` verdes |
+| B-54 | **Decisão do dono em 2026-12-15: marcar o valor sem unidade na própria célula, em vez de mostrá-lo sob a unidade dos outros exames** (story `REL-FIX-109`, Ready, GO 9/10 do `@po`: texto visível `sem unidade` embaixo do número, ` registrada neste exame` para leitor de tela, linha na legenda só quando alguma célula tem a marca; marca só quando algum outro valor da linha tem unidade, a opção mais conservadora enquanto as perguntas 1 e 2 da story ao dono seguem sem resposta, com regra de parada; resposta diferente depois do merge vai para a B-168). **Implementada pela REL-FIX-109 (PR {PR}, merge {merge}, CI {CI}).** Texto anterior da linha: Tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx:262-276`): a coluna "Unidade" é uma por linha e é montada só com os valores que têm unidade própria; um valor **sem unidade registrada** (laudo concluído sem `unidades` e sem evidência local, e, depois da `LAB-FIX-012`, laudo com `extracao_local` ilegível) aparece na mesma linha **sob a unidade dos outros exames**. Reproduzido pelo `@po` em 2026-12-06 por renderização estática com dados sintéticos: creatinina 2,1 mg/dL num exame e 177 sem unidade noutro → a coluna mostra "mg/dL" para a linha; a tendência some (correto), a unidade não. A leitura local grava o número como impresso, sem conversão (aceita µmol/L). A exportação não tem o problema (unidade por linha do CSV). Precedente: `ITER-001`, item 7 (o PDF da planilha gratuita não afirma unidade única quando ela varia). Pergunta ao dono: deixar como está, mostrar "varia" ou "—" na coluna quando algum valor da linha não tem unidade, ou marcar na própria célula o valor sem unidade (origem: validação da `LAB-FIX-012`, D1). D11 da `ITER-001` (2026-12-13): "CONVERSÃO DE µmol/L em mg/dL ANTES DE COLOCAR NA TABELA E FAZER AS ANALISES", implementada na B-134; ela não resolve esta linha, porque valor sem unidade registrada não pode ser convertido. | Dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | — (independente da `LAB-FIX-012`) | 0,25 d | Decisão do dono registrada por escrito; teste que falha antes e passa depois com um valor sem unidade ao lado de outro com unidade; tabela com todas as unidades iguais com HTML idêntico ao de antes; exportação e tendência sem alteração; `lint`, `typecheck` e `test` verdes |
+```
+
+**B-168 (linha nova):**
+
+```
+| B-168 | Tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx`), continuação da B-54 (`REL-FIX-109`), **parada até o dono responder** e só se a resposta chegar depois do merge e for diferente do que a story faz: pergunta 1 (marcar também o valor da linha em que nenhum exame tem unidade, coluna "—": tirar a condição "algum outro valor tem unidade" de `marcaSemUnidade`, que vale para a célula e para a legenda) e pergunta 2 (redação "sem unidade" × "unidade não registrada" no texto visível; passa de novo pelo `@ux-design-expert`, que estimou duas linhas no celular). Baixa prioridade | Dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,1 d (palpite, não medido) | resposta do dono registrada por escrito; teste que falha antes e passa depois com o caso respondido; `lint`, `typecheck` e `test` verdes |
+```
+
+**B-169 (linha nova, achado do `@ux-design-expert` fora de escopo):**
+
+```
+| B-169 | Contraste da legenda da tabela evolutiva da ficha do paciente (`web/src/components/lab/LabEvolutionTable.tsx:187`, `text-[11px] text-slate-400`): 2,63:1 sobre branco pela conta do `@ux-design-expert` na `REL-FIX-109` (refeita pelo `@po` com o mesmo script), abaixo de 4,5:1 (AA, texto pequeno); o texto da linha nova da legenda da B-54 herda essa cor. Fundo real da página e modo escuro (`dark:text-science-400`) não medidos. Comportamento anterior à B-54, fora do escopo da `REL-FIX-109` | `@ux-design-expert` (cor), `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada; mesmo trecho do arquivo) | 0,1 d (palpite, não medido) | contraste medido no fundo real da página, claro e escuro, de pelo menos 4,5:1; teste que fixa o texto e a cor; `lint`, `typecheck` e `test` verdes |
 ```
 
 ## Validação do `@sm` (`story-draft-checklist`)
@@ -303,7 +320,126 @@ O `@sm` não edita o plano. Cada linha abaixo é **uma linha física, 6 colunas,
 
 ## Decisões do `@po`
 
-(A preencher na validação.)
+Pax (`@po`), 2026-12-15, sobre `3ce90e9` (base `ae9b8ed`). Conferido por leitura e por execução em cópia `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/po-b54/cp`, `web/node_modules` por link só na cópia); o worktree não recebeu protótipo nem link.
+
+### O que o `@po` conferiu por execução (não por autoridade)
+
+- **"Hoje" do `@sm`:** `LabEvolutionTable.tsx:262-276` (conjunto de unidades e `unitLabel`), `:299-302` (célula da unidade fora do `row.values.map`), `:310-341` (célula do valor sem nada sobre unidade): conferidos na leitura. Reprodução renderizada (classes omitidas), dois laudos sintéticos, 2,1 com `mg/dL` e 177 sem `unidades`: `<tr><td>Creatinina</td><td>mg/dL</td><td>—</td><td>2,1</td><td>177</td><td></td></tr>`, igual à do `@sm`.
+- **Nenhum teste de hoje renderiza a coluna "Unidade":** só `lab-evolucao-items-nao-lista.test.ts` importa o componente para renderizar (`grep` por `LabEvolutionTable` em `web/tests`: esse arquivo e quatro guardrails que leem o fonte como texto); os renders dele usam **um** laudo por vez, e afirmam só `Creatinina`, a data e `Acima da referência` (`:146-165`). Os guardrails (`ui-e-textos.test.ts:389-396`, `rotas-e-autorizacao.test.ts:594-602`, `especie-paciente.test.ts:442-449`) procuram trechos que o protótipo mantém.
+- **Suíte com o protótipo da "Forma final" (abaixo):** `npm test` na cópia, base `ae9b8ed` = **2718** testes, 2718 pass, "Piso de cobertura: OK."; com o protótipo = **2718**, 2718 pass, "Piso de cobertura: OK."; `npm run lint` e `npm run typecheck` da raiz da cópia saem 0 (o erro de `tsc` relatado pelo `@sm` não aparece pelo script do projeto).
+- **HTML idêntico:** renderizei a tabela inteira com o componente de `ae9b8ed` e com o protótipo, mesmos dados. **HTML inteiro igual** nos casos: unidades iguais (2,1 e 1,8 `mg/dL`), unidades diferentes (`mg/dL` e `µmol/L`, coluna `varia`), nenhuma unidade (coluna `—`), valor nulo entre dois `mg/dL`, unidade só com espaços (coluna `varia`). **Muda só** (célula do valor e linha da legenda) nos casos: sem `unidades`; `unidades` com `null`/`''` (chegam sem `unit`); evidência local com `unidade: null` ou `''`; acima da referência sem unidade.
+- **Tendência, exportação, `transform-laudo-data.ts`, `canonical-observation.ts`:** o protótipo não toca nesses arquivos nem no cálculo de `trend` (`:277-279`); na linha de unidades iguais a tendência segue `Descendo`, na do AC1 segue vazia.
+- **Combinação acima + sem unidade:** montável no componente com dados sintéticos (item da evidência local com `observation` de status `above` e `printedUnit: null`); texto da célula: `Acima da referência: 177 sem unidade registrada neste exame`. Se o fluxo real de leitura produz esse caso: não conferido.
+- **Contraste:** reexecutei o script do `@ux-design-expert` (`.../scratchpad/ux-b54/contrast.js` sobre `web/node_modules/tailwindcss/theme.css`): mesmos números da tabela da seção "Texto e forma" (mínimo 6,61:1 claro, 8,87:1 escuro para a marca); `slate-400` sobre branco 2,63:1.
+
+### D1 a D5 e a legenda
+
+| # | Decisão do `@po` | Motivo |
+|---|---|---|
+| D1 | **Marca só quando algum outro valor da linha tem unidade** (proposta do `@sm`). Linha sem nenhuma unidade fica como hoje (coluna `—`, sem marca). | É o caso que a decisão do dono descreve ("em vez de mostrar sob a unidade dos outros exames"); na linha sem nenhuma unidade não há "unidade dos outros" e a coluna já diz `—`. É a opção **mais conservadora** (muda a tela só onde ela engana hoje) e **reversível** (tirar uma condição de `marcaSemUnidade`). A pergunta 1 ao dono **continua aberta**; ver "Regra de parada". |
+| D2 | **Critério `!value.unit`, igual ao da coluna; unidade só com espaços não é marcada.** | Mantém marca e coluna concordando sem mexer na coluna. Medido: com `mg/dL` e `'  '` na mesma linha a coluna já mostra `varia`, então o valor não aparece sob uma unidade única; não há engano a corrigir. Se a leitura grava texto em branco: não conferido. Fixado por teste (AC6). |
+| D3 | **A coluna "Unidade" não muda** (nada de `varia` ou `—` por falta de unidade). | O dono escolheu a célula, não a coluna; mexer na coluna é outra decisão. M8 garante. |
+| D4 | **Entra a linha na legenda**, com o texto do `@ux-design-expert`. | O texto visível curto (`sem unidade`, a mesma expressão do dono) pode ser lido como "grandeza sem unidade"; a legenda dá o sentido "não registrada" a quem enxerga, como o `sr-only` dá a quem usa leitor de tela. |
+| Legenda | **Só quando alguma célula da tabela recebe a marca** (a `[AUTO-DECISION]` do `@ux-design-expert`), **não** sempre visível. | Menor corte **para o usuário**: toda tabela sem o caso sai com HTML idêntico ao de hoje, inteira (medido); a linha sempre visível mudaria todas as fichas de todos os pacientes. O custo é tocar fora de `CategorySection`, no mesmo arquivo: uma função `marcaSemUnidade` de nível de módulo, usada pela célula e pela legenda (um critério só; M11 garante). A legenda depende dos dados, não do estado de recolher a categoria: com a categoria recolhida a linha continua (estável, não pisca). |
+| D5 | **Arquivo de teste novo** `web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts`. | Não mexe em teste existente (AC8); assunto diferente da `LAB-FIX-012`. Pode importar `laudoSintetico` e `carregarTsx`/`renderizar` dos suportes, sem editá-los. |
+
+Fora de escopo, por decisão do `@po`: o contraste da legenda de hoje (`text-slate-400`, `:187`, 2,63:1 sobre branco) vira a linha nova **B-169**; não entra aqui. Consequência declarada: o texto explicativo da linha nova da legenda **herda** essa cor (só a amostra `sem unidade` tem cor própria, âmbar); a B-169 corrige a legenda inteira de uma vez.
+
+### Forma final (fixada pelo `@po`)
+
+Único lugar com texto e classes finais. Prevalece sobre o "Desenho" e sobre a forma de referência de "Texto e forma". O `@dev` copia; qualquer diferença de texto ou classe volta ao `@po`.
+
+1. Função de nível de módulo, antes de `LabEvolutionTable` (comentário curto citando B-54/REL-FIX-109):
+
+```tsx
+function marcaSemUnidade(
+  row: EvolutionDataPoint,
+  value: EvolutionDataPoint['values'][number],
+): boolean {
+  return value.value !== null && !value.unit && row.values.some((outro) => outro.unit)
+}
+```
+
+2. Em `LabEvolutionTable`, depois de `validLaudos`:
+
+```tsx
+const temValorSemUnidade = groups.some(({ rows }) =>
+  rows.some((row) => row.values.some((value) => marcaSemUnidade(row, value))),
+)
+```
+
+3. Legenda, último item, depois de "Estável":
+
+```tsx
+{temValorSemUnidade && (
+  <span className="flex items-center gap-1.5">
+    <span className="text-[10px] font-medium text-amber-800 dark:text-amber-300" aria-hidden>
+      sem unidade
+    </span>
+    Unidade não registrada neste exame; a coluna Unidade não vale para este valor
+  </span>
+)}
+```
+
+4. Em `CategorySection`, no `row.values.map`, `const semUnidade = marcaSemUnidade(row, v)` junto de `isAbnormal`, e depois de `{formatLabValue(v.value)}`:
+
+```tsx
+{semUnidade && (
+  <>
+    {' '}
+    <span className="mt-0.5 block whitespace-nowrap text-[10px] font-medium leading-tight text-amber-800 dark:text-amber-300">
+      sem unidade<span className="sr-only"> registrada neste exame</span>
+    </span>
+  </>
+)}
+```
+
+Textos exatos: visível `sem unidade`; leitor de tela ` registrada neste exame` (com o espaço inicial); legenda `Unidade não registrada neste exame; a coluna Unidade não vale para este valor`. Nada mais muda no arquivo: `laboratoryUnits`, `unitLabel`, `trend`, classes da célula, marca de acima/abaixo e o resto da legenda ficam como em `ae9b8ed`. Esse protótipo, letra por letra, é o que passou na suíte (2718/2718), no `lint` e no `typecheck` da cópia.
+
+### Regra de parada: perguntas ao dono ainda sem resposta
+
+Esta story segue, por extenso, a opção mais conservadora e reversível para as duas perguntas abertas: (1) marcar **só** onde o valor aparece ao lado de outros com unidade; (2) texto visível `sem unidade` (a expressão do próprio dono), com "não registrada" no leitor de tela e na legenda. Nenhuma das duas é resposta do dono.
+
+- **Se o dono responder antes do merge e igual ao que a story faz:** registrar a resposta literal no Change Log; nada muda.
+- **Se o dono responder antes do merge e diferente:** **parar** (nada de merge); a story volta ao `@po`, que ajusta AC e "Forma final"; depois `@dev` e novo gate do `@qa`. Pergunta 1 = "marcar também": tirar `&& row.values.some((outro) => outro.unit)` de `marcaSemUnidade`, inverter o AC5 (b), e M7/M11 passam a mutante "repor a condição". Pergunta 2 = "unidade não registrada" visível: o texto passa pelo `@ux-design-expert` de novo (vai a duas linhas no celular, pela conta dele). Essa volta **não conta** como iteração do `@qa`.
+- **Se o dono responder depois do merge e diferente:** vira a linha **B-168**, sem reabrir esta story.
+
+### Regra de parada para o gate do `@qa`
+
+O `@qa` confere, por execução:
+
+1. Gate da raiz no worktree: `npm run lint`, `npm run typecheck`, `npm test` (total = **2718 + N**, sendo 2718 a base medida em `ae9b8ed` e N os testes do arquivo novo; "Piso de cobertura: OK."), `npm run check:migrations`; `git status --porcelain` limpo.
+2. `git diff --stat ae9b8ed..HEAD`: só o componente, o teste novo e a story; nenhum teste existente, suporte, exportação, `transform-laudo-data.ts` ou `canonical-observation.ts`.
+3. O componente bate com a "Forma final" (textos e classes iguais, nada mais alterado).
+4. M1 a M12, cada um sozinho em cópia `git archive`: **12/12 mortos** com os testes reais (M8 na forma da tabela; mutante equivalente declarado não conta).
+5. **HTML idêntico** da tabela inteira, componente de `ae9b8ed` × novo, mesmos dados sintéticos, nos cinco casos sem marca listados acima (unidades iguais, `varia`, nenhuma unidade, valor nulo, só espaços), por script em cópia; e diferença **só** na célula e na legenda nos casos com marca.
+6. AC1 vermelho contra o componente de `ae9b8ed` (registro do `@dev` ou refeito em cópia); textos exatos; varredura de invisíveis; sem PII.
+
+Vira **linha nova do plano, sem iteração**: largura real no navegador e 360 px, leitor de tela real, contraste da legenda herdado (já é a B-169), preferência de redação, qualquer achado low fora dos AC.
+
+**Volta ao `@dev`:** AC que falha; mutante não equivalente que sobrevive; HTML diferente num caso sem marca; arquivo fora da File List no diff; teste existente editado, pulado ou afrouxado; texto ou classe diferente da "Forma final"; gate vermelho.
+
+**Máximo de 2 iterações** `@qa` → `@dev`; se a terceira revisão ainda reprovar, parar e escalar ao orquestrador (sem nova rodada).
+
+### Validação (10 pontos, `story-lifecycle.md`)
+
+| # | Critério | Resultado |
+|---|---|---|
+| 1 | Título claro e objetivo | OK |
+| 2 | Descrição completa (problema em linguagem simples e no código, reproduzido) | OK, reprodução refeita pelo `@po` |
+| 3 | AC testáveis | OK depois das correções do `@po` (AC5 com valor nulo ao lado de unidades; AC6 pelo caminho que de fato chega `null`/`''`; textos exatos; legenda) |
+| 4 | Escopo dentro/fora | OK (legenda condicional dentro; contraste da legenda fora, B-169) |
+| 5 | Dependências | OK (nenhuma; B-134 não resolve) |
+| 6 | Estimativa | OK (0,25 d, palpite do plano) |
+| 7 | Valor | OK (o número deixa de parecer estar na unidade dos outros) |
+| 8 | Riscos | OK |
+| 9 | Critério de pronto | OK (AC10, gate do `@qa` com regra de parada) |
+| 10 | Alinhamento com o plano e a decisão do dono | Parcial: duas perguntas ao dono abertas, cobertas pela regra de parada |
+
+**Veredito: GO, 9/10** (ponto 10 parcial pelas perguntas abertas). Confiança alta. Status: Draft → Ready.
+
+`[AUTO-DECISION]` Legenda condicional × sempre visível → condicional (motivo: tabela sem o caso fica idêntica, medido; custo é uma função no mesmo arquivo).
+`[AUTO-DECISION]` Perguntas 1 e 2 sem resposta → seguir a opção conservadora com regra de parada, sem responder pelo dono (motivo: pedido do orquestrador e decisão literal do dono).
 
 ## Dev Agent Record
 
@@ -319,3 +455,4 @@ O `@sm` não edita o plano. Cada linha abaixo é **uma linha física, 6 colunas,
 |---|---|
 | 2026-12-15 | Draft do `@sm` (River), a partir da decisão do dono do mesmo dia |
 | 2026-12-15 | `@ux-design-expert` (Uma): seção "Texto e forma" com textos exatos (`sem unidade` visível embaixo do número; ` registrada neste exame` em `sr-only`), cor `text-amber-800 dark:text-amber-300` com contraste calculado (mínimo 6,61:1 claro, 8,87:1 escuro), linha nova na legenda (D4) e recomendação para a Pergunta 2; tarefa do `@ux-design-expert` marcada |
+| 2026-12-15 | `@po` (Pax): validação GO 9/10, Status Draft → Ready. D1 a D5 e legenda condicional decididas; "Forma final" fixada num só lugar; AC1, AC2, AC4 a AC7 precisados (AC6 pelo caminho da evidência local, que é o que entrega `null`/`''`); mutantes M9 a M12; reprodução, HTML idêntico, suíte (2718/2718 com o protótipo) e 12/12 mutantes medidos em cópia; regra de parada para as perguntas ao dono e para o gate do `@qa`; texto do plano para B-54, B-168 e B-169 |

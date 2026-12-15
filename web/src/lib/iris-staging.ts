@@ -16,7 +16,7 @@ import {
   type Species,
   type TFGInput,
 } from './tfg-calculator.ts'
-import { readDecimalInput } from './forms/decimal-input.ts'
+import { CREATININE_UNIT_MESSAGE, readCreatinineInput, readDecimalInput } from './forms/decimal-input.ts'
 
 export type IrisBasis = 'creatinina' | 'sdma' | 'ambos'
 export type IrisFieldKey = 'species' | 'creatinina' | 'sdma' | 'upc' | 'pressao'
@@ -76,9 +76,12 @@ export function parseIrisForm(raw: IrisRawForm): IrisParseResult {
   const species = raw.species
   if (!isSpecies(species)) errors.species = IRIS_ERROR_MESSAGES.species
 
-  const creatininaRead = readDecimalInput(raw.creatinina)
+  // B-30: três dígitos depois do ponto pede mg/dL, antes da checagem de faixa (D5).
+  const creatininaRead = readCreatinineInput(raw.creatinina)
   const creatinina = creatininaRead.kind === 'value' ? creatininaRead.value : NaN
-  if (isNaN(creatinina) || creatinina <= 0 || creatinina > 30) {
+  if (creatininaRead.kind === 'thousands') {
+    errors.creatinina = CREATININE_UNIT_MESSAGE
+  } else if (isNaN(creatinina) || creatinina <= 0 || creatinina > 30) {
     errors.creatinina = IRIS_ERROR_MESSAGES.creatinina
   }
 

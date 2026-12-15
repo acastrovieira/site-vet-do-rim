@@ -7,7 +7,7 @@
 // O que NÃO muda: o motor (`aki-grading.ts`) e o que ele recebe para valores válidos.
 // Creatinina anterior e intervalo em branco continuam chegando como `NaN`, exatamente o que
 // `parseFloat('')` entregava antes; com a seção fechada, os dois continuam `null`.
-import { readDecimalInput } from './decimal-input.ts'
+import { CREATININE_UNIT_MESSAGE, readCreatinineInput, readDecimalInput } from './decimal-input.ts'
 
 export type IraFieldKey = 'creat' | 'prevCreat' | 'hours'
 export type IraFieldErrors = Partial<Record<IraFieldKey, string>>
@@ -37,19 +37,30 @@ function readOptional(raw: string | null): OptionalRead {
   return { value: read.value, malformed: false }
 }
 
+/**
+ * Creatinina anterior (B-30): três dígitos depois do ponto é recusado e pede mg/dL; o resto,
+ * igual a `readOptional`, que continua lendo o intervalo em horas sem a regra.
+ */
+function readPrevCreat(raw: string | null): OptionalRead & { thousands: boolean } {
+  if (readCreatinineInput(raw).kind === 'thousands') return { value: NaN, malformed: false, thousands: true }
+  return { ...readOptional(raw), thousands: false }
+}
+
 export function parseIraForm(raw: IraRawForm): IraParseResult {
   const errors: IraFieldErrors = {}
 
-  const creatRead = readDecimalInput(raw.creat)
+  const creatRead = readCreatinineInput(raw.creat)
   const creat = creatRead.kind === 'value' ? creatRead.value : NaN
-  if (!creat || creat <= 0) errors.creat = IRA_FORM_MESSAGES.creat
+  if (creatRead.kind === 'thousands') errors.creat = CREATININE_UNIT_MESSAGE
+  else if (!creat || creat <= 0) errors.creat = IRA_FORM_MESSAGES.creat
 
   let prevCreat: number | null = null
   let hours: number | null = null
   if (raw.showPrev) {
-    const prev = readOptional(raw.prevCreat)
+    const prev = readPrevCreat(raw.prevCreat)
     const interval = readOptional(raw.hours)
-    if (prev.malformed) errors.prevCreat = IRA_FORM_MESSAGES.malformed
+    if (prev.thousands) errors.prevCreat = CREATININE_UNIT_MESSAGE
+    else if (prev.malformed) errors.prevCreat = IRA_FORM_MESSAGES.malformed
     if (interval.malformed) errors.hours = IRA_FORM_MESSAGES.malformed
     prevCreat = prev.value
     hours = interval.value

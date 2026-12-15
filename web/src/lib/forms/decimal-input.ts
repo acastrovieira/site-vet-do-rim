@@ -34,3 +34,28 @@ export function readPositiveDecimal(raw: string | null | undefined, max: number 
   if (max !== undefined && read.value > max) return null
   return read.value
 }
+
+/**
+ * Texto aprovado pelo `@ux-design-expert` (REL-FIX-108, B-30), o mesmo nos três campos de
+ * creatinina (IRIS; IRA atual e anterior). Sem número nem conversão, de propósito.
+ */
+export const CREATININE_UNIT_MESSAGE =
+  'Esse valor pode estar em µmol/L. Confira a unidade no laudo e informe o valor em mg/dL.'
+
+export type CreatinineInput = DecimalInput | { kind: 'thousands' }
+
+// Decisão do dono (2026-12-15, B-30): "recusar creatinina com três dígitos depois do ponto e
+// pedir o valor em mg/dL". "1.200" de um laudo em µmol/L seria lido como 1,2 mg/dL. Leitura
+// literal: só ponto (a vírgula segue decimal) e exatamente três dígitos, qualquer que seja a
+// parte inteira (inclusive zero ou nenhuma).
+const THREE_DIGITS_AFTER_DOT = /^\d*\.\d{3}$/
+
+/**
+ * Leitor dos campos de creatinina: `thousands` quando o texto (sem espaços das pontas, como
+ * em `readDecimalInput`) é dígitos, um ponto e três dígitos; senão, o mesmo que
+ * `readDecimalInput`. Os outros campos continuam lendo "1.500" como 1,5.
+ */
+export function readCreatinineInput(raw: string | null | undefined): CreatinineInput {
+  if (THREE_DIGITS_AFTER_DOT.test((raw ?? '').trim())) return { kind: 'thousands' }
+  return readDecimalInput(raw)
+}

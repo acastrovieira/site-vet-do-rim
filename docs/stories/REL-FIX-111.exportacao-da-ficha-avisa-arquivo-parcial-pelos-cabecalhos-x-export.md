@@ -433,6 +433,30 @@ Comentário de uma linha na função nova do módulo (sem `.message` nem `consol
 
 **Não conferido (`@dev`):** navegador, Vercel e leitor de tela (B-174); contraste do tema escuro; CodeRabbit (CLI só no WSL do dono); o Playwright `local-extraction-auth.spec.ts:134` não foi rodado.
 
+## QA Results
+
+### Review Date: 2026-12-15
+
+### Reviewed By: Quinn (`@qa`)
+
+Base `11449ba`, cabeça `d9114fa` (código em `42c3a30`), branch `local/b78`. Tudo medido em cópias `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/qa-b78/`), com `node_modules` por link só nas cópias, Node v22.23.5, com ferramentas do `@qa` (nenhum script do `@dev` reaproveitado).
+
+- **Gate da raiz:** base `lint` 0, `typecheck` 0, `npm test` 2718/2718, piso OK, `check:migrations` PASS (45); cabeça `lint` 0, `typecheck` 0, `npm test` 2730/2730, piso OK, `check:migrations` PASS (45). Diferença +12.
+- **Diff:** os 5 arquivos da File List real e nada mais; `route.ts`, `supabase/`, `web/tests/unit/guardrails/`, `api-handlers-lab.test.ts` e `lab-export-download-links.test.ts` sem diff; nenhum `Access-Control-Expose-Headers`. As 3 linhas removidas são o helper `resposta()`, estendido por parâmetro opcional (Tarefa 2); nenhum teste afrouxado.
+- **Literais:** os 7 dos AC3 a AC5, tirados da story por script, iguais à saída de `exportPartialNotice` (7 de 7) e presentes, idênticos, nos testes; 12 títulos e os três comentários fixados pelo `@po` presentes.
+- **Contra a base:** `lab-export-download.test.ts` não carrega (`exportPartialNotice` não existe); no componente AC7 (aviso) e AC10 falham, AC7 (`createObjectURL`) e AC9 passam (guardam o comportamento de hoje).
+- **Mutantes:** 34 variantes de M1 a M24, 33 mortas; M6b viva e aceita como equivalente (por leitura e por varredura de 198675 textos canônicos, `String(Number(s)) === s` em todos). 15 mutantes do `@qa` fora da lista: 10 mortos, 5 equivalentes por leitura.
+- **Comportamento** (sonda com `Response` e `Headers` reais): ausente → sem a chave `partialNotice`; inválido sozinho, `limit` 1 e 0 → sem a chave (D5 e D3); D8: `Skipped` 200 e 500 com corte → só o truncamento; 199 → forma combinada.
+- **Invisíveis e PII:** 0 Cf, Zs fora de U+0020 e CR nos 5 arquivos e no gate; sem PII; nenhum `console.`, `role="alert"` ou `aria-live="assertive"`.
+- **Achado low, sem iteração:** OBS-RF111-01 (o Fetch apara espaço nas pontas do valor; " 3", "3 " e o truncamento com espaço no fim do AC2 só são inválidos com cabeçalho sintético). Proposto como B-170, só se o orquestrador decidir.
+- **Condições:** COND-RF111-01 (parada externa da D5, aberta, bloqueia o merge se o dono pedir texto); COND-RF111-02 (B-174, não bloqueia); COND-RF111-03 (CI do PR com base + 12 e piso OK).
+- `[AUTO-DECISION]` Status não alterado (fica InReview) → motivo: a missão autoriza só QA Results e Change Log, e a D5 está pendente com o dono; o orquestrador põe Done depois do merge.
+- **Não conferido:** navegador, leitor de tela, Vercel (B-174); contraste escuro; gate sobre o `main` `99be7ab` (andou só em `docs/`); CI; CodeRabbit.
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-111-exportacao-da-ficha-avisa-arquivo-parcial-pelos-cabecalhos-x-export.yml
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -440,3 +464,4 @@ Comentário de uma linha na função nova do módulo (sem `.message` nem `consol
 | 2026-12-15 | `@ux-design-expert` (Uma) | Seção "Texto (`@ux-design-expert`)": textos exatos do aviso (abertura "parcial"/"incompleto", truncamento e ilegível no singular e no plural, forma combinada, fecho), aviso no lugar de "Arquivo pronto" na região única, `WARNING_CLASS` com contraste claro de 14,08:1, recomendação de texto genérico para cabeçalho inválido (decisão do dono, D5). ACs não editados [B-78] |
 | 2026-12-15 | `@po` (Pax) | Validação GO 9/10, Status Draft → Ready; textos do `@ux-design-expert` nos AC3 a AC5; D3 (`limit` ≥ 2), D5 (calar, com pergunta ao dono e condição de parada do merge), D8 (com corte, ilegíveis < `limit`); mutantes M16 a M24; textos dos testes e regra de parada do gate; linha condicional renumerada para B-174; linha B-78 do plano reescrita [B-78] |
 | 2026-12-15 | `@dev` (Dex) | `exportPartialNotice` e `partialNotice` condicional em `export-download.ts`; aviso no lugar de "Arquivo pronto" em `ExportDownloadLinks.tsx`; 12 testes novos (vermelhos antes do código); gate verde com 2730 testes; mutantes M1 a M24 mortos, M6b equivalente declarado; Status Ready → InReview [B-78] |
+| 2026-12-15 | `@qa` (Quinn) | QA gate PASS, sem iteração: 2718 → 2730, literais iguais, 33 de 34 variantes de M1 a M24 mortas e M6b equivalente aceita, 15 mutantes do `@qa` (10 mortos, 5 equivalentes); achado low OBS-RF111-01; condições COND-RF111-01 a 03; seção QA Results e gate em `docs/qa/gates/`; Status mantido InReview [B-78] |

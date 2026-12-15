@@ -224,3 +224,21 @@ closure_proposals:
     | B-163 | Sobras da B-30 (`REL-FIX-108`), a decidir pelo dono (perguntas sem resposta em 2026-12-15): (1) Q2: "1,200" com vírgula continua lido como 1,2 no IRIS e na IRA (a regra da B-30 vale só para ponto); em laudo em formato inglês pode ser 1200 µmol/L; o dono diz se recusa também com vírgula; (2) Q3: a IRA aceita creatinina "1200" sem separador (sem teto em `web/src/lib/forms/ira-form.ts:43-45`; o IRIS recusa pela faixa de 0 a 30 mg/dL); o dono diz se há teto e qual (nenhum valor proposto); (3) a mensagem de ambíguo do lançamento manual e da planilha (`ambiguousNumberMessage`, `web/src/lib/lab/manual-entry-input.ts:61-69`) sugere "Escreva 1200 (sem ponto de milhar) ou 1,2" também para creatinina; texto novo passa pelo `@ux-design-expert`; (4) Q1 ("0.950" em mg/dL é recusado pela leitura literal): só se a resposta do dono chegar depois do merge da `REL-FIX-108` e for diferente de "recusar todos". Baixa prioridade | dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | B-30 (`REL-FIX-108`) | 0,2 d (palpite, não medido) | resposta do dono registrada; teste antes/depois em cada ponto decidido; nenhum valor clínico inventado; nenhum texto novo sem `@ux-design-expert` |
   linha_b_165: |-
     | B-165 | Creatinina depois da `REL-FIX-108` (B-30), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml`), medidos em cópia `git archive` de `d5c94e1`. (1) TEST-RF108-01, só teste: no `web/tests/unit/rel-fix-108-creatinina-milhar.test.ts`, nenhuma amostra do AC4 tem a creatinina atual e a anterior com erro ao mesmo tempo; o mutante "mensagem da anterior só quando a atual não tem erro" em `web/src/lib/forms/ira-form.ts` fica vivo (nada é calculado, mas a mensagem da anterior só aparece no envio seguinte); amostra com a atual vazia e a anterior "1.200", esperando os dois erros. (2) TEST-RF108-02, só teste: a regex com dígitos de qualquer escrita (`\p{Nd}`) fica viva; "１.２００" (largura total) daria a mensagem de unidade em vez do erro de hoje (recusado nos dois casos); amostra no AC2. (3) OBS-RF108-01, anterior à story: na IRA, um envio com erro não limpa o resultado anterior (`web/src/components/ferramentas/IRACalculator.tsx:236-240`; o `onChange` só limpa o erro do campo), então a mensagem de unidade pode aparecer ao lado do grau calculado com o valor anterior (o número recusado nunca entra no cálculo); o IRIS já invalida o resultado a cada mudança; limpar o resultado da IRA como no IRIS, decisão do `@po`, com teste; lido no código, não medido em navegador. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-30 (`REL-FIX-108`) | 0,1 d (palpite, não medido) | os dois mutantes morrem; na IRA, envio com erro (ou mudança de campo) não deixa resultado anterior na tela, com teste; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 182
+  merge: 'b7cb5b8'
+  ci: >-
+    CI do PR run `49577772435` (cabeça `1791c85`), tentativa 1: 11 jobs success e 1 skipped, 2724 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49579761381` (`b7cb5b8`), tentativa 1, 11 jobs success e 1 skipped, 2724
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8572480348` success
+  achados: >-
+    Gate CONCERNS sem devolução. COND-RF108-01 cumprida: rebase sobre 26a34c4, gate local refeito, total do CI
+    do PR = base do main (2718) + 6, piso OK; diff só nos três arquivos do AC8, no teste novo, na story e no
+    gate. O dono não respondeu à Q1 antes do merge (vale a leitura literal da decisão de 2026-12-15). Story
+    Done; linha B-30 fechada; sobras nas linhas B-163 e B-165. O mesmo PR levou o registro de pós-merge do PR
+    #181.

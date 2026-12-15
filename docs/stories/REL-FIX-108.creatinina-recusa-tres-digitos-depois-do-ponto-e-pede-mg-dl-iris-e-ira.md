@@ -1,6 +1,6 @@
 # REL-FIX-108 — Creatinina: valor com três dígitos depois do ponto ("1.200") é recusado e a tela pede o valor em mg/dL (IRIS e IRA)
 
-**Status:** Ready (2026-12-15; GO 9/10 do `@po`, com a regra de parada da Q1 abaixo)
+**Status:** InReview (2026-12-15; implementada pelo `@dev`, aguarda o gate do `@qa`. Antes: Ready, GO 9/10 do `@po`, com a regra de parada da Q1 abaixo)
 **Tipo:** correção clínica pequena, com texto novo (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-30** de `docs/plano-conclusao-2026-12.md:90` (linha que começa com `| B-30 |`): CLIN-010 (low, clínico) do gate da `ITER-005`. Decisão do dono (médico veterinário), escrita por ele em 2026-12-15: "B-30: recusar creatinina com três dígitos depois do ponto e pedir o valor em mg/dL." É a **única** decisão clínica desta story; o que ela não cobre vira pergunta ao dono (seção "Perguntas ao dono").
 **Executor:** `@dev` · **Texto:** `@ux-design-expert` (nenhum texto novo sem ele) · **Gate:** `@qa` · **Estimativa:** **0,5 d** (a da linha; palpite, não medido).
@@ -170,14 +170,14 @@ Pontos para o `@ux-design-expert`: tamanho dentro do que o `Field` suporta (leit
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story, inclusive "Decisões do `@po`" e as respostas do dono às perguntas.
-- [ ] **Pré-condição:** texto da mensagem aprovado pelo `@ux-design-expert` e gravado nesta story (AC6; feito em `f2e1358`). Q1 sem resposta: segue a leitura literal (D3 do `@po`); antes de começar, conferir se o dono respondeu a Q1 e aplicar a "Regra de parada da Q1". Q2 e Q3 não bloqueiam (B-163).
-- [ ] Base: rodar `npm test` na cabeça (anotar o total) e os quatro arquivos citados (30/30).
-- [ ] Vermelho: escrever `rel-fix-108-creatinina-milhar.test.ts` (AC1 a AC6) e ver cair o que deve cair antes de mexer em `web/src`.
-- [ ] `readCreatinineInput` e o tipo em `decimal-input.ts` (sem import novo); constante da mensagem; ligar em `iris-staging.ts:79` (milhar antes da faixa) e em `ira-form.ts:43` e `:50` (horas continuam em `readOptional`).
-- [ ] Verde; conferir AC7 e AC8 por `git diff`.
-- [ ] Mutantes (AC9), cada um sozinho em cópia fora da árvore; registrar falhou/total.
-- [ ] Gate local (AC11); marcar caixas, File List real, Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story, inclusive "Decisões do `@po`" e as respostas do dono às perguntas.
+- [x] **Pré-condição:** texto da mensagem aprovado pelo `@ux-design-expert` e gravado nesta story (AC6; feito em `f2e1358`). Q1 sem resposta: segue a leitura literal (D3 do `@po`); antes de começar, conferir se o dono respondeu a Q1 e aplicar a "Regra de parada da Q1". Q2 e Q3 não bloqueiam (B-163).
+- [x] Base: rodar `npm test` na cabeça (anotar o total) e os quatro arquivos citados (30/30).
+- [x] Vermelho: escrever `rel-fix-108-creatinina-milhar.test.ts` (AC1 a AC6) e ver cair o que deve cair antes de mexer em `web/src`.
+- [x] `readCreatinineInput` e o tipo em `decimal-input.ts` (sem import novo); constante da mensagem; ligar em `iris-staging.ts:79` (milhar antes da faixa) e em `ira-form.ts:43` e `:50` (horas continuam em `readOptional`).
+- [x] Verde; conferir AC7 e AC8 por `git diff`.
+- [x] Mutantes (AC9), cada um sozinho em cópia fora da árvore; registrar falhou/total.
+- [x] Gate local (AC11); marcar caixas, File List real, Dev Agent Record.
 
 ## Riscos
 
@@ -212,7 +212,7 @@ Pontos para o `@ux-design-expert`: tamanho dentro do que o `Field` suporta (leit
 
 Conferidos contra `.claude/CLAUDE.md`: (1) migrations append-only: nenhuma tocada; (2) tenancy: sem dado clínico, rota ou banco; (3) service role: não usada; (4) cron: não tocado; (5) calculadoras não homologadas: não reativa nenhuma (IRIS e IRA seguem como estão quanto a `ClinicalReviewNotice` e `noindex`); (6) produção: sem runbook nem produção; (7) sem PII: amostras sintéticas, a mensagem não ecoa o valor digitado. Art. III (story antes do código), Art. IV (cada número é de leitura ou sonda; o resto em "Não conferido"; nenhum valor clínico, fator ou faixa novos), Art. V.
 
-## File List (prevista)
+## File List (prevista pelo `@sm`; a real está no "Registro do `@dev`")
 
 | Arquivo | Mudança |
 |---|---|
@@ -223,6 +223,55 @@ Conferidos contra `.claude/CLAUDE.md`: (1) migrations append-only: nenhuma tocad
 | `docs/stories/REL-FIX-108.creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.md` | esta story |
 
 Nenhum `.tsx`, `supabase/`, `.github/` nem `.aiox-core/`.
+
+## Registro do `@dev` (Dex)
+
+**Árvore:** worktree `wt-b30`, branch `local/b30`, a partir de `1c87951` (base do branch `ae9b8ed`), Node v22.23.5. Testes e mutantes rodados em cópias `git archive` fora da árvore (`.../scratchpad/dev-b30/`), `web/node_modules` por link só nas cópias.
+
+**Q1:** o pedido do orquestrador (2026-12-15) traz do dono só a decisão da B-30; a Q1 não foi respondida. Vale a leitura literal (D3) e a "Regra de parada da Q1" segue de pé até o merge.
+
+**Feito (desenho A, D1 a D5):**
+
+- `decimal-input.ts`: `CREATININE_UNIT_MESSAGE` (texto da seção "Texto", U+00B5), `CreatinineInput` e `readCreatinineInput` (`/^\d*\.\d{3}$/` sobre `(raw ?? '').trim()`; senão `readDecimalInput(raw)`). `readDecimalInput` e `readPositiveDecimal` sem mudança; o arquivo continua sem `import`.
+- `iris-staging.ts`: a creatinina passa por `readCreatinineInput`; `thousands` dá a mensagem nova **antes** da checagem de faixa (D5); `IRIS_ERROR_MESSAGES` intacto; a constante entra na declaração `import` que já existia (uma só).
+- `ira-form.ts`: creatinina atual por `readCreatinineInput` (`thousands` antes do erro de vazio/zero); creatinina anterior por ajudante próprio `readPrevCreat` (`thousands` → mensagem nova; o resto igual a `readOptional`); `readOptional` intacto e as horas continuam nele.
+- `web/tests/unit/rel-fix-108-creatinina-milhar.test.ts` (novo, 6 testes, AC1 a AC6; U+00A0 e o micro escritos como escape).
+
+**TDD:** o arquivo novo, rodado sozinho numa cópia de `1c87951`, cai (o módulo não exporta `CREATININE_UNIT_MESSAGE`). Sonda na mesma cópia: `readDecimalInput('1.200')` = 1,2; IRIS `1.200` = `creatininaMgDl` 1,2; IRA `1.200` = 1,2 nos dois campos; os valores do AC5 (1,5; horas 1,2; SDMA/UPC/pressão 1,2; `4.125`; Reposição 1,2) iguais aos de depois. Com a implementação: os seis arquivos (novo + `decimal-input`, `iter005-iris-unificada`, `clin009-virgula-peso-ira`, `guardrails/iris-e-funil`, `guardrails/field-e-graficos`) 44/44.
+
+**Gate local (cópia da implementação, da raiz):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` **2724 = 2718 (base medida em `1c87951`) + 6**, 0 falha, 0 skip, 0 todo, "Piso de cobertura: OK."; `npm run check:migrations` "Migration integrity PASS: 45 active file(s)".
+
+**Mutantes (AC9)**, cada um sozinho em cópia fora da árvore, contra os seis arquivos (44 testes):
+
+| Mutante | Resultado | Testes que caem |
+|---|---|---|
+| M-a `\d{3,}` | morto (1/44) | AC2 |
+| M-b `[.,]` | morto (3/44) | AC2, AC3, AC4 |
+| M-c `readDecimalInput` recusa `1.500` | morto (3/44) | AC2, AC5, `decimal-input.test.ts` "vírgula e ponto valem o mesmo" |
+| M-d `readOptional` do IRA com o leitor de creatinina | morto (1/44) | AC5 |
+| M-e milhar depois da faixa no IRIS | morto (1/44) | AC3 |
+| M-f `prevCreat` sem a recusa | morto (1/44) | AC4 |
+| M-g regra só no IRIS | morto (1/44) | AC4 |
+| M-h `\d+` antes do ponto | morto (1/44) | AC1 |
+| M-i sem `trim` | morto (1/44) | AC1 |
+| M-j `[1-9]\d*` antes do ponto | morto (3/44) | AC1, AC3, AC4 |
+| M-k regra só na IRA | morto (1/44) | AC3 |
+| M-l `readOptional` do IRIS com o leitor de creatinina | morto (1/44) | AC5 |
+| M-m micro trocado por U+03BC | morto (1/44) | AC6 |
+
+**AC7/AC8:** `git diff --numstat ae9b8ed -- web/tests` só com o arquivo novo; fora dos testes e da story, só os três arquivos do AC8. **AC10:** varredura Python nos cinco arquivos tocados: 0 Cf, 0 Zs fora de U+0020, 0 CR (o U+00B5 da constante é esperado; categoria Ll).
+
+**File List (real):**
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/forms/decimal-input.ts` | `CREATININE_UNIT_MESSAGE`, `CreatinineInput`, `readCreatinineInput`; sem `import` |
+| `web/src/lib/iris-staging.ts` | creatinina por `readCreatinineInput`, unidade antes da faixa; mesma declaração `import` |
+| `web/src/lib/forms/ira-form.ts` | creatinina atual por `readCreatinineInput`; anterior por `readPrevCreat`; `readOptional` (horas) intacto |
+| `web/tests/unit/rel-fix-108-creatinina-milhar.test.ts` | novo (AC1 a AC6) |
+| `docs/stories/REL-FIX-108.creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.md` | caixas, Status, este registro, Change Log |
+
+**Não conferido pelo `@dev`:** CI; navegador e E2E (a mensagem no `Field` e o resumo de erros, só por leitura); CodeRabbit (CLI só no WSL do dono); o motor `tfg-calculator.ts` além do que `parseIrisForm` entrega; `LaudoUploader` e planilha com creatinina em µmol/L (fora de escopo).
 
 ## Perguntas ao dono (linguagem simples)
 
@@ -360,3 +409,4 @@ Medido: base (`f2e1358`) `npm test` 2718 testes, 0 falha, "Piso de cobertura: OK
 | 2026-12-15 | `@sm` (River) | Rascunho (Draft) do item B-30, com o "hoje" medido por sonda em `ae9b8ed`, desenho A (função nova), texto M1 a M3 para o `@ux-design-expert`, perguntas Q1 a Q3 ao dono e linha B-163. |
 | 2026-12-15 | `@ux-design-expert` (Uma) | Seção "Texto (`@ux-design-expert`)": texto único aprovado para os três campos, `Esse valor pode estar em µmol/L. Confira a unidade no laudo e informe o valor em mg/dL.` (M2 com passo de conferência; dica de vírgula de M3 recusada por abrir a brecha `1,200`/`1.20`); rótulo e ajuda sem mudança. |
 | 2026-12-15 | `@po` (Pax) | Validação GO (9/10), Draft → Ready. Regex fixada em `/^\d*\.\d{3}$/` (D3: `.200` também recusado, leitura literal); constante da mensagem em `decimal-input.ts` (D4); AC1, AC2, AC6, AC7 e AC9 ajustados (amostras de borda, escape do micro, base `ae9b8ed`, mutantes M-h a M-m); seções "O que a regra recusa e o que deixa passar", "Regra de parada da Q1", "Regra de parada para o gate do `@qa`", "Decisões do `@po`" e linhas B-30 e B-163 (substituem o "Texto proposto para o plano" do `@sm`). |
+| 2026-12-15 | `@dev` (Dex) | Implementação do desenho A (D1 a D5) em `decimal-input.ts`, `iris-staging.ts` e `ira-form.ts`; teste novo `rel-fix-108-creatinina-milhar.test.ts` (6 testes, vermelho na base, verde depois); suíte 2724 = 2718 + 6; mutantes M-a a M-m mortos; seção "Registro do `@dev`"; Ready → InReview. |

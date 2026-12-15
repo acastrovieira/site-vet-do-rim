@@ -1,6 +1,6 @@
 # REL-FIX-098 — Proteção real de migrations existentes e do núcleo do framework: hook de `PreToolUse` e deny rules em `.claude/settings.json` (camadas 1 e 2 da D-14)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** configuração do Claude Code + um script de hook + teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **D-14** de `docs/plano-conclusao-2026-12.md:226` (origem da decisão: **D-10**, `:222`, concluída pelo dono em 2026-12-15).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** a da linha D-14 é **0,5 d** para as três camadas (palpite, não medido); as camadas 1 e 2 sozinhas: sem medida própria.
@@ -237,13 +237,13 @@ Reescritos pelo `@po` sobre as decisões fechadas (D1 a D8). Cada um é testáve
 
 ## Tarefas (ordem TDD)
 
-- [ ] T1. Escrever `web/tests/unit/hook-migration-existente.test.ts` com os casos T-D1 a T-D6, T-B1 a T-B7, T-E1 a T-E6, T-P6, T-P8 e T-P9 e o teste do `settings.json` (AC6), com os comentários fixados; vê-lo falhar (script e configuração ainda não existem). Repositórios temporários em `os.tmpdir()`, `git -c user.email=... -c user.name=... -c commit.gpgsign=false`, `origin/main` criada por `git update-ref refs/remotes/origin/main <commit>`; nada depende do estado do repositório real; tudo apagado no fim (`rmSync` recursivo em `after`).
-- [ ] T2. Escrever `.claude/hooks/block-existing-migration-edit.cjs` pelo algoritmo da D2 (passos P1 a P10 em "Decisões do `@po`"), com os comentários e as razões fixados; passar T1.
-- [ ] T3. Escrever `.claude/settings.json` igual ao texto fixado; passar o teste do AC6.
-- [ ] T4. Rodar os 25 mutantes em cópia fora da árvore; registrar no Dev Agent Record quais morreram e por qual caso.
-- [ ] T5. Conferir por execução, numa cópia, que os fluxos da tabela "Efeito na própria entrega" seguem permitidos (script direto com entrada sintética: `Write` de migration nova, `Edit` do manifesto, `Edit` de `docs/`, `Write` no scratchpad fora de repositório).
-- [ ] T6. Gate local: `lint`, `typecheck`, `test` (total e piso), `check:migrations`. Varredura de caracteres invisíveis.
-- [ ] T7. File List, Dev Agent Record, Status Ready → InProgress → InReview.
+- [x] T1. Escrever `web/tests/unit/hook-migration-existente.test.ts` com os casos T-D1 a T-D6, T-B1 a T-B7, T-E1 a T-E6, T-P6, T-P8 e T-P9 e o teste do `settings.json` (AC6), com os comentários fixados; vê-lo falhar (script e configuração ainda não existem). Repositórios temporários em `os.tmpdir()`, `git -c user.email=... -c user.name=... -c commit.gpgsign=false`, `origin/main` criada por `git update-ref refs/remotes/origin/main <commit>`; nada depende do estado do repositório real; tudo apagado no fim (`rmSync` recursivo em `after`).
+- [x] T2. Escrever `.claude/hooks/block-existing-migration-edit.cjs` pelo algoritmo da D2 (passos P1 a P10 em "Decisões do `@po`"), com os comentários e as razões fixados; passar T1.
+- [x] T3. Escrever `.claude/settings.json` igual ao texto fixado; passar o teste do AC6.
+- [x] T4. Rodar os 25 mutantes em cópia fora da árvore; registrar no Dev Agent Record quais morreram e por qual caso.
+- [x] T5. Conferir por execução, numa cópia, que os fluxos da tabela "Efeito na própria entrega" seguem permitidos (script direto com entrada sintética: `Write` de migration nova, `Edit` do manifesto, `Edit` de `docs/`, `Write` no scratchpad fora de repositório).
+- [x] T6. Gate local: `lint`, `typecheck`, `test` (total e piso), `check:migrations`. Varredura de caracteres invisíveis.
+- [x] T7. File List, Dev Agent Record, Status Ready → InProgress → InReview.
 - [ ] T8. `@qa`: gate pela regra de parada; AC11 registrada ou "pendente".
 
 ## Riscos
@@ -617,7 +617,72 @@ Resultado do `@sm`: pronta para o `@po`, **com a D1 e a D2 como bloqueios da imp
 
 ## Dev Agent Record
 
-(vazio)
+**Agente:** `@dev` (Dex) · **Data:** 2026-12-15 · **Árvore:** `local/d14` sobre `010b040` · **Modo:** YOLO.
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `d0dac6a` | `test(config)`: casos do hook e do `settings.json`, vermelhos antes do script (24 testes, 24 falhas por módulo ausente) |
+| `7c5dbb7` | `feat(config)`: script do hook e `.claude/settings.json` |
+| `0471f61` | `test(config)`: caso T-E1b (mata o M23; ver Divergências) |
+| `d8f98b1` | `test(config)`: `env` do teste tipado como `ProcessEnv` (o `typecheck` recusava `NodeJS.ProcessEnv` montado de `{}`, `TS2741`) |
+
+### Conferências por execução
+
+- `.claude/settings.json` igual byte a byte ao bloco do item (c) (`cmp` contra o bloco extraído da story: iguais).
+- Cabeçalhos, comentários de linha e de grupo, R1 e R2 conferidos letra a letra contra esta story por script Python (`str.startswith`/`count`); `grep` de `//` nos dois arquivos lista só os textos fixados.
+- Escrita em `.claude/settings.json` e `.claude/hooks/` pelas ferramentas de edição: **não** foi negada pelo sistema de permissões.
+- Arquivo de teste: **25** testes, 25 passam. Suíte: **2705** testes (2680 da base + 25), 0 falhas, 137 arquivos, "Piso de cobertura: OK.". `npm run lint` código 0; `npm run typecheck` código 0; `npm run check:migrations`: "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s).".
+- Script sem `node_modules`: executado com `node` a partir de uma cópia `git archive HEAD` sem `web/node_modules` (T5 abaixo).
+- T5 (script da cópia, alvos no worktree `wt-d14`, só leitura): `Write` de migration nova inexistente (`29991231000000_descartavel.sql`) passa; `Edit` de `supabase/migration-integrity.json` passa; `Edit` de `docs/STATUS.md` passa; `Write` no scratchpad fora de repositório passa (todos stdout vazio, código 0). Controle: `Edit` da primeira migration de `origin/main` no worktree e no checkout principal nega (R1).
+- `ide-sync`: grava em `path.join(projectRoot, ideConfig.path)` (`.aiox-core/infrastructure/scripts/ide-sync/index.js:173, 234`) por `fs.writeFileSync` num processo `node`, não pelas ferramentas `Write`/`Edit`; nenhuma ocorrência de `aiox-core/core` nem `supabase/migrations` na pasta (só o `README.md:98` cita `core-config.yaml`).
+- Pastas temporárias do teste: nenhuma `/tmp/hook-migration-existente-*` restante depois da suíte.
+
+### Mutantes (cada um em cópia `git archive HEAD` fora da árvore, sobre `d8f98b1`)
+
+Linha de controle M0 (sem mutação): 25 testes, 0 falhas.
+
+| # | Resultado | Testes que reprovam |
+|---|---|---|
+| M1 | morto | T-D1, T-D4, T-D6, T-B1 a T-B7, T-E1, T-E1b, T-E2 a T-E6 |
+| M2 | morto | T-D2, T-D3, T-D5 |
+| M3 | morto | T-D2, T-D3, T-D5, T-D6, T-B3 |
+| M4 | morto | T-B1 |
+| M5 | morto | T-D1, T-D4, T-D6, T-B4 a T-B7 |
+| M6 | morto | T-B2 |
+| M7 | morto | T-B4 |
+| M8 | morto | T-E1 |
+| M9 | morto (`topLevel === null` passa) | T-E5, T-E6 |
+| M10 | morto (prefixo sem barra em P7 e P8) | T-P6 |
+| M11 a M15 | mortos | AC6 |
+| M16 | morto | AC6 (e, com o script apagado e o `settings.json` intacto, variante M16b: AC6 pelo `existsSync` e todos os casos do script) |
+| M17 | morto | T-D3 |
+| M18 | morto | T-D4, T-D5 |
+| M19 | morto | T-D1, T-D4, T-D6, T-B1, T-B2, T-B4 a T-B7 |
+| M20 | morto (raiz = `realpath` do `cwd`) | T-B4, T-B5, T-B6 |
+| M21 | morto (`git rev-parse` no `cwd` antes do filtro) | T-B4, T-B5, T-B6, T-P6, T-P9 |
+| M22 | morto | T-B3 |
+| M23 | morto | T-E1b |
+| M24 | morto | T-P8 |
+| M25 | morto (`process.exitCode = 1` na negação) | T-D1, T-D4, T-D6, T-B1 a T-B7, T-E1, T-E1b, T-E2 a T-E6 |
+
+25 de 25 mortos; nenhum vivo; nenhum declarado equivalente.
+
+### Divergências e decisões do `@dev` (para o `@qa`)
+
+1. **M23 e caso a mais.** A tabela de mutantes manda o M23 morrer por T-E2, T-E3 ou T-E4. No script, esses três ramos são tratados antes do `catch` (P2 e P4 retornam R2), então nenhum deles chega ao `catch`; o mutante ficou vivo na primeira rodada. Declarar equivalência seria falso: o `catch` é alcançável (stdin que é um diretório faz `fs.readFileSync(0)` lançar `EISDIR`, medido). Acrescentei o caso **T-E1b** ("stdin ilegível (diretório) chega ao catch geral e nega com R2"), no grupo de falha fechada, sem comentário novo. É um caso **a mais** que a tabela de testes não lista; os casos da tabela estão todos presentes.
+2. **T-P6 roda com `PATH` sem `git`.** Com `git` disponível, o M10 não muda a decisão final (o nome `supabase/migrations_staged/...` nunca casa com a lista do `ls-tree`), e o caso passaria. Rodar T-P6 sem `git` prova o que P7 promete ("passa sem chamar o `git`") e mata o M10.
+3. **M4 depende da junção sem normalização.** O caminho canônico junta os segmentos ausentes com `/` (`block-existing-migration-edit.cjs:80`), sem `path.join`; com `path.join`, a normalização posterior tornaria o M4 equivalente. T-B1 exige que `supabase/tests` não exista no repositório temporário (o teste confere).
+4. **Detalhes fora do texto de P1 a P10:** P8 roda o `git -C` no `realpath` do ancestral existente (o diretório dele, quando o ancestral é o próprio arquivo, `:86`); sem o `realpath`, T-B4 cairia em R2. `toSlash` (`:50`) troca `path.sep` por `/` (sem efeito em POSIX). Guarda `parent === existing` → R2 (`:75`), inalcançável em POSIX porque `/` existe.
+5. **Isolamento do teste:** o teste remove do `env` as variáveis `GIT_*` e define `GIT_CEILING_DIRECTORIES` como o pai da pasta temporária, para que T-E6 e T-P9 não dependam de a pasta temporária estar dentro de algum repositório.
+
+### Não conferido
+
+- Comportamento do Claude Code com o `settings.json` novo (AC11): nenhuma tentativa real nesta sessão.
+- macOS e Windows (P6): só Linux, `node` v22.23.5, `git` 2.43.0.
+- `MultiEdit`, `NotebookEdit`, estouro do `timeout` do hook e `node` fora do `PATH` (P2, P4).
+- CodeRabbit não rodado (ferramenta em WSL, ausente neste ambiente).
 
 ## QA Results
 
@@ -629,3 +694,4 @@ Resultado do `@sm`: pronta para o `@po`, **com a D1 e a D2 como bloqueios da imp
 |---|---|
 | 2026-12-15 | Draft redigido pelo `@sm` sobre `d7eba56` (`local/d14`). Sem execução de comportamento do Claude Code; formato oficial em aberto (D1). |
 | 2026-12-15 | Validated GO (8/10) — Status: Draft → Ready. `@po`: D1 a D8 decididas (D1 pelos fatos da documentação oficial conferidos pelo orquestrador); fato do manifesto corrigido (7 transições, não 0); ACs, mutantes (25), tarefas e File List reescritos; teste fora de `guardrails/`; textos exatos, regra de parada, pendências P1 a P8, perguntas para o dono e linhas D-14 a D-17 propostas. |
+| 2026-12-15 | `@dev`: T1 a T7 feitos (TDD: teste vermelho em `d0dac6a`, script e `settings.json` em `7c5dbb7`, T-E1b em `0471f61`, tipo do `env` em `d8f98b1`). 25 de 25 mutantes mortos; suíte 2705, piso OK; lint, typecheck e `check:migrations` verdes. Caso a mais T-E1b para o M23 (Dev Agent Record, divergência 1). Status: Ready → InProgress → InReview. |

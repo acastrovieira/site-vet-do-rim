@@ -1,6 +1,6 @@
 # REL-FIX-100 — Guardrails de workflow: os dois falsos positivos da chave em outra grafia (fora do `with:` e em continuação de `name:`) ganham fonte e frase, só teste
 
-**Status:** Draft
+**Status:** Cancelled (2026-12-15, `@po`, D1 (b): sem PR; o resíduo do "Junto:" da B-140 vai para o ponto (8) da B-144, com o texto de "Texto proposto para o plano (`@po`)", que prevalece sobre o do `@sm`; antes: Draft)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Base da medição:** worktree `wt-b140`, branch `local/b140`, base `d7eba56` (`origin/main`; já contém a `REL-FIX-092`, PR #166). Último commit do arquivo de teste: `076348b`.
 **Origem:** item **B-140** de `docs/plano-conclusao-2026-12.md:190` (linha que começa com `| B-140 |`), parte "Junto:" (a regra acusa a chave em outra grafia também fora do `with:` e na linha de continuação de escalar simples, "sem nome próprio"). Achado `INFO-RF86-02` do gate da `REL-FIX-086` (`docs/qa/gates/REL-FIX-086-...yml:181`), com destino B-140. A `REL-FIX-092` decidiu D7 (manter a mensagem); esta story não reabre D7.
@@ -189,8 +189,54 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 Resultado: **READY para o `@po`**, com a ressalva do achado principal (D1). Números só de saída de comando desta sessão.
 
+## Validação do `@po`
+
+Conferido por **execução** em cópia `git archive` de `d04f042` fora da árvore (`.../scratchpad/po140`, `web/node_modules` por link só na cópia), Node do ambiente, `yaml` 2.9.0, PyYAML 6.0.3 (`python3` desta máquina; o `@sm` mediu 6.0.1):
+
+| Medida | Resultado |
+|---|---|
+| Arquivo isolado na base | 745/745 |
+| MC na base (pular a linha depois de `env:`) | vivo, 745/745 |
+| MD na base (pular a linha depois de `- name:`) | vivo, 745/745 |
+| Com as duas fontes do Desenho em `SOURCES_092` | 747/747 |
+| MC com as fontes | morto, 1 vermelho: `REL-FIX-092 (AC5): case nv-MAIUSCULA-em-env (falso positivo fixado, ci.yml) reprova` |
+| MD com as fontes | morto, 1 vermelho: `REL-FIX-092 (AC5): case pc-Capitalizada-em-name-de-duas-linhas (falso positivo fixado, ci.yml) reprova` |
+| `yaml` 2.9.0 nas duas formas | 0 erros; `env: {"NODE-VERSION": 22}`; `name: "Passo que Persist-Credentials ficam"` |
+| PyYAML 6.0.3 nas duas formas | mesma leitura, sem erro |
+
+Os números do `@sm` se confirmam. O achado principal também: a linha B-140 já está concluída pela `REL-FIX-092` (PR #166) e só sobra o resíduo do "Junto:". O checklist de 10 pontos não foi aplicado porque a story não vai para desenvolvimento (D1 (b)).
+
+## Decisões do `@po`
+
+- **D1 → (b), não abrir a story.** Motivo: o resíduo é de baixo risco e sem mudança de comportamento: duas fontes de falso positivo e um parágrafo de comentário, com as duas leituras e os dois mutantes já medidos (tabela acima). Num PR próprio, ele pagaria um ciclo inteiro (`@dev`, `@qa`, CI com o job "E2E Public", que precisou ser repetido nos PRs #161 e #166) por 8 linhas `+`. Juntar à B-144, no mesmo arquivo, no mesmo `SOURCES_092` e no mesmo comentário do item (x), que a B-144 (5) já vai reescrever, quase não aumenta o risco de iteração dela: o resultado das fontes é conhecido, o código de `caseKeyProblems` não muda e a frase já foi conferida por execução. O resíduo não se perde, porque vira o ponto (8) da B-144, com o texto de referência desta story.
+- **D2 → A, declarar** (regra intacta, as duas formas fixadas como falso positivo aceito). Vale como orientação para a B-144. Estreitar a regra ao `with:` (B) não entra.
+- **D3 → não mudar a mensagem e não abrir a B-153.** A D7 da `REL-FIX-092` continua valendo, e a mensagem imprecisa nesses falsos positivos é registrada no ponto (8). A B-153 e a B-154 **não são usadas** por esta story e ficam livres para o orquestrador.
+- **D4 → `SOURCES_092`** (o laço confere `key`, `file` e a faixa de linhas), como referência para a B-144.
+- **D5 → sem estimativa própria.** Proposta de somar 0,05 d (palpite, não medido) à B-144.
+
+**Texto de referência para a B-144** (não vinculante; o `@sm` e o `@po` da B-144 refazem a medição sobre a cabeça dela): as duas fontes do Desenho, letra a letra, e o rascunho de seis linhas do comentário. Conferi por execução as afirmações (a), (b) e (d) da lista do Desenho. A (c), o controle `NODE_VERSION-env` verde, sai da suíte: 745/745.
+
+## Texto proposto para o plano (`@po`; prevalece sobre o do `@sm`; quem aplica é o orquestrador)
+
+**Fecho da linha B-140** (acrescentar logo antes de ` Baixa prioridade (teórico) |` da linha B-140; uma linha física, a linha segue com 7 barras):
+
+```text
+ Resíduo do "Junto:" (as duas formas de falso positivo fora do `with:` e na continuação de `name:`, sem fonte; mutantes MC e MD vivos em 745/745, medido pelo `@sm` e refeito pelo `@po` em 2026-12-15) movido para o ponto (8) da B-144 (story `REL-FIX-100` cancelada pelo `@po`, D1, sem PR); nada desta linha fica aberto.
+```
+
+**Acréscimo à linha B-144** (inserir depois do ponto (7), que termina em "os três leitores leem `bash -e {0}`).", e antes de ` Como o runner do GitHub Actions lê essas formas não foi conferido.`; uma linha física, a linha segue com 7 barras):
+
+```text
+ (8) Resíduo da B-140 (`INFO-RF86-02`; story `REL-FIX-100`, cancelada pelo `@po` em 2026-12-15, D1, com o texto de referência): `caseKeyProblems` reprova `NODE-VERSION: 22` em `env:` e `Persist-Credentials` na linha de continuação de um `name:` em duas linhas, e nenhuma fonte fixa as duas formas (o `yaml` 2.9.0 e o PyYAML 6.0.3 leem, sem erro, a chave `NODE-VERSION` do mapa `env` e o `name` juntado); os mutantes MC (pular a linha depois de `env:`) e MD (pular a linha depois de `- name:`) vivem em 745/745 e morrem, 1 vermelho cada, com as fontes `nv-MAIUSCULA-em-env` e `pc-Capitalizada-em-name-de-duas-linhas` no grupo FP de `SOURCES_092` (747/747; medido pelo `@sm` e refeito pelo `@po` em cópia de `d04f042`); decisão do `@po` (D2): falso positivo aceito, regra intacta, com frase no comentário do item (x); a mensagem "chave de input" fica (D7 da `REL-FIX-092`).
+```
+
+**Troca na estimativa da B-144** (coluna de estimativa): `0,15 d (palpite, não medido)` → `0,2 d (palpite, não medido; +0,05 d do ponto (8))`.
+
+**B-153 e B-154:** não usadas.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-140): pontos da linha reproduzidos por execução (sete formas e QB1/QB3 já mortos; MC e MD vivos em 745/745 e mortos em 747/747); corte para o resíduo; B-153 proposta, B-154 reservada | River (`@sm`) |
+| 2026-12-15 | 0.2 | Validação do `@po`: números do `@sm` refeitos por execução (745/745, MC e MD vivos; 747/747, MC e MD mortos). D1 (b): story cancelada sem PR, resíduo para o ponto (8) da B-144; D2 A; D3 sem B-153; textos do plano do `@po` | Pax (`@po`) |

@@ -113,8 +113,8 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 |---|---|---|
 | ~~P0-1~~ | ~~Faixa de referência com "até" vira valor do paciente~~ — corrigido na Sprint 1 (ITER-001, no `main`) | 1 |
 | ~~P0-2~~ | ~~Lançamento manual lê milhar pt-BR como decimal~~ — corrigido na Sprint 1 (`12.500` agora é recusado com mensagem, decisão D3) | 1 |
-| P0-3 | Laudo por IA trava após falha recuperável e prende 1 unidade de cota — **em produção, aberto** até a execução registrada do cron `recover-laudo-claims` (`prod1_preso = 1`, P-12; linha A-03 do plano) | 2 |
-| P0-4 | `recover_expired_laudo_claims` não é chamada por nada — **no código, chamada pela rota de cron** (`web/src/app/api/cron/recover-laudo-claims/route.ts:70`, agendada em `web/vercel.json:32-33`); **em produção, aberto** até a execução registrada (linha A-03 do plano; P-12, V-05) | 2 |
+| P0-3 | Laudo por IA trava após falha recuperável e prende 1 unidade de cota — **em produção, resolvido em 2026-12-15:** laudo preso saneado pelo OPS-003 e cron `recover-laudo-claims` executado com `200` e sem falha (`prod1_preso = 0`; linha A-03 do plano) | 2 |
+| P0-4 | `recover_expired_laudo_claims` não é chamada por nada — **no código, chamada pela rota de cron** (`web/src/app/api/cron/recover-laudo-claims/route.ts:70`, agendada em `web/vercel.json:32-33`); **em produção, execução registrada em 2026-12-15** (`200`, sem `recovery_failed`; linha A-03 do plano) | 2 |
 | ~~P0-5~~ | ~~Cota mensal de IA nunca renova (`ai_quota_reset_date` nulo; 10/10 perfis em 2026-12-01, P-04)~~ — **resolvido no banco** em 2026-12-05: perfis com reset nulo `0` (P-12); a renovação no fim do ciclo de 30 dias ainda não foi observada em produção | 2 |
 | ~~P0-6~~ | ~~`20261118120000` e `20261119120000` sem evidência em produção~~ — **encerrado:** aplicadas (P-01 a P-03) | 0 |
 
@@ -170,7 +170,7 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | 2026-12-15 | **D-10: corrigir a frase do `CLAUDE.md`** (não há deny rules versionadas em `.claude/settings.json`) **e abrir story** com hook de migrations, deny rules e `CODEOWNERS` (linha D-14 do plano). | Dono |
 | 2026-12-15 | **D-11, ponto 1: autorizada a correção do `.claude/CLAUDE.md`** (`authorizeClinicalRoute()` no mapa e no exemplo do graphify; só o plano de conclusão citado como vigente). | Dono |
 | 2026-12-15 | **`CRON_SECRET` trocado e Keep-Alive verde (B-36 resolvida):** valor novo salvo na Vercel e no GitHub, Redeploy da produção; runs manuais `49438076765` e `49438135235` success. O run agendado `49437280157` falhou com 401 na janela da troca. | Dono |
-| 2026-12-15 | **Laudo preso em produção (A-03, `prod1_preso = 1`) fica `abandonado`.** O cron `recover-laudo-claims` respondeu 200 com `failed: 1`; causa: 1 laudo antigo com `storage_path` legado viola a restrição canônica `NOT VALID` em qualquer `UPDATE`. Saneamento pelo runbook [`ops-003-saneamento-laudo-prod1.md`](runbooks/ops-003-saneamento-laudo-prod1.md) (re-gate do `@qa`: PASS), com confirmação do dono antes de cada passo de escrita; **ainda não executado**. Linhas novas B-158 e B-159 no plano. | Dono |
+| 2026-12-15 | **Laudo preso em produção (A-03, `prod1_preso = 1`) fica `abandonado`.** O cron `recover-laudo-claims` respondeu 200 com `failed: 1`; causa: 1 laudo antigo com `storage_path` legado viola a restrição canônica `NOT VALID` em qualquer `UPDATE`. Saneamento pelo runbook [`ops-003-saneamento-laudo-prod1.md`](runbooks/ops-003-saneamento-laudo-prod1.md) (re-gate do `@qa`: PASS), com confirmação do dono antes de cada passo de escrita. **Executado em 2026-12-15:** Passos 0 a 3 conformes; `prod1_preso = 0`, restrição recriada idêntica, cron `200` sem `recovery_failed`, `falhas_reaper_24h = 0` (detalhe na linha A-03 do plano). Linha nova B-164 (aviso de *Cron Jobs* legado na Vercel). Linhas novas B-158 e B-159 no plano. | Dono |
 
 ### Pendentes do dono
 

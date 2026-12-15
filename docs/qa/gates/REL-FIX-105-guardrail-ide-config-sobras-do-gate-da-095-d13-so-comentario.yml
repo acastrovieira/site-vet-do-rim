@@ -1,0 +1,179 @@
+schema: 1
+storyId: REL-FIX-105
+story: 'REL-FIX-105'
+title: 'Guardrail do core-config.yaml depois da REL-FIX-095: frases do cabeçalho para os 7 alvos, `[` com comentário, fecho com TAB e fecho em coluna sem bloco; limite do arquivo real e pendência D-19 declarados (só comentário, item D-13)'
+verdict: CONCERNS
+gate: CONCERNS
+decision_for_orchestrator: >-
+  APPROVED com ressalva: CONCERNS não bloqueante, sem retorno ao @dev (iteração 0). Nenhum item de iteração da regra
+  de parada do @po acionado: SHA-256 e numstat iguais aos fixados, código sem comentários igual ao da base, F1 a F6
+  verdadeiras no domínio que cada uma declara (grade própria do @qa, exata, 0 divergências), 8 testes com os mesmos
+  nomes, gate local verde (base + 0 no main 39f2df0), só o guardrail e a story mudam. Um achado low de redação
+  (OBS-RF105-01) vai como acréscimo (8) da linha D-19. Condição bloqueante do PR: a linha D-19 entra no plano no
+  mesmo PR (COND-RF105-01), porque o comentário novo cita "pendência da D-19".
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T12:07:56Z'
+base: 6860232
+head: 3cb6e5a
+branch: 'local/d13 (worktree wt-d13; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  2e136ba (Draft do @sm), e74bbb3 (validação do @po, GO 9/10), 791ad67 (guardrail, só comentário), 3cb6e5a (story
+  InReview). Cadeia linear sobre 6860232. Entre e74bbb3 e 3cb6e5a a story muda só em Status, caixas de Tarefas, File
+  List, Registro do @dev e Change Log (AC, escopo e regra de parada intactos).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Nenhum comando rodado com node_modules no worktree (sem link); toda execução em cópia.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-d13/: base (6860232), head (3cb6e5a), main
+    (39f2df0 com o guardrail da cabeça), mainbase (39f2df0 sem mudança), probe (3cb6e5a, sondas), mut (3cb6e5a,
+    mutantes F6); web/node_modules por link só nas cópias; Node v22.23.5.
+  sondas_proprias: >-
+    tools/extract.cjs (extração própria: tira por AST do TypeScript as 8 chamadas test( e o import de node:test do
+    arquivo da cabeça e exporta rejection; não usa as linhas do apêndice); _qa_f123.ts (F1 a F3, oráculo de mensagem
+    exata escrito a partir do texto do cabeçalho, não do apêndice); _qa_f45.ts (F4 e F5); tools/f6.py (F6); tools/ac1.cjs
+    (AC1). Controle da sonda F1 a F3: com a mensagem "recuo fora do nível" alterada na extração, 864 divergências no
+    domínio F2 e 0 no resto (a sonda distingue).
+  scripts_reaproveitados: >-
+    Declarado: _probe3.ts e _probe1.ts do @sm (sm-d13) e _po1.ts do @po (po-d13), copiados para a cópia probe e
+    rodados sobre a MINHA extração do arquivo da cabeça, só para conferir os números citados nas linhas D-13 e D-19
+    (740, 128, 914, 160, 2416). As frases foram julgadas pela sonda própria.
+
+diff_scope: >-
+  git diff --numstat 6860232 3cb6e5a: web/tests/unit/guardrails/ide-config-e-agents-md.test.ts 17 6 e a story 317 0.
+  web/src, .github/, supabase/, .aiox-core/ e .claude/ sem diff. O guardrail não muda entre 6860232 e 39f2df0 (sha256
+  fed15dd6...c81b nos dois).
+
+texto_exato:
+  sha256_arquivo: '4eb015149a360255410a20be5166f6dd7c85fc330e4796d783ae32fb783d07f0, 526 linhas: igual ao fixado.'
+  sha256_diff: 'po-d13/REL-FIX-105.diff 3710e19f...91f2cb (igual ao da story); git apply sobre o arquivo de 6860232 dá o mesmo sha256 4eb01514...07f0.'
+  codigo_sem_comentarios: >-
+    Texto a partir de "import assert" igual (diff vazio); createPrinter({ removeComments: true }) cbed6ce1...91d9 na
+    base e na cabeça; createScanner 966 tokens, mesma lista (sha256 44c64111...ba0c nos dois); as linhas antes do
+    import são todas comentário (64 na base, 75 na cabeça). Linhas trocadas no diff: todas começam com "// ".
+  testes: '8 chamadas test( na base e na cabeça, mesmos 8 nomes na mesma ordem.'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no guardrail, 0 na story, 0 neste gate.'
+
+nada_afrouxou:
+  linhas_removidas: >-
+    6, todas comentário. (1) ":44" volta com o mesmo texto ("Com a abertura na mesma linha da chave (depois de um
+    espaço, dois espaços, TAB,") nas linhas 47 e 48, depois de F1. (2 a 5) ":55-58" ("Outras posições do miolo, do
+    fecho ou do fluxo na linha de baixo ... dão outras mensagens, não descritas aqui (pendência da D-13)"): o fecho numa
+    coluna sem bloco (1 ou 3) passa a ser descrito (F2, verdadeira); o miolo no recuo da chave ou mais raso e o fluxo da
+    linha de baixo no recuo da chave, mais raso ou em várias linhas continuam listados (F4); "dão outras mensagens" era
+    falsa para parte das formas (medido: 254 de 1216 formas de miolo no recuo da chave ou mais raso dão a mensagem do
+    bloco que falta, a descrita) e sai; "pendência da D-13" vira D-19. (6) ":64" ("dois mapas).") volta igual, mais F6.
+    Nenhuma afirmação verdadeira e útil perdida.
+
+gates_run_by_qa:
+  arquivo_isolado: 'cabeça: ide-config-e-agents-md 8/8 e guardrails-sem-import 3/3 (11/11).'
+  test_main_39f2df0_com_o_arquivo_novo: 'tests 2714, pass 2714, fail 0, skipped 0; "Piso de cobertura: OK."'
+  test_main_39f2df0_sem_mudanca: 'tests 2714, pass 2714, fail 0, skipped 0; "Piso de cobertura: OK." Base + 0.'
+  lint: 'exit 0 (cópia main com o arquivo novo).'
+  typecheck: 'exit 0 (cópia main com o arquivo novo).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  oom_137: 'Nenhum: as cinco execuções terminaram na primeira tentativa.'
+
+frases_que_vao_para_o_main:
+  F1: >-
+    Verdadeira. Sonda própria, 11 chaves, separador um espaço (o domínio da frase nos 6 alvos que não são codex) e os
+    seis separadores do texto antigo para os níveis e codex, aberturas {, [, "{ # c", "[ # c", miolo +1 e +2 com 1, 2
+    e 3 linhas e com { ou [ dentro, fecho em col+3, col+2, col+1, col, 0, 1, 2, 3, TAB e espaços mais TAB, e 8 formas
+    numa linha: no domínio declarado 6912 formas, 0 passaram, 0 divergências de mensagem exata, LF igual a CRLF; só F1
+    (fora F2 e F3) 4608; nos 7 alvos com um espaço 1064; "[ # c" em várias linhas 1104. Fora do domínio (outros
+    separadores nos 6 alvos não codex) 7440 formas, também 0 passaram e 0 divergências.
+  F2: >-
+    Verdadeira. 864 formas no domínio dão "bloco X: recuo fora do nível: <linha do fecho>", 0 divergências: X = ide
+    (coluna 1 sob configs), ideSync (coluna 1 sob targets e sob cada um dos 7 alvos), ideSync.targets (coluna 3 sob cada
+    um dos 7 alvos).
+  F3: 'Verdadeira. 1440 formas (TAB no começo = coluna 0; espaços do recuo e TAB = recuo da chave, linha com \u{9}), 0 divergências.'
+  F4: >-
+    Verdadeira como escrita, com ressalva de redação (OBS-RF105-01). Sonda própria das três posições: miolo no recuo da
+    chave ou mais raso 1216 formas, 33 mensagens distintas, 254 iguais à do bloco que falta (exemplo configs, "{", miolo
+    no recuo 2, fecho na coluna 5: "core-config.yaml sem ide.configs"); fluxo numa linha na linha de baixo no recuo da
+    chave ou mais raso 1008 formas, 28 mensagens; várias linhas a partir da linha de baixo 19920 formas, 131 mensagens,
+    792 iguais à do bloco que falta. A mensagem depende da posição e algumas repetem uma descrita.
+  F5: >-
+    Verdadeira. Sonda própria das mesmas posições: 22144 formas, 0 passaram, LF igual a CRLF. Grade do @sm (_probe3.ts,
+    reaproveitada, sobre a extração do @qa): 2416 formas (4832 linhas LF e CRLF), 0 passaram, LF igual a CRLF.
+  F6: >-
+    Verdadeira. Mutantes do @qa (troca que casa uma vez): R6a (teste a), R6b (teste b), R6c (AC5, as duas linhas), R6
+    (REL-FIX-095), e os 15 subconjuntos (um, dois, três e os quatro): 8 pass, 0 fail em cada. Controle (coreConfig =
+    'x'): 4 pass, 4 fail, os quatro testes que leem o arquivo real.
+  texto_mantido: 'Frases antigas não tocadas não foram reconferidas, exceto V15 a V17 da D-19 (as três passam, LF e CRLF) e a forma do custo do corpo do alvo codex (OBS-RF105-01).'
+  resultado: 'Nenhuma frase falsa no domínio que declara.'
+
+numeros_das_linhas_do_plano:
+  reproduzidos: >-
+    740 formas, 0 passaram, 0 divergências, LF igual a CRLF, 128 com "recuo fora do nível" (_po1.ts com NONEST=1);
+    914 e 160 com { aninhado (_po1.ts); 2416, 0 passaram (_probe3.ts); 3 formas de (6) da D-19 passam (sonda própria).
+  nao_reproduzidos: '224, 1152 e 72 da D-19 como subcontagens; 5 formas à mão do (5) da D-19; 546 e 334 herdados.'
+
+falso_positivo: 'Só comentário: não reprova nada. core-config.yaml e AGENTS.md reais passam (teste a, b, AC5 e REL-FIX-095 verdes).'
+
+ac_trace:
+  AC1: 'OK. sha256, numstat 17 6, 526 linhas, código sem comentários igual (printer e tokens), 8 nomes iguais.'
+  AC2: 'OK. F1 a F6 verdadeiras por sonda própria (acima).'
+  AC3: 'OK. Arquivo 8/8; suíte 2714 → 2714 no main 39f2df0 (a base 2705 da story é de 6860232; não medida pelo @qa).'
+  AC4: 'OK. guardrails-sem-import 3/3, lint 0, typecheck 0, test com piso OK, check:migrations PASS; só o guardrail e a story.'
+  AC5: 'OK. Testes que leem os arquivos reais verdes.'
+  AC6: 'OK como proposta: linha_d_13 e linha_d_19 abaixo; criação da D-19 é a COND-RF105-01.'
+
+seven_checks:
+  1_codigo: 'OK. Só comentário; web/src sem diff.'
+  2_testes: 'OK. 8 testes iguais; F6 medida em 15 subconjuntos e controle.'
+  3_acs: 'OK. AC1 a AC6.'
+  4_regressao: 'OK. 2714 → 2714, 0 fail.'
+  5_desempenho: 'Não se aplica (só comentário).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo.'
+  7_documentacao: 'OK. Story com Registro do @dev; pendências na D-19.'
+
+issues:
+  - id: OBS-RF105-01
+    severity: low
+    category: docs
+    owner: 'orquestrador (plano, acréscimo (8) da linha D-19)'
+    blocking: false
+    finding: >-
+      F4 lista "o fluxo de várias linhas que começa na linha de baixo" entre o que fica sem frase, mas o parágrafo de
+      custo do mesmo cabeçalho (linhas 39 a 41) já descreve um caso dele: corpo do alvo codex com o { no recuo do corpo,
+      em duas linhas com a segunda no mesmo recuo (medido: "bloco ideSync.targets.codex: fora de ..." e a primeira linha
+      do fluxo, LF igual a CRLF). A lista é aberta ("por exemplo") e a classe como um todo segue sem frase; não é frase
+      falsa, é sobreposição de redação.
+    recommendation: 'Na D-19, ao descrever a classe, ressalvar o caso já descrito no parágrafo de custo.'
+
+conditions:
+  - id: COND-RF105-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      A linha D-19 (closure_proposals.linha_d_19) entra em docs/plano-conclusao-2026-12.md no mesmo PR, porque o
+      comentário novo cita "pendência da D-19"; CI do PR verde com total = base do main no momento + 0 e "Piso de
+      cobertura: OK."; web/src, .github/ e supabase/ sem diff no PR. Se o main andar e tocar o guardrail, refazer o gate.
+
+not_executed:
+  - 'Suíte de 6860232 sem o diff (2705 da story): não medida; medi base e cabeça no main 39f2df0 (2714 e 2714).'
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'js-yaml e yaml sobre as formas (1304, 1000, 128 de 128): não refeitos; ide-sync real não rodado.'
+  - '546, 334, 220 de 766, 26 formas: não reproduzidos (scripts indisponíveis). 5 formas à mão do (5) da D-19 e as 5 de "segue sem ver": não refeitas.'
+  - 'Mutantes M1 a M11 e QA6 da tabela do @sm: não refeitos (o diff é só comentário: código igual por printer e tokens, então nenhum muda de situação).'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/d13 com a linha D-19 no plano (COND-RF105-01).'
+  - 'Orquestrador: no fechamento, linha D-13 com closure_proposals.linha_d_13 e linha nova D-19 com closure_proposals.linha_d_19.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_d_13 = a da story com {data} = 2026-12-15
+    e o veredito do gate; marcadores {PR}, {merge} e {CI}. linha_d_19 = a da story com o acréscimo (8) (OBS-RF105-01).
+    Cada uma: 6 colunas, 7 barras, uma linha física (conferido por script).
+  linha_d_13: |-
+    | D-13 | **Concluída em 2026-12-15** (PR {PR}, `{merge}`; CI do PR {CI}; CI do `main` {CI}) Resíduos do gate da `REL-FIX-095` (D-09), low, só comentário de teste (story `REL-FIX-105`, gate `docs/qa/gates/REL-FIX-105-guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.yml`: CONCERNS não bloqueante, sem iteração, F1 a F6 verdadeiras por sonda própria do `@qa`, 0 divergências; achado low OBS-RF105-01 na D-19): QA-RF95-R1 já fechado na iteração 2 da `REL-FIX-095`; passaram ao cabeçalho do guardrail `ide-config-e-agents-md.test.ts`, sem número de grade no comentário: coleção em fluxo depois do nome dos 7 alvos do recorte e `[` seguido de comentário (740 formas, 0 passaram, mensagem igual ao oráculo em 740, LF e CRLF), fecho recuado com TAB, TEST-RF95-02 (fecho numa coluna sem bloco: `recuo fora do nível` do bloco lido que contém a coluna, 128 formas); R6 (teste lendo o recorte em vez do arquivo real) aceito e escrito como limite (R6, R6a, R6b, R6c e os quatro juntos: 8 de 8 verde); a frase "dão outras mensagens, não descritas aqui" trocada por lista aberta do que segue sem frase, agora na D-19; código sem comentários igual ao da base; arquivo 8 de 8, `npm test` base + 0, `lint`, `typecheck` e `check:migrations` verdes. Baixa prioridade | `@dev` `@qa` | D-09 | 0,1 d | Cada frase nova verdadeira por execução do `@qa` no domínio que declara; código sem comentários igual ao da base; lint, typecheck e test verdes |
+  linha_d_19: |-
+    | D-19 | Resíduos da D-13 (`REL-FIX-105`), low, só comentário ou amostra, sem frase falsa: seguem sem frase no cabeçalho do guardrail `ide-config-e-agents-md.test.ts` (grade ampla do `@sm` em cópia de `6860232`, refeita pelo `@po` e pelo `@qa`: 2416 formas, 0 passaram, LF e CRLF): (1) miolo da coleção em fluxo no recuo da chave ou mais raso (a mensagem depende da posição; com o fecho mais fundo, `{` dá a mensagem descrita para o miolo mais fundo e `[` dá `fora de "chave: valor"`); (2) fluxo numa linha na linha de baixo, no recuo da chave ou mais raso (224 formas); (3) fluxo de várias linhas que começa na linha de baixo (1152 formas; a mensagem depende também do fecho); (4) as tags `!!map`, `!!seq` e `!!str` entre a chave e a abertura (72 formas, 0 passaram); (5) coleção aninhada em várias linhas além da forma A3 e além de `{` com `{` dentro na linha da chave (5 formas à mão do `@sm`); (6) âncora, alias, aspas abertas, `? x` como valor e U+0085 ou U+3000 em valores fora dos lugares que o cabeçalho lista (3 formas do `@sm` que passam: `&a` em `skillsPath` do `claude-code`, em `path` do `gemini` e em `mcp.enabled`), e outras formas de "segue sem ver" além das 5 medidas na `REL-FIX-095`; (7) reconferir as "546 formas do `@po`" e as "334 da sonda do `@qa`" que o cabeçalho cita (scripts não disponíveis); (8) OBS-RF105-01 (gate do `@qa` da `REL-FIX-105`): a lista "sem frase" do cabeçalho inclui o fluxo de várias linhas que começa na linha de baixo, mas o parágrafo de custo já descreve um caso dele (corpo do alvo `codex` com o `{` no recuo do corpo, em duas linhas com a segunda no mesmo recuo: bloco do alvo e a primeira linha do fluxo); ressalvar esse caso ao descrever a classe. Sonda do `@qa` nas posições de (1) a (3): 22144 formas, 0 passaram, LF e CRLF. Baixa prioridade | `@dev` `@qa` | D-13 | 0,1 d (palpite, não medido) | Cada forma medida e com amostra, ou declarada no cabeçalho com frase verdadeira sem número de grade; os números herdados do cabeçalho reconferidos ou tirados; a lista "sem frase" sem sobrepor o que o cabeçalho já descreve; lint, typecheck e test verdes |

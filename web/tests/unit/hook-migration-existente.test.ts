@@ -43,10 +43,10 @@ let semGit = ''
 let semRepo = ''
 let worktree = ''
 
-function envLimpo(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {}
-  for (const [chave, valor] of Object.entries(process.env)) {
-    if (!chave.startsWith('GIT_')) env[chave] = valor
+function envLimpo() {
+  const env = { ...process.env }
+  for (const chave of Object.keys(env)) {
+    if (chave.startsWith('GIT_')) delete env[chave]
   }
   env.GIT_CEILING_DIRECTORIES = dirname(base)
   return env

@@ -333,6 +333,27 @@ Resultado: **READY para o `@po`**, condicionado às decisões D1 a D7. Hash e co
 
 **Não conferido pelo `@dev`:** CI do PR; Node 22.18.0 do CI; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); total da suíte na ponta do `main` (medida só a base desta árvore); sonda das frases F1 a F7 (conferidas pelo `@po`; aqui só os mutantes, E1 e E3).
 
+## QA Results
+
+**Gate:** CONCERNS, não bloqueante, sem devolução ao `@dev` (iteração 0). Arquivo do gate: `docs/qa/gates/REL-FIX-104-guardrail-dependabot-amostras-de-kept-separadores-de-linha-espaco-antes-do-comentario-e-linha-em-branco-so-teste.yml`. Revisor: Quinn (`@qa`), 2026-12-15. Cabeça `d7c8c26`, base `6860232`. Cópias `git archive` próprias em `/tmp/claude-0/s/944647417887/scratchpad/qa-b145/` (Node v22.23.5); nenhum número do `@dev` ou do `@po` reaproveitado.
+
+| Regra de parada do `@po` | Medido pelo `@qa` |
+|---|---|
+| (a) SHA-256 e numstat | `d8d309ac...4584` igual ao fixado; numstat 36 e 2 |
+| (b) arquivo e suíte | arquivo 31/31 na base e 32/32 na cabeça; `npm test` 2705 na base `6860232`, 2706 no worktree; `main` `39f2df0` 2714 e, com o arquivo, 2715 (base + 1); 0 falhas, "Piso de cobertura: OK." em todos; nenhum 137 |
+| (c) os dez mutantes | K6, K7, K7f, K7v, K8, K8n, K8f, X5, X5b, X5c: 0/31 na base, 1/32 na cabeça, a falha em `REL-FIX-104 AC1` |
+| (d) E1 e E3 | 0/31 e 0/32: vivos, a F2 é verdadeira |
+| (e) F1 a F7 | verdadeiras por sonda (details das sete amostras na cabeça e com K6, K7, K8 e X5) e por leitura das tabelas da 082 e da 096 |
+| (f) escopo e gate local | `git diff --name-only`: o arquivo de teste e a story; 0 invisível literal; `lint` 0, `typecheck` 0, `check:migrations` PASS (45) |
+
+**Nada afrouxou:** 31 nomes de `test(` iguais e na ordem, um novo no fim; sem `skip`, `todo`, `only`; nenhuma tabela nem asserção tocada. As duas linhas removidas: o comentário novo, com o trecho acrescentado trocado de volta por ponto, é igual ao antigo (o ponto depois de "(REL-FIX-096 AC3)" virou ponto e vírgula; OBS-RF104-01, informativo).
+
+**Mutantes do `@qa` fora da tabela:** mortos no teste novo Q8 (E9), Q9 (E8), Q11, Q12, Q13; Q7 (`rawAt` sem `kept`) morto também por testes antigos; Q6 (K5) equivalente. **Vivos e não equivalentes** (0/32, testemunha medida): Q10 (`withoutComments` dividido também por U+0085), Q1 (`kept` pula linha de um espaço), Q2 (`kept` pula linha só de tabulação): TEST-RF104-01, low, acréscimo na B-162. Da família declarada de E1, E3 e E4: E4, Q3 (U+001D e U+001E), Q4 (U+FEFF antes do `#`), Q5 (U+3000 antes do `#`) vivos.
+
+**Não conferido:** CI do PR e Node 22.18.0; mutantes pela suíte inteira (só arquivo isolado); `tsc` e `eslint` nos mutantes; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); objetos `e2522c6` e `34b4071`.
+
+**Condição:** COND-RF104-01 (PR, CI verde com base do `main` + 1). Linhas do plano: `closure_proposals.linha_b_145` e `linha_b_162` no gate.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -340,3 +361,4 @@ Resultado: **READY para o `@po`**, condicionado às decisões D1 a D7. Hash e co
 | 2026-12-15 | 0.1 | Draft inicial (B-145): corte (amostras agora, desenho B na B-162), quatro mutantes da linha reproduzidos vivos (0/31) mais seis irmãos, sete amostras que matam os dez (1/32), frases, regra de parada e decisões abertas | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. D1 a D7 decididas; diff fixado (SHA-256 do arquivo `d8d309ac...4584`, do diff `29866e9e...d836`); F1 a F7 e tabela de mutantes reproduzidas por execução; título e cabeçalho do teste reescritos; regra de parada fixada; B-162 aberta | Pax (`@po`) |
 | 2026-12-15 | 0.3 | Status: Ready → InProgress → InReview. Diff fixado aplicado (SHA do arquivo `d8d309ac...4584`, numstat 36 e 2); dez mutantes 0/31 na base e 1/32 com o diff; E1 e E3 vivos (0/32); arquivo 32/32; suíte 2705 → 2706, "Piso de cobertura: OK."; lint, typecheck e check:migrations verdes | Dex (`@dev`) |
+| 2026-12-15 | 0.4 | QA gate CONCERNS (não bloqueante, sem devolução): regra de parada sem acionamento; dez mutantes mortos, E1 e E3 vivos; 2714 → 2715 no `main` `39f2df0`; TEST-RF104-01 (Q1, Q2, Q10 vivos) como acréscimo na B-162 | Quinn (`@qa`) |

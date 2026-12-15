@@ -555,6 +555,39 @@ Não conferido: CI do PR e Node 22.18.0; mutantes pela suíte inteira; sonda con
 
 Gate: CONCERNS → docs/qa/gates/REL-FIX-118-guardrail-dependabot-kept-e-withoutcomments-de-uma-so-funcao-e-amostras-de-q1-q2-k8-e-q10-so-teste.yml
 
+### Review Date: 2026-12-15 (regate depois da reabertura, iteração 1)
+
+### Reviewed By: Quinn (`@qa`)
+
+**Veredito: NEEDS_WORK, gate FAIL (bloqueante antes do PR): volta ao `@po`, sem iteração do `@dev`.** A regra de parada atualizada manda para o `@po` toda troca fora da lista fechada que morre na base e vive na cabeça; este gate achou duas classes. FAIL aqui quer dizer "não segue para o PR"; não é esgotamento das 2 iterações do `@dev` (nenhum item de "volta ao `@dev`").
+
+Medido pelo `@qa` em cópias `git archive` (`/tmp/claude-0/s/944647417887/scratchpad/qa2-b162/`: `base` = `ddc6099`, `head` = `8dcd4ff`, `baseT` = base com o bloco do teste AC2 apendado), scripts próprios em `qa2-b162/tools/` (das 189 trocas do `@po`, só os dados foram lidos do `sweep.py` dele), Node v22.23.5, arquivo isolado:
+
+- (a) SHA-256 do arquivo `59b6d68b...27b0` (blob `d5ee00c1...`), igual ao fixado; `git diff --full-index 6dc38a3 8dcd4ff` do arquivo igual (`cmp`) ao diff da reabertura (`0ab5c39a...b8bf`) e ao segundo bloco `diff` desta story; numstat 44 e 5 contra `ddc6099`, 12 e 7 contra `6dc38a3`.
+- (b) Arquivo: base 0/32, cabeça 0/33 falhas. Da raiz do worktree (link temporário, removido): `npm test` 2752, 2752 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo, "Piso de cobertura: OK." (base + 1).
+- (c) Lista fechada e as 25 trocas: iguais à tabela da regra de parada nas colunas cabeça e Base+T. As 189 trocas do `@po`: 0 divergência com `po2-b162/sweep-3.tsv` nas seis colunas em comum; 0 das 189 morre na base e vive na cabeça. E1, E1d, E1e, E3, E4, E4f e E4t vivem também em `kept`, em `withoutComments` e nos dois na base e em Base+T.
+- (d) Base+T (SHA-256 `ac2d7a57...03c8`, igual ao fixado): 33/33.
+- (e) Sonda do gate anterior, semente nova 20261216, 20000 textos: `analyze`, `withoutComments` e `updateItems` (com `rawAt`) da cabeça idênticos à base (`cmp`), 0 exceção; sensibilidade K8 12171 e R6 3101 textos.
+- (f) Comentário de `analyze` e cabeçalho do teste verdadeiros por leitura e execução; nenhuma frase do diff nem da story fica falsa (as de cobertura falam das 189 e das 45 medidas).
+- (g) `git diff --name-only ddc6099 8dcd4ff`: o teste, esta story e o gate; `lint` 0; `typecheck` 0; `check:migrations` PASS (46); 0 invisível literal.
+- `.github/dependabot.yml`: 18 formas válidas e plausíveis (comentários no topo, no fim, no item `/web`, no fim da linha; linhas em branco, de 2 e de 4 espaços; sem newline final; CRLF; labels novo) gravadas no lugar do real nas cópias: conjunto de testes reprovados **igual** na base e na cabeça nas 18. Nenhuma forma passa a ser reprovada sem declaração.
+
+**Varredura própria: 459 trocas** (as 189 do `@po`; 176 de regex, divisão e expressão do `.test` com 22 caracteres; 34 estruturais de `keptLines`, de `withoutComments` e de `kept`, com análogo de um lado na base quando há; 50 da família N; 10 de seleção por posição), nas colunas `kept`, `withoutComments` e os dois da base e na cabeça.
+
+- **TEST-RF118-02 (medium, volta ao `@po`):** 20 trocas distintas de "comentário depois de U+0085, U+000C ou U+000B no meio da linha" (por exemplo `/(?:^|[\u0085])\s*#/` no lugar de `/^\s*#/`, ou `.test` sobre o trecho depois do último desses caracteres) morrem na base com a troca só em `kept` ou só em `withoutComments` (1/32, `REL-FIX-104 AC1`) e vivem na cabeça (0/33). Não equivalentes: `    labels: a` + U+0085 (ou U+000C, U+000B) + `# b` dentro do item `/web` some de `webItems`. Mesmo mecanismo do `TEST-RF118-01`: a amostra da base está na linha de `version: 2`, fora do item.
+- **TEST-RF118-03 (low, volta ao `@po`):** `keptLines(...).slice(1)` (e `.filter((_, i) => i !== 0)`) morre na base de um lado só (7/32) e vive na cabeça (0/33). Não equivalente: com `updates:` antes de `version: 2` (YAML válido) `webItems` fica vazio.
+- **Medido só como dado para o `@po` (nada aplicado na árvore):** três linhas novas na tabela do AC2 (labels com U+0085, U+000C e U+000B antes de `# b` no item `/web`) fazem as 20 caírem; mais uma linha com `updates:` antes de `version: 2` faz a 03 cair; nenhuma outra das 459 muda de resultado. Textos e números no gate (`mutations.candidatas_medidas_para_o_po`).
+- Vivas na cabeça e também na base (não perdem morte): 247 da `sweep.tsv` e as da família N com CR, U+2028, U+2029 ou U+001C; listadas no gate como dado para a B-185. Nenhuma linha nova do plano por este gate (B-186 não usada; B-187 livre).
+
+[AUTO-DECISION] Gate FAIL e não CONCERNS → a regra de parada manda "volta ao `@po`" e reabre a story antes do PR; CONCERNS deixaria seguir para o PR (razão: teto do veredito e critério duro do pedido).
+[AUTO-DECISION] Status mantido em InReview → a transição da reabertura é do `@po` (razão: o pedido autoriza só QA Results e Change Log).
+
+Não conferido: CI do PR e Node 22.18.0; mutantes pela suíte inteira; sonda de corpus contra as trocas de 02 e 03 (não equivalência por testemunha); ablação e suíte inteira com as linhas candidatas; trocas fora das 459 (amostra sistemática, não exaustiva); plausibilidade de cada troca para um refator real; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora da missão de gate).
+
+### Gate Status (iteração 1)
+
+Gate: FAIL (NEEDS_WORK, volta ao `@po`) → docs/qa/gates/REL-FIX-118-guardrail-dependabot-kept-e-withoutcomments-de-uma-so-funcao-e-amostras-de-q1-q2-k8-e-q10-so-teste.yml
+
 ## Reabertura do `@po` (2026-12-15, depois do gate CONCERNS do `@qa`)
 
 **Motivo.** O gate (`TEST-RF118-01`) mediu R6, R13, R16 e R18 (`keptLines` que tira também linha de dois brancos) mortos na base (1/32) e vivos na cabeça `6dc38a3` (0/33), não equivalentes. Isso contraria o critério dado pelo orquestrador e afirmado na D-PO1 ("B mata tudo que a base mata"). Decisão do orquestrador: corrigir antes do PR, não mandar para a B-186.
@@ -590,3 +623,4 @@ Gate: CONCERNS → docs/qa/gates/REL-FIX-118-guardrail-dependabot-kept-e-without
 | 2026-12-15 | 0.3.1 | QA Gate CONCERNS (não bloqueante, iteração 0): diff, SHA-256, lista fechada, equivalência (sementes 20261215 e 31337) e gate local (2752) conferidos; TEST-RF118-01 (R6, R13, R16, R18 perdem a morte da base) vira B-186; Status mantido em InReview | Quinn (`@qa`) |
 | 2026-12-15 | 0.4.0 | Reaberta pelo `@po` depois do gate (TEST-RF118-01, OBS-RF118-01): medida do `@qa` refeita; varredura de 189 trocas (24 morriam na base e viviam na cabeça); diff da reabertura fixado (linhas R6, B-notab e D-hash no AC2, título e dois comentários; SHA-256 final `59b6d68b...27b0`; 12 e 7 sobre `6dc38a3`); 0 de 189 divergentes com ele; D-PO1, a frase da validação e a de qual asserção pega K7 e K7f corrigidas; regra de parada, AC2, AC4, linhas B-162 e B-185 atualizadas, B-186 não usada. Status: InReview → Ready | Pax (`@po`) |
 | 2026-12-15 | 0.5.0 | Diff da reabertura aplicado com `git apply` sobre `6dc38a3` (SHA-256 `59b6d68b...27b0`, blob `d5ee00c1...`, numstat 12/7, 44/5 contra `ddc6099`); vermelho de R6, B-notab e D-hash em `6dc38a3` (0/33); lista fechada mais as 25 trocas medidas em base, Base+T, `6dc38a3` e cabeça (45 trocas, igual a `sweep-3.tsv`; nenhuma morre na base e vive na cabeça); gate local verde (2752, "Piso de cobertura: OK.", migrations PASS 46); 0 invisível. Status: Ready → InReview | Dex (`@dev`) |
+| 2026-12-15 | 0.5.1 | Regate do QA (iteração 1): FAIL, NEEDS_WORK, volta ao `@po` sem iteração do `@dev`. Texto exato, lista fechada, as 189 do `@po` (0 divergência), Base+T, equivalência (semente 20261216), 18 formas do `dependabot.yml` real e gate local (2752) conferem; varredura própria de 459 trocas achou TEST-RF118-02 (20 trocas de comentário depois de U+0085, U+000C ou U+000B no meio da linha) e TEST-RF118-03 (`keptLines(...).slice(1)`) que morrem na base e vivem na cabeça; amostras candidatas medidas para o `@po`; B-186 e B-187 não usadas; Status mantido em InReview | Quinn (`@qa`) |

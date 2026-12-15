@@ -1,6 +1,6 @@
 # REL-FIX-119 — Guardrail do `core-config.yaml`: resíduos da D-13 (`REL-FIX-105`), um a um, declarados no cabeçalho com frase verdadeira ou cobertos por amostra (só comentário e/ou amostra de teste)
 
-**Status:** Ready (2026-12-15; GO 9/10 do `@po`, decisões e texto fixados em "Validação do `@po`")
+**Status:** InReview (2026-12-15; implementada pelo `@dev`, commit `37fd0f9`; GO 9/10 do `@po`, decisões e texto fixados em "Validação do `@po`")
 **Tipo:** comentário de teste e/ou amostras no guardrail (SDC); o que entra de cada tipo é decisão do `@po` (D1 a D8 abaixo) · **Data:** 2026-12-15
 **Origem:** item **D-19** de `docs/plano-conclusao-2026-12.md:262` (linha que começa com `| D-19 |`), resíduos da D-13 (`REL-FIX-105`, Done, PR #177, `11449ba`, ancestral da base por `git merge-base --is-ancestor`): story `docs/stories/REL-FIX-105.guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.md` e gate `docs/qa/gates/REL-FIX-105-guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.yml` (CONCERNS não bloqueante; OBS-RF105-01 vira o item (8) da D-19).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** 0,1 d (a do plano, "palpite, não medido"; ver Riscos: a estimativa só vale se o `@po` escolher "declarar" na maioria dos pontos).
@@ -148,12 +148,12 @@ Fixados pelo `@po` (versão 0.2.0); o texto, o diff e os números estão em "Val
 
 ## Tarefas (ordem TDD; aqui o "teste" é a conferência por execução)
 
-- [ ] T1. Rodar as sondas do `@po` (`po-d19/tools/`) sobre a base e confirmar os números de AC2.
-- [ ] T2. Aplicar o diff fixado pelo `@po` (`git apply`) e conferir o sha256 `ffa83829...fad4c`.
-- [ ] T3. Rodar o arquivo (9 de 9) e a lista fechada de 17 mutantes (AC5).
-- [ ] T4. Rodar `lint`, `typecheck`, `npm test` (base + 1, "Piso de cobertura: OK."), `check:migrations`, `guardrails-sem-import`.
-- [ ] T5. Varrer o arquivo e a story com Python (Unicode Cf, Zs fora do espaço comum e CR) antes do commit.
-- [ ] T6. Atualizar a File List e o Change Log; entregar ao `@qa`.
+- [ ] T1. Rodar as sondas do `@po` (`po-d19/tools/`) sobre a base e confirmar os números de AC2. (Não rodado pelo `@dev`: fora do pedido do orquestrador; fica com o `@qa`, item (3) da regra de parada. Ver "Dev Agent Record".)
+- [x] T2. Aplicar o diff fixado pelo `@po` (`git apply`) e conferir o sha256 `ffa83829...fad4c`.
+- [x] T3. Rodar o arquivo (9 de 9) e a lista fechada de 17 mutantes (AC5).
+- [x] T4. Rodar `lint`, `typecheck`, `npm test` (base + 1, "Piso de cobertura: OK."), `check:migrations`, `guardrails-sem-import`.
+- [x] T5. Varrer o arquivo e a story com Python (Unicode Cf, Zs fora do espaço comum e CR) antes do commit.
+- [x] T6. Atualizar a File List e o Change Log; entregar ao `@qa`.
 
 ## Riscos
 
@@ -184,9 +184,9 @@ Fixados pelo `@po` (versão 0.2.0); o texto, o diff e os números estão em "Val
 
 Migrations não tocadas (1); tenancy, service role, cron (2 a 4) sem relação; calculadoras (5) sem relação; nada em produção, nenhuma credencial (6); sem PII nem conteúdo clínico no texto, nos números ou nas amostras (7). Constitution: Story-Driven (III), No Invention (IV: números só de saída de comando, o que não conferi está acima), Quality First (V).
 
-## File List (prevista)
+## File List
 
-- `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (modificado: comentário e/ou amostras, conforme D1 a D8).
+- `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts` (modificado pelo diff fixado do `@po`: frases S1 a S8 no cabeçalho e teste novo `REL-FIX-119`; commit `37fd0f9`, numstat 48/14).
 - `docs/stories/REL-FIX-119.guardrail-ide-config-residuos-da-d13-declarar-ou-amostra-d19.md` (esta story).
 - Depois do gate, fora da story: `docs/qa/gates/REL-FIX-119-*.yml` (`@qa`) e as linhas D-19, D-22 e D-23 do plano (orquestrador).
 
@@ -438,9 +438,66 @@ Arquivo fixado na cópia `fin`: 9 de 9 (`node --test`), `npx eslint` do arquivo 
 - Ponto 8 nos 7 alvos (56 de 56 do `@sm`): só o `codex` (8 de 8).
 - Node da CI (22.18.0), CI, E2E, CodeRabbit.
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-15, modo YOLO. Worktree `wt-d19`, branch `local/d19`, sobre `60eb78d`. Node v22.23.5.
+
+### Implementação
+
+- Diff do `@po`: a cópia `po-d19/final.diff` tem sha256 `66ac99393219f49a04b89cc477bf748536bf86b7df6f4b933213705bc8febee7` e é byte a byte igual ao bloco `diff` embutido nesta story (`cmp` sem diferença). Guardrail antes: sha256 `4eb015149a360255410a20be5166f6dd7c85fc330e4796d783ae32fb783d07f0`, 526 linhas. `git apply --check` limpo; depois de `git apply`: sha256 `ffa8382954ec21b0e588e06873ee8e1faabe249a60615316adccb2f4ef5fad4c`, 560 linhas, `git diff --numstat` 48/14. Nada adaptado.
+- Commit do teste: `37fd0f9` (`test(guardrails): ...`). Nenhum outro arquivo de código ou teste mudou; `.claude/`, `.aiox-core/`, AGENTS.md e configuração de IDE não tocados.
+- IDS: REUSE (o texto e o diff são os fixados pelo `@po`; script de mutantes `po-d19/tools/mut.py` e `strip.cjs` reusados, lidos antes). Nenhum arquivo criado na árvore.
+
+### Mutantes (AC5)
+
+Cópias `git archive` fora da árvore: `dev-d19/base` (`09dc1a6`) e `dev-d19/head` (`60eb78d` mais o diff fixado, sha256 conferido `ffa83829...fad4c`), `web/node_modules` por link só nas cópias; `python3 -I po-d19/tools/mut.py <cópia>/web`. Cada troca casou (F5 com 2 trocas, as outras com 1).
+
+| Id | Base: falham (de 8) | Cabeça: falham (de 9) | Testes que falham na cabeça |
+|---|---|---|---|
+| M1 | 1 | 1 | REL-FIX-085 |
+| M2 | 1 | 1 | REL-FIX-085 |
+| M3 | 7 | 8 | REL-FIX-078, REL-FIX-085 (5), REL-FIX-095, REL-FIX-119 |
+| M4 | **0 (vivo)** | 1 | só REL-FIX-119 |
+| M4b | **0 (vivo)** | 1 | só REL-FIX-119 |
+| M5 | 1 | 1 | REL-FIX-085 |
+| M6 | 1 | 1 | REL-FIX-085 |
+| M7 | 8 | 8 | REL-FIX-078 (2), REL-FIX-085 (5), REL-FIX-095 |
+| M8 | **0 (vivo)** | 1 | só REL-FIX-119 |
+| M9 | **0 (vivo)** | 1 | só REL-FIX-119 |
+| M10 | 1 | 1 | REL-FIX-095 |
+| M11 | 1 | 1 | REL-FIX-085 |
+| F1 | 1 | 2 | REL-FIX-085, REL-FIX-119 |
+| F2 | 1 | 2 | REL-FIX-085, REL-FIX-119 |
+| F3 | 3 | 4 | REL-FIX-085 (3), REL-FIX-119 |
+| F4 | 2 | 2 | REL-FIX-085 (2) |
+| F5 | 8 | 9 | todos |
+
+Base: 4 vivos (M4, M4b, M8, M9); cabeça: 17 de 17 mortos; nenhum morto na base revive. Igual à coluna "Fixado" do `@po`. Sem mutante, o arquivo dá 8 de 8 na base e 9 de 9 na cabeça (`node --test`).
+
+### AC3 (código sem comentários)
+
+`po-d19/tools/strip.cjs` (TypeScript com `createPrinter({ removeComments: true })`): o da base é prefixo exato do da cabeça (`true`) e o resto começa em `test('REL-FIX-119: ...`. As 8 linhas `test(` da base ficam com nomes e ordem iguais; a única nova é a do `REL-FIX-119`.
+
+### Gate local (raiz do worktree, link temporário para `web/node_modules`, removido antes dos commits)
+
+- `npm run lint`: exit 0. `npm run typecheck`: exit 0.
+- `npm test`: exit 0; `ℹ tests 2756`, `ℹ pass 2756`, `ℹ fail 0`, `ℹ skipped 0`, "Piso de cobertura: OK."; os 3 testes `AC6` de `guardrails-sem-import` e o `REL-FIX-119` com ✔.
+- `npm run check:migrations`: exit 0, "Migration integrity PASS: 46 active file(s)".
+- Varredura de invisíveis (Python: Cf, Zs fora de U+0020, CR) no guardrail e nesta story: 0 achados.
+
+### Não conferido pelo `@dev`
+
+- Sondas e grades de AC2 (S1 a S8, `po-d19/tools/_po*.ts`): não rodei (tarefa T1 aberta; é o item (3) do `@qa`).
+- Mutantes fora da lista fechada; Node da CI (22.18.0), CI, E2E, CodeRabbit (CLI só no WSL do dono).
+
+### [AUTO-DECISION]
+
+- Trailer dos commits → o do lembrete do sistema (`Claude Opus 5.5`), aceito pelo orquestrador (razão: o pedido diz que esse trailer é aceito; o de `regras-comuns.md` cita outro modelo).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft: medição dos 8 pontos da D-19 e de "22144" em cópia da base `09dc1a6`, opções declarar x amostra por ponto com custo medido, mutantes M1 a M11 e F1 a F5, protótipo de amostras, contagem esperada, textos T1 a T8 e linhas D-22 e D-23 propostas | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D1 a D9 decididos; T3 do `@sm` reprovado (falso fora do domínio não dito) e trocado pela regra por grupos de colunas; texto exato fixado (S1 a S8 e teste novo `REL-FIX-119` com M8, M9 e M4), sha256 `ffa83829...fad4c`; lista fechada de 17 mutantes; regra de parada; linha D-19; sem D-22 e D-23 | Pax (`@po`) |
+| 2026-12-15 | 0.3.0 | Implementada: diff fixado do `@po` aplicado sem adaptação (sha256 `ffa83829...fad4c`, 560 linhas, 48/14, commit `37fd0f9`); 17 mutantes reproduzidos (base 4 vivos, cabeça 17 de 17 mortos); lint, typecheck, `npm test` 2756 com "Piso de cobertura: OK." e `check:migrations` verdes; Status: Ready → InReview | Dex (`@dev`) |

@@ -864,6 +864,27 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     fonte é pendência da B-154. `CONTINUATION_KEY` aceita zero ou mais `-` seguidos de espaço ou TAB antes da chave; a
 //     fonte `shell-lista-aninhada-tres-niveis` (`- - - shell: bash` e `-e {0}` embaixo, lido como `bash -e {0}` pelos três
 //     leitores acima, sem erro) fixa três níveis; quatro ou mais níveis seguem sem fonte (pendência da B-154).
+//     REL-FIX-117 (B-153, pontos (1), (2) e (3) da B-144). O teste REL-FIX-117 (AC1) (`valueContinuationProblems`) reprova,
+//     em todo `.github/workflows/*.yml` e `.yaml`, `options:`, `image:` e `working-directory:` com valor na linha e, depois,
+//     uma linha mais recuada (a primeira que não seja em branco nem comentário de linha inteira; recuo contado só em
+//     espaços): o PyYAML 6.0.3, o libyaml e o `yaml` 2.9.0 leem, sem erro, `--user 1001 x`, a imagem seguida de ` x` e
+//     `web x`. NÃO é lido: valor vazio (`options:` com lista embaixo, controle `options-lista-sem-valor`), valor que abre
+//     com `#`, a chave depois de `- ` ou entre aspas, e a linha de baixo cujos espaços do começo não passam o recuo da
+//     chave, mesmo com TAB depois deles (pendência da B-183). Também NÃO é lido `options:` com `|` ou `>` (escalar em
+//     bloco, como as opções de saúde de um contêiner de `services:`; fontes `options-escalar-em-bloco` e
+//     `services-options-dobrado`; nos jobs em contêiner o teste REL-FIX-002 (c) já reprova esse `options:`), nem a linha
+//     mais recuada que a chave de um cabeçalho de escalar em bloco (`run: |`, fonte `corpo-de-run-em-bloco`), que é texto
+//     do escalar. Falso positivo aceito (falha alto; conserto: o valor numa linha só): `image:` e `working-directory:` com
+//     `|` ou `>` e linha mais recuada, mesmo de valor igual ao de uma linha só (fonte `image-escalar-em-bloco`), e o corpo
+//     de escalar em bloco cujo cabeçalho não é reconhecido (chave entre aspas, `- |` sem chave). A frase acima que põe a
+//     chave em fluxo e `uses:` entre o que NÃO é lido vale para a regra da REL-FIX-079: `uses:` com linha mais recuada
+//     embaixo reprova no AC22 da REL-FIX-025, e 12 formas em fluxo medidas na story (`shell:` em passo de job em
+//     contêiner, `env:`, `defaults`, `container`, item do `include` e `with` do checkout) reprovam hoje em outros testes
+//     deste arquivo; a busca é limitada e não prova que outra forma não passe. Outras sete chaves de valor simples
+//     (`runs-on:`, `timeout-minutes:`, `name:` do job, `fetch-depth:`, `needs:`, `cache:` e `version:`) com linha mais
+//     recuada embaixo passam: pendência da B-183. O teste REL-FIX-117 (AC2) (`separatorProblems`) reprova CR, U+0085,
+//     U+2028 e U+2029 em qualquer linha dos mesmos arquivos (a linha acusada é a física, contada por LF), inclusive o CR
+//     de fim de linha de um arquivo gravado em CRLF.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -3124,6 +3145,158 @@ test('REL-FIX-092 (AC13): a falha da chave explícita e do TAB no recuo da chave
       assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
       assert.ok(error.message.includes(`.github/workflows/ci.yml:${start + 2}: shell: bash (continuação de "shell")\n`), `mensagem sem a linha da chave: ${error.message}`)
       assert.ok(error.message.includes('TAB no recuo da linha da chave'), `mensagem sem a frase do TAB: ${error.message}`)
+      return true
+    },
+  )
+})
+
+// REL-FIX-117 (B-153, ponto (1); resto da B-144). `valueContinuationProblems`: `options:` (do `container:`), `image:` e
+// `working-directory:` com valor na linha e, depois, uma linha mais recuada (a primeira que não seja em branco nem
+// comentário de linha inteira). O YAML junta essa linha ao valor ("--user 1001 x") e os testes que leem essas chaves
+// só na linha não a veem. Valor vazio (`options:` seguido de lista) e valor que abre com `#` não são lidos.
+// `options:` com `|` ou `>` (escalar em bloco, a forma usual das opções de saúde de um contêiner de `services:`) não é
+// lido: nos jobs em contêiner, o teste REL-FIX-002 (c) já reprova o `options:` que não seja `--user 1001` na linha.
+// `image:` e `working-directory:` com `|` ou `>` e linha mais recuada continuam acusados. As linhas mais recuadas que
+// a chave de um cabeçalho de escalar em bloco (`run: |`, `options: >-` e afins; `BLOCK_SCALAR_HEADER`) são o texto do
+// escalar, não chaves: não são lidas. Cabeçalho com a chave entre aspas ou `- |` sem chave não é reconhecido.
+type ValueProblem = { file: string, line: number, key: string, text: string }
+const VALUE_KEY = /^([ \t]*)(options(?!:[ \t]+[|>])|image|working-directory):[ \t]+[^\s#]/
+const BLOCK_SCALAR_HEADER = /^([ \t]*(?:-[ \t]+)*)[^\s#'"-][^:#]*:[ \t]+[|>][-+0-9]*[ \t]*(?:#.*)?$/
+
+function valueContinuationProblems(file: string, source: string): ValueProblem[] {
+  const lines = source.split('\n')
+  let body = -1
+  return lines.flatMap((text, index) => {
+    if (body >= 0 && (/^[ \t]*$/.test(text) || continuationIndent(text) > body)) return []
+    body = BLOCK_SCALAR_HEADER.exec(text)?.[1].length ?? -1
+    const match = VALUE_KEY.exec(text)
+    if (!match) return []
+    const end = lines.findIndex((line, at) => at > index && !CONTINUATION_SKIP.test(line))
+    if (end < 0 || continuationIndent(lines[end]) <= match[1].length) return []
+    return [{ file, line: end + 1, key: match[2], text: lines[end].trim().slice(0, 120) }]
+  })
+}
+
+const VALUE_FIX = 'continuação de valor em chave que um guardrail de texto lê só na linha da chave (REL-FIX-117, B-153): '
+  + 'os testes do container e do defaults.run leem "options:", "image:" e "working-directory:" só na linha da chave; '
+  + 'uma linha de baixo mais recuada junta-se ao valor ("options: --user 1001" mais "x" é lido pelo YAML como "--user 1001 x"). '
+  + 'Conserto: apague a linha de continuação e deixe o valor inteiro na linha da chave; linha em branco e comentário entre a chave e a próxima chave não reprovam. '
+  + 'Para uma continuação de propósito, abra uma story que crie a exceção.'
+
+function assertNoValueContinuations(problems: ValueProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text} (continuação de "${problem.key}")`).join('\n')}\n${VALUE_FIX}`,
+  )
+}
+
+const P6_117 = '      '
+const IMAGE_117 = `${P6_117}image: mcr.microsoft.com/playwright:v1.0.0`
+type ValueSource117 = { id: string, group: 'B' | 'C' | 'FP', lines: string[], key?: string }
+const SOURCES_117_VALUE: ValueSource117[] = [
+  { id: 'options-simples', group: 'B', key: 'options', lines: ['    container:', IMAGE_117, `${P6_117}options: --user 1001`, `${P6_117}  x`] },
+  { id: 'image-simples', group: 'B', key: 'image', lines: ['    container:', IMAGE_117, `${P6_117}  x`, `${P6_117}options: --user 1001`] },
+  { id: 'working-directory-simples', group: 'B', key: 'working-directory', lines: ['    defaults:', '      run:', '        working-directory: web', '          x'] },
+  { id: 'working-directory-branco-e-comentario', group: 'B', key: 'working-directory', lines: ['    defaults:', '      run:', '        working-directory: web', '', '          # nota', '          x'] },
+  { id: 'irma-do-mesmo-recuo', group: 'C', lines: ['    container:', IMAGE_117, `${P6_117}options: --user 1001`, '    env:', '      A: b'] },
+  { id: 'comentario-recuado-e-irma', group: 'C', lines: ['    defaults:', '      run:', '        working-directory: web', '          # nota', '        shell: bash'] },
+  { id: 'options-lista-sem-valor', group: 'C', lines: ['      options:', '        - completo', '        - parcial'] },
+  { id: 'working-directory-escalar-em-bloco', group: 'B', key: 'working-directory', lines: ['    defaults:', '      run:', '        working-directory: >-', '          web', '          x'] },
+  { id: 'with-depois-de-corpo-de-run', group: 'B', key: 'working-directory', lines: ['      - run: |', '          echo a', '        with:', '          working-directory: web', '            x'] },
+  { id: 'options-escalar-em-bloco', group: 'C', lines: ['    container:', IMAGE_117, `${P6_117}options: |`, `${P6_117}  --user 1001`] },
+  { id: 'services-options-dobrado', group: 'C', lines: ['    services:', '      postgres:', '        image: postgres:16', '        options: >-', '          --health-cmd pg_isready', '          --health-interval 10s'] },
+  { id: 'corpo-de-run-em-bloco', group: 'C', lines: ['      - name: Extra', '        run: |', '          cat > c.yml <<EOF', '', '          options: --foo', '            --bar', '          EOF', '      - name: Extra2', '        run: >- # nota', '          echo', '          image: a', '            b'] },
+  { id: 'image-escalar-em-bloco', group: 'FP', key: 'image', lines: ['    container:', `${P6_117}image: >-`, `${P6_117}  mcr.microsoft.com/playwright:v1.0.0`, `${P6_117}options: --user 1001`] },
+]
+
+const valueSourceProblems = ({ lines }: ValueSource117) => scanWorkflows(valueContinuationProblems, withWorkflowSource('ci.yml', lines))
+
+test('REL-FIX-117 (AC1): nenhum workflow tem continuação de valor em options, image ou working-directory', () => {
+  assertNoValueContinuations(scanWorkflows(valueContinuationProblems, readWorkflow))
+})
+
+for (const source of SOURCES_117_VALUE) {
+  const { id, group, lines, key } = source
+  test(`REL-FIX-117 (AC1): value ${id} (${group === 'B' ? 'burla' : group === 'C' ? 'controle' : 'falso positivo fixado'}, ci.yml) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = valueSourceProblems(source)
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    const start = workflowLineCount('ci.yml')
+    for (const problem of problems) {
+      assert.equal(problem.file, 'ci.yml', `${id}: problema acusado em ${problem.file}, fora do arquivo da fonte`)
+      assert.ok(problem.line > start && problem.line <= start + lines.length, `${id}: linha ${problem.line} acusada fora da fonte (linhas ${start + 1} a ${start + lines.length})`)
+      assert.equal(problem.key, key, `${id}: chave acusada`)
+    }
+  })
+}
+
+test('REL-FIX-117 (AC1): a falha da continuação de valor lista arquivo, linha física, texto e chave, e o conserto uma vez', () => {
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoValueContinuations(scanWorkflows(valueContinuationProblems, withWorkflowSource('ci.yml', ['    container:', IMAGE_117, `${P6_117}options: --user 1001`, `${P6_117}  x`]))),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      assert.ok(error.message.includes(`.github/workflows/ci.yml:${start + 4}: x (continuação de "options")\n`), `mensagem sem a linha: ${error.message}`)
+      assert.equal(error.message.split('Conserto: apague').length, 2, `conserto repetido: ${error.message}`)
+      return true
+    },
+  )
+})
+
+// REL-FIX-117 (B-153, ponto (3); alternativa W da B-140). `separatorProblems`: CR, U+0085, U+2028 e U+2029 em qualquer
+// linha de workflow (a linha acusada é a física, contada por LF). Os leitores de YAML divergem nesses caracteres (o PyYAML
+// 6.0.3 e o libyaml quebram a linha; o `yaml` 2.9.0 acusa erro e junta o texto) e os guardrails de texto leem por LF.
+type SeparatorProblem = { file: string, line: number, key: string, text: string }
+
+function separatorProblems(file: string, source: string): SeparatorProblem[] {
+  return source.split('\n').flatMap((physical, index) => DUP_KEY_BREAK.test(physical)
+    ? [{ file, line: index + 1, key: 'separador', text: physical.replace(CONTINUATION_BREAKS, unicodeLabel).trim().slice(0, 120) }]
+    : [])
+}
+
+const SEPARATOR_FIX = 'separador de linha no meio de uma linha de workflow (REL-FIX-117, B-153): CR, U+0085, U+2028 e U+2029 quebram a linha para um leitor de YAML e não para outro, '
+  + 'e os guardrails de texto leem a linha física por LF. Conserto: apague o caractere (mostrado como <U+XXXX>) e, se for fim de linha CRLF, grave o arquivo com LF.'
+
+function assertNoSeparators(problems: SeparatorProblem[]) {
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text}`).join('\n')}\n${SEPARATOR_FIX}`,
+  )
+}
+
+type SeparatorSource117 = { id: string, group: 'B' | 'C', lines: string[] }
+const SOURCES_117_SEPARATOR: SeparatorSource117[] = [
+  ...SEPARATORS_092.map(([name, char]): SeparatorSource117 => ({ id: `${name}-no-meio-da-linha`, group: 'B', lines: ['      - name: Extra', `        run: echo a${char}b`] })),
+  { id: 'sem-separador', group: 'C', lines: ['      - name: Extra', '        run: echo ab'] },
+]
+
+test('REL-FIX-117 (AC2): nenhum workflow tem CR, U+0085, U+2028 ou U+2029 em linha alguma', () => {
+  assertNoSeparators(scanWorkflows(separatorProblems, readWorkflow))
+})
+
+for (const { id, group, lines } of SOURCES_117_SEPARATOR) {
+  test(`REL-FIX-117 (AC2): separator ${id} (${group === 'B' ? 'burla' : 'controle'}, ci.yml) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = scanWorkflows(separatorProblems, withWorkflowSource('ci.yml', lines))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    const start = workflowLineCount('ci.yml')
+    assert.deepEqual(problems.map(({ file, line }) => [file, line]), [['ci.yml', start + 2]], `${id}: linha acusada`)
+  })
+}
+
+test('REL-FIX-117 (AC2): a falha do separador lista arquivo, linha física e texto com o caractere em <U+XXXX>, e o conserto uma vez', () => {
+  const start = workflowLineCount('ci.yml')
+  assert.throws(
+    () => assertNoSeparators(scanWorkflows(separatorProblems, withWorkflowSource('ci.yml', ['      - name: Extra', '        run: echo a\u{2028}b']))),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      assert.ok(error.message.includes(`.github/workflows/ci.yml:${start + 2}: run: echo a<U+2028>b\n`), `mensagem sem a linha: ${error.message}`)
+      assert.equal(error.message.split('Conserto: apague').length, 2, `conserto repetido: ${error.message}`)
       return true
     },
   )

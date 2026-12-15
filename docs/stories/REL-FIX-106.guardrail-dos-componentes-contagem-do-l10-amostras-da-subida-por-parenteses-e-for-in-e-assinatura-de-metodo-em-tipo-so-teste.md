@@ -1,6 +1,6 @@
 # REL-FIX-106 — Guardrail dos componentes depois da `REL-FIX-089`: o `AC4` conta mais trechos do L10 (2), duas amostras da subida da atribuição desestruturada (parênteses e `for-in`) e a "assinatura de método" dita "em tipo" (só teste)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-141** de `docs/plano-conclusao-2026-12.md:191` (linha que começa com `| B-141 |`): quatro pontos, três deles pendências low do gate da `REL-FIX-089` (`docs/qa/gates/REL-FIX-089-guardrail-dos-componentes-carregador-por-apelido-amostras-custos-e-espalhamento-de-objeto-so-teste.yml`): `TEST-RF89-01`, `TEST-RF89-02` e `DOC-RF89-02`; o quarto, o carregador por apelido de `module`, vem do `@po` da B-130.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido; vale para o corte proposto em "Tamanho").
@@ -210,29 +210,29 @@ Aplicar sobre a base (cópia `work`) para ver o vivo e sobre o arquivo com as tr
 
 Sem mutante de código que a `c6b` mate sozinha (a regra do nome `require` em assinatura é uma só; interface e tipo literal passam pelo mesmo caminho); `c6b` fixa a frase F2.
 
-### Regra de parada do gate (para o `@po` fixar)
+### Regra de parada do gate (proposta do `@sm`; a fixada é a da seção "Validação do `@po`")
 
 Proposta: o gate para quando, na cabeça, (a) os 7 mutantes acima morrem (1/45 cada) e os 5 vivos hoje (M2a a M2c, M3a, M3b) estavam vivos na base, (b) o diff só tem as quatro trocas (numstat `8 2` sobre `39f2df0`, ou o do rebase, D6), (c) os 42 testes e a contagem "base + 0" não mudam, (d) nenhuma frase F1 a F3 é falsa por execução e (e) `lint`, `typecheck` e `test` ficam verdes. **Não reabrem esta story**: burla da classe (forma do carregador que passe) e frase do L10 (2) fora dos 11 trechos contados com mutante vivo (15 de 17 amostradas hoje) e o mutante equivalente da subida (`initializer === top`): vão para a B-164 ou ficam registrados no gate. Frase falsa por execução volta ao `@dev` uma vez.
 
 ## Textos propostos para o plano (o `@sm` não edita o plano; uma linha física cada, 7 barras)
 
-Linha nova (a B-164 só entra no plano no mesmo PR se o `@po` aceitar o corte; a **B-165 não é proposta**, D5):
+Linha nova, texto fixado pelo `@po` (a B-164 entra no plano no mesmo PR da B-141, D5; a **B-165 não é proposta**):
 
 ```text
-| B-164 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-106` (B-141), só teste: o carregador obtido por um apelido de `module` passa no guardrail; no L10 (2) só aparece como ".require como valor em outro receptor" e, no custo, como `const m = module; const { require: r } = m`. Medido pelo `@sm` da B-141 em cópia de `39f2df0` (plantio em `src/components/zz/` com `tsc --noEmit` 0 e `eslint` 0, JavaScript em CommonJS com alvos ES2017 e ES2022 entregando o módulo, `errorUseProblems` com 0 problemas em cada): `const m = module; const load = m.require.bind(m)` e `load(pacote)`; `m.require.call(m, pacote)`; o mesmo apelido dentro de um método, de um `set` de outro nome e de um membro de enum de outro nome; e numa propriedade `require: (id: string) => unknown`. É por ele que o L10 (2) mantém reprovados, como custo, a desestruturação de `require` de qualquer objeto e o nome `require` em assinatura de método em tipo, acessor e membro de enum: isentá-los deixaria passar `const { require: r } = m`, `get require()` que o devolve e a interface que o tipa (1 problema cada hoje, só pelo nome). Nenhum caso existe hoje (`= module` em 0 linhas de `web/src`, `web/tests`, `web/scripts` e `web/e2e`, fora do arquivo de teste). Conserto candidato: seguir o apelido no arquivo (`const m = module`, sem reatribuição) e tratar `m` como `module` no receptor e na desestruturação, e só depois reduzir os custos do L10 (2); ou manter declarado, com as formas medidas como amostra limpa no `REL-FIX-089 AC3` e a frase do L10 (2) dizendo que passam. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-141 (REL-FIX-106) | 0,1 d (palpite, não medido) | `const m = module` com `m.require` como valor e `const { require: r } = m` reprovam, ou seguem declarados no L10 (2) com amostra limpa; se algum custo do L10 (2) for reduzido, as formas que entregam o carregador pelo apelido seguem acusadas; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+| B-164 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-106` (B-141), só teste: o carregador obtido por um apelido de `module` passa no guardrail; no L10 (2) aparece só como ".require como valor em outro receptor" e, no custo, como `const m = module; const { require: r } = m`. Medido pelo `@sm` da B-141 em cópia de `39f2df0` (plantio em `src/components/zz/` com `tsc --noEmit` 0 e `eslint` 0, JavaScript em CommonJS com alvos ES2017 e ES2022 entregando o módulo, `errorUseProblems` com 0 problemas em cada): `const m = module; const load = m.require.bind(m)` e `load(pacote)`; `m.require.call(m, pacote)`; o mesmo apelido dentro de um método, de um `set` de outro nome e de um membro de enum de outro nome; e numa propriedade `require: (id: string) => unknown`. É por ele que o L10 (2) mantém reprovados, como custo, a desestruturação de `require` de qualquer objeto e o nome `require` em assinatura de método em tipo, acessor e membro de enum: isentá-los deixaria passar `const { require: r } = m`, `get require()` que o devolve e a interface que o tipa (1 problema cada hoje, só pelo nome; reconferido pelo `@po` da B-141: `get require()` que devolve o apelido dá 1 e o mesmo acessor com outro nome dá 0). Caso real hoje: 0 (`= module` em 0 linhas de `web/src`, `web/tests`, `web/scripts` e `web/e2e`, fora do arquivo de teste; medido pelo `@sm`). Conserto candidato: seguir o apelido no arquivo (`const m = module`, sem reatribuição) e tratar `m` como `module` no receptor e na desestruturação, e só depois reduzir os custos do L10 (2); ou manter declarado, com as formas medidas como amostra limpa no `REL-FIX-089 AC3` e a frase do L10 (2) dizendo que passam. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-141 (REL-FIX-106) | 0,1 d (palpite, não medido) | `const m = module` com `m.require` como valor e `const { require: r } = m` reprovam, ou seguem declarados no L10 (2) com amostra limpa; se algum custo do L10 (2) for reduzido, as formas que entregam o carregador pelo apelido seguem acusadas; zero ocorrências no código de hoje, sem exceção nova; sem teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
 ```
 
-Prefixo proposto para a linha B-141 (o orquestrador o põe antes do texto atual, que segue sem edição; o ponto (1) já diz "ou seguem declarados"):
+Prefixo fixado pelo `@po` para a linha B-141 (o orquestrador o põe antes do texto atual, que segue sem edição; a linha completa, numa linha física com 7 barras, está em `/tmp/claude-0/s/944647417887/scratchpad/po-b141/plano-linhas.txt`, fora do repositório):
 
 ```text
-| B-141 | **Implementada pela REL-FIX-106 nos pontos (2), (3) e (4)** (PR {PR}, merge {merge}, CI do PR {CI}; story `REL-FIX-106`; corte do `@po` a registrar no fechamento: entram (2), (3) e (4); (1) passa para a B-164; só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (+8 −2 no protótipo do `@sm`; vale o do `@dev`) e a story mudam, `web/src` sem diff, nenhum teste novo (arquivo 42, suíte igual à base do `main` mais 0; 2714 sobre `39f2df0`); o `AC4` da `REL-FIX-089` passa de 6 para 11 trechos do L10 (2), `3e` e `3f` entram no `AC1` e `c6b` no `AC3` da 089; 5 mutantes vivos hoje (M2a a M2c, M3a, M3b) morrem 1/45 cada e 2 de comentário do texto novo (M4a, M4b) também). Texto original da linha: (continua)
+| B-141 | **Implementada pela REL-FIX-106 nos pontos (2), (3) e (4)** (PR {PR}, merge {merge}, CI do PR {CI}; story `REL-FIX-106`; corte do `@po`: entram (2), (3) e (4); o (1) segue declarado no L10 (2), como o critério desta linha admite, e a regra que seguiria o apelido passa para a B-164; mudam só `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (+8 −2 sobre `39f2df0`; vale o numstat do `@dev` depois de rebase) e a story; `web/src` sem diff; sem teste novo (arquivo 42, suíte igual à base do `main` mais 0); o `AC4` da `REL-FIX-089` passa de 6 para 11 trechos do L10 (2), `3e` e `3f` entram no `AC1` e `c6b` no `AC3` da 089; os 5 mutantes vivos na base (M2a a M2c, M3a, M3b) morrem 1/45 cada, e os 2 de comentário do texto novo (M4a, M4b) também; a troca `initializer === top` da subida segue viva e equivalente só por leitura, registrada no gate). Texto original da linha: (continua com o texto atual da linha, sem edição)
 ```
 
 Conferido por script: a linha `| B-164 |` tem **7 barras**, uma linha física, sem barra dentro do texto; o prefixo da `| B-141 |` tem 2 barras (as de abertura) e **não tem barra no texto**, de modo que a linha completa, com o texto original depois dele, segue com 7.
 
 ## Tarefas
 
-- [ ] `@po` valida o corte (D1 a D6), fixa o texto exato das frases F1 a F3 e a regra de parada (seção "Amostras e frases").
+- [x] `@po` valida o corte (D1 a D7), fixa o texto exato das frases F1 a F3 e a regra de parada (seção "Validação do `@po`").
 - [ ] `@dev` escreve primeiro as amostras `3e`, `3f` e `c6b` e os 5 termos novos, e mede o vermelho: M3a e M3b vivos sem as amostras, M2a a M2c vivos sem os termos; depois mede os 7 mortos com o texto.
 - [ ] `@dev` aplica as quatro trocas do diff (sem teste novo; arquivo 42, suíte base + 0).
 - [ ] `@dev` mede os 7 mutantes da tabela (falhas/total por mutante) e roda `lint`, `typecheck`, `test` e `check:migrations` da raiz.
@@ -262,7 +262,7 @@ Conferido por script: a linha `| B-164 |` tem **7 barras**, uma linha física, s
 - As 15 frases vivas do L10 (2): amostra de 17 trocas, não o L10 inteiro.
 - Cópia `work` e `cand` com `node_modules` por link e máquina compartilhada: tempos não valem como medida.
 - Estimativa de 0,1 d (palpite do plano).
-- `eslint` sobre os arquivos plantados com `3e` e `3f`: **não medido** (a story só afirma o `tsc` e o Node para as duas).
+- `eslint` sobre os arquivos plantados com `3e` e `3f`: **não medido pelo `@sm`**; medido depois pelo `@po` (ver "Validação do `@po`": `eslint` 0 nas 30 amostras da 089 plantadas).
 
 ## Decisões abertas para o `@po`
 
@@ -299,8 +299,91 @@ Previsto pelo `@sm`: `git diff --numstat 39f2df0` no arquivo de teste dá `8 2` 
 
 Resultado: **READY para o `@po`** (GO condicionado a D1 a D7). Hash e contagens só de saída de comando desta sessão.
 
+## Validação do `@po` (Pax, 2026-12-15)
+
+**Veredito: GO, 10/10.** Conferido por execução em cópias `git archive` de `1bea6dd` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/po-b141/`: `base`, `cand` com o diff abaixo, `plant` com as amostras plantadas), `node_modules` por link só nas cópias, Node v22.23.5. Ferramentas do `@po` escritas à parte (não reaproveitam as do `@sm`).
+
+### Checklist de 10 pontos
+
+| # | Ponto | Resultado | Evidência |
+|---|---|---|---|
+| 1 | Título claro | PASS | diz o arquivo, os três pontos e "só teste" |
+| 2 | Descrição completa | PASS | "Problema" em linguagem simples e no código, com linhas da cabeça |
+| 3 | ACs testáveis | PASS | AC1 a AC3 com mutante e número; reproduzidos (tabela abaixo) |
+| 4 | Escopo dentro/fora | PASS | "Tamanho", "Fora de escopo"; (1) vai para a B-164 |
+| 5 | Dependências | PASS | B-130 no `main`; colisão com B-155, B-156 e B-161 no L10/L11 (D6) |
+| 6 | Estimativa | PASS | 0,1 d, dita como palpite |
+| 7 | Valor | PASS | 5 mutantes vivos na base passam a morrer |
+| 8 | Riscos | PASS | colisão, família de comentário aberta, mutante equivalente |
+| 9 | Definição de pronto | PASS | AC5 a AC8 e a regra de parada abaixo |
+| 10 | Alinhamento com o plano | PASS | cada AC rastreia a B-141 (2), (3), (4) ou a `TEST-RF89-01`, `TEST-RF89-02`, `DOC-RF89-02`; o critério da B-141 admite "seguem declarados" para o (1), e o L10 (2) já o declara (".require como valor em outro receptor") |
+
+### Decisões D1 a D7
+
+| # | Decisão do `@po` | Motivo |
+|---|---|---|
+| D1 | **Aceito o corte**: (2), (3) e (4) agora; (1) segue declarado no L10 (2) e a regra que seguiria o apelido vai para a B-164 | o (1) pede regra nova; o critério da B-141 se cumpre por "seguem declarados" sem mudar texto; as seis formas do apelido dão 0 problemas na base (sonda do `@po`), então nada piora |
+| D2 | **Amostras `3e` e `3f`**, com a frase F1 | o guardrail lê a árvore sintática do TypeScript, sem checagem de tipos; amostra que o `tsc` recusa já tem precedente no mesmo teste: a vizinha `4c` dá **TS2501** duas vezes (plantio do `@po`) e está no `AC1` da 089 desde o commit `c686af2` (B-130, `git log -S`); as 30 amostras da 089 plantadas dão `tsc` só em `3e` (TS2364), `3f` (TS2491) e `4c` (TS2501 x2), e `eslint` 0. Declarar equivalente deixaria dois mutantes vivos; a amostra é mais forte e a F1 diz que não compila |
+| D3 | **Só "em tipo (interface e tipo literal)" mais `c6b`**; sem frase nem amostra para a sobrecarga, o abstrato e o `declare class` | o texto passa a dizer o que reprova (critério da B-141 (4)); sonda do `@po`: sobrecarga 0, abstrato 0, `declare class` 0, método de classe 0, interface 1, tipo literal 1; uma frase sobre o que passa seria uma frase nova sem termo contado. O comentário acima de `c6` ("O nome require em assinatura de método, acessor e membro de enum segue reprovando") fica como está: "assinatura de método" ali é a `MethodSignature` do TypeScript, que só existe em tipo, e a frase é verdadeira |
+| D4 | **5 trechos novos** (6 para 11) | os 3 da linha e os 2 trechos novos do (4); conferido: os 11 aparecem 1 vez cada no L10 da cópia `cand`, e os 6 antigos ficam intactos e na mesma ordem |
+| D5 | **B-164 entra no mesmo PR; B-165 sem uso**; ponteiro em comentário: o diff não cita B-164 nem outra linha do plano | regra do orquestrador: ponteiro só para linha que exista ou entre no mesmo PR; aqui não há ponteiro, e a B-164 entra junto |
+| D6 | **Uma story por vez**; quem entrar depois rebasa o L10 ou o L11; o `@dev` refaz o numstat e o `@qa` aplica a regra de parada sobre o numstat do rebase | linhas físicas `:17` e `:18` vizinhas (conflito confirmado pelo `@sm`; não reproduzido pelo `@po`) |
+| D7 | **F1 a F3 fixadas como estão no diff** (texto do `@sm`, sem troca) e a regra de parada abaixo | cada frase conferida por execução (tabela F) |
+
+**As duas linhas removidas (−2):** `:17` (L10) só **ganha** texto, duas inserções (`" em tipo (interface e tipo literal)"` e `" em tipo"`; conferido por `difflib` sobre a linha da base e da `cand`), então **preserva** tudo o que dizia e os `AC4` da 083, 088 e 089 seguem verdes; `:1885` (`RF89_L10_TERMS`) vira um **superconjunto** (6 antigos na mesma ordem, mais 5), então **endurece**. Afora essas duas, as linhas da base seguem iguais na `cand` (script). Nenhum teste afrouxa: 42 nomes de `test(` iguais e na mesma ordem (`diff` dos `grep '^test('`), 0 `.skip(`/`.todo(`/`.only(`.
+
+### Frases, reconferidas por execução
+
+| # | Frase | Execução do `@po` | Resultado |
+|---|---|---|---|
+| F1 | comentário antes de `3e` | plantio das amostras do `AC1` da 089 na cópia `plant`: `tsc --noEmit` dá TS2364 (`3e`) e TS2491 (`3f`); JavaScript emitido por `tsc --module commonjs`, alvos ES2017 e ES2022: `3e` dá `SyntaxError: Invalid destructuring assignment target`, `3f` carrega sem erro e `m` fica `undefined`; controle `3a` chama o carregador (`MODULE_NOT_FOUND` do pacote, fora do `node_modules`) | verdadeira |
+| F2 | "assinatura de método em tipo (interface e tipo literal), acessor (...) e membro de enum" no L10 (2) | sonda `errorUseProblems`: interface 1, tipo literal 1; `c6` e `c6b` verdes no arquivo | verdadeira |
+| F3 | "isentar o nome em assinatura de método em tipo, acessor ou membro de enum deixaria passar uma forma que entrega o carregador pelo apelido de module (get require() que o devolve)" | sonda: `get require()` que devolve o apelido dá 1; o mesmo acessor chamado `go` dá 0; interface `Loader` que tipa o apelido dá 1 | verdadeira |
+
+### Mutantes, rodados pelo `@po` (arquivo mais `guardrails-sem-import`, 45 testes; troca no cabeçalho para L10, casamento único no arquivo para código)
+
+| Id | Base (`1bea6dd`) | `cand` (com o diff) | Teste que falha |
+|---|---|---|---|
+| M2a | 0/45 (vivo) | 1/45 | `REL-FIX-089 AC4` |
+| M2b | 0/45 (vivo) | 1/45 | `REL-FIX-089 AC4` |
+| M2c | 0/45 (vivo) | 1/45 | `REL-FIX-089 AC4` |
+| M3a | 0/45 (vivo) | 1/45 | `REL-FIX-089 AC1` |
+| M3b | 0/45 (vivo) | 1/45 | `REL-FIX-089 AC1` |
+| M4a | não se aplica (trecho casa 0 vezes no cabeçalho) | 1/45 | `REL-FIX-089 AC4` |
+| M4b | não se aplica (trecho casa 0 vezes no cabeçalho) | 1/45 | `REL-FIX-089 AC4` |
+| `initializer === top` removido | 0/45 (vivo) | 0/45 (vivo) | nenhum |
+
+Sem mutante: 45/45 nas duas cópias. O `initializer === top`: equivalente **por leitura** (filho de `PropertyAssignment` que não é o `initializer` só pode ser nome de propriedade); apoio por execução, não prova: varredura de 487 arquivos `.ts`/`.tsx`/`.js`/`.mjs`/`.cjs` de `web/src`, `web/tests` e `web/scripts` encontrou como filho não-`initializer` só `Identifier`, `StringLiteral`, `ComputedPropertyName` e literal numérico.
+
+### Gate na cópia `cand`
+
+`npm run lint` 0, `npm run typecheck` 0, `npm test` **2714/2714** contra **2714** da base (**base + 0**), "Piso de cobertura: OK." nas duas, `npm run check:migrations` PASS (45). Varredura de invisíveis (Cf, Zs fora de U+0020, CR) no arquivo da `cand` e na story: 0.
+
+### Texto exato
+
+Diff: `/tmp/claude-0/s/944647417887/scratchpad/po-b141/REL-FIX-106.diff` (SHA-256 `b974a01c528411d2fe8749eab7302b177553664e8413af225e9358631af7f3fa`), `git apply --check` limpo sobre `1bea6dd`, numstat `8 2`. Arquivo resultante (`git apply` numa cópia nova): SHA-256 `c58ca09a379f026006fb1409e9d9237f8e2365b660bb348ef902108fd2c2795f`, igual ao da cópia `cand` do `@sm`. As linhas novas do diff não trazem "todo", "sempre" nem "nenhum" (busca por palavra).
+
+### Regra de parada do gate do `@qa`
+
+1. **Confere (e para se tudo passar):** numstat do arquivo de teste `8 2` sobre `39f2df0` (ou o do rebase, D6) e SHA-256 do arquivo igual a `c58ca09a…2795f` sem rebase; os 7 mutantes (M2a a M2c, M3a, M3b, M4a, M4b) a 1/45 na cabeça e M2a a M2c, M3a, M3b a 0/45 na base; 42 nomes de `test(` iguais; F1 a F3 verdadeiras por execução; `lint`, `typecheck`, `test` (base + 0, "Piso de cobertura: OK.") e `check:migrations` verdes; `git diff --name-only 39f2df0` com o arquivo de teste, a story e, se o orquestrador já a pôs, a linha do plano.
+2. **Vira linha nova, sem iteração:** forma que entregue o carregador e passe no guardrail (burla de classe; vai à B-164 se for pelo apelido de `module`, senão linha nova); frase do L10 (2) fora dos 11 trechos com mutante vivo; o mutante `initializer === top`; amostra nova que o `@qa` sugira para outra subida já coberta; o comentário acima de `c6` (D3).
+3. **Itera (volta ao `@dev`):** frase F1, F2 ou F3 falsa por execução; um dos 7 mutantes vivo na cabeça; teste existente afrouxado (nome, asserção ou termo antigo removido); diff fora do arquivo de teste e da story (salvo a linha do plano); gate vermelho.
+4. **Máximo de iterações: 1.** Se a segunda rodada do `@qa` ainda achar item do passo 3, o gate fica FAIL e volta ao orquestrador, sem terceira rodada.
+
+### Não conferido pelo `@po`
+
+- CI e Node 22.18.0 do CI (aqui v22.23.5); CodeRabbit.
+- O conflito de merge entre L10 e L11 (D6): **não reproduzido**.
+- Das seis formas do apelido (ponto (1), B-164): `errorUseProblems` 0 em cada **reproduzido**; `tsc` 0, `eslint` 0 e entrega no Node: **não reproduzido** (número do `@sm`).
+- `= module` em 0 linhas e `require` como identificador só em `export-xlsx.ts`: **não reproduzido**.
+- Os 15 de 17 trechos vivos do L10 (2) e os 10 mutantes vizinhos da subida: **não reproduzido** (o `@po` rodou só o `initializer === top`).
+- Equivalência do `initializer === top`: leitura mais varredura, sem prova.
+- `next build`/Turbopack sobre as amostras plantadas.
+- O `@po` não aplicou o diff na árvore (cabe ao `@dev`).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
+| 2026-12-15 | 0.2 | Validação do `@po`: GO 10/10, Status Ready; D1 a D7 decididas; diff exato fixado (SHA-256 `b974a01c…`; arquivo `c58ca09a…`), mutantes e gate reconferidos por execução (suíte base + 0), F1 a F3 verdadeiras; regra de parada fixada (máximo 1 iteração); linhas B-141 e B-164 fixadas; `eslint` das amostras 3e e 3f medido (0) | Pax (`@po`) |
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-106`, item B-141 do plano, sobre `39f2df0`: corte (2), (3), (4); (1) para a B-164; protótipo em cópia (+8 −2), 7 mutantes medidos, suíte 2714 (base + 0) | River (`@sm`) |

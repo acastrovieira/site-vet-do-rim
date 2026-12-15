@@ -284,3 +284,43 @@ test('AC6: .claude/settings.json igual ao objeto fixado e script apontado existe
   assert.ok(caminho)
   assert.ok(existsSync(resolve(raizDoProjeto, caminho[1])))
 })
+
+// REL-FIX-123 (D-18, item 3): um caso por ramo do script que nenhum caso acima protegia.
+// Cada caso morre com um mutante nomeado na story (Q8, Q7, Q14, Q9). Os repositórios novos ficam
+// dentro de base, apagada pelo after; o git e o hook rodam com envLimpo(). Nenhum caso acima mudou.
+test('T-E7: repositório sem commit (sem origin/main e sem HEAD), Edit de migration no disco nega com R2', () => {
+  const semCommit = mkdtempSync(join(base, 'sem-commit-'))
+  git(semCommit, ['init', '-q'])
+  escrever(join(semCommit, 'supabase/migrations', DO_MAIN), 'select 1;\n')
+  assertNega(chamar('Edit', join(semCommit, 'supabase/migrations', DO_MAIN), semCommit), R2)
+})
+
+test('T-E8: ls-tree que falha (árvore do commit ausente de .git/objects) nega com R2', () => {
+  const semArvore = mkdtempSync(join(base, 'sem-arvore-'))
+  git(semArvore, ['init', '-q'])
+  escrever(join(semArvore, 'supabase/migrations', DO_MAIN), 'select 1;\n')
+  git(semArvore, ['add', '-A'])
+  git(semArvore, ['commit', '-q', '-m', 'head'])
+  const arvore = git(semArvore, ['rev-parse', 'HEAD^{tree}']).trim()
+  rmSync(join(semArvore, '.git/objects', arvore.slice(0, 2), arvore.slice(2)))
+  // O commit continua legível (o rev-parse do script acha HEAD); só o ls-tree falha.
+  git(semArvore, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])
+  const lsTree = spawnSync('git', ['-C', semArvore, 'ls-tree', '-r', '--name-only', 'HEAD'], {
+    encoding: 'utf8',
+    env: envLimpo(),
+  })
+  assert.notEqual(lsTree.status, 0)
+  assertNega(chamar('Edit', join(semArvore, 'supabase/migrations', DO_MAIN), semArvore), R2)
+})
+
+test('T-E9: tool_name que não é texto (número, null, lista, ausente) nega com R2', () => {
+  const toolInput = { file_path: join(repo, 'supabase/migrations', DO_MAIN) }
+  for (const toolName of [42, null, ['Edit']]) {
+    assertNega(executar(JSON.stringify({ tool_name: toolName, tool_input: toolInput, cwd: repo })), R2)
+  }
+  assertNega(executar(JSON.stringify({ tool_input: toolInput, cwd: repo })), R2)
+})
+
+test('T-P10: web/supabase/migrations/<nome do main>, aninhada fora da raiz, passa', () => {
+  assertPassa(chamar('Edit', join(repo, 'web/supabase/migrations', DO_MAIN), repo))
+})

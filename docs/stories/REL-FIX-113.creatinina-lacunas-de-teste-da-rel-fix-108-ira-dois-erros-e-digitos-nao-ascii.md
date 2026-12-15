@@ -388,6 +388,24 @@ Igual à tabela do `@po`. Os fontes foram restaurados depois de cada mutante (`d
 
 - Gate rodado na cópia `git archive`, não no worktree (regra da sessão); E2E (Playwright) não rodado; CodeRabbit não rodado (CLI só no WSL do dono).
 
+## QA Results
+
+**Gate: PASS** (Quinn, `@qa`, 2026-12-15, iteração 0). Arquivo: `docs/qa/gates/REL-FIX-113-creatinina-lacunas-de-teste-da-rel-fix-108-ira-dois-erros-e-digitos-nao-ascii.yml`.
+
+Conferido por execução própria na cabeça `7ffe819` (base `0926b9f`), em cópias `git archive` fora da árvore (`qa165/` do scratchpad, `web/node_modules` por link só nas cópias, Node v22.23.5), seguindo a regra de parada do `@po`:
+
+| Verificação | Medido |
+|---|---|
+| Diff contra a base | `git diff --name-status 0926b9f 7ffe819`: 2 `A` (esta story e o teste novo), 451 inserções; `web/src`, testes existentes, `supabase`, `.github`, `.aiox-core`: 0 linha; com o gate, 3 arquivos |
+| Arquivo novo | SHA-256 `0a2f8d240c189bacf5aab128745b453706766241fbbd5d9c99404a62ac480d7d`, igual ao fixado e byte a byte igual ao bloco do texto exato (extraído da story por Python); 54 linhas; 3 títulos exatos; sem `skip`, `todo`, `only`; nenhum algarismo não ASCII literal |
+| Mutantes (script próprio, um de cada vez; antigos 36 / novo 3) | controle 36/0 e 3/0; M-A 36/0, novo 2/1 (AC1); M-A3 36/0, 2/1 (AC1); M-B 36/0, 1/2 (AC2, AC3); M-B2 36/0, 1/2 (AC2, AC3); M-B3 36/0, 1/2 (AC2, AC3); M-B4 36/0, 2/1 (AC2); M-A2 35/1, 1/2 (AC1, AC3). Todos mortos, igual às tabelas do `@po` e do `@dev`; fontes restaurados (`diff` sem saída) |
+| AC7 | `lint` 0, `typecheck` 0, `check:migrations` 0 ("Migration integrity PASS: 46 active file(s)"); `npm test` cabeça 2739/2739/0 fail, base `0926b9f` 2736/2736/0 fail, "Piso de cobertura: OK." nos dois (base + 3) |
+| Invisíveis e PII | 0 (Cf, Zs fora de U+0020, CR) na story, no teste e no gate; sem PII (único acerto do `grep` é trecho do SHA-256) |
+
+Achados low, sem iteração: OBS-RF113-01 (a linha B-165 atual cita `IRACalculator.tsx:236-240`; no código são `:240` e `:249`, já corrigido na B-175 proposta); OBS-RF113-02 (a story, não o fonte, tem algarismos não ASCII literais; só registro). Condição do PR: COND-RF113-01 (linhas B-165 e B-175 no plano no mesmo PR). Textos das linhas em `closure_proposals` do gate.
+
+**Não conferido pelo `@qa`:** mutantes fora da lista fechada; navegador (item 3, B-175); E2E; CI e Node do CI; `lint`, `typecheck` e `check:migrations` na base; suíte sobre `main` mais novo que `0926b9f`; CodeRabbit.
+
 ## Change Log
 
 | Data | Mudança | Autor |
@@ -395,3 +413,4 @@ Igual à tabela do `@po`. Os fontes foram restaurados depois de cada mutante (`d
 | 2026-12-15 | Draft criado a partir da linha B-165 e do gate da `REL-FIX-108`. | `@sm` (River) |
 | 2026-12-15 | 1.1.0. Validated GO (9/10). Status: Draft → Ready. Texto exato do teste (escapes; AC3 com resultado inteiro), lista fechada de 7 mutantes, regra de parada do `@qa`, item 3 movido para a linha nova B-175, atribuição da decisão do item 3 corrigida. | `@po` (Pax) |
 | 2026-12-15 | 1.2.0. Implementada: arquivo de teste novo igual ao texto exato (SHA-256 conferido), gate verde (2739 testes, piso OK), 7 mutantes da lista fechada mortos. Status: Ready → InReview. | `@dev` (Dex) |
+| 2026-12-15 | 1.3.0. Gate PASS, iteração 0: SHA-256 e diff conferidos, 7 mutantes da lista fechada reproduzidos e mortos, 2736 → 2739 com piso OK, `lint`, `typecheck` e `check:migrations` verdes; achados low OBS-RF113-01 e OBS-RF113-02; COND-RF113-01 (B-165 e B-175 no plano no mesmo PR); QA Results e gate `docs/qa/gates/REL-FIX-113-creatinina-lacunas-de-teste-da-rel-fix-108-ira-dois-erros-e-digitos-nao-ascii.yml` | `@qa` (Quinn) |

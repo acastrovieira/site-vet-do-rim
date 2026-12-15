@@ -1,0 +1,150 @@
+schema: 1
+storyId: REL-FIX-113
+story: 'REL-FIX-113'
+title: 'Creatinina: fecha duas lacunas de teste da REL-FIX-108 (IRA com os dois campos errados; dígitos de outras escritas), só teste, item B-165'
+verdict: PASS
+gate: PASS
+decision_for_orchestrator: >-
+  APPROVED, sem retorno ao @dev (iteração 0). Nenhum item de volta da regra de parada do @po acionado: diff contra a
+  base = só o arquivo de teste novo e a story (com este gate, 3 arquivos); web/src e testes existentes com 0 linha de
+  diff; arquivo novo byte a byte igual ao texto exato do @po (SHA-256 igual); os 7 mutantes da lista fechada mortos,
+  com as mesmas contagens da tabela do @po; gate local verde com base + 3 (2736 → 2739), piso OK; invisíveis 0.
+  Achados low sem iteração (OBS-RF113-01 e OBS-RF113-02). Condição do PR: as linhas B-165 (substituída) e B-175
+  (nova) entram no plano no mesmo PR (COND-RF113-01).
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T16:21:36Z'
+base: 0926b9f
+head: 7ffe819
+branch: 'local/b165 (worktree wt-b165; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  c9ffad9 (Draft do @sm), 6aafc94 (validação do @po, GO 9/10, Ready), f10a427 (teste novo), 7ffe819 (story InReview).
+  Cadeia linear sobre 0926b9f.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Nenhum comando rodado com node_modules no worktree (sem link); toda execução em cópia.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa165/: base (7ffe819, gate local), mut (7ffe819,
+    mutantes) e base0926 (0926b9f, contagem da base); web/node_modules por link só nas cópias; Node v22.23.5.
+
+diff_scope: >-
+  git diff --name-status 0926b9f 7ffe819: 2 linhas A (a story e web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts),
+  451 inserções, 0 deleções. git diff 0926b9f 7ffe819 -- web/src web/tests (excluído o arquivo novo) supabase .github
+  .aiox-core: 0 linha. Com este gate: 3 arquivos.
+
+arquivo_novo:
+  sha256: '0a2f8d240c189bacf5aab128745b453706766241fbbd5d9c99404a62ac480d7d (igual ao fixado pelo @po)'
+  igual_ao_bloco: >-
+    Bloco ts da seção "Texto exato do teste (do @po)" extraído da story por Python, mais a quebra final: bytes iguais
+    ao arquivo, mesmo SHA-256; 54 linhas.
+  conteudo: >-
+    3 testes com os títulos exatos; sem skip, todo nem only; nenhum algarismo não ASCII literal (os únicos não ASCII
+    são letras acentuadas dos comentários e títulos); amostras como escape １... e ١...; importa só
+    decimal-input.ts, ira-form.ts e iris-staging.ts.
+
+mutantes:
+  metodo: >-
+    Script próprio do @qa (qa165/tools/qa_mut.py), escrito depois de ler o do @dev (dev165/tools/mut.py, mesmas
+    trocas; não reutilizado). Um mutante de cada vez na cópia mut, cada troca com uma única ocorrência (assert);
+    node --experimental-strip-types --test, repórter TAP; "antigos" = rel-fix-108-creatinina-milhar,
+    decimal-input, clin009-virgula-peso-ira, iter005-iris-unificada, guardrails/iris-e-funil (36 testes); "novo" =
+    o arquivo novo (3 testes). Fontes restaurados e conferidos com diff contra git show HEAD: sem saída.
+  controle: 'antigos 36 pass 0 fail; novo 3 pass 0 fail'
+  M-A: 'antigos 36 pass 0 fail (vivo); novo 2 pass 1 fail (AC1): morto'
+  M-A3: 'antigos 36 pass 0 fail (vivo); novo 2 pass 1 fail (AC1): morto'
+  M-B: 'antigos 36 pass 0 fail (vivo); novo 1 pass 2 fail (AC2, AC3): morto'
+  M-B2: 'antigos 36 pass 0 fail (vivo); novo 1 pass 2 fail (AC2, AC3): morto'
+  M-B3: 'antigos 36 pass 0 fail (vivo); novo 1 pass 2 fail (AC2, AC3): morto'
+  M-B4: 'antigos 36 pass 0 fail (vivo); novo 2 pass 1 fail (AC2): morto'
+  M-A2_controle: 'antigos 35 pass 1 fail; novo 1 pass 2 fail (AC1, AC3): morto'
+  conclusao: 'Igual, linha a linha, às tabelas do @po e do @dev.'
+
+gates_run_by_qa:
+  test_cabeca_7ffe819: 'tests 2739, pass 2739, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK." (exit 0)'
+  test_base_0926b9f: 'tests 2736, pass 2736, fail 0, skipped 0, todo 0; "Piso de cobertura: OK." (exit 0). Base + 3.'
+  lint: 'exit 0 (cópia cabeça).'
+  typecheck: 'exit 0 (cópia cabeça).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 na story, 0 no teste novo, 0 neste gate.'
+  pii: >-
+    Nenhuma. grep de e-mail, CPF, telefone, caminho de usuário e storage: só um falso positivo (trecho do SHA-256
+    em hexadecimal). Amostras sintéticas; nenhum nome, e-mail ou dado clínico real.
+
+ac_trace:
+  AC1: 'OK. Teste AC1 passa sem mutante; M-A e M-A3 o derrubam.'
+  AC2: 'OK. Teste AC2 passa; M-B, M-B2, M-B3 e M-B4 o derrubam (M-B4 só pela amostra árabe-índica, como previsto).'
+  AC3: 'OK. Resultado inteiro da IRA comparado (values null incluído); M-B, M-B2 e M-B3 o derrubam.'
+  AC4: 'OK. web/src e testes existentes com 0 linha de diff; sem skip, todo, only.'
+  AC5: 'OK. 7 mutantes da lista fechada reproduzidos pelo @qa, todos mortos.'
+  AC6: 'OK. Invisíveis 0; algarismos não ASCII só como escape no fonte; sem PII.'
+  AC7: 'OK. lint 0, typecheck 0, 2736 → 2739 com piso OK, check:migrations PASS.'
+
+seven_checks:
+  1_codigo: 'OK. Nenhum código de produto muda; só um teste novo.'
+  2_testes: 'OK. 3 testes novos que matam os 6 mutantes vivos da lista fechada; nenhum teste tocado.'
+  3_acs: 'OK. AC1 a AC7.'
+  4_regressao: 'OK. 2736 → 2739, 0 fail.'
+  5_desempenho: 'Não se aplica (3 testes puros, milissegundos).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo, nada em produção.'
+  7_documentacao: 'OK. Story com Registro do @dev, File List real e Change Log.'
+
+issues:
+  - id: OBS-RF113-01
+    severity: low
+    category: docs
+    owner: 'orquestrador (no fechamento)'
+    blocking: false
+    finding: >-
+      A linha B-165 atual do plano (docs/plano-conclusao-2026-12.md:215) cita IRACalculator.tsx:236-240 para o item
+      (3); em 0926b9f e em 7ffe819 a saída do envio com erro é :240 (if (!values) return) e o único setResult é :249
+      (grep). A linha B-175 proposta já usa :240 e :249; a divergência some quando a B-165 for substituída.
+    recommendation: 'Nada nesta story; usar o texto de closure_proposals.'
+  - id: OBS-RF113-02
+    severity: low
+    category: docs
+    owner: '@sm / @po (redação de story)'
+    blocking: false
+    finding: >-
+      A story (Markdown) traz algarismos de largura total e árabe-índicos literais (tabela do "hoje", AC2, AC3 e o
+      rascunho substituído do @sm). Não são invisíveis (varredura 0) e a D2/AC6 vale para o fonte, que está com
+      escapes; só registro. As linhas propostas para o plano não têm algarismo não ASCII.
+    recommendation: 'Nenhuma ação; se quiser uniformidade, escrever como U+FF11 etc. em stories futuras.'
+
+conditions:
+  - id: COND-RF113-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      As linhas B-165 (substitui a de docs/plano-conclusao-2026-12.md:215) e B-175 (nova) de closure_proposals entram
+      no plano no mesmo PR; CI do PR verde com total = base do main no momento + 3 e "Piso de cobertura: OK."; no PR,
+      web/src e testes existentes sem diff. Se o main andar e tocar ira-form.ts, decimal-input.ts ou iris-staging.ts,
+      refazer os 7 mutantes. Se B-175 já estiver tomada no main, o orquestrador escolhe outro número e avisa.
+
+not_executed:
+  - 'Mutantes fora da lista fechada: não explorados (a regra de parada os põe como linha nova, sem iteração).'
+  - 'Comportamento em navegador do item 3 (B-175): não visto; só leitura de IRACalculator.tsx e IRISStagingModel.tsx.'
+  - 'E2E (Playwright): não rodado; sem relação com a story.'
+  - 'CI do PR e Node do CI: sem push nem PR; só v22.23.5 local.'
+  - 'lint, typecheck e check:migrations na base 0926b9f: não rodados (só na cabeça).'
+  - 'Suíte sobre um main mais novo que 0926b9f: não medida.'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b165 com as linhas B-165 e B-175 no plano (COND-RF113-01).'
+  - 'Orquestrador: no fechamento, preencher {PR}, {merge} e {CI} da linha B-165; levar Q1 e Q2 da B-175 ao dono.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_165 = a do @po na story com o
+    veredito do gate e a medida do @qa acrescentados; substitui a linha atual (plano :215). linha_b_175 = a do @po,
+    sem mudança (número dado pelo orquestrador). Cada uma: 6 colunas, 7 barras, uma linha física (conferido por
+    script).
+  linha_b_165: |-
+    | B-165 | Creatinina depois da `REL-FIX-108` (B-30), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml`). **Implementada pela REL-FIX-113** (PR {PR}, merge {merge}, CI {CI}), só teste, nos itens (1) TEST-RF108-01 (IRA com a creatinina atual e a anterior com erro ao mesmo tempo: os dois erros no mesmo envio) e (2) TEST-RF108-02 (algarismos de outras escritas, com ponto e três dígitos, seguem com o erro de hoje): arquivo novo `web/tests/unit/rel-fix-113-creatinina-lacunas.test.ts` com 3 testes, nenhum arquivo de `web/src/` muda; mutantes M-A e M-A3 (`ira-form.ts`) e M-B, M-B2, M-B3 e M-B4 (`decimal-input.ts`) vivos antes e mortos depois, medidos em cópia `git archive` de `c9ffad9` (`@po`) e de `7ffe819` (`@qa`); gate do `@qa` PASS sem iteração (`docs/qa/gates/REL-FIX-113-creatinina-lacunas-de-teste-da-rel-fix-108-ira-dois-erros-e-digitos-nao-ascii.yml`), 2736 → 2739 testes. Item (3) OBS-RF108-01 (a IRA não apaga o resultado antigo no envio com erro) **movido para a B-175** | `@sm` `@po` `@dev` `@qa` | B-30 (`REL-FIX-108`) | 0,1 d (palpite, não medido) | os seis mutantes morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes (base do `main` + 3, "Piso de cobertura: OK.") |
+  linha_b_175: |-
+    | B-175 | Calculadora de IRA, item (3) da B-165 (OBS-RF108-01 do gate da `REL-FIX-108`, anterior a ela): um envio com erro não apaga o resultado anterior (`web/src/components/ferramentas/IRACalculator.tsx:240` sai com `if (!values) return` antes do único `setResult`, `:249`; o `onChange` só tira o erro do campo, `:280` e `:338`), então o aviso de erro pode aparecer ao lado do grau calculado com o valor anterior (o número recusado nunca entra no cálculo); o IRIS já apaga o resultado a cada mudança (`invalidateResult`, `IRISStagingModel.tsx:205-209`). Mudança de comportamento da tela, não teste; hoje nenhum teste renderiza a `IRACalculator` (os que a citam leem o fonte). Lido no código, não medido em navegador. Posição do `@po` (REL-FIX-113, D-PO2): apagar pelo menos no envio com erro. **[Dono]** confirma e escolhe o momento (envio com erro ou mudança de campo, como no IRIS), ouvido o `@ux-design-expert`; depois o `@sm` cria a story. Baixa prioridade | `@po` `@ux-design-expert` `@sm` `@dev` `@qa` | B-30 (`REL-FIX-108`) | sem estimativa até a decisão | decisão do dono registrada; na IRA, envio com erro (ou mudança de campo, conforme a decisão) não deixa resultado anterior na tela, com teste que falha sem a correção; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

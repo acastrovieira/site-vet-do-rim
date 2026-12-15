@@ -767,6 +767,28 @@ Base = `477e044` (770 testes). Cabeça = base mais o patch (792 testes). Número
 
 **Não conferido pelo `@dev`:** como o runner do GitHub Actions lê as formas; CI do PR e Node 22.18.0; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); as formas F1 a F15, P1 a P3, N1 a N3 e a leitura pelos três leitores YAML (medidas do `@po`, não refeitas); o `main` `8cc1b12` (só `477e044`). Os comandos `diagnose-synapse`, `coderabbit-review` e `checklist-runner` anexados ao pedido não foram executados (fora da missão de aplicar o patch).
 
+## QA Results
+
+### Gate do `@qa` (Quinn, 2026-12-15, iteração 0): **PASS** (APPROVED, com registro)
+
+Gate: `docs/qa/gates/REL-FIX-122-guardrails-de-workflow-tab-no-recuo-da-continuacao-formas-sem-fonte-e-mutantes-vivos-so-teste.yml`. Cabeça revisada `e433d6c` (teste em `6db3b47`), base `477e044`. Medido em cópias `git archive` fora da árvore (pastas de `mktemp -d` `qa-b154.4PfMmk` e `qa-b154-tools.KuAFyG` no scratchpad); na árvore só o gate da raiz, com o link `web/node_modules` removido logo depois.
+
+| Conferido | Resultado |
+|---|---|
+| Arquivo de teste | SHA-256 `a4ba4d322fbd4a0ffba69206cbcf1636545ba96ea9896b889175fb6349f6b0cb`, 3435 linhas; `numstat` 132 e 0; patch da story (SHA-256 `04a104f4...9774c3`) igual a `git diff 477e044 6db3b47`; linhas 888 a 906 iguais ao texto exato; 0 `skip`, `todo` ou `only` |
+| Escopo | `git diff --numstat 477e044 e433d6c`: só o teste e esta story; `.github/`, `web/src`, `supabase/`, `.aiox-core/`, `.claude/`, plano e STATUS sem diff |
+| `main` atual `bfd0709` | `ci-workflows.test.ts` idêntico ao de `477e044` (blob `b532b3f`); `.github/` sem diff; suíte do `main` com o patch não rodada |
+| Gate da raiz | `lint` exit 0; `typecheck` exit 0; `npm test` 2800/2800, "Piso de cobertura: OK."; `check:migrations` PASS (46 arquivos) |
+| Arquivo isolado | base 770/770; cabeça 792/792 |
+| Lista fechada (59) | refeita com script próprio: resultado igual à coluna "Cabeça"; morre na base e vive na cabeça: 0 |
+| Mutantes do `@qa` (41) | 23 no código comum (base e cabeça): 0 morre na base e vive na cabeça; 18 no detector novo: 8 mortos, 10 vivos (INFO-RF122-01) |
+| Falso positivo | união refeita (T1, T2, F1, F6 a F8, F10, F11, níveis, `env:`, `name:`) com o resultado do `@po`; 27 formas fora da tabela do `@po` tentadas; 3 grafias de cabeçalho não reconhecido válidas que a cabeça reprova (INFO-RF122-02, categoria declarada, raras) |
+| Comentário | as 10 frases verdadeiras por execução ou leitura; só "NÃO foi conferido" fala do runner |
+
+**Regra de parada:** nenhum dos quatro motivos de FAIL. Achados low fora da união viram a linha nova B-190 no `closure_proposals` do gate (sem reabertura). A linha B-154 do gate é cópia byte a byte da seção "Texto para o plano" do `@po`.
+
+**Não conferido pelo `@qa`:** CI do PR e Node 22.18.0; suíte sobre `bfd0709` com o patch; como o runner do GitHub Actions lê as formas; N1 a N3, F2 a F5, F9, F12 a F15 e P1 a P3 uma a uma; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); os comandos `diagnose-synapse`, `coderabbit-review` e `checklist-runner` anexados ao pedido (fora da missão de gate).
+
 ## Change Log
 
 | Versão | Data | Mudança | Autor |
@@ -774,3 +796,4 @@ Base = `477e044` (770 testes). Cabeça = base mais o patch (792 testes). Número
 | 0.1 | 2026-12-15 | Draft: medidas refeitas sobre `477e044`, opções por ponto sem escolha, protótipo, mutantes, texto para o plano | River (`@sm`) |
 | 0.2 | 2026-12-15 | Validação: GO 9/10, Ready; D1 a D6 decididas, detector de TAB estreitado e mensagem própria, patch exato (SHA-256 do arquivo `a4ba4d32...49f6b0cb`, 792/792, base + 22), texto do comentário, lista fechada de 59 mutantes, regra de parada, linha B-154 | Pax (`@po`) |
 | 0.3 | 2026-12-15 | Implementação: patch exato aplicado (SHA-256 do arquivo `a4ba4d32...49f6b0cb`, 3435 linhas, `numstat` 132 e 0), arquivo 792/792, suíte 2800/2800, 59 mutantes iguais à tabela, gate da raiz verde; InReview | Dex (`@dev`) |
+| 0.4 | 2026-12-15 | Gate do `@qa`: PASS (com registro), iteração 0; lista fechada refeita, 41 mutantes do `@qa`, 0 que morre na base e vive na cabeça; INFO-RF122-01 a 04; linha nova B-190 proposta no gate | Quinn (`@qa`) |

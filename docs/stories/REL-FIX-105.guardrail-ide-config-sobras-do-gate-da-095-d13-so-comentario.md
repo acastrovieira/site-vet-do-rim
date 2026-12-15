@@ -307,6 +307,20 @@ Cópias `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/
 - T5: varredura (Cf, Zs fora de U+0020, CR) no guardrail e nesta story: nada.
 - Não conferido pelo `@dev`: Node da CI (22.18.0), CI, E2E, CodeRabbit (CLI só no WSL do dono); números herdados (546, 334) e os da seção "Não conferido" do `@sm`.
 
+## QA Results
+
+**Gate: CONCERNS (não bloqueante, iteração 0, sem retorno ao `@dev`)** — Quinn (`@qa`), 2026-12-15. Arquivo: `docs/qa/gates/REL-FIX-105-guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.yml`. Cabeça `3cb6e5a`, base `6860232`.
+
+Conferido por execução em cópias `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/qa-d13/`), Node v22.23.5:
+
+- **Regra de parada (1) e (2):** sha256 `4eb01514...07f0`, numstat 17 e 6, 526 linhas; `git apply` do diff do `@po` (`3710e19f...91f2cb`) sobre a base dá o mesmo arquivo; texto a partir de `import assert` igual; TypeScript sem comentários `cbed6ce1...91d9` nos dois; 966 tokens iguais; todas as linhas trocadas começam com `// `.
+- **(3) F1 a F6:** sonda própria do `@qa` (extração por AST, oráculo de mensagem exata escrito a partir do cabeçalho; controle: com a mensagem alterada, a sonda acusa 864 divergências). F1 a F3: 6912 formas no domínio declarado, 0 passaram, 0 divergências, LF igual a CRLF (F2: 864; F3: 1440); fora do domínio, 7440, idem. F4 e F5: 22144 formas nas três posições sem frase, 0 passaram, LF igual a CRLF, mensagens variam com a posição e algumas repetem a do bloco que falta. F6: os 15 subconjuntos de R6, R6a, R6b e R6c, 8 de 8 verdes; controle `'x'` 4 pass e 4 fail. Scripts do `@sm` (`_probe3.ts`) e do `@po` (`_po1.ts`) reaproveitados só para os números das linhas do plano: 2416, 740, 128, 914 e 160 reproduzidos.
+- **(4)** 8 testes, mesmos nomes e ordem. **(5)** no `main` `39f2df0`: `npm test` 2714 sem mudança e 2714 com o arquivo novo (base + 0), 0 fail, "Piso de cobertura: OK."; `lint` 0; `typecheck` 0; `check:migrations` PASS (45); `guardrails-sem-import` 3 de 3. **(6)** só o guardrail e a story (mais este gate).
+- **Linhas removidas (6):** só comentário; nenhuma afirmação verdadeira e útil perdida ("dão outras mensagens" era falsa para parte das formas: 254 de 1216 dão a mensagem do bloco que falta).
+- **Achado low OBS-RF105-01 (sem iteração):** F4 põe "o fluxo de várias linhas que começa na linha de baixo" entre o que fica sem frase, mas o parágrafo de custo (linhas 39 a 41) já descreve um caso dele (corpo do alvo `codex`, `{` no recuo do corpo, duas linhas). A lista é aberta, por isso não é frase falsa; vai como item (8) da D-19.
+- **Condição COND-RF105-01 (bloqueante do PR):** a linha D-19 entra no plano no mesmo PR, porque o comentário cita "pendência da D-19".
+- **Não conferido:** suíte de `6860232` (2705); `js-yaml` e `yaml` sobre as formas; 546, 334, 220 de 766, 26 formas; 5 formas à mão do (5) da D-19; M1 a M11 (código igual, nenhum muda de situação); CI, Node 22.18.0, CodeRabbit.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -315,3 +329,4 @@ Cópias `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Texto do comentário fixado (F1 a F6, sem números de grade e sem frase de processo; D5 e D6), R6b, R6c e troca conjunta medidos, regra de parada com até 2 iterações, linhas D-13 e D-19 fixadas | Pax (`@po`) |
 | 2026-12-15 | 0.3.0 | Status: Ready → InProgress. Diff do `@po` aplicado ao guardrail (só comentário); T1 a T5 refeitos em cópia (ver "Registro do `@dev`") | Dex (`@dev`) |
 | 2026-12-15 | 0.4.0 | Status: InProgress → InReview. File List atualizada; entregue ao `@qa` | Dex (`@dev`) |
+| 2026-12-15 | 0.5.0 | QA gate CONCERNS (não bloqueante, iteração 0); QA Results adicionado; condição: D-19 no mesmo PR | Quinn (`@qa`) |

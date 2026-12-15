@@ -41,7 +41,11 @@
 // do fluxo. Coleção em fluxo (`{`, `[`, `{` seguido de comentário ou `{` com outro `{` dentro) depois
 // de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex`, medida na story
 // REL-FIX-095 (546 formas do `@po`, cada uma em LF e em CRLF, e 334 da sonda do `@qa`, LF e CRLF
-// contados à parte). Com a abertura na mesma linha da chave (depois de um espaço, dois espaços, TAB,
+// contados à parte). Com a abertura na linha da chave depois de um espaço, o que segue vale também para
+// o nome de cada um dos 7 alvos do recorte (`claude-code`, `codex`, `gemini`, `github-copilot`,
+// `cursor`, `antigravity` e `kimi`), numa linha e em várias linhas com o miolo no recuo da chave mais 1
+// ou mais 2, e para `[` seguido de comentário em várias linhas (medido na story REL-FIX-105). Com a
+// abertura na mesma linha da chave (depois de um espaço, dois espaços, TAB,
 // espaço e TAB, âncora `&a` ou tag `!t`): numa linha, o nível dá só o bloco que falta (por exemplo
 // `core-config.yaml sem ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias
 // linhas com o miolo mais fundo que a chave, dá o mesmo quando o fecho (`}` ou `]`) fica mais fundo
@@ -52,16 +56,23 @@
 // mais 1 ou mais 2): se depois dos dois-pontos da chave não há nada, ou há dois espaços, um TAB ou um
 // comentário, o nível dá o próprio bloco e a linha do fluxo (por exemplo `bloco ide.configs:` e a
 // linha) e o alvo dá o bloco do alvo e a linha do fluxo; se há âncora `&a` ou tag `!t`, dá o mesmo que
-// com a abertura na linha da chave, numa linha. Outras posições do miolo, do fecho ou do fluxo na linha
-// de baixo (por exemplo o fecho numa coluna sem bloco, como 1 ou 3, o miolo no recuo da chave ou mais
-// raso, o fluxo da linha de baixo no recuo da chave, mais raso ou em várias linhas) dão outras
-// mensagens, não descritas aqui (pendência da D-13).
+// com a abertura na linha da chave, numa linha. Com o miolo no recuo da chave mais 1 ou mais 2 e o
+// fecho numa coluna sem bloco, mais rasa que a chave (coluna 1 abaixo de `configs:` ou `targets:`; 1 ou
+// 3 abaixo do nome do alvo), dá `recuo fora do nível` no bloco lido que contém a coluna (`ide`,
+// `ideSync` ou, na coluna 3, `ideSync.targets`) e a linha do fecho. Com o mesmo miolo, o fecho com TAB
+// no começo da linha dá o mesmo que o fecho na coluna 0, e o fecho com espaços no recuo da chave e
+// depois TAB, o mesmo que o fecho no recuo da chave (a linha na mensagem mostra o TAB como `\u{9}`).
+// Ficam sem frase aqui (pendência da D-19), por exemplo: o miolo no recuo da chave ou mais raso, o
+// fluxo da linha de baixo no recuo da chave ou mais raso e o fluxo de várias linhas que começa na linha
+// de baixo; a mensagem depende da posição e algumas repetem uma das descritas aqui. As formas dessas
+// posições medidas na story REL-FIX-105 reprovam, em LF e em CRLF.
 // U+000D sozinho nas posições das amostras do AC4 (num comentário, no recuo de um alvo, no fim de
 // `format:` e no lugar de cada U+000A), só o número da linha.
 // As amostras dos testes REL-FIX-085 e REL-FIX-095 partem de um recorte do core-config.yaml embutido
 // aqui (CORE_CONFIG_RECORTE), não do arquivo real; o arquivo real segue lido pelos dois testes da
 // REL-FIX-078, pelo AC5 e pelo teste REL-FIX-095 (os dois leitores o aprovam e `claude-code` está nos
-// dois mapas).
+// dois mapas). Trocar o arquivo real pelo recorte nesses testes, em um deles ou nos quatro, deixa este
+// arquivo verde (medido na story REL-FIX-105).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

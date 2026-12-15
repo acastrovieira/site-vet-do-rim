@@ -1,6 +1,6 @@
 # REL-FIX-117 — Guardrails de workflow: continuação de valor em `options:`, `image:` e `working-directory:`, chave em fluxo e separadores de linha (resto da B-144, pontos (1), (2) e (3)), só teste
 
-**Status:** Ready (reaberta pelo `@po` em 2026-12-15 depois do gate do `@qa`, PASS com registro, pelo achado INFO-RF117-01; o `@dev` aplica o diff da seção "Reabertura do `@po`", que prevalece; GO do `@po`, 9/10)
+**Status:** InReview (reabertura aplicada pelo `@dev` em 2026-12-15, commit `6550c27`; reaberta pelo `@po` depois do gate do `@qa`, PASS com registro, pelo achado INFO-RF117-01; GO do `@po`, 9/10)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Base da medição:** worktree `wt-b153`, branch `local/b153`, base `ddc6099f842096ac9db275818f40a4f84631ecdd` (`main` de hoje; contém a `REL-FIX-102`). SHA-256 do `ci-workflows.test.ts` na base: `c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f` (3130 linhas).
 **Origem:** item **B-153** de `docs/plano-conclusao-2026-12.md:203` (linha que começa com `| B-153 |`), pontos (1), (2) e (3) da B-144, cortados pela `REL-FIX-102` (`docs/stories/REL-FIX-102.*.md`, D1; gate `docs/qa/gates/REL-FIX-102-*.yml`, PASS). Os pontos (4), (5) e (6) são da B-154 (`docs/plano-conclusao-2026-12.md:204`) e ficam **fora** (ver "Sobreposição com a B-154").
@@ -374,7 +374,7 @@ Frases por execução: **F1** os três leitores leem as três chaves juntando a 
 - [x] `@dev` roda `lint`, `typecheck`, `test` da raiz, `check:migrations` e a varredura de invisíveis; confere 0 linha `-`.
 - [ ] `@qa` repete mutantes e confere AC6 e AC8.
 - [ ] Orquestrador aplica o texto do plano abaixo (B-183; ajuste da B-153) no PR de registro.
-- [ ] Reabertura (INFO-RF117-01): `@dev` aplica o diff da seção "Reabertura do `@po`" com `git apply`, confere SHA-256 `fcdf6b66...37d6`, 770/770, suíte base + 22, lint, typecheck, `check:migrations` e invisíveis; Ready → InReview.
+- [x] Reabertura (INFO-RF117-01): `@dev` aplica o diff da seção "Reabertura do `@po`" com `git apply`, confere SHA-256 `fcdf6b66...37d6`, 770/770, suíte base + 22, lint, typecheck, `check:migrations` e invisíveis; Ready → InReview.
 - [ ] Reabertura: `@qa` refaz o gate pela regra de parada da reabertura; o orquestrador aplica as linhas B-153, B-183 e B-184 da reabertura (prevalecem).
 
 ## Riscos
@@ -441,7 +441,7 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 ## File List
 
-- `web/tests/unit/guardrails/ci-workflows.test.ts` (blocos A e B ao fim; parágrafo de comentário depois da linha 866; 154 linhas `+`, 0 `-`; entregue pelo `@dev` no commit `8e2b1e1`; na reabertura, diff de 23 `+` e 4 `-` sobre `8e2b1e1`, 173 `+` e 0 `-` sobre `ddc6099`, SHA-256 final `fcdf6b66ced9366282047bc6b2299552a886a27cffddefd2bbea20492e0637d6`, a aplicar pelo `@dev`)
+- `web/tests/unit/guardrails/ci-workflows.test.ts` (blocos A e B ao fim; parágrafo de comentário depois da linha 866; 154 linhas `+`, 0 `-`; entregue pelo `@dev` no commit `8e2b1e1`; na reabertura, diff de 23 `+` e 4 `-` sobre `8e2b1e1`, 173 `+` e 0 `-` sobre `ddc6099`, SHA-256 final `fcdf6b66ced9366282047bc6b2299552a886a27cffddefd2bbea20492e0637d6`, 3303 linhas, aplicado pelo `@dev` com `git apply` no commit `6550c27`)
 - `docs/stories/REL-FIX-117.guardrails-de-workflow-continuacao-de-valor-em-options-image-e-working-directory-chave-em-fluxo-e-separadores-de-linha-so-teste.md` (esta story; Status, tarefas, File List, Dev Agent Record e Change Log atualizados pelo `@dev`)
 - `docs/qa/gates/REL-FIX-117-*.yml` (gate do `@qa`, depois)
 
@@ -662,6 +662,33 @@ Varredura Python (Cf, Zs fora de U+0020, Zl, Zp, U+0085, CR) no arquivo de teste
 - F1 a F9 do comentário não refeitas por execução pelo `@dev` (leitores de YAML, 12 formas em fluxo, sete chaves, CRLF inteiro): valem as medições do `@sm` e do `@po`; o `@dev` só refez as amostras da tabela acima.
 - A mensagem do MV5 (`backup-supabase.yml:21`): contei os vermelhos, não li a linha acusada.
 
+### Reabertura (Dex, `@dev`, 2026-12-15; INFO-RF117-01)
+
+**Partida:** cabeça `19c23d8`, arquivo de teste igual ao de `8e2b1e1` (SHA-256 `13aaf78e...14e0`). **IDS:** `web/tests/unit/guardrails/ci-workflows.test.ts` **ADAPT** (diff fixado pelo `@po`, aplicado sem adaptação); nenhum arquivo novo na árvore.
+
+- Diff extraído desta story (seção "Diff exato sobre `8e2b1e1`", entre as cercas `diff`; linhas 734 a 790 antes desta subseção): 57 linhas, SHA-256 `359918a0fd34b5bd71d71f94b337ef4475eed3baac665188a2dabb90bbd4b98e`, igual ao fixado e ao `reabertura.patch` do `@po`. `git apply --check` limpo; `git apply` aplicado.
+- Arquivo final: SHA-256 **`fcdf6b66ced9366282047bc6b2299552a886a27cffddefd2bbea20492e0637d6`**, **3303 linhas**; `git diff --numstat`: **23/4** sobre `8e2b1e1`, **173/0** sobre `ddc6099`. Commit `6550c27`.
+
+**Gate local** (raiz do worktree, `web/node_modules` por link temporário, removido antes do commit): `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` `ℹ tests 2773`, `ℹ pass 2773`, `ℹ fail 0`, "Piso de cobertura: OK.", exit 0 (base 2751 + 22); `npm run check:migrations` PASS, 46 arquivos ativos, exit 0.
+
+**Medida por script próprio** (`.../scratchpad/dev2-b153/tools/mut.py`; cópias `git archive` de `ddc6099` e de `6550c27` em `.../scratchpad/dev2-b153/`, link próprio de `node_modules`; arquivo isolado, `node --experimental-strip-types --test`, Node local; cada "De" casou 1 vez; "Para" de MO e MB escrito pelo `@dev` a partir da descrição da lista):
+
+| Medida | Resultado |
+|---|---|
+| Arquivo isolado | base 748/748; final **770/770** |
+| 748 testes da base | todos os nomes da base passam no final; 22 nomes novos, todos `REL-FIX-117` |
+| 7 workflows reais | 0 vermelho (final 770/770, inclusive os dois testes reais `REL-FIX-117`) |
+| Controles `services-options-dobrado` e `corpo-de-run-em-bloco` | passam (final 770/770) |
+| Três burlas (`x` dois espaços mais recuado depois de `ci.yml:316` `options:`, `:315` `image:`, `:36` `working-directory:`) | **14/770** cada |
+| Mortos (28) | MV1 14; MV2 2; MV3 2; MV4 4; MV5 14; MV6 2; MV8 1; MC1 1; MT 1; MS1 1; MS2 1; MS3 2; MS4 1; MS5 5; MS6 1; MO1 2; MO2 1; MO3 1; MO4 2; MB1 a MB9 1 cada (MB1, MB3 a MB7 `corpo-de-run-em-bloco`; MB2, MB8, MB9 `with-depois-de-corpo-de-run`) |
+| Vivos declarados (7) | MH, ML, MV9, MB10, MB11, MB12, MB13: 770/770 cada |
+
+Os números batem com a lista fechada da reabertura.
+
+**Invisíveis:** varredura Python (Cf, Zs fora de U+0020, Zl, Zp, U+0085, CR) no arquivo de teste e nesta story: 0 achado em cada.
+
+**Não conferido pelo `@dev` (reabertura):** CI e Node 22.18.0; o runner do GitHub Actions; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); as amostras `services:` reais (`ci.yml:156`, `supabase-keep-alive.yml:20`), o corpo de `run: |` em `:375`, `working-directory: >-` com `x` em `:36` e as demais linhas da tabela "Medida refeita" (valem os números do `@po`); R1 a R5 e F1 a F9 por execução própria (só pelas fontes e mutantes acima); a mensagem do MV5 (contei os vermelhos); mutantes pela suíte inteira (só arquivo isolado); diagnóstico SYNAPSE, `coderabbit-review` e `checklist-runner` anexados ao pedido (fora da missão, não executados).
+
 ## QA Results
 
 **Gate do `@qa` (Quinn, 2026-12-15): PASS com registro, iteração 0** (nenhum motivo do item 3 da regra de parada; achados do item 2 e de falso positivo viram registro, linhas B-183 e B-184). Gate: `docs/qa/gates/REL-FIX-117-guardrails-de-workflow-continuacao-de-valor-em-options-image-e-working-directory-chave-em-fluxo-e-separadores-de-linha-so-teste.yml`. Base `ddc6099`, cabeça revisada `16d3bbc`. Medido em cópias `git archive` em `.../scratchpad/qa-b153/` (`base`, `head` e uma raiz mínima por amostra em `s/`, com `.github` copiado), com scripts próprios em `qa-b153/tools/`; Node v22.23.5, `yaml` 2.9.0, PyYAML 6.0.3 com libyaml (`SafeLoader` e `CSafeLoader`). Nenhum arquivo real de `.github/workflows` alterado; nenhum comando rodado na árvore além de `git` e leitura.
@@ -861,3 +888,4 @@ Mutantes do `@qa` fora da lista, refeitos no arquivo final: os 15 que viviam (bl
 | 2026-12-15 | 0.3 | Implementação (`@dev`): blocos A e B e comentário de 16 linhas gravados por script a partir da story; SHA-256 `13aaf78e...` igual ao fixado, 3284 linhas, 154/0; commit `8e2b1e1`; 15 mutantes mortos, MH, ML e MV9 vivos; amostras da base refeitas; lint, typecheck, test (2768, piso OK) e `check:migrations` verdes; Ready → InReview | Dex (`@dev`) |
 | 2026-12-15 | 0.4 | Gate do `@qa`: PASS com registro, iteração 0, cabeça `16d3bbc`; SHA-256 e texto conferidos, 748 testes da base intactos, 765/765, suíte 2751 → 2768, lint, typecheck e `check:migrations` verdes; lista fechada refeita (15 mortos; MH, ML, MV9 vivos); 17 mutantes das peças lidas sem inversão base/cabeça; frases das 16 linhas medidas; falso positivo `options: >-` em `services:` e 16 mutantes vivos fora da lista registrados (B-183 e B-184); QA Results e gate em `docs/qa/gates/`; Status não alterado | Quinn (`@qa`) |
 | 2026-12-15 | 0.5 | Reabertura do `@po` (INFO-RF117-01): medida refeita com script próprio em cópias de `ddc6099` e `8e2b1e1`; decisão (i) estreitada: `options:` com indicador de bloco não é lido e o corpo de escalar em bloco com cabeçalho reconhecido não é lido (`BLOCK_SCALAR_HEADER`); a troca do gate nas três chaves perderia `working-directory:` dobrado com `x` em `ci.yml:36`; 5 fontes novas, `options-escalar-em-bloco` vira controle, FP `image-escalar-em-bloco`; diff exato sobre `8e2b1e1` (23/4; 173/0 sobre `ddc6099`), SHA-256 `fcdf6b66...37d6`, 770/770, suíte 2773 (base + 22), lint, typecheck e `check:migrations` verdes na cópia; lista fechada refeita (28 mortos, 7 vivos declarados); regra de parada nova; linhas B-153, B-183 e B-184 (vale, linha própria); InReview → Ready | Pax (`@po`) |
+| 2026-12-15 | 0.6 | Reabertura aplicada (`@dev`): patch extraído da story com SHA-256 `359918a0...b98e` igual ao fixado, `git apply` limpo; arquivo final `fcdf6b66...37d6`, 3303 linhas, 23/4 sobre `8e2b1e1` e 173/0 sobre `ddc6099`; commit `6550c27`; 770/770, 748 da base verdes, suíte 2773 (base + 22, piso OK), lint, typecheck e `check:migrations` verdes; 28 mortos e 7 vivos com os números da lista; três burlas 14/770; Ready → InReview | Dex (`@dev`) |

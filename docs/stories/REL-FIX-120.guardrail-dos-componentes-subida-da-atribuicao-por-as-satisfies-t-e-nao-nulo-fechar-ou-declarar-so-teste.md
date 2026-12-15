@@ -1,6 +1,6 @@
 # REL-FIX-120 — Guardrail dos componentes depois da `REL-FIX-116`: a subida do alvo de atribuição desestruturada não passa por `as`, `satisfies`, `<T>` nem `!`; fechar (subir os quatro embrulhos) ou declarar no L10 (2) com amostras limpas (só teste)
 
-**Status:** Ready (2026-12-15; GO do `@po`, Opção A)
+**Status:** InReview (2026-12-15; implementada pelo `@dev` com o diff fixado, commit `9cdd1a0`; GO do `@po`, Opção A)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-148** de `docs/plano-conclusao-2026-12.md:198` (linha que começa com `| B-148 |`), aberta pelo gate da `REL-FIX-106` (B-141), achados low `TEST-RF106-01` e `OBS-RF106-01` (`docs/qa/gates/REL-FIX-106-guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.yml`, `issues`; story `docs/stories/REL-FIX-106.guardrail-dos-componentes-contagem-do-l10-amostras-da-subida-por-parenteses-e-for-in-e-assinatura-de-metodo-em-tipo-so-teste.md`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano; palpite, não medido).
@@ -367,8 +367,8 @@ A linha B-148 de fechamento fixada pelo `@po` está em "Decisão do `@po`" (uma 
 ## Tarefas
 
 - [x] `@po` escolhe a opção (A), fixa o texto exato (diff, numstat `11 4`, SHA-256), a lista fechada de mutantes e a regra de parada.
-- [ ] `@dev` escreve primeiro as quatro amostras `m1` a `m4` (a última hunk do diff) e confere que, sem a regra, `REL-FIX-089 AC1` falha (as quatro dão 0 na base); depois aplica o resto do diff (AC5, AC6).
-- [ ] `@dev` confere o SHA-256 fixado, mede Q9 a Q18, Q1 e MA1 a MA6 (AC8), roda a sonda (AC9) e `lint`, `typecheck`, `test` e `check:migrations` da raiz (AC3); varre invisíveis (AC4); atualiza a File List.
+- [x] `@dev` escreve primeiro as quatro amostras `m1` a `m4` (a última hunk do diff) e confere que, sem a regra, `REL-FIX-089 AC1` falha (as quatro dão 0 na base); depois aplica o resto do diff (AC5, AC6).
+- [x] `@dev` confere o SHA-256 fixado, mede Q9 a Q18, Q1 e MA1 a MA6 (AC8), roda a sonda (AC9) e `lint`, `typecheck`, `test` e `check:migrations` da raiz (AC3); varre invisíveis (AC4); atualiza a File List.
 - [ ] Orquestrador refaz o `numstat` e o SHA-256 das linhas `+`/`-` depois do rebase, se a B-161, a B-181 ou a B-182 entrarem primeiro (regra de parada).
 
 ## Riscos
@@ -411,9 +411,9 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 ## File List
 
-Prevista (`@dev`, Opção A):
+Real (`@dev`, Opção A; `git diff --name-only c0cd651` dá só estes dois):
 
-- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (o diff fixado: L10 (2), JSDoc e `while` de `assignmentTarget`, um trecho em `RF89_L10_TERMS`, quatro amostras `m1` a `m4`; nenhum teste novo)
+- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (commit `9cdd1a0`; o diff fixado: L10 (2), JSDoc e `while` de `assignmentTarget`, um trecho em `RF89_L10_TERMS`, quatro amostras `m1` a `m4`; nenhum teste novo)
 - `docs/stories/REL-FIX-120.guardrail-dos-componentes-subida-da-atribuicao-por-as-satisfies-t-e-nao-nulo-fechar-ou-declarar-so-teste.md` (esta story)
 
 ## Validação do `@sm` (`story-draft-checklist`)
@@ -444,9 +444,32 @@ Prevista (`@dev`, Opção A):
 
 **Resultado: GO, 9/10.** Medidas do `@sm` refeitas com scripts próprios e confirmadas (base 2755; B `8 2` e `8aa0b86f…` iguais; F1 a F4 com 0 na base; mutantes Q9 a Q16 e Q1 com os mesmos números). Correções do `@po`: JSDoc de `assignmentTarget` incluído no texto (+11 −4 no lugar de +10 −3), sonda ampliada (22 formas embrulhadas e 43 válidas, com `tsc`), mutantes Q17 e Q18 acrescentados, linha B-148 refeita com os números finais e candidatos superados retirados. `[AUTO-DECISION]` A ou B → A (razão: fecha 22 de 22 formas sondadas, todas recusadas pelo `tsc`, sem mudar 43 formas válidas; custo 2 linhas de regra; suíte base + 0).
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 1ª iteração. Worktree `wt-b148`, branch `local/b148`, sobre `b380cee` (base do arquivo `c0cd651`). Node v22.23.5. Scripts próprios em `/tmp/claude-0/s/944647417887/scratchpad/dev-b148/tools/` (`extract.py`, `run.py`, `inv.py`); cópias `git archive HEAD` fora da árvore em `dev-b148/base` (sem mudança) e `dev-b148/head` (o diff aplicado), cada uma com link próprio para `web/node_modules`. De `po-b148/` só li os dados de `tools/cases.json`.
+
+**Aplicação (AC5).** O diff foi extraído da seção "Texto exato (fixado)" por script (`extract.py`; SHA-256 do diff extraído `581a7ae2…`, igual ao de `po-b148/A-final.diff`) e aplicado com `git apply`, sem edição à mão. Medido no worktree: SHA-256 do arquivo `ef4543c907e7efeebef294b329588f5ac353855b8dfefae7b5e0c39834074cd4`; `git diff --numstat` `11	4`; SHA-256 das 15 linhas `+`/`-` `d12838dfbaf0ccff6e4ecae7c66852f4baa01a2107768d6daa640ddcc953160c`. Todos iguais ao fixado.
+
+**Primeiro as amostras.** Numa cópia só com a última hunk (as amostras `m1` a `m4`, sem a regra), o arquivo dá 41/42: falha `REL-FIX-089 AC1`, acusando `m1` (o `assertAccused` para na primeira amostra não acusada). Que as quatro dão 0 na base vem da sonda (F1 a F4, abaixo).
+
+**Contagens (AC1, AC5).** `grep -c '^test('` 42 na base e na cabeça, nomes iguais e na mesma ordem (`diff` vazio); nenhum `.skip(`, `.todo(` nem `.only(` nas linhas `+`; `RF89_L10_TERMS` de 12 para 13 (o último é `o alvo embrulhado também reprova`); o trecho aparece 2 vezes no arquivo (L10 (2) e a lista).
+
+**Mutantes (AC8), `run.py`, arquivo mais `guardrails-sem-import`, uma troca por vez, SHA-256 restaurado e conferido a cada troca.** Sem mutante: 0/45 nas duas. Base e cabeça iguais: Q9 1, Q10 1, Q10b 1, Q11 3, Q12 1, Q13 1, Q14 1, Q15 2, Q16 1, Q17 1, Q18 1 (/45), com os mesmos testes que matam da tabela do `@po`; Q1 0/45 nas duas (vivo, registrado). Na cabeça: MA1, MA2, MA3, MA4, MA5 e MA6 1/45 cada (MA1 a MA4 por `REL-FIX-089 AC1`; MA5 e MA6 por `REL-FIX-089 AC4`). Sonda com o mutante: MA1 volta F1 a 0, MA2 volta F2, MA3 volta F4, MA4 volta F3; as outras três F e o controle seguem com 1.
+
+**Sonda (AC9), `run.py`, 66 fontes de `cases.json`** (cópia do arquivo com um trecho no fim que chama `errorUseProblems`, gravada na cópia e apagada em seguida). Base: controle `3a` 1; as 22 embrulhadas (F1 a F4, G1 a G18) 0 cada; as 43 válidas (SV1 a SV17, W1 a W25, W13b) 0 cada. Cabeça: controle 1; as 22 embrulhadas 1 cada, todas com `LOADER_PROBLEM`; as 43 válidas 0 cada.
+
+**Gate da raiz (AC3), no worktree, com link temporário de `web/node_modules` (removido antes do commit):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, tests 2755, pass 2755, fail 0, cancelled 0, skipped 0, todo 0, "Piso de cobertura: OK." (base + 0, igual aos 2755 do `@po` sobre `c0cd651`); `npm run check:migrations` exit 0, "Migration integrity PASS: 46 active file(s)".
+
+**Higiene (AC2, AC4).** `git diff --name-only c0cd651`: o arquivo de teste e esta story; `web/src`, `.github/`, `package.json` e lockfiles sem diff. Varredura de invisíveis (`inv.py`: Cf, Zs fora de U+0020, Zl, Zp, U+0085, CR) no arquivo de teste e nesta story: 0.
+
+**Decisões.** `[AUTO-DECISION]` Um commit para o teste e outro para a story? → sim (razão: padrão do repositório, `test(...)` e `docs(story)` separados). `[AUTO-DECISION]` Trailer `Co-Authored-By` → o do lembrete do sistema da sessão (aceito pelo orquestrador). Nenhuma adaptação do texto fixado; 1 iteração.
+
+**Não conferido (`@dev`).** CI e Node 22.18.0; CodeRabbit (só no WSL do dono); `tsc`, `eslint` e plantio das formas da sonda (medidas do `@po`, não refeitas); a suíte no `main` atual (`a9ab7ad`) e rebase sobre B-161, B-181 e B-182; a falha individual de `m2` a `m4` sem a regra (só a sonda F2 a F4 com 0 na base, porque o `assertAccused` para em `m1`).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-120`, item B-148 do plano, sobre `c0cd651`: as duas saídas da linha medidas (A `10 3`, B `8 2`; suíte 2755, base + 0, nas duas), sem escolha; mutantes candidatos, ponto (2) OBS-RF106-01 registrado, textos de linha B-148 (A e B) e B-188 (só se B) propostos | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Decisão do `@po`: Opção A (fechar), diff fixado (+11 −4, SHA-256 `ef4543c9…`; o JSDoc de `assignmentTarget` entra), lista fechada de mutantes (Q9 a Q18, Q1, MA1 a MA6), sonda de 22 embrulhadas e 43 válidas, regra de parada (máximo 2 iterações do `@dev`), linha B-148 de fechamento; sem linha nova | Pax (`@po`) |
+| 2026-12-15 | 0.3.0 | Implementada (`@dev`, 1ª iteração): diff fixado aplicado por `git apply` sem mudança (SHA-256 `ef4543c9…`, numstat `11 4`, linhas `+`/`-` `d12838df…`), commit `9cdd1a0`; mutantes Q9 a Q18 iguais à base, Q1 vivo nas duas, MA1 a MA6 mortos; sonda 22/22 acusadas e 43/43 limpas; `lint`, `typecheck`, `test` (2755, base + 0) e `check:migrations` verdes. Status: Ready → InReview | Dex (`@dev`) |

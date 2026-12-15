@@ -668,6 +668,28 @@ Varredura com Python (Cf, Zs fora de U+0020, CR) no arquivo de teste e nesta sto
 [AUTO-DECISION] Um script próprio para todos os mutantes, em vez dos cinco scripts de origem? → sim (razão: o pedido manda "script seu"; as trocas foram copiadas literalmente e o resultado bate com a tabela do `@po` em todos os 76 ids, o que confere a cópia).
 [AUTO-DECISION] Dois commits (teste e story)? → sim (razão: o padrão do repositório separa `test(...)` de `docs(story)`).
 
+## QA Results
+
+### Review Date: 2026-12-15
+
+### Reviewed By: Quinn (`@qa`)
+
+**Veredito: CONCERNS** (não bloqueante, iteração 1, sem retorno ao `@dev`). Regra de parada aplicada: nenhum dos quatro motivos de FAIL acionado. Medido em cópias `git archive` de `1617445` (base), `448b9b0` (cabeça) e `39552e2`, em `/tmp/claude-0/s/944647417887/scratchpad/qa-b161.7UItea/` (criada por `mktemp -d`), com ferramentas próprias (`probe.py`, `mkcases.py`, `mut.py`).
+
+- **Texto exato:** arquivo `e187d99a…`, 1990 linhas; numstat `25 6`; o bloco do patch da story tem o mesmo SHA-256 (`eb61a99f…`) que `git diff 1617445 6fca88d`; 42 testes, nomes e ordem iguais, 0 `.skip(`/`.todo(`/`.only(`; só o teste e a story mudam; 0 invisível.
+- **Gate da raiz:** `lint` 0, `typecheck` 0, `npm test` 2808/2808, "Piso de cobertura: OK." (base `1617445` rodada pelo `@qa`: 2808, base + 0), `check:migrations` PASS (46).
+- **Mutantes:** os 27 da story e os 44 ids das stories anteriores dão o resultado da tabela, na base e na cabeça. 11 próprios no código antigo: nenhum que morre na base vive na cabeça. 15 próprios na regra nova: 7 mortos; vivos H1 (sem `^`), H2 (fim com `.`), H7 (âncora com `.` ou `-`), H15 (barra final), mais H3, H4 e H5, que ampliam para formas que carregam o pacote, e H21, equivalente a H1 (TEST-RF124-01). Q4 vivo na base e na cabeça (TEST-RF124-02).
+- **Falso positivo:** 27 formas válidas ou vizinhas próprias (pastas de nome parecido, escopos, nomes parecidos, texto fora do carregador): nenhuma passou a reprovar. Acusações novas: todas carregam o pacote, exceto formas implausíveis da classe dos custos já declarados (OBS-RF124-01). Falsos negativos fora da B-196 (OBS-RF124-02).
+- **Frases T1 a T7:** verdadeiras por execução. Plantio: TS2364 nas 8 formas sem comentário; `// @ts-expect-error` com motivo: `tsc` 0 e `eslint` 0; sem motivo, `// @ts-ignore` e `// @ts-nocheck`: `tsc` 0 e `ban-ts-comment`; `nm1`/`nm2` TS2307, `nm3` 0/0, `nm4` `no-require-imports`. Resíduo B-196: 0 problemas, com TS2307 no `tsc` (pacote ausente).
+- **Linhas do plano:** B-161, B-189 e B-196 copiadas byte a byte no gate; B-197 nova (achados low).
+- **Não conferido:** CI e Node 22.18.0; o pacote instalado; `tsc`/`eslint` fora das formas plantadas; qual amostra sozinha mata cada mutante; `<T>` em `.tsx`; CodeRabbit.
+
+[AUTO-DECISION] Status fica InReview, anotado com o veredito (razão: o pedido autoriza o `@qa` a editar só QA Results e Change Log; o Done é do orquestrador depois do merge, como na `REL-FIX-120`).
+
+### Gate Status
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-124-guardrail-dos-componentes-texto-cru-do-escape-no-carregador-pacote-por-caminho-de-node-modules-e-custo-do-string-raw-fechar-ou-declarar-so-teste.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -675,3 +697,4 @@ Varredura com Python (Cf, Zs fora de U+0020, CR) no arquivo de teste e nesta sto
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-124`, item B-161 do plano, sobre `bfd0709`: medidas da linha refeitas em `bfd0709` e `ffd5eec` (nenhum mutante morreu, nenhum número da linha mudou; achados novos: R2 e R5 vivos, `typecheck` não barra o condicional por `node_modules`); decisões D1 a D6 para o `@po` com custo medido por opção (de `+2 −2` a `+22 −5`; suíte 2786, base + 0; 15 mutantes de stories anteriores seguem mortos); B-189 medida para juntar (D4); linha B-161 proposta e linhas condicionais B-195 e B-196 | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validação do `@po`: GO 9/10, Ready. D1 quatro amostras, D2 reprovar com âncora, D3 declarar com `a42`, D4 juntar a B-189, D6 B-196 com o resíduo declarado no L11 e amostra limpa `l11`; patch exato (`25 6`, arquivo `e187d99a…`, 1990 linhas, 42 testes), 27 mutantes desta story e 44 das anteriores medidos na base e na cabeça, gate local verde (2786/2786, base + 0), regra de parada e textos do plano (B-161, B-189, B-196) | Pax (`@po`) |
 | 2026-12-15 | 0.3 | Implementação sobre `1617445`: patch fixado aplicado sem ajuste (patch `eb61a99f…`, numstat `25 6`, arquivo `e187d99a…`, 1990 linhas, 42 testes); 75 mutantes na base e na cabeça com 0 divergências da tabela do `@po` e nenhum que morre na base vivo na cabeça; gate local verde (2808/2808, base + 0, "Piso de cobertura: OK.", `check:migrations` PASS); 0 invisíveis; Status InReview | Dex (`@dev`) |
+| 2026-12-15 | 0.4 | QA Gate CONCERNS (não bloqueante): regra de parada sem FAIL; gate da raiz verde (2808/2808, base `1617445` + 0); mutantes da story e das anteriores iguais à tabela; 26 mutantes próprios, nenhum que morre na base vive na cabeça; 4 achados low (TEST-RF124-01, TEST-RF124-02, OBS-RF124-01, OBS-RF124-02) para a linha nova B-197; Status segue InReview (Done pelo orquestrador) | Quinn (`@qa`) |

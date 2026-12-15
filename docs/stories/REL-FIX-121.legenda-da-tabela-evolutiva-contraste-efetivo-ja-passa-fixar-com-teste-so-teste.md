@@ -352,7 +352,7 @@ Linha **B-169** de fechamento (uma linha física, 6 colunas, 7 barras; `{PR}`, `
 
 - [x] `@po`: escolher a Opção A ou B e validar (`*validate-story-draft`): Opção A, GO 9/10.
 - [x] `@dev`: criar `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` com o texto exato acima; conferir `sha256sum`; sem tocar `web/src`; gate do AC6.
-- [ ] `@qa`: aplicar a regra de parada (sha256, M1 a M15, V1 a V5, V7, V8, V9, AC5, AC6) em cópia fora da árvore.
+- [x] `@qa`: aplicar a regra de parada (sha256, M1 a M15, V1 a V5, V7, V8, V9, AC5, AC6) em cópia fora da árvore.
 
 ## Dev Agent Record
 
@@ -399,10 +399,20 @@ Os 15 mutantes morrem, as 7 formas válidas passam e a V7 para com a mensagem de
 - A razão exata de cada mutante M1 a M8 (a coluna "Motivo" do `@po`): conferi só que falha o teste de contraste do modo esperado com `< 4.5:1`, não o valor impresso.
 - Navegador, axe e `next build`: não rodados (mesmas ressalvas da seção "Não conferido").
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-15, cabeça `3927918` (base `c0cd651`), iteração 0. **Gate: PASS** (`docs/qa/gates/REL-FIX-121-legenda-da-tabela-evolutiva-contraste-efetivo-ja-passa-fixar-com-teste-so-teste.yml`). Medido em cópia `git archive` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/qa-b169/src`), com ferramentas próprias (`qa-b169/tools/compile.mjs`, `contraste.py`, `mutantes.py`).
+
+- **Regra de parada.** (1) `sha256sum` `7bddfd4c…0a675`, 155 linhas, igual byte a byte ao bloco `ts` desta story. (2) M1 a M15 morrem (mesmos números e mensagens da tabela do `@po`); V1 a V5, V8 e V9 passam (3/0); V7 para com `sem cor de letra no componente` (1/2). (3) `git diff --numstat c0cd651 HEAD -- web`: só `155	0` do teste; `web/src` sem diff; `npm test` 2758/2758 (sem o arquivo, na cópia: 2755/2755), "Piso de cobertura: OK."; `lint` 0; `typecheck` 0; `check:migrations` PASS (46).
+- **Premissa "2,63:1 estava errada": confirmada** por conta própria (WCAG e OKLCH → sRGB escritos à parte, valores lidos de `globals.css:62`, `:92`, `:101`, `:107`, `:677`, `:682`): 5,66:1 no claro, 5,79:1 no escuro; a conta antiga dá 2,63:1 com `#90A1B9` (convertido do `oklch` da paleta) sobre branco. No CSS compilado pelo `@qa`, `.dark\:text-science-400` (`:5491`) vem depois de `.text-slate-400` (`:2912`) no mesmo `@layer utilities`. Tentativas de derrubar sem sucesso: nenhum ancestral com fundo (a cadeia da story omitiu `LabShell.tsx:264`, `div flex-1 md:ml-64`, também sem fundo); único uso do componente em `page.tsx:357`; `.ilha-clara` não alcança o `/lab`; escuro só pela classe `.dark` (`next-themes`, `attribute: 'class'`); nenhuma regra fora de camada alcança a legenda.
+- **Achado informativo (não FAIL, pela regra de parada):** passam no teste com contraste efetivo abaixo de 4,5:1 `opacity-60` no contêiner (2,51 claro / 2,95 escuro), `dark:opacity-50` (2,45 escuro) e `text-slate-400 text-white` no mesmo elemento (vence `.text-white`, 1,06); tamanhos válidos `text-[11px]/4` e `text-[.6875rem]` param com mensagem enganosa. Proposta de linha nova **B-188** no gate.
+- **Só navegador confirmaria:** a classe `dark` no `<html>`, a cor pintada, CSS injetado em tempo de execução, axe.
+
 ## File List
 
 - `docs/stories/REL-FIX-121.legenda-da-tabela-evolutiva-contraste-efetivo-ja-passa-fixar-com-teste-so-teste.md` (esta story)
 - `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (novo, criado pelo `@dev`; 155 linhas, texto exato da story)
+- `docs/qa/gates/REL-FIX-121-legenda-da-tabela-evolutiva-contraste-efetivo-ja-passa-fixar-com-teste-so-teste.yml` (gate do `@qa`)
 
 ## Change Log
 
@@ -411,3 +421,4 @@ Os 15 mutantes morrem, as 7 formas válidas passam e a V7 para com a mensagem de
 | 2026-12-15 | `@sm` (River) | Story criada em Draft a partir da B-169; medida do contraste efetivo (5,66 / 5,79) e achado de que a conta de 2,63:1 usou a cor da paleta, não a cor aplicada |
 | 2026-12-15 | `@po` (Pax) | Validação GO 9/10, Draft → Ready. Medida refeita com script próprio (5,66 / 5,79 / 2,63 conferem); Opção A; AC3 e AC4 do rascunho trocados por cálculo da cor efetiva (sem prender classe); texto exato do teste (155 linhas, sha256 `7bddfd4c…0a675`), 15 mutantes e 7 formas válidas medidos, regra de parada; linha B-169 de fechamento; `text-slate-300` de `:270`/`:326` registrados como resíduo da B-07, sem linha nova |
 | 2026-12-15 | `@dev` (Dex) | Teste criado com o texto exato (sha256 e numstat `155	0` conferidos); 15 mutantes morrem, V1 a V5, V8, V9 passam, V7 para com a mensagem declarada (script próprio, fora da árvore); gate verde (2758/2758, piso OK, migrations PASS); Ready → InReview |
+| 2026-12-15 | `@qa` (Quinn) | Gate PASS pela regra de parada: sha256 conferido, M1 a M15 morrem, V1 a V5, V8, V9 passam, V7 para; 2758/2758 (base 2755), piso OK, lint e typecheck 0, migrations PASS; premissa refeita com script próprio (5,66 / 5,79 / 2,63); achado informativo de opacidade e conflito de cor proposto como B-188; status mantido InReview até o merge |

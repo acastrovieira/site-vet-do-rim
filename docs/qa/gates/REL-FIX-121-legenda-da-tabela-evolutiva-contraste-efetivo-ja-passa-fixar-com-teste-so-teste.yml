@@ -1,0 +1,107 @@
+schema: 1
+storyId: REL-FIX-121
+story: 'REL-FIX-121'
+title: 'Legenda da tabela evolutiva da ficha do paciente: contraste efetivo já passa de 4,5:1 nos dois modos; fixar texto e contraste com teste (só teste; item B-169)'
+verdict: PASS
+gate: PASS
+decision_for_orchestrator: >-
+  PASS pela regra de parada da story (story:297): (1) sha256sum do teste = 7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675,
+  155 linhas, igual byte a byte ao bloco ts da story; (2) M1 a M15 morrem, V1 a V5, V8 e V9 passam, V7 para com
+  "sem cor de letra no componente para o modo light/dark" (script próprio, cópia git archive); (3) numstat de web só
+  "155 0" do teste novo, web/src sem diff, npm test 2758/2758 na cabeça e 2755/2755 sem o arquivo (+3), piso OK, lint 0,
+  typecheck 0, check:migrations PASS (46). Premissa "2,63:1 estava errada" CONFIRMADA por conta própria: 5,66:1 claro e
+  5,79:1 escuro. Achado informativo (não FAIL, pela regra de parada): opacidade fora da cor e conflito de cor passam no
+  teste com contraste efetivo abaixo de 4,5:1; proposta de linha nova B-188.
+scope: test-only
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T21:00:00Z'
+base: c0cd651
+head: 3927918
+branch: 'local/b169 (worktree wt-b169; sem push, sem PR)'
+commits_reviewed: >-
+  2a47430 (Draft do @sm), 899b83a (validação do @po, GO 9/10), 11c6add (teste do @dev), 3927918 (story do @dev,
+  InReview). Cadeia linear sobre c0cd651.
+story_status_transition: >-
+  InReview → InReview. [AUTO-DECISION] Status no fim do gate → mantido InReview (motivo: PASS local; Done só depois do
+  merge com CI verde, preenchido pelo orquestrador).
+
+environment:
+  worktree: 'Gate local da raiz do worktree com link temporário web/node_modules, removido antes do commit. Node v22.23.5.'
+  copia: >-
+    git archive HEAD em /tmp/claude-0/s/944647417887/scratchpad/qa-b169/src (link próprio para node_modules).
+    Ferramentas próprias em qa-b169/tools: compile.mjs (CSS compilado pelo @tailwindcss/postcss do projeto, qa-b169/out.css),
+    contraste.py (fórmula WCAG 2.x e OKLCH → sRGB escritas à parte, sem contrast.ts), mutantes.py.
+
+diff_scope:
+  hash: '7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675 (sha256sum), 155 linhas, termina em quebra de linha; igual ao bloco ts da story (comparação por script: True), comentários incluídos.'
+  numstat: 'git diff --numstat c0cd651 HEAD: 413 0 story; 155 0 web/tests/unit/lab-evolucao-legenda-contraste.test.ts. Nada mais.'
+  sem_diff: 'git diff --stat c0cd651 HEAD -- web/src supabase .github .aiox-core: vazio.'
+
+contraste_medido_pelo_qa:
+  valores_lidos: >-
+    globals.css:62 --color-science-400 #7A9BC8; :92 --text-color-slate-400 var(--text-muted); :101 --bg-main #F5F8FF;
+    :107 --text-muted #53647D (:root); :677 --bg-main #0C1E3D e :682 --text-muted #90A1B9 (.dark); :4 @custom-variant
+    dark (&:where(.dark, .dark *)). Legenda: LabEvolutionTable.tsx:200 text-[11px] text-slate-400 dark:text-science-400.
+  cadeia_compilada: >-
+    out.css do @qa: :221 --text-color-slate-400 var(--text-muted) (@layer theme); :2912 .text-slate-400 { color:
+    var(--text-color-slate-400) }; :5491-5493 .dark\:text-science-400 { &:where(.dark, .dark *) { color:
+    var(--color-science-400) } }; as duas dentro do @layer utilities (aberto :374, fechado :6082), a dark depois;
+    especificidade igual (0,1,0). Nenhum --text-color-science-400 no CSS compilado; 0 prefers-color-scheme.
+    (As linhas diferem por 3 das do @po, :2909 e :5488, porque a cópia do @qa inclui o teste novo nos candidatos.)
+  razoes: >-
+    claro #53647D/#F5F8FF 5,6652 → 5,66 (branco 6,02); escuro #7A9BC8/#0C1E3D 5,7933 → 5,79 (se valesse --text-muted
+    escuro, 6,29); conta antiga: slate-400 da paleta oklch(70.4% 0.04 256.788) (out.css:123) → #90A1B9, sobre branco
+    2,6301 → 2,63, sobre --bg-main claro 2,47. Todos iguais aos da story.
+  tentativas_de_derrubar: >-
+    (a) Fundo: legenda → div space-y-3 (:112) → div#evolucao-laboratorial (page.tsx:350, filho direto do space-y-6 de
+    :194, contagem de profundidade por script) → main (LabShell.tsx:283) → div flex-1 md:ml-64 (LabShell.tsx:264, omitida
+    na cadeia da story, também sem fundo) → div min-h-screen (:159) → ToastProvider (Toast.tsx:169, só Context.Provider)
+    → NonceDocumentTheme/ThemeProvider (next-themes) → body/html com --bg-main (globals.css:119-126). Nenhum bg.
+    (b) Outro uso: único uso em web/src é page.tsx:357. (c) .ilha-clara: só ferramentas (3 páginas, IRACalculator,
+    field-a11y.ts); não alcança /lab. (d) Escuro por outra classe: o variant é só .dark; DocumentTheme.tsx:13
+    attribute 'class'; nenhum prefers-color-scheme. (e) Regras fora de camada no CSS compilado com seletor de elemento
+    (span/div/p) que mudam cor: só .prose-vet, .card-clinical, .sobre-light-content, .artigos-content, .artigo-card,
+    .cta-light-content; nenhuma é ancestral da legenda. Premissa errada CONFIRMADA.
+  so_navegador_confirmaria: >-
+    que next-themes põe a classe dark no html no modo escuro; a cor pintada (suavização, transition-colors do body,
+    perfil de cor); que nenhum CSS de terceiros injetado em tempo de execução (toasts, PostHog, banner de cookies) muda
+    a cor; leitura real em tela pequena ou sob sol; resultado do axe.
+
+mutantes:
+  regra_de_parada: >-
+    Base 3/0. M1-M8 2/1 com as razões da story (1,39; 1,86; 2,68; 2,47; 2,47; 2,74; 2,68; 1,86). M9 0/3 rótulo "Estável":
+    0 elementos. M10 2/1 ordem dos rótulos 37, 39, 45, 41, 49. M11 0/3. M12 1/2 fundo próprio. M13 1/2 forma não prevista.
+    M14 1/2 opacidade. M15 1/2 cor por style. V1-V5, V8, V9 3/0. V7 1/2 sem cor de letra (light e dark). Final restaurado 3/0.
+  extras_informativos: >-
+    Sobrevivem com contraste efetivo abaixo de 4,5:1 (regressão real, não declarada): X1 opacity-60 no contêiner (2,51
+    claro / 2,95 escuro); X3 dark:opacity-50 (2,45 escuro); X2 text-slate-400 text-white no mesmo elemento (o teste pega a
+    primeira; no CSS compilado .text-white :2966 vem depois de .text-slate-400 :2912, 1,06:1). X8 html.dark {
+    --color-science-400: #2B4A7A } em globals.css passa (contrast.ts só lê seletor exato .dark), 1,86:1 no navegador
+    por raciocínio de cascata, não medido; pouco plausível. Declarado no comentário e sobrevive: X10 cartão bg-slate-100
+    dark:bg-white/10 em page.tsx:350 (escuro 4,34:1). Válidos que passam: X5 texto em duas expressões JSX, X6
+    dark:text-slate-500, X7 cor no div space-y-3. Válidos reprovados sem declarar (mensagem enganosa "cor de letra em
+    forma não prevista"): X4 text-[11px]/4, X9 text-[.6875rem]. Tudo vira a linha B-188; não muda o veredito.
+
+gate_local:
+  lint: 'npm run lint: exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: 'npm test: exit 0; tests 2758, pass 2758, fail 0; "Piso de cobertura: OK.". Sem o arquivo novo (cópia): 2755/2755, piso OK.'
+  migrations: 'npm run check:migrations: exit 0; "Migration integrity PASS: 46 active file(s)".'
+  invisiveis: 'Varredura (Cf, Zs fora de U+0020, CR) no gate e na story: nenhum.'
+  coderabbit: 'Não aplicável neste ambiente (sem WSL).'
+
+nao_conferido:
+  - 'Navegador, axe e next build (a ordem do CSS veio do @tailwindcss/postcss direto).'
+  - 'Se os números B-183 a B-188 estão livres no plano: usei B-188 pela instrução do orquestrador.'
+  - 'CI do PR (não há PR).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_169 copiada byte a byte da story
+    (linha que começa com "| B-169 |", por script). linha_b_188 nova (achado informativo dos mutantes extras). Cada uma:
+    uma linha física, 6 colunas, 7 barras (conferido por script).
+  linha_b_169: |-
+    | B-169 | **Concluída pela `REL-FIX-121` (só teste; PR {PR}, merge {merge}, CI {CI}). Premissa medida e corrigida:** o 2,63:1 da `REL-FIX-109` era a cor `slate-400` da paleta (`#90A1B9`) sobre branco, mas na legenda (`web/src/components/lab/LabEvolutionTable.tsx:200`, `text-[11px] text-slate-400 dark:text-science-400`) `text-slate-400` vira `--text-muted` (`ITER-005` AC2, `web/src/app/globals.css:92`; `#53647D`, `:107`) e no escuro vence `dark:text-science-400` (`#7A9BC8`, `:62`); fundo real `--bg-main` (`#F5F8FF`, `:101`; `#0C1E3D`, `:677`), sem fundo próprio no componente nem no contêiner da ficha (`web/src/app/lab/pacientes/[petId]/page.tsx:350`). Medido sem navegador, com as cores do repositório e o CSS compilado fora da árvore: 5,66:1 no claro e 5,79:1 no escuro; nenhuma classe mudou. O teste novo `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (3 testes) fixa os cinco rótulos e a ordem e calcula o contraste da cor de cada rótulo nos dois modos; 15 mutantes medidos morrem. Os `text-slate-300` de `:270` e `:326` (1,42:1 a 1,48:1 no claro) seguem como resíduo da B-07 (`ITER-005.1`) | `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,1 d (palpite, não medido) | contraste ≥ 4,5:1 medido no claro e no escuro sobre o fundo real da página; teste que fixa o texto e a cor; `lint`, `typecheck` e `test` verdes |
+  linha_b_188: |-
+    | B-188 | Teste da legenda da tabela evolutiva (`web/tests/unit/lab-evolucao-legenda-contraste.test.ts`, `REL-FIX-121`) não pega opacidade fora da cor de letra nem conflito de cor no mesmo elemento: medido pelo `@qa` em cópia fora da árvore, sem navegador, `opacity-60` no contêiner da legenda (`web/src/components/lab/LabEvolutionTable.tsx:200`) passa no teste e leva a cor efetiva a 2,51:1 no claro e 2,95:1 no escuro (composição sRGB sobre `--bg-main`); `dark:opacity-50` passa e dá 2,45:1 no escuro; `text-slate-400 text-white` no mesmo elemento passa (o teste pega a primeira classe) e no CSS compilado vence `.text-white`, 1,06:1. No sentido contrário, tamanhos válidos `text-[11px]/4` e `text-[.6875rem]` param com a mensagem enganosa "cor de letra em forma não prevista". Proposta: story só teste que trate `opacity-*` (com ou sem variante) em ancestral do rótulo como parada declarada ou composição medida, recuse duas cores sem variante no mesmo elemento e aceite tamanho arbitrário com entrelinha | `@sm` `@po` `@dev` `@qa` | B-169 (`REL-FIX-121` mesclada) | 0,1 d (palpite, não medido) | os mutantes de opacidade e de conflito de cor morrem com mensagem que pede o par medido; `text-[11px]/4` passa; `lint`, `typecheck` e `test` verdes |

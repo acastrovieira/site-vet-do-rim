@@ -184,6 +184,10 @@
     {
       "file": "20261204120000_pets_peso_tres_casas.sql",
       "sha256": "789ebba0a196b3fd97878a245a8c6a37c3963e10ef04c994207d21dbe0a2e8e1"
+    },
+    {
+      "file": "20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql",
+      "sha256": "9104d3e8cd3da8465c4eccb99e194e11148777f7e2ace63631c8576cd354f683"
     }
   ],
   "approvedHistoricalTransitions": [

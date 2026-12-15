@@ -1,0 +1,220 @@
+schema: 1
+storyId: REL-FIX-118
+story: 'REL-FIX-118'
+title: 'Guardrail do dependabot.yml depois da REL-FIX-104: kept e withoutComments de uma só função (keptLines) e amostras de Q1, Q2, K8, K8f e Q10 (só teste, item B-162)'
+verdict: APPROVED
+gate: CONCERNS
+status_reason: >-
+  Regate depois da segunda reabertura (cabeça 08643c9; teste em d2807f1). (a) a (g) da regra de parada conferidos, nada
+  de "volta ao @dev" nem de "volta ao @po". União inteira (486 trocas) rodada com laço próprio contra base e cabeça: a
+  única troca que morre na base e vive na cabeça é P-dedup-adj, equivalente por construção (argumento e 200000 textos).
+  Lote próprio de 49 trocas novas fora da união: nenhuma divergente (as duas que pareciam divergentes eram artefato de
+  precedência do "!" no análogo da base; refeitas com parênteses, vivas na base e na cabeça). CONCERNS só pelo teto da
+  regra de parada: 5 trocas novas não equivalentes vivem na base e na cabeça ("vira dado da B-185"); não bloqueante.
+decision_for_orchestrator: >-
+  CONCERNS não bloqueante: segue para o PR (@devops). TEST-RF118-02 e TEST-RF118-03 fechados na cabeça 08643c9. As
+  linhas B-162 e B-185 abaixo são cópia byte a byte das da story (seção "Linhas do plano", segunda reabertura), sem
+  alteração: nenhuma troca nova divergente foi achada fora da união, então o texto da B-185 não muda (instrução do
+  orquestrador). As 5 trocas novas vivas na base e na cabeça ficam registradas neste gate (mutations.novas_fora_da_uniao)
+  como dado para quem reavaliar a B-185; não entram no texto da linha. Colar as duas linhas só depois do merge, com
+  {PR}, {merge} e {CI} preenchidos.
+scope: technical
+iteration: 2
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15'
+base: ddc6099
+head: 08643c9
+branch: 'local/b162 (worktree wt-b162; sem push, sem PR)'
+commits_reviewed: >-
+  7b5aa0c (segunda reabertura do @po, story Ready), d2807f1 (teste, diff da segunda reabertura), 08643c9 (story
+  InReview). git diff --name-only 7b5aa0c d2807f1: o arquivo de teste e a story; d2807f1 08643c9: só a story. git diff
+  7b64b22 08643c9 -- docs/qa: vazio (o gate da iteração 1 não foi editado por outro agente).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o pedido autoriza só QA Results e Change Log; Done fica para o
+  orquestrador depois do merge, como nas iterações anteriores.
+
+environment:
+  copias: >-
+    /tmp/claude-0/s/944647417887/scratchpad/qa3-b162/: base = git archive ddc6099 (arquivo d8d309ac...4584), head =
+    git archive 08643c9 (ccfb7bd7...efff5), baseT = base com o bloco do teste REL-FIX-118 AC2 da cabeça apendado desde a
+    linha em branco antes de "// REL-FIX-118 (B-162)" (b4037142f2912b8248598bad3b151ce4257b11a15a3002769cbe22f548b606e6,
+    igual ao fixado). web/node_modules por link só nas cópias; no worktree só durante o gate local, removido antes do
+    commit. Node v22.23.5.
+  scripts: >-
+    Próprios do @qa em qa3-b162/tools/: dump_union.py (cc4e529d8737a0af67fd0c1c72b9eaa818f160dc1ddd86bb95e627cba8c2eebe;
+    executa só a seção de dados de po3-b162/tools/union.py, até "def mutate(", e grava os dados das 486 trocas em
+    union-data.json, sem o laço do @po; union.py conferido 51b3d8f6...66ec), run3.py
+    (ff33e147c80cf37d58f362d088f4b99782f5d0d504fe5fb07d6ccc8dc3561369; laço, cópias e colunas próprios; trocas novas
+    próprias; cada troca aborta se a linha-alvo não casar exatamente uma vez no arquivo e o trecho exatamente uma vez na
+    linha; arquivo mutante com nome próprio, apagado depois, 0 sobra conferida), analyse3.py
+    (1e5af042170f2aa328a1e16aad2e64856aa01fabd414b2f86de6533ff00f6fa1), dedup.mjs
+    (a104ce855843fbdf9fbe5770003393df3dea375407976bfcd3ef3ba628c58d8c). Reusados do próprio @qa: qa-b162/tools/qaprobe.py
+    e qaprobe-tail.ts (sonda de corpus), qa2-b162/tools/variants.py (26b3470c...4d59, 18 formas do dependabot.yml).
+  saidas: 'qa3-b162/all.tsv (757f25146b9cb94bb7ef65c924d16d7ed57762c369eb83e652ad3ab0ec4074d5; 486 da união + 47 novas, 6 colunas), paren.tsv (2 novas refeitas com parênteses), variants.tsv, probe-base.jsonl, probe-head.jsonl, probe-head-K8.jsonl, lint.log, tc.log, test.log, mig.log.'
+
+texto_exato:
+  sha256_arquivo: 'ccfb7bd736dafd6728437ea33243e5d6bd69c4752301e08875f17397292efff5 no worktree (igual ao fixado); blob c119e0b1b0bed225803e29323967b0f3c91d9921 (igual ao fixado).'
+  diff: 'git diff --full-index 948f67d 08643c9 do arquivo: cmp igual a po3-b162/REL-FIX-118.reabertura2.diff e igual ao terceiro bloco diff da story; SHA-256 594d066d00ab28d5352a882923d61821aaa55e0d982ba566f34a98fd2b5dd50d.'
+  numstat: 'ddc6099..08643c9: dependabot.test.ts 52 5; 948f67d..08643c9: 12 4. git diff --name-only ddc6099 08643c9: o arquivo de teste, a story e este gate.'
+  verificador_sem_mudanca: 'Linhas + e - de git diff 948f67d 08643c9 do arquivo: só comentário e as quatro linhas novas da tabela (N-nel, N-ff, N-vt, U-first); nenhuma linha de keptLines, withoutComments, kept, updateItems ou analyze muda.'
+  escapes: 'No arquivo: 0 U+0085, 0 U+000C, 0 U+000B e 0 CR literais (contagem por Python); U+0085, U+000C e U+000B só como escape (\u0085, \u000c, \u000b e \\u0085, \\u000c, \\u000b).'
+  testes: '33 test( no arquivo; os 32 nomes de ddc6099 iguais e na mesma ordem; os 33 nomes de 948f67d iguais (diff vazio); /^\s*#/ 1 vez; 0 .skip(, .only( ou .todo(.'
+  frases: 'Comentário de analyze e cabeçalho do teste (N-nel, N-ff, N-vt e U-first) verdadeiros por leitura e pela execução das doze amostras (cabeça 0/33); comentário da tabela lista U+000B; título do teste sem mudança; "Forma sem amostra é pendência de linha do plano." segue no fim; sem frase universal nova.'
+
+gates_run_by_qa:
+  arquivo_isolado: 'base 0/32; Base+T 0/33; cabeça 0/33.'
+  worktree: >-
+    Da raiz do worktree em 08643c9, link temporário removido antes do commit: npm run lint exit 0; npm run typecheck
+    exit 0; npm test exit 0, tests 2752, pass 2752, fail 0, cancelled 0, skipped 0, todo 0, "Piso de cobertura: OK."
+    (base ddc6099 2751; base + 1); npm run check:migrations exit 0, "Migration integrity PASS: 46 active file(s),
+    SHA-256 raw bytes, 7 disclosed transition(s)."
+  equivalencia: >-
+    Sonda do @qa (qaprobe), semente nova 20261217, 20000 textos: saída de analyze, withoutComments e updateItems (com
+    rawAt) da cabeça idêntica à da base (cmp), 19942 saídas de analyze distintas, 0 exceção, 8082 textos com item /web.
+    Sensibilidade: K8 na cabeça muda 12149 linhas da saída.
+
+mutations:
+  colunas: 'falhas/total, arquivo isolado. base-kept, base-wc, base-both = troca em kept, só em withoutComments ou nos dois (ddc6099); baseT-kept, baseT-wc = idem em Base+T; head = troca em keptLines (08643c9). "Morre na base" = cai em ao menos uma das três colunas da base.'
+  uniao: >-
+    486 trocas (459 do @qa e 27 do @po), dados lidos de union.py, laço próprio, 6 colunas, 0 erro de execução. Cabeça:
+    205 caem, 281 vivem. Morrem na base: 181. Morre na base e vive na cabeça: só P-dedup-adj. Vivas na cabeça e em
+    todas as colunas da base que se aplicam: 280 = 279 com análogo na base (109 da varredura de 189 do @po, 134 de
+    regex, divisão e .test do @qa, 4 estruturais do @qa, 20 da família N com CR, U+2028, U+2029 ou U+001C, 12 próprias
+    do @po; os números da B-185) mais H-kl-filter-map (sem análogo; mesmos elementos e índices, equivalente por
+    leitura). Comparação com po3-b162/union-final.tsv: 487 ids (com "none") e 0 divergência nas seis colunas em comum
+    (base-kept, base-wc, base-both, baseT-kept, baseT-wc e new = head).
+  lista_fechada: >-
+    Igual à tabela da regra de parada: K6 2/33, 2/33, 1/33 (cabeça, Base+T kept, Base+T wc); K7, K7f 2, 2, 2; K7v 2, 2,
+    1; K8 (e irmãs) 1, 2, 2; X5b 1, 1, 2; Q1, Q2 1, 1, 1; R6 e as 24 1, 2, 2; F-sp_hash 1, 1, 1; T-neltail, N-rx-nel e
+    a família N, O-t-at e as O-alt 1, 2, 2; P-slice1, P-not0, O-yaml-ver, O-at0 1, 8, 8; H-kl-drop-first-kept 1 na
+    cabeça; família E 0, 0, 0 (viva também na base). Nenhuma marcada "cai" fica viva.
+  p_dedup_adj: >-
+    Base: 0/32 em kept, 1/32 em withoutComments e nos dois; cabeça 0/33. Equivalente na cabeça: em keptLines, at é o
+    índice do flatMap sobre o resultado de split, logo os at mantidos são distintos e crescentes; dois { line, at }
+    vizinhos nunca têm o mesmo JSON.stringify e o filtro não tira nada. Execução (dedup.mjs, keptLines extraída do
+    arquivo da cabeça, semente 20261217): 200000 textos, 0 em que o filtro tira algum elemento, at estritamente
+    crescente em todos, 29168 textos com duas linhas mantidas vizinhas de mesmo texto (onde o análogo por texto tiraria
+    uma). O análogo por texto, O-dedup-text, cai na cabeça (1/33).
+  novas_fora_da_uniao: >-
+    49 trocas próprias (limite 60), nenhuma na união: 18 de regex (\h, [[:space:]], \p{White_Space} com u, # seguido de
+    branco ou espaço, flags v e g em literal, formas equivalentes, [ \t\f], [ \t] com linha em branco, [ \t\u00a0],
+    U+0085 como branco, # só na coluna 0), 9 de divisão (\r\n|\r|\n e variantes, quebras do YAML 1.1 com U+0085, U+2028
+    e U+2029, terminadores de linha do JS, /\n\r?/, /^/m, /\n/g), 7 da expressão do teste (trimStart().startsWith,
+    indexOf === 0, match !== null, com e sem parênteses), 7 de texto antes de dividir (trimEnd, trim, CRLF para LF, sem
+    CR, CR e CRLF para LF, NFC, sem BOM), match(/^.*$/gm) no lugar de split, regex extraída para constante de módulo
+    (sem flag, com g, com y), keptLines por entries(), sem a última linha vazia, índice por indexOf e withoutComments
+    com \n no fim. Resultado: 29 caem na cabeça (entre elas a constante com flag g ou y, 2/33, forma plausível de bug real,
+    e todas as divisões universais e do YAML 1.1); 20 vivem na cabeça e todas vivem também na base (X-t-idx0 e X-t-match com o análogo corrigido, abaixo): 15
+    equivalentes por leitura (flag v ou g em literal, [\s], \s{0,}, \#, [^\S\n], #.*, /\n/g, trimStart().startsWith,
+    indexOf === 0 e match !== null com parênteses, constante sem flag, entries(); e X-t-idx0 e X-t-match, abaixo) e 5 não
+    equivalentes, dado da B-185 pela regra de parada: \p{White_Space}*# com flag u (difere de \s só em U+FEFF, como E4f),
+    split(/\n\r?/), text.replace(/\r\n/g, '\n') antes de dividir, normalize('NFC') antes de dividir e BOM inicial tirado
+    antes de dividir. Nenhuma morre na base e vive na cabeça. X-t-idx0 e X-t-match apareceram como "18/32 e 6/32 em
+    withoutComments da base, 0/33 na cabeça": artefato do script (no análogo da base, !line.trimStart().indexOf('#') ===
+    0 e !line.match(...) !== null mudam de sentido pela precedência do "!"); refeitas com parênteses (X-t-idx0p,
+    X-t-matchp), 0 em todas as colunas; na cabeça as duas são equivalentes por leitura (trimStart tira o mesmo conjunto
+    que \s). Não são achado.
+  regra_de_parada_aplicada: >-
+    União: 0 não equivalente que morre na base e vive na cabeça. Fora da união: 0 divergente; logo nenhum "volta ao @po"
+    e nenhum acréscimo ao texto da B-185. As 5 não equivalentes vivas também na base "viram dado da B-185" (regra de
+    parada) e limitam o veredito a CONCERNS; [AUTO-DECISION] o texto da linha B-185 não é alterado (o pedido do
+    orquestrador manda acrescentar à B-185 só divergente de baixa severidade fora da união; estas não divergem) e elas
+    ficam registradas aqui.
+  tsc_eslint: 'Não rodados nos mutantes (troca dentro do teste).'
+
+dependabot_real:
+  formas_plausiveis: >-
+    variants.py (do gate da iteração 1, sem mudança) contra as cópias novas base e cabeça: 18 formas válidas e
+    plausíveis gravadas no lugar do real e o arquivo de teste inteiro rodado. Nas 18 o conjunto de testes reprovados é
+    IGUAL na base e na cabeça (o real 0/32 e 0/33; as 17 alteradas, de 2 a 9 reprovados, iguais dos dois lados).
+    Nenhuma forma passa a ser reprovada. Arquivo real restaurado nas cópias (9f5433da43845ccf722bfa97272e70580fb09fd8a5f974f472172524b4f04cc6, igual antes e depois).
+
+ac_trace:
+  AC1: 'OK. keptLines; /^\s*#/ 1 vez; 32 testes da base verdes sem edição; equivalência na sonda (semente 20261217); K6, K7, K7f, K7v caem.'
+  AC2: 'OK. Doze amostras; Base+T 33/33; Q1, Q2, K8, K8n, K8f, E5, X5, X5b, X5c e as listas marcadas "cai" caem; na união de 486, nenhuma não equivalente morre na base e vive na cabeça.'
+  AC3: 'OK por leitura.'
+  AC4: 'OK. 52 5 e 12 4; 32 nomes da base e 33 de 948f67d iguais; 33 testes; suíte 2752 = base + 1.'
+  AC5: 'OK. .github/dependabot.yml sem diff; lint, typecheck, test e check:migrations verdes; piso OK.'
+  AC6: 'OK. Escapes; 0 invisível literal (abaixo); git diff --name-only: teste, story e este gate.'
+
+seven_checks:
+  1_codigo: 'OK. Só teste e comentário de teste; verificador sem mudança desde 948f67d.'
+  2_testes: 'OK. Lista fechada e união conferidas; 49 trocas novas sem divergente.'
+  3_acs: 'OK.'
+  4_regressao: 'OK. 2752, 0 fail.'
+  5_desempenho: 'Não medido à parte.'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo.'
+  7_documentacao: 'OK. Frases do diff e da story verdadeiras no que foi medido (ver não conferido).'
+
+top_issues:
+  - id: TEST-RF118-04
+    severity: low
+    category: tests
+    owner: 'orquestrador (dado da B-185; sem reabertura)'
+    blocking: false
+    finding: >-
+      Cinco trocas novas fora da união, não equivalentes, vivem na cabeça e também na base (não perdem morte):
+      /^\p{White_Space}*#/u, split(/\n\r?/), text.replace(/\r\n/g, '\n').split('\n'), text.normalize('NFC').split('\n')
+      e text.replace(/^\ufeff/, '').split('\n'). Pela regra de parada, dado da B-185; não muda o texto proposto.
+    suggested_action: 'Nenhuma nesta story. Quem reavaliar a B-185 pode lê-las aqui.'
+waiver: { active: false }
+
+conditions:
+  - id: COND-RF118-02
+    owner: '@po, depois @dev e @qa'
+    blocking: false
+    status: closed
+    condition: >-
+      (da iteração 1) Reabertura pelo @po antes do PR para TEST-RF118-02 e 03. Fechada: diff da segunda reabertura
+      aplicado (d2807f1); as 21 de TEST-RF118-02 e as 3 de TEST-RF118-03 caem na cabeça 08643c9 (conferido neste gate).
+  - id: COND-RF118-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      (mantida) PR de local/b162; rebase com conferência do hunk se o main tocar o arquivo; CI do PR verde com total =
+      base do main + 1 e "Piso de cobertura: OK."; web/src, .github/ e supabase/ sem diff no PR.
+
+not_executed:
+  - 'CI do PR e Node 22.18.0 do CI (só v22.23.5 aqui); sem push nem PR.'
+  - 'Mutantes pela suíte inteira (só arquivo isolado; a suíte rodou sem mutante, no worktree).'
+  - 'Coluna 948f67d e cópias de ablação (ab-nel, ab-ff, ab-vt, ab-first) não refeitas: a contagem "33 trocas morriam na base e viviam na cabeça" e "cada uma necessária" da linha B-162 vem do @po e do @dev, não deste gate.'
+  - 'Qual teste pega cada troca da união (só a contagem de falhas; os nomes ficaram em all.tsv, não conferidos um a um).'
+  - 'Varredura exaustiva: união de 486 mais 49 novas é amostra, não prova de que nenhuma outra troca diverge.'
+  - 'Sonda de corpus contra as 5 não equivalentes novas (não equivalência por leitura, sem testemunha executada).'
+  - 'check:predeploy, navegador e E2E (só teste). CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+next_steps:
+  - '@devops: PR de local/b162 (COND-RF118-01).'
+  - 'Orquestrador: depois do merge, colar linha_b_162 (com {PR}, {merge}, {CI}) e linha_b_185; B-186 e B-187 não usadas.'
+
+closure_proposals:
+  nota: >-
+    Cópia byte a byte das duas linhas da seção "Linhas do plano" da story (segunda reabertura), iguais em 7b5aa0c e em
+    08643c9; uma linha física cada, 7 barras; B-162 com {PR}, {merge} e {CI}. Nenhuma alteração: nenhuma troca nova
+    divergente fora da união. Números da B-185 conferidos neste gate (279 = 109 + 134 + 4 + 20 + 12, mais
+    H-kl-filter-map e P-dedup-adj fora da contagem). As linhas linha_b_162 e linha_b_185 da iteração 1 e a linha_b_186
+    da iteração 0 estão superadas (git show 7b64b22 e 7d1616c).
+  linha_b_162: |-
+    | B-162 | **Concluída** (story `REL-FIX-118` Done; PR {PR}, merge `{merge}`; CI do PR {CI}). Guardrail do `dependabot.yml` depois da `REL-FIX-104` (B-145), só teste, desenho B com teste novo: `keptLines` (texto e índice cru de cada linha mantida) lida por `withoutComments` e por `kept` (em `updateItems`), com `/^\s*#/` uma vez no arquivo; teste `REL-FIX-118 AC2` com doze amostras de `webItems` e `details` inteiros: dentro do item /web, Q1 linha de um espaço, R6 linha de dois espaços, Q2 linha só de tabulação, K8, K8f e B-notab `# c` depois de U+00A0, U+000C ou tabulação, D-hash `#` no meio da linha `labels: a # b`, N-nel, N-ff e N-vt `# b` depois de U+0085, U+000C ou U+000B no meio da linha de labels; fora dele, Q10 U+0085 antes de `x: 1` na linha de `version: 2` e U-first `updates:` na primeira linha, com `version:` depois do item e o valor na linha seguinte; comentário de `analyze` diz de onde vem o índice. Reaberta duas vezes pelo `@po` antes do PR. Primeira, pelo gate CONCERNS do `@qa` (`TEST-RF118-01`): varredura de 189 trocas de regex e de divisão achou 24 que morriam na base e viviam na cabeça (linha de dois brancos, tabulação antes do `#` deixando de contar como comentário, `#` no meio da linha contando como comentário), fechadas por R6, B-notab e D-hash. Segunda, pelo regate FAIL do `@qa` (`TEST-RF118-02`, medium: comentário depois de U+0085, U+000C ou U+000B no meio da linha; `TEST-RF118-03`, low: `keptLines` sem a primeira linha mantida): na união das varreduras medidas (459 trocas do `@qa` e 27 do `@po`, não exaustiva), 33 trocas não equivalentes morriam na base e viviam na cabeça e caem com N-nel, N-ff, N-vt e U-first (cada uma necessária, medido por ablação); fora delas, só muda de resultado a mesma `slice(1)` medida sem análogo na base (também cai). Com o diff final, nenhuma troca não equivalente da união morre na base e vive na cabeça (a única na contagem, filtro de vizinho repetido por `JSON.stringify` de `{ line, at }`, é equivalente por construção: o índice cresce). Medido pelo `@po` em cópias `git archive` de `ddc6099`: `analyze`, `withoutComments` e `updateItems` (com `rawAt`) idênticos à base em dois corpus de 20000 textos (código do verificador sem mudança nas reaberturas); K6, K7, K7f, K7v, K8, K8n, K8f, E5, X5, X5b, X5c, Q1 e Q2 aplicados a `keptLines` caem (1/33 ou 2/33); Q10 e E9 deixam de existir (viram K6 e K8); só o refator, sem o teste novo, deixaria vivos sete mutantes da lista que a base mata (K8, K8n, K8f, E5, X5, X5b, X5c, 0/32). Arquivo 32 para 33; suíte base + 1 (2751 para 2752 em `ddc6099`). Família aberta (E1, E1d, E1e, E3, E4, E4f, E4t e as vivas também na base) declarada na B-185 | `@sm` `@po` `@dev` `@qa` | B-145 | 0,1 d (palpite, não medido) | uma função entrega o texto sem comentários e o índice cru de cada linha mantida, e `updateItems` lê só ela; as amostras da `REL-FIX-104`, da `REL-FIX-096` e da `REL-FIX-082` seguem verdes sem edição; K6 e K7 aplicados à função caem; amostra (ou declaração) para U+0085 seguido de texto que não é comentário, linha de um espaço e linha só de tabulação; o comentário de `analyze` diz de onde vem o índice sem afirmar mais do que o código faz; tabelas e asserções existentes sem edição; lint, typecheck e test verdes |
+  linha_b_185: |-
+    | B-185 | Guardrail do `dependabot.yml` depois da `REL-FIX-118` (B-162), só teste, residual declarado (D-PO3 e D-PO10 da `REL-FIX-118`): trocas de `keptLines` que nenhuma amostra pega e que vivem também na base (com a troca em `kept`, só em `withoutComments` ou nos dois), logo sem morte da base a perder. Medido em cópias de `ddc6099` com o diff final da `REL-FIX-118`, na união das varreduras medidas (486 trocas: 459 do `@qa` e 27 do `@po`; não exaustiva): 279 vivas na cabeça e na base. São 109 da varredura de 189 do `@po`, entre elas a família E (divisão também por U+001C, U+001D, U+001E ou U+3000: E1, E1d, E1e, E3; regex de comentário que aceita antes do `#` só espaço, tabulação, U+000B, U+000C e U+00A0, ou `\s` sem U+FEFF ou sem U+3000: E4, E4f, E4t), linha só de três ou mais espaços, de duas tabulações ou de um caractere branco fora do ASCII, `\s` sem U+000B, sem CR ou sem um espaço Unicode raro antes do `#` e divisão também por CRLF, U+001F, U+FEFF ou U+202F; 134 do `@qa` de regex, divisão e expressão do `.test` (por exemplo flag `u`, `m`, `i`, `y` ou `s`, comentário também por `//`, `---` ou `;`, divisão por `/\r?\n/` ou com limite, `.test` com CR do fim tirado ou com NFKC) e 4 estruturais do `@qa` (por exemplo `withoutComments` sem o CR do fim da linha e índice limitado a 60); 20 da família N do `@qa` (comentário depois de CR, U+2028, U+2029 ou U+001C no meio da linha); e 12 do `@po` (comentário depois de tabulação, U+00A0 ou U+3000 no meio da linha; linha que começa com `---`, `...` ou `%`, com `- #` ou com `chave: #` contando como comentário; U+0085 antes do `#`; divisão por `\n` ou `\r\n` em alternância ou por `\n` sem CR antes; U+0085, U+000C e U+000B trocados por `\n` antes do teste). Mais duas fora da contagem: filtro e mapa em outra ordem (sem análogo na base; mesmos elementos e índices, equivalente por leitura) e filtro de vizinho repetido por `JSON.stringify` de `{ line, at }` (morre na base, mas na cabeça é equivalente por construção: o índice cresce, nada sai; o filtro por texto de linha cai na cabeça). As equivalentes por leitura não foram separadas. Uma amostra por caractere não fecha a família. Hoje 0 ocorrência desses caracteres no `.github/dependabot.yml` real (lido em `ddc6099`; o único caractere fora do ASCII é U+00F3) e 0 linha só de brancos não vazia (61 linhas). Troca nova, fora da união, que um gate futuro ache morta na base e viva na cabeça, de severidade low ou sem forma plausível de refator real, entra aqui como dado. Baixa prioridade; reavaliar quando uma story mexer em `keptLines` | `@sm` `@po` `@dev` `@qa` | B-162 | 0,1 d (palpite, não medido) | para cada forma da família, amostra que a pega ou declaração por escrito de que fica viva; amostras e asserções existentes sem edição; lint, typecheck e test verdes |
+
+invisiveis: 'Varredura Python (Cf, Zs fora de U+0020, Zl, Zp, U+0085, U+000B, U+000C, CR e outros Cc além de LF): 0 neste gate, 0 na story e 0 em dependabot.test.ts, antes do commit.'
+
+history:
+  - iteration: 1
+    date: '2026-12-15'
+    head: 8dcd4ff
+    verdict: NEEDS_WORK
+    gate: FAIL
+    reviewer: 'Quinn (@qa)'
+    resumo: >-
+      Texto exato (59b6d68b...27b0, 44 e 5), lista fechada, as 189 do @po (0 divergência), equivalência (semente
+      20261216), 18 formas do dependabot.yml e gate local (2752) conferiam. Varredura própria de 459 trocas:
+      TEST-RF118-02 (medium; 20 trocas de comentário depois de U+0085, U+000C ou U+000B no meio da linha) e
+      TEST-RF118-03 (low; keptLines(...).slice(1)) morriam na base e viviam na cabeça; volta ao @po.
+    desfecho: >-
+      O @po reabriu pela segunda vez (7b5aa0c; união de 486, amostras N-nel, N-ff, N-vt e U-first) e o @dev aplicou
+      (d2807f1, 08643c9). TEST-RF118-02 e 03 fechados (conferido neste gate). Texto integral do gate da iteração 1: git
+      show 7b64b22:docs/qa/gates/REL-FIX-118-guardrail-dependabot-kept-e-withoutcomments-de-uma-so-funcao-e-amostras-de-q1-q2-k8-e-q10-so-teste.yml

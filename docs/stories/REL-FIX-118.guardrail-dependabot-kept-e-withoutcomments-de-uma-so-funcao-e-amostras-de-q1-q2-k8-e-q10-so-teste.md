@@ -1,6 +1,6 @@
 # REL-FIX-118 — Guardrail do `dependabot.yml` depois da `REL-FIX-104`: `kept` e `withoutComments` derivam de uma só função (`keptLines`), com amostras para a linha de um espaço, a linha só de tabulação, `# c` depois de U+00A0 ou U+000C e U+0085 antes de `x: 1` (só teste)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-162** de `docs/plano-conclusao-2026-12.md:212` (linha que começa com `| B-162 |`): desenho B da B-127, adiado pela `REL-FIX-104` (D2 do `@po`), mais o acréscimo do gate do `@qa` da `REL-FIX-104` (`docs/qa/gates/REL-FIX-104-guardrail-dependabot-amostras-de-kept-separadores-de-linha-espaco-antes-do-comentario-e-linha-em-branco-so-teste.yml`, `TEST-RF104-01`, low: mutantes Q1, Q2 e Q10 vivos).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano, palpite, não medido; mantida: uma função, um teste e três frases de comentário).
@@ -234,11 +234,11 @@ O `@qa` confere em cópia `git archive` da cabeça do `@dev`: (a) SHA-256 do arq
 ## Tarefas (ordem TDD)
 
 - [x] `@po` valida a story, ratifica D1 a D4 abaixo e fixa o diff e os SHA-256 (GO 10/10; ver "Validação do `@po`").
-- [ ] `@dev` mede o vermelho em cópia `git archive` da base: aplica Q1, Q2 e Q10 e confirma 0/32 (vivos).
-- [ ] `@dev` aplica o diff exato (`git apply`); confere SHA-256 `c69dcd46...01dd`, numstat 39 e 5, 33/33 no arquivo.
-- [ ] `@dev` mede o verde: tabela de mutantes, coluna B; teste novo em `base-plus` 33/33; `analyze` idêntico no corpus.
-- [ ] `@dev` roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; registra a contagem (base + 1).
-- [ ] `@dev` varre o arquivo por invisíveis literais (Cf, Zs fora de U+0020, CR): 0.
+- [x] `@dev` mede o vermelho em cópia `git archive` da base: aplica Q1, Q2 e Q10 e confirma 0/32 (vivos).
+- [x] `@dev` aplica o diff exato (`git apply`); confere SHA-256 `c69dcd46...01dd`, numstat 39 e 5, 33/33 no arquivo.
+- [x] `@dev` mede o verde: tabela de mutantes, coluna B; teste novo em `base-plus` 33/33; `analyze` idêntico no corpus.
+- [x] `@dev` roda `lint`, `typecheck`, `test` e `check:migrations` da raiz; registra a contagem (base + 1).
+- [x] `@dev` varre o arquivo por invisíveis literais (Cf, Zs fora de U+0020, CR): 0.
 
 ## Decisões propostas (para o `@po`; o `@sm` não decide no lugar dele)
 
@@ -339,9 +339,68 @@ Nenhuma. As três perguntas do `@sm` são de escopo de teste, sem valor clínico
 
 **Não conferido pelo `@po`:** CI do PR e Node 22.18.0 do CI; `check:predeploy`; CodeRabbit; total da suíte na ponta do `main` no dia do PR (vale base + 1); equivalência para todo texto (só por construção e corpus); mutantes pela suíte inteira (medidos no arquivo isolado; a suíte inteira só sem mutante); nenhum mutante fora da lista fechada além dos lados só de `withoutComments`.
 
+## Dev Agent Record (`@dev`, 2026-12-15)
+
+**Agente:** Dex (`@dev`), modo YOLO. Worktree `wt-b162`, branch `local/b162`, cabeça de partida `5ed26d8`. Node v22.23.5. `web/node_modules` por link só durante o gate e nas cópias; o link do worktree foi removido antes de cada commit.
+
+**IDS:** REUSE do diff fixado pelo `@po` (aplicado com `git apply`, sem redigitar); nenhum arquivo novo na árvore. Scripts de medição próprios do `@dev` fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/dev-b162/mut.py`, `probe.py`, `scan.py`); a sonda de corpus é a do `@po` (`po-b162/tools/probe-tail.ts`, SHA-256 `538d1c24...d11f`, conferido), REUSE.
+
+### Aplicação do diff
+
+- Diff embutido nesta story (bloco `diff`) extraído e comparado com `/tmp/claude-0/s/944647417887/scratchpad/po-b162/REL-FIX-118.final.diff`: `cmp` igual; SHA-256 dos dois `8cebf3bb...2e73e`.
+- Arquivo antes: `d8d309ac...4584` (base). `git apply --check` e `git apply` sem erro. `git diff --numstat`: **39 e 5**. SHA-256 depois: **`c69dcd46d80029635cecbf274ccd3531b287b37f838e422ccbce75b89e5701dd`** (igual ao fixado). `/^\s*#/` no arquivo: 1 ocorrência (`grep -c`).
+- AC4: os 32 nomes de `test(` da base iguais e na mesma ordem nos 32 primeiros da cabeça (`diff` vazio); 33 `test(` na cabeça; 0 `skip`, `only` ou `todo`; linhas removidas pelo diff: só `withoutComments`, `kept` e as três de comentário de `analyze`. `git diff --name-only ddc6099 HEAD`: o arquivo de teste e esta story; `.github/dependabot.yml` sem diff.
+
+### Mutantes (lista fechada da regra de parada; script próprio `mut.py`, "De" casa exatamente uma vez; arquivo isolado, falhas/total)
+
+Cópias `git archive`: `base` = `ddc6099` (SHA do arquivo `d8d309ac...4584`); `head` = `HEAD` do `@dev` com o diff (`c69dcd46...01dd`); `baseT` = base com o teste novo apendado (`a79484c6fbc1a0b622efd7b9e3e4a550c5718e803fc9e5e62ef9bd70f85a6b7e`, igual ao da regra de parada). Sem mutante: base 0/32, cabeça 0/33, Base+T 0/33.
+
+| Id | Base | Cabeça | Base+T | Exigido | Bate com o `@po` |
+|---|---|---|---|---|---|
+| K6, K7, K7f | 1/32 | 2/33 | 1/33 | cai | sim |
+| K7v | 1/32 | 1/33 | 1/33 | cai | sim |
+| K8, K8n, K8f, E5, X5, X5c | 1/32 | 1/33 | 2/33 | cai | sim |
+| X5b | 1/32 | 1/33 | 1/33 | cai | sim |
+| Q1, Q2 | **0/32** (vermelho) | 1/33 | 1/33 | cai | sim |
+| Q10 (só na base) | **0/32** (vermelho) | não existe | 1/33 | cai em Base+T | sim |
+| E9 (só na base) | 1/32 | não existe | 2/33 | cai em Base+T | sim |
+| E1, E1d, E1e, E3, E4, E4f, E4t | 0/32 | 0/33 | 0/33 | vivo declarado (B-185) | sim |
+
+Vermelho medido na base: Q1, Q2 e Q10 0/32 (vivos). Verde na cabeça: nenhum mutante com "cai" fica vivo. Teste novo em Base+T: 33/33 sem mutante.
+
+### Sonda de equivalência (corpus aleatório, `probe-tail.ts` do `@po` apendado em cópia, `probe.py`)
+
+- Sementes 7 e 424242, 20000 textos cada: saída de `analyze`, `withoutComments` e `updateItems` com `rawAt` da cabeça **idêntica** à da base (`cmp`); 19999 e 19998 saídas distintas; 0 exceção; 4992 e 4919 textos com item `/web` lido. A saída da base na semente 7 é igual, byte a byte, à `out-base-7.jsonl` do `@po`.
+- Sensibilidade (semente 7, mutante aplicado à cabeça): Q1 muda a saída em 3472 de 20000 textos; K8 em 425 (mesmos números do `@po`).
+
+### Gate local (da raiz do worktree, cabeça com o diff, link temporário)
+
+- `npm run lint`: exit 0. `npm run typecheck`: exit 0.
+- `npm test`: exit 0; **tests 2752, pass 2752, fail 0, cancelled 0, skipped 0, todo 0**; "**Piso de cobertura: OK.**" (base `ddc6099`: 2751; base + 1).
+- `npm run check:migrations`: exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."
+- Invisíveis (Python, Cf, Zs fora de U+0020, CR): 0 em `dependabot.test.ts` e 0 nesta story (antes do commit de cada um).
+
+### Decisões autônomas
+
+- [AUTO-DECISION] Trailer do commit: o das regras comuns diz "Claude Fable 5.2"; o pedido do orquestrador aceita o do lembrete do sistema → usado o do lembrete (`Claude Opus 5.5`) (razão: instrução explícita do pedido).
+- [AUTO-DECISION] Mutantes reproduzidos com script próprio, não com `muts.py` do `@po` (razão: reprodução independente; mesma lista e mesmas trocas de texto da tabela da regra de parada).
+
+### Não conferido pelo `@dev`
+
+- CI do PR e Node 22.18.0 do CI (aqui v22.23.5); `check:predeploy`; CodeRabbit (CLI só no WSL do dono).
+- Mutantes pela suíte inteira (medidos no arquivo isolado; a suíte inteira só sem mutante); mutantes fora da lista fechada; ablação por amostra (feita só pelo `@po`).
+- Equivalência para todo texto (só por construção e pelos dois corpus de 20000); o corpus de 40000 do `@sm` (`diff-eq.mjs`) não foi refeito.
+- Total da suíte na ponta do `main` no dia do PR (vale base + 1).
+
+### File List
+
+- `web/tests/unit/guardrails/dependabot.test.ts` (modificado: `keptLines`, `withoutComments` e `kept` leem dela, três linhas de comentário de `analyze`, teste `REL-FIX-118 AC2`)
+- `docs/stories/REL-FIX-118.guardrail-dependabot-kept-e-withoutcomments-de-uma-so-funcao-e-amostras-de-q1-q2-k8-e-q10-so-teste.md` (esta story: Status, tarefas, Dev Agent Record, Change Log)
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-162): função `keptLines` e teste novo medidos em protótipo (arquivo 33/33, suíte 2751 para 2752); equivalência por execução (20000 e 40000 textos); tabela de mutantes base, B0, base+teste e B; perda de sete mortes sem o teste novo registrada como divergência; D1 a D4 e perguntas ao dono | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (10/10) — Status: Draft → Ready. Diff fixado (comentários e uma mensagem de asserção corrigidos; SHA-256 final do arquivo `c69dcd46...01dd`), AC1 corrigido, regra de parada fixada, decisões D-PO1 a D-PO3 com medida, linhas B-162 e B-185 fixadas | Pax (`@po`) |
+| 2026-12-15 | 0.3.0 | Implementada: diff fixado aplicado com `git apply` (SHA-256 `c69dcd46...01dd`, numstat 39/5); lista fechada de mutantes reproduzida em base, cabeça e Base+T (igual à do `@po`); sonda de equivalência idêntica nas sementes 7 e 424242; gate local verde (2752, "Piso de cobertura: OK."). Status: Ready → InReview | Dex (`@dev`) |

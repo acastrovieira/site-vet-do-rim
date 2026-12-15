@@ -7,6 +7,8 @@
 --   (a) pet canino: 25 linhas, ref_min/ref_max/status_ref/unidade nulos;
 --   (b) o mesmo para felino e para espécie fora de canino/felino (equino);
 --   (c) valor, categoria, especie e data_coleta batem com o resultado_ia;
+--   (c2) os 25 caminhos do resultado_ia, um número distinto em cada um
+--       (REL-FIX-114, B-160);
 --   (d) lista fechada D5 sobre o prosrc da função (d1 a d5);
 --   (e) linha pré-gravada de OUTRO laudo continua igual;
 --   (f) re-chamada no mesmo laudo põe NULL nos campos de faixa, status e
@@ -32,11 +34,12 @@
 --   laudo equino .... 74000000-0000-4000-8000-000000000003 (caso b)
 --   laudo antigo .... 74000000-0000-4000-8000-000000000004 (caso e; não é chamado)
 --   laudo regravado . 74000000-0000-4000-8000-000000000005 (caso f)
+--   laudo 25 números  74000000-0000-4000-8000-000000000006 (caso c2)
 --   linha antiga (e)  75000000-0000-4000-8000-000000000004
 --   linha antiga (f)  75000000-0000-4000-8000-000000000005
 
 BEGIN;
-SELECT plan(29);
+SELECT plan(32);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (como postgres)
@@ -84,6 +87,57 @@ FROM (VALUES
   ('74000000-0000-4000-8000-000000000005'::uuid, '73000000-0000-4000-8000-000000000001'::uuid)
 ) AS l(id, pet_id)
 CROSS JOIN t_resultado AS r;
+
+-- (c2) resultado_ia sintético com os 25 caminhos que a função lê, um número
+-- distinto em cada caminho (1000 + n, mais n/10000, na ordem dos parâmetros
+-- da função). O JSON é escrito à mão, sem gerar a partir da lista do
+-- esperado em (c2): se a função ler um parâmetro do caminho errado, o número
+-- gravado é o de outro exame e o results_eq de (c2) falha. Os números não
+-- são valores clínicos nem faixa de referência (REL-FIX-114, B-160).
+CREATE TEMP TABLE t_resultado_25 (doc jsonb) ON COMMIT DROP;
+INSERT INTO t_resultado_25 VALUES ('{
+  "data_coleta": "2026-01-03",
+  "serie_vermelha": {
+    "hemacias": "1001.0001",
+    "hemoglobina": "1002.0002",
+    "hematocrito": "1003.0003",
+    "vcm": "1004.0004",
+    "hcm": "1005.0005",
+    "chcm": "1006.0006",
+    "rdw": "1007.0007"
+  },
+  "serie_branca": {
+    "leucocitos_totais": "1008.0008",
+    "neutrofilos_segmentados": "1009.0009",
+    "neutrofilos_bastoes": "1010.0010",
+    "linfocitos": "1011.0011",
+    "monocitos": "1012.0012",
+    "eosinofilos": "1013.0013",
+    "basofilos": "1014.0014"
+  },
+  "plaquetas": {
+    "contagem": "1015.0015",
+    "vpm": "1016.0016"
+  },
+  "bioquimica": {
+    "ureia": "1017.0017",
+    "creatinina": "1018.0018",
+    "fosforo": "1019.0019",
+    "potassio": "1020.0020",
+    "sodio": "1021.0021",
+    "albumina": "1022.0022",
+    "proteina_total": "1023.0023",
+    "alt_tgp": "1024.0024",
+    "ast_tgo": "1025.0025"
+  }
+}'::jsonb);
+
+INSERT INTO public.laudos_pdf (
+  id, pet_id, clinic_id, nome_arquivo, status, origem_resultado, resultado_ia
+)
+SELECT '74000000-0000-4000-8000-000000000006', '73000000-0000-4000-8000-000000000001',
+       '71000000-0000-4000-8000-000000000001', 'sintetico.pdf', 'concluido', 'manual', r.doc
+FROM t_resultado_25 AS r;
 
 -- Linhas antigas pré-gravadas com faixa, unidade e status (como a versão
 -- anterior da função gravava). Números e unidade sintéticos.
@@ -239,6 +293,70 @@ SELECT is(
    WHERE laudo_id = '74000000-0000-4000-8000-000000000001'),
   25::bigint,
   '(c) 25 pares parametro/categoria distintos (um por parâmetro)'
+);
+
+-- ---------------------------------------------------------------------------
+-- (c2) os 25 caminhos do resultado_ia (laudo canino 006; REL-FIX-114, B-160)
+-- ---------------------------------------------------------------------------
+-- O caso (c) confere o valor de só 3 parâmetros; uma troca de caminho em um
+-- dos outros 22 lê uma chave ausente da fixture e continua dando nulo. Aqui
+-- cada parâmetro tem um número próprio, então trocar o caminho, o grupo ou a
+-- categoria de qualquer um dos 25 muda o resultado.
+SET LOCAL ROLE service_role;
+
+SELECT is(
+  public.populate_exam_result_items('74000000-0000-4000-8000-000000000006'),
+  25,
+  '(c2) a chamada sobre o laudo com os 25 caminhos devolve 25'
+);
+
+RESET ROLE;
+
+-- Trava da fixture: 25 números folha e todos distintos. Um número repetido
+-- esconderia a troca entre os dois caminhos que o repetem.
+SELECT is(
+  (SELECT ARRAY[count(*), count(DISTINCT e.valor)]
+   FROM t_resultado_25 AS r
+   CROSS JOIN LATERAL jsonb_each(r.doc) AS g(grupo, conteudo)
+   CROSS JOIN LATERAL jsonb_each_text(g.conteudo) AS e(chave, valor)
+   WHERE jsonb_typeof(g.conteudo) = 'object'),
+  ARRAY[25, 25]::bigint[],
+  '(c2) fixture: 25 números folha, todos distintos'
+);
+
+SELECT results_eq(
+  $$SELECT parametro, categoria, valor
+    FROM public.exam_result_items
+    WHERE laudo_id = '74000000-0000-4000-8000-000000000006'
+    ORDER BY parametro$$,
+  $$VALUES
+    ('albumina'::text, 'bioquimica_renal'::text, 1022.0022::numeric),
+    ('alt_tgp', 'bioquimica_hepatica', 1024.0024),
+    ('ast_tgo', 'bioquimica_hepatica', 1025.0025),
+    ('basofilos', 'serie_branca', 1014.0014),
+    ('chcm', 'serie_vermelha', 1006.0006),
+    ('creatinina', 'bioquimica_renal', 1018.0018),
+    ('eosinofilos', 'serie_branca', 1013.0013),
+    ('fosforo', 'bioquimica_renal', 1019.0019),
+    ('hcm', 'serie_vermelha', 1005.0005),
+    ('hemacias', 'serie_vermelha', 1001.0001),
+    ('hematocrito', 'serie_vermelha', 1003.0003),
+    ('hemoglobina', 'serie_vermelha', 1002.0002),
+    ('leucocitos_totais', 'serie_branca', 1008.0008),
+    ('linfocitos', 'serie_branca', 1011.0011),
+    ('monocitos', 'serie_branca', 1012.0012),
+    ('neutrofilos_bastoes', 'serie_branca', 1010.0010),
+    ('neutrofilos_segmentados', 'serie_branca', 1009.0009),
+    ('plaquetas_contagem', 'plaquetas', 1015.0015),
+    ('plaquetas_vpm', 'plaquetas', 1016.0016),
+    ('potassio', 'bioquimica_renal', 1020.0020),
+    ('proteina_total', 'bioquimica_renal', 1023.0023),
+    ('rdw', 'serie_vermelha', 1007.0007),
+    ('sodio', 'bioquimica_renal', 1021.0021),
+    ('ureia', 'bioquimica_renal', 1017.0017),
+    ('vcm', 'serie_vermelha', 1004.0004)
+    ORDER BY 1$$,
+  '(c2) os 25 parâmetros: cada valor lido do seu caminho, com a sua categoria'
 );
 
 -- ---------------------------------------------------------------------------

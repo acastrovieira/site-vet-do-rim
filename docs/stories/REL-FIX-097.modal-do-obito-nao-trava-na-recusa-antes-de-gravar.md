@@ -1,6 +1,6 @@
 # REL-FIX-097: Registro de óbito: quando o servidor recusa antes de gravar por cota ou por autorização indisponível, o modal continua aberto, com os dados e o texto do servidor
 
-**Status:** InReview (2026-12-15; validada pelo `@po`, GO 9/10; implementada pelo `@dev`, Ready → InProgress → InReview)
+**Status:** Done (2026-12-15; PR #171, `93c9e9f`)
 **Tipo:** correção de comportamento de tela (SDC) mais edição, por decisão do dono, de três guardrails existentes · **Data:** 2026-12-15
 **Origem:** item **B-116** de `docs/plano-conclusao-2026-12.md` (origem: D3 do `@po` da `REL-FIX-063`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** a da linha é 0,2 d (palpite); com o que a recomendação do `@sm` põe junto (AC6 a AC8, ver "Junto, se couber"), **0,3 d** (palpite, não medido).
@@ -775,3 +775,4 @@ Nenhuma: o diff aplicou sem ajuste, o total é 2685, o vermelho e os mutantes co
 | 2026-12-15 | 0.2 | Validada pelo `@po`: GO 9/10, Draft → Ready. D1 a D7 decididas; AC1, AC5, AC6, AC10, AC11 e AC12 ajustados; tabela de mutantes trocada pela medida (M1 a M20, R1 e R2); textos exatos, regra de parada do gate, pendências e texto para o plano (B-116, B-146, B-147). N = 5, total esperado 2685 | `@po` (Pax) |
 | 2026-12-15 | 0.3 | Implementada pelo `@dev`: diff da seção "Textos exatos" aplicado por `git apply` (testes primeiro, vermelho 3/2685 medido, depois a linha `:117`); 2685/2685, piso OK; lint, typecheck e check:migrations verdes; M1 a M20, R1 e R2 refeitos, iguais à tabela. Ready → InProgress → InReview | `@dev` (Dex) |
 | 2026-12-15 | 0.4 | Gate do `@qa`: PASS, sem iteração; QA Results e gate `docs/qa/gates/REL-FIX-097-modal-do-obito-nao-trava-na-recusa-antes-de-gravar.yml` | `@qa` (Quinn) |
+| 2026-12-15 | 0.5 | Status: InReview → Done. PR #171 mesclado (`93c9e9f`); CI do PR run `49441748099` (cabeça `9467de5`), tentativa 1: 11 jobs success e 1 skipped, 2710 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; CI do `main`, run `49443022040` (`93c9e9f`), tentativa 1, 11 jobs success e 1 skipped, 2710 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; deployment de Production `8554755243` success. Sobras do gate nas linhas B-146 e B-147 do plano | Orquestrador |

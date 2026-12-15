@@ -1,6 +1,6 @@
 # REL-FIX-098 — Proteção real de migrations existentes e do núcleo do framework: hook de `PreToolUse` e deny rules em `.claude/settings.json` (camadas 1 e 2 da D-14)
 
-**Status:** InReview
+**Status:** Done (2026-12-15; PR #170, `6860232`; camadas 1 e 2; AC11 pendente para a sessão seguinte)
 **Tipo:** configuração do Claude Code + um script de hook + teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **D-14** de `docs/plano-conclusao-2026-12.md:226` (origem da decisão: **D-10**, `:222`, concluída pelo dono em 2026-12-15).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** a da linha D-14 é **0,5 d** para as três camadas (palpite, não medido); as camadas 1 e 2 sozinhas: sem medida própria.
@@ -244,7 +244,7 @@ Reescritos pelo `@po` sobre as decisões fechadas (D1 a D8). Cada um é testáve
 - [x] T5. Conferir por execução, numa cópia, que os fluxos da tabela "Efeito na própria entrega" seguem permitidos (script direto com entrada sintética: `Write` de migration nova, `Edit` do manifesto, `Edit` de `docs/`, `Write` no scratchpad fora de repositório).
 - [x] T6. Gate local: `lint`, `typecheck`, `test` (total e piso), `check:migrations`. Varredura de caracteres invisíveis.
 - [x] T7. File List, Dev Agent Record, Status Ready → InProgress → InReview.
-- [ ] T8. `@qa`: gate pela regra de parada; AC11 registrada ou "pendente".
+- [x] T8. `@qa`: gate pela regra de parada; AC11 registrada ou "pendente".
 
 ## Riscos
 
@@ -707,3 +707,4 @@ Linha de controle M0 (sem mutação): 25 testes, 0 falhas.
 | 2026-12-15 | Validated GO (8/10) — Status: Draft → Ready. `@po`: D1 a D8 decididas (D1 pelos fatos da documentação oficial conferidos pelo orquestrador); fato do manifesto corrigido (7 transições, não 0); ACs, mutantes (25), tarefas e File List reescritos; teste fora de `guardrails/`; textos exatos, regra de parada, pendências P1 a P8, perguntas para o dono e linhas D-14 a D-17 propostas. |
 | 2026-12-15 | `@dev`: T1 a T7 feitos (TDD: teste vermelho em `d0dac6a`, script e `settings.json` em `7c5dbb7`, T-E1b em `0471f61`, tipo do `env` em `d8f98b1`). 25 de 25 mutantes mortos; suíte 2705, piso OK; lint, typecheck e `check:migrations` verdes. Caso a mais T-E1b para o M23 (Dev Agent Record, divergência 1). Status: Ready → InProgress → InReview. |
 | 2026-12-15 | `@qa`: gate CONCERNS sem retorno (`docs/qa/gates/REL-FIX-098-protecao-real-de-migrations-existentes-e-do-nucleo-do-framework-hook-e-deny-rules.yml`); 2705/2705 (base 2680), 25 de 25 mutantes mortos; resíduos low na linha proposta D-18; AC11 pendente. Status segue InReview. |
+| 2026-12-15 | Orquestrador: T8 marcada (gate do `@qa` CONCERNS; AC11 pendente). Status InReview → Done para as camadas 1 e 2. PR #170 mesclado (`6860232`); CI do PR run `49440190771` (cabeça `087c9d0`), tentativa 1: 11 jobs success e 1 skipped, 2705 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; CI do `main`, run `49441532231` (`6860232`), tentativa 1, 11 jobs success e 1 skipped, 2705 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; deployment de Production `8554580348` success. AC11 (tentativa real de edição) segue pendente para a sessão seguinte (COND-RF98-02); resíduos nas linhas D-15 a D-18 do plano. |

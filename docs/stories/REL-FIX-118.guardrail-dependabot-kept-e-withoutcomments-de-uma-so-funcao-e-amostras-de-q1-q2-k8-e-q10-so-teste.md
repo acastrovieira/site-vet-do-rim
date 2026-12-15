@@ -397,6 +397,34 @@ Vermelho medido na base: Q1, Q2 e Q10 0/32 (vivos). Verde na cabeça: nenhum mut
 - `web/tests/unit/guardrails/dependabot.test.ts` (modificado: `keptLines`, `withoutComments` e `kept` leem dela, três linhas de comentário de `analyze`, teste `REL-FIX-118 AC2`)
 - `docs/stories/REL-FIX-118.guardrail-dependabot-kept-e-withoutcomments-de-uma-so-funcao-e-amostras-de-q1-q2-k8-e-q10-so-teste.md` (esta story: Status, tarefas, Dev Agent Record, Change Log)
 
+## QA Results
+
+### Review Date: 2026-12-15
+
+### Reviewed By: Quinn (`@qa`)
+
+**Veredito: CONCERNS** (não bloqueante, iteração 0, sem volta ao `@dev`). Pela regra de parada, um achado fora da lista fechada vira B-186 e limita o veredito a CONCERNS.
+
+Medido pelo `@qa` em cópias `git archive` (`/tmp/claude-0/s/944647417887/scratchpad/qa-b162/`: `base` = `ddc6099`, `head` = `4cf9acb`, `baseT` = base com o teste novo apendado), com scripts próprios (`tools/qamut.py`, `tools/qaprobe.py`, `tools/qaprobe-tail.ts`, `tools/scan.py`), Node v22.23.5:
+
+- (a) SHA-256 do arquivo `c69dcd46...01dd`, igual ao fixado; o diff do arquivo é igual, byte a byte, ao diff fixado (`8cebf3bb...2e73e`); numstat 39 e 5; `git diff --name-only`: o arquivo de teste e a story. Base+T `a79484c6...6b7e`, igual ao da regra de parada.
+- (b) Arquivo: base 32/32, cabeça 33/33, Base+T 33/33. `npm test`: cabeça 2752, base 2751 (base + 1), 0 falhas, 0 canceladas, 0 puladas, 0 todo, "Piso de cobertura: OK." nas duas.
+- (c) Lista fechada igual à tabela da regra de parada, linha por linha (K6, K7, K7f 2/33; K7v, K8, K8n, K8f, E5, X5, X5b, X5c, Q1, Q2 1/33; Q10 e E9 caem em Base+T; família E 0 em todas as colunas). Nenhum mutante marcado "cai" fica vivo.
+- (d) Teste novo em Base+T: 0 falha em 33.
+- (e) Sonda própria, sementes 20261215 e 31337, 20000 textos cada: `analyze`, `withoutComments` e `updateItems` (com `rawAt`) idênticos à base (`cmp`), 0 exceção; sensibilidade: K8 12122, Q1 3085, R6 3145 textos diferentes na cabeça, Q10 6021 na base.
+- (f) Comentários novos e mensagens de asserção: verdadeiros por leitura e por execução; nenhuma frase do diff falsa.
+- (g) 0 caractere invisível (teste, story, gate); sem PII; `lint` 0, `typecheck` 0, `check:migrations` PASS (46).
+
+**Achado TEST-RF118-01 (low, B-186):** fora da lista fechada, R6, R13, R16 e R18 (`keptLines` que tira também linha de dois brancos) morrem na base (1/32, amostra X5s da `REL-FIX-104 AC1`) e ficam vivos na cabeça (0/33). Não são equivalentes: R6 muda `webItems` de `analyze` em 595 de 20000 textos. Então a D-PO1 ("B mata tudo que a base mata") e a frase da validação "Nenhum mutante de qualquer lado que morre na base fica vivo com o diff fixado" não valem fora da lista fechada. Fechar agora exige texto fixado novo (passa pelo `@po`). **OBS-RF118-01 (low):** K7 e K7f caem pela asserção de `webItems` da amostra K8f, não pela de `details`.
+
+[AUTO-DECISION] Status mantido em InReview (o pedido autoriza só QA Results e Change Log; o orquestrador põe Done depois do merge, como na `REL-FIX-104`).
+
+Não conferido: CI do PR e Node 22.18.0; mutantes pela suíte inteira; sonda contra R13, R16 e R18 (só R6); ablação; `check:predeploy`; CodeRabbit (CLI só no WSL do dono).
+
+### Gate Status
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-118-guardrail-dependabot-kept-e-withoutcomments-de-uma-so-funcao-e-amostras-de-q1-q2-k8-e-q10-so-teste.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -404,3 +432,4 @@ Vermelho medido na base: Q1, Q2 e Q10 0/32 (vivos). Verde na cabeça: nenhum mut
 | 2026-12-15 | 0.1 | Draft inicial (B-162): função `keptLines` e teste novo medidos em protótipo (arquivo 33/33, suíte 2751 para 2752); equivalência por execução (20000 e 40000 textos); tabela de mutantes base, B0, base+teste e B; perda de sete mortes sem o teste novo registrada como divergência; D1 a D4 e perguntas ao dono | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (10/10) — Status: Draft → Ready. Diff fixado (comentários e uma mensagem de asserção corrigidos; SHA-256 final do arquivo `c69dcd46...01dd`), AC1 corrigido, regra de parada fixada, decisões D-PO1 a D-PO3 com medida, linhas B-162 e B-185 fixadas | Pax (`@po`) |
 | 2026-12-15 | 0.3.0 | Implementada: diff fixado aplicado com `git apply` (SHA-256 `c69dcd46...01dd`, numstat 39/5); lista fechada de mutantes reproduzida em base, cabeça e Base+T (igual à do `@po`); sonda de equivalência idêntica nas sementes 7 e 424242; gate local verde (2752, "Piso de cobertura: OK."). Status: Ready → InReview | Dex (`@dev`) |
+| 2026-12-15 | 0.3.1 | QA Gate CONCERNS (não bloqueante, iteração 0): diff, SHA-256, lista fechada, equivalência (sementes 20261215 e 31337) e gate local (2752) conferidos; TEST-RF118-01 (R6, R13, R16, R18 perdem a morte da base) vira B-186; Status mantido em InReview | Quinn (`@qa`) |

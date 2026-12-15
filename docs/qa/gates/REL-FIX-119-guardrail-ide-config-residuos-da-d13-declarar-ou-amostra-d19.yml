@@ -2,208 +2,377 @@ schema: 1
 storyId: REL-FIX-119
 story: 'REL-FIX-119'
 title: 'Guardrail do core-config.yaml: resíduos da D-13 (REL-FIX-105) declarados no cabeçalho ou cobertos por amostra; teste novo REL-FIX-119 (item D-19)'
-verdict: FAIL
-gate: FAIL
+verdict: CONCERNS
+gate: CONCERNS
 decision_for_orchestrator: >-
-  NEEDS_WORK: devolução ao @po (texto), iteração 1 de 2 da regra de parada fixada na story. Motivo único de iteração:
-  a frase S1 (cabeçalho, linhas 67 e 68) é falsa dentro do domínio que diz, porque não restringe o miolo e o
-  comportamento depende dele (QA-RF119-01). O resto confere: sha256 e numstat iguais ao fixado, git apply do diff da
-  story sobre a base dá o mesmo arquivo, código anterior sem comentários é prefixo exato do novo, 8 nomes antigos na
-  mesma ordem mais o teste REL-FIX-119, S2 a S8 verdadeiras por sonda própria, 17 de 17 mutantes da lista mortos,
-  nenhum morto na base revive, lint, typecheck, test (2755 para 2756) e check:migrations verdes, só o guardrail e a
-  story mudam. Achado sem iteração: mutantes fora da lista fechada vivos na base e na cabeça (QA-RF119-02), linha
-  nova D-22 proposta. Com o S1 corrigido e sem nova frase falsa, o teto do re-gate é CONCERNS (há linha nova).
+  CONCERNS (aprovado, não bloqueante), re-gate, iteração 2 de 2. Todos os 7 itens da regra do re-gate conferem: sha256
+  3bca6852...60bb6, 565 linhas, numstat 8/3 contra 37fd0f9 e 53/14 contra 09dc1a6; o bloco diff da story é byte a byte
+  po2-d19/fix1.diff e, aplicado ao arquivo de 37fd0f9, dá o arquivo da cabeça; TypeScript sem comentários igual ao de
+  37fd0f9 (e o da base prefixo dele); a S1 nova verdadeira no domínio que diz, por grade própria (3189120 de 3189120
+  formas, LF e CRLF, chave repetida incluída); o comentário da linha 554 verdadeiro; S2 a S8 com texto igual ao da
+  iteração 1; 17 de 17 mutantes da lista mortos, nenhum morto na base vive na cabeça; lint, typecheck, test (2755 para
+  2756) e check:migrations verdes; só o guardrail e a story mudam. Teto CONCERNS pela D-22 (QA-RF119-02, não
+  bloqueante). QA-RF119-01 resolvido. Para o orquestrador: closure_proposals (D-19 depois do merge, D-22 linha nova).
 scope: technical
-iteration: 1
+iteration: 2
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-15T17:49:59Z'
+updated: '2026-12-15T18:17:59Z'
 base: 09dc1a6
-head: 753088f
+head: ee2c74a
 branch: 'local/d19 (worktree wt-d19; sem push, sem PR)'
 commits_reviewed: >-
-  4630888 (Draft do @sm), 60eb78d (validação do @po, GO 9/10), 37fd0f9 (guardrail: diff fixado), 753088f (story
-  InReview). Entre 37fd0f9 e 753088f só a story muda.
+  c9bdd6c (correção do @po: S1, comentário, regra do re-gate, D-22), 5b9f3e1 (guardrail: diff da iteração 1),
+  ee2c74a (story InReview). Entre 5b9f3e1 e ee2c74a só a story muda (17/3).
 story_status_transition: >-
   [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e Change Log (motivo: instrução da missão).
-  Quem move o status depois da correção do texto é o @po e, no fim, o orquestrador.
+  Quem move para Done é o orquestrador, depois do push e do merge pelo @devops.
 
 environment:
   worktree: >-
     Gate local rodado da raiz do worktree com link temporário de web/node_modules, removido antes do commit (git status
     limpo antes do commit do gate). Sondas e mutantes só em cópias git archive.
   copias: >-
-    /tmp/claude-0/s/944647417887/scratchpad/qa-d19/: base (09dc1a6), head (753088f, sondas), applied (09dc1a6 mais o
-    diff da story via git apply), mbase e mhead (mutantes); web/node_modules por link só nas cópias; Node v22.23.5;
-    js-yaml 4.3.2 e yaml 2.9.0 (leitura informativa).
+    /tmp/claude-0/s/944647417887/scratchpad/qa2-d19/: head (ee2c74a), base (09dc1a6), old (37fd0f9), apply (arquivo de
+    37fd0f9 mais o diff da story via git apply); web/node_modules por link só nas cópias; Node v22.23.5.
   sondas_proprias: >-
-    tools/mklib.cjs (troca o import de node:test por função vazia e exporta rejection e afins), _qaprobe.ts (S1 a S8,
-    oráculo escrito a partir do texto do cabeçalho), _qas1.ts (regra alternativa para o S1), _qayaml.ts (js-yaml e yaml
-    nas formas do achado e do teste novo), _qax.ts e _qay.ts (efeito dos mutantes vivos fora da lista),
-    tools/strip.cjs (AC3), tools/qamut.py (mutantes). Nenhum script do @sm, do @po ou do @dev foi rodado; a lista
-    fechada foi lida em po-d19/tools/mut.py e reescrita.
+    qa2-d19/probes/_q2s1.ts (grade da S1, oráculo escrito a partir do texto das linhas 67 a 73, não do código),
+    qa2-d19/tools/strip.cjs (AC3), qa2-d19/tools/q2mut.py (lista fechada reescrita a partir da story, mais 12 extras do
+    gate da iteração 1), qa2-d19/tools/newgate.py (este arquivo; copia as linhas D-19 e D-22 da story). Nenhum script do
+    @sm, do @po ou do @dev foi rodado; qa-d19/tools/mklib.cjs (do @qa, iteração 1) reusado para a cópia do guardrail.
 
 texto_exato:
-  sha256_arquivo: 'ffa8382954ec21b0e588e06873ee8e1faabe249a60615316adccb2f4ef5fad4c, 560 linhas: igual ao fixado.'
-  numstat: 'git diff --numstat 09dc1a6 753088f: guardrail 48 14; story 503 0. Nenhum outro arquivo.'
+  sha256_arquivo: '3bca68526ad6cd11b31bca6c88150a98107366ce6a3fdbd15fe5125dae260bb6, 565 linhas: igual ao fixado.'
+  numstat: >-
+    git diff --numstat: 09dc1a6..ee2c74a guardrail 53 14 (mais story 620 0 e gate 209 0); 37fd0f9..ee2c74a guardrail 8 3
+    (mais story 185 11 e gate 209 0). Nenhum outro arquivo.
   diff_da_story: >-
-    Bloco diff da story extraído por script: byte a byte igual a po-d19/final.diff (cmp), sha256
-    66ac9939...ebee7; git apply sobre o guardrail de 09dc1a6 (sha256 4eb01514...07f0) dá ffa83829...fad4c.
-  comentarios: 'Texto do cabeçalho e dos comentários do teste novo igual ao do diff fixado (consequência do sha256 igual).'
+    Bloco diff de "Texto fixado da iteração 1" extraído por script: cmp igual a po2-d19/fix1.diff, sha256 dos dois
+    30781cd0...6eac7f; git apply --check limpo e git apply sobre o arquivo de 37fd0f9 (sha256 ffa83829...fad4c) dá
+    3bca6852...60bb6, cmp igual ao da cabeça.
   codigo_sem_comentarios: >-
-    createPrinter({ removeComments: true }): o da base (24561 caracteres) é prefixo exato do da cabeça (25220); o resto
-    é só o teste REL-FIX-119. Chamadas test(: 8 na base e 9 na cabeça, os 8 nomes antigos na mesma ordem.
+    createPrinter({ removeComments: true }): 37fd0f9 e cabeça iguais (25220 caracteres nos dois); o da base (24561) é
+    prefixo exato e o resto começa em test('REL-FIX-119: ...'. Chamadas test(: 8 na base, 9 em 37fd0f9 e na cabeça,
+    nomes e ordem iguais.
   invisiveis: 'Python, Cf, Zs fora de U+0020, Zl, Zp, U+0085 e CR: 0 no guardrail, 0 na story, 0 neste gate.'
 
-frases_s1_a_s8:
-  S1: >-
-    FALSA no domínio que diz (QA-RF119-01). Com o miolo das grades (a: 1, e b: 2 no {; a, e b no [), verdadeira:
-    11 chaves, 4 posições de fecho mais fundo (k+1 a k+4), separador um espaço 88 de 88; os 9 separadores da lista da
-    abertura 792 de 792; { e [ seguidos de comentário 88 de 88. Mas a frase não restringe o miolo: com o miolo do {
-    em estilo JSON ("vscode": false, e "zed": false) no recuo da chave e o fecho mais fundo, 0 de 33 (11 chaves, 3
-    fechos) dão o mesmo que com o miolo mais fundo; dão o bloco de cima e a primeira linha do miolo (exemplo
-    configs, fecho na coluna 5: 'bloco ide: fora de "chave: valor" sem aspas:   "vscode": false,'; com o miolo mais
-    fundo: 'core-config.yaml sem ide.configs'). O js-yaml 4.3.2, leitor do ide-sync, lê essa forma ({vscode: false,
-    zed: false}); o yaml 2.9.0 dá BAD_INDENT, como dá na forma das grades. Com miolo realista sem aspas (vscode: false,
-    e zed: false), 33 de 33 verdadeira. O [ com miolo em "chave: valor" (a: 1, e b: 2; js-yaml lê [{a: 1}, {b: 2}])
-    dá 'core-config.yaml sem ide.configs', não a primeira linha do miolo. Nada passou (a reprovação segue).
-  S2: 'Verdadeira. 11 chaves x 9 separadores x colunas k, k-1, k-2 (>= 0) x { e [: 522 de 522 com a mensagem exata pela coluna; extra com {}, [], {"a": 1}, [ a ] e { a: 1 } # c: 1305 de 1305. 0 passaram.'
-  S3: >-
-    Verdadeira. 11 chaves x 9 separadores x { e [ x abertura de k-2 a k+2 x miolo 1 a 4 colunas mais fundo x fecho
-    com espaços de 0 a k+3: 23568 de 23568 citam a linha do grupo de colunas mais raso (a abertura se empatam); 2640 de
-    2640 com âncora ou tag e abertura e fecho mais fundos dão o mesmo que a abertura na linha da chave, numa linha.
-    Extra, miolo de 1 e de 3 linhas: 6552 de 6552. 0 passaram.
-  S4: >-
-    Verdadeira. Com os 9 separadores da lista e as aberturas {, [, { # c e [ # c, numa linha e em várias com o miolo
-    em k+1 e k+2 e 10 posições de fecho (k+1 a k+3, k, colunas mais rasas, TAB no começo, espaços e TAB): 7254 de 7254
-    iguais à forma com um espaço; numa linha 198 de 198 dão o bloco que falta ou o alvo e o nome; em várias, a regra do
-    fecho (mais fundo, no recuo da chave, coluna 0, coluna 2 abaixo do alvo) 4320 de 4320.
-  S5: 'Verdadeira. N1 a N7 da story, mensagem exata 7 de 7.'
-  S6: >-
-    Verdadeira. Recorte: 40 linhas chave: valor, 240 formas, 144 passam, 96 reprovam, só nas 16 linhas lidas por
-    readBoolean (9 valores de ide.configs e o enabled dos 7 alvos), 0 fora da regra. Arquivo real da base: 196 linhas,
-    1176 formas, 1080 passam, 96 reprovam, nas mesmas 16, 0 fora da regra.
-  S7: >-
-    Verdadeira. "546" e "334" não aparecem no guardrail da cabeça (grep). A story REL-FIX-095 tem a medição em LF e
-    CRLF (linhas 512 e 514); os números dela não foram reproduzidos (scripts indisponíveis).
-  S8: >-
-    Verdadeira. Abertura na linha da chave com o miolo no recuo da chave ou mais raso, fechos de 0 a k+3 com e sem TAB:
-    23328 formas, 0 passaram. Ressalva do corpo do alvo: nos 7 alvos, { e [, numa linha e em duas no recuo do corpo,
-    com nada, dois espaços, TAB ou comentário: 112 de 112 dão o bloco do alvo e a primeira linha do fluxo; com âncora
-    ou tag (fora da ressalva) 0 de 140 (dão o alvo com valor na linha do nome), como a frase não diz o contrário.
-  lf_crlf: 'Todas as formas acima rodadas em LF e em CRLF: 0 diferenças de mensagem.'
-
-teste_novo:
-  formas: >-
-    As três entradas do teste REL-FIX-119 (configs e targets com { na linha de baixo e } na coluna 0, e a de configs
-    com TAB depois do }) são lidas pelo js-yaml 4.3.2 e recusadas pelo yaml 2.9.0 (BAD_INDENT). O teste não reprova
-    forma válida não declarada: só fixa a mensagem de três formas que o cabeçalho já dá como reprovadas (S3: o fecho
-    na coluna 0 é o grupo mais raso; o bloco segue sem frase, como limite aceito).
-  comentario: >-
-    A linha 549 diz "a linha citada sai sem espaço ou TAB no fim", mas a amostra só tem TAB: o aparo só de TAB (X2) e
-    o de um caractere (X1) vivem (QA-RF119-02).
+frases:
+  S1_nova: >-
+    VERDADEIRA no domínio que diz. Grade própria: 11 chaves (ide, configs, ideSync, targets e os 7 alvos), recorte
+    embutido, LF e CRLF. Alfabeto de 27 linhas de miolo por chave: 9 válidas (a: 1, / b: 2 / zz: / q: [1, 2], / a: 1 #
+    c / vscode: false, / enabled: true, / a:TAB1, / a: 1, com espaço no fim), 13 fora da forma ("a": 1, / 'b': 2 / a, /
+    b / a:1 / ? a / : 1 / - a / &x a: 1 / !t a: 1 / a.b: 1 / <<: {} / "a": 1, com TAB no fim), # c, e 4 de chave
+    repetida (a própria chave, a: 2, a irmã anterior e a posterior no bloco de cima, quando existem). Corrida 1: miolo de
+    1 e 2 linhas, os 9 separadores, {, [, { # c, [ # c, fecho de k+1 a k+4: 2348352 de 2348352. Corrida 2: miolo de 3
+    linhas (27^3 por chave), separador um espaço, { e [, fecho k+1: 840768 de 840768. Oráculo: linhas do nível do bloco
+    de cima na ordem, com o miolo depois da linha da chave; a primeira fora de "chave: valor" sem aspas dá 'bloco <o de
+    cima>: fora de "chave: valor" sem aspas: <linha>', a primeira chave já vista dá 'bloco <o de cima>: chave <nome>
+    repetida'; sem reprovação, a mensagem do miolo em k+2. Com reprovação: 1624896 + 649272 fora da forma e 406368 +
+    165904 de chave repetida, todas iguais. Sem reprovação: 317088 + 25592, iguais ao miolo em k+2, ao miolo em k+1 e à
+    forma numa linha ({} ou []). 0 passaram.
+  comentario_554: >-
+    VERDADEIRO. "cada leitor lê a raiz": M8 e M9 (um leitor sem a leitura da raiz) morrem só no REL-FIX-119. "a linha
+    citada sai sem o TAB do fim": a amostra tem TAB depois do } e a mensagem é a do teste, sem TAB; M4 (sem aparo) e M4b
+    (aparo só de espaço) morrem só no REL-FIX-119; X1 e X2 (aparo de um caractere, aparo só de TAB) vivem, como a frase
+    restrita ao TAB admite. Na grade da S1, a linha fora da forma com TAB no fim ("a": 1, e TAB) sai
+    aparada nos 4 blocos de cima.
+  S2_a_S8: >-
+    Texto igual ao da iteração 1 (o diff só toca as linhas 67 a 73 e 554; a S8 continua apontando o mesmo domínio da S1,
+    que não mudou). Não regradeadas: valem as medidas da iteração 1 em history.iteration_1.frases_s1_a_s8.
 
 mutantes:
   lista_fechada: >-
-    Script próprio (tools/qamut.py), troca de texto que casa (F5 com 2 trocas, os outros com 1). Base (de 8): M1 1, M2
-    1, M3 7, M4 0, M4b 0, M5 1, M6 1, M7 8, M8 0, M9 0, M10 1, M11 1, F1 1, F2 1, F3 3, F4 2, F5 8. Cabeça (de 9): M1 1,
-    M2 1, M3 8, M4 1, M4b 1, M5 1, M6 1, M7 8, M8 1, M9 1, M10 1, M11 1, F1 2, F2 2, F3 4, F4 2, F5 9. 17 de 17 mortos
-    na cabeça; M4, M4b, M8 e M9 só no REL-FIX-119; nenhum morto na base revive. Sem mutante: 8 de 8 e 9 de 9.
-  fora_da_lista: >-
-    22 extras do @qa (X1 a X22). Mortos na base e na cabeça: X3, X7, X9, X10, X11, X12, X13, X16, X18, X22. Vivos na
-    base e na cabeça (nenhum revive): X1 aparo de 1 caractere, X2 aparo só de TAB, X4 sem rejectLoneCr em ideConfigs,
-    X5 sem rejectLoneCr em ideSyncTargets, X6 partição só em CRLF e LF, X8 sem aparo do valor, X14 ide.configs vazio
-    aceito, X15 ideSync.targets vazio aceito, X17 leitores em ordem trocada em rejection, X19 cabeçalho de bloco em
-    qualquer recuo, X20 !entries.get(name), X21 corpo do alvo com deeper. Equivalentes por leitura: X6 (o
-    rejectLoneCr roda antes da partição nos dois leitores) e X20 (valores são sempre string). Efeito medido dos outros
-    em formas próprias: X1 e X2 mostram o espaço do fim na linha citada; X4 troca 'U+000D sozinho na linha 8' por
-    'bloco ide: fora de "chave: valor" sem aspas:   x'; X5 idem em chamada direta de ideSyncTargets; X8 reprova
-    'enabled: false' seguido de dois espaços e comentário (o js-yaml lê false); X14 aprova ide.configs vazio com todos
-    os alvos desligados; X15 aprova ideSync.targets vazio; X17 troca a mensagem quando os dois leitores falham; X19
-    reprova linha funda configs: sob o item de ide.selected (a base aprova, limite declarado); X21 aprova linha mais
-    funda no corpo do gemini.
+    Script próprio (q2mut.py), cada troca casou (F5 com 2, as outras com 1). Base 09dc1a6 (de 8): M1 1, M2 1, M3 7, M4
+    0, M4b 0, M5 1, M6 1, M7 8, M8 0, M9 0, M10 1, M11 1, F1 1, F2 1, F3 3, F4 2, F5 8. Cabeça ee2c74a (de 9): M1 1, M2
+    1, M3 8, M4 1, M4b 1, M5 1, M6 1, M7 8, M8 1, M9 1, M10 1, M11 1, F1 2, F2 2, F3 4, F4 2, F5 9. 17 de 17 mortos; M4,
+    M4b, M8 e M9 só no REL-FIX-119; nenhum morto na base vive na cabeça. Igual à coluna "Fixado". Sem mutante: 8 de 8 e
+    9 de 9.
+  extras: >-
+    X1, X2, X4, X5, X6, X8, X14, X15, X17, X19, X20, X21 (trocas recuperadas dos arquivos da iteração 1; X1, X6 e X20
+    reescritos pela descrição): vivos na base (8 de 8) e na cabeça (9 de 9), como diz a linha D-22. Os efeitos de cada
+    um (itens 2 a 7 da D-22) não foram remedidos nesta iteração.
 
 gates_run_by_qa:
   lint: 'npm run lint (raiz do worktree): exit 0.'
   typecheck: 'npm run typecheck: exit 0.'
-  test: 'npm test: tests 2756, pass 2756, fail 0, skipped 0, "Piso de cobertura: OK.", exit 0; REL-FIX-119 e os 3 AC6 de guardrails-sem-import com ✔.'
+  test: 'npm test: exit 0, ℹ tests 2756, pass 2756, fail 0, skipped 0, "Piso de cobertura: OK."; REL-FIX-119 e os 3 AC6 de guardrails-sem-import com ✔.'
   test_base: 'npm test na cópia de 09dc1a6: tests 2755, pass 2755, fail 0, skipped 0, "Piso de cobertura: OK.". Base + 1.'
   check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
-  arquivo_isolado: 'cópia applied: ide-config-e-agents-md 9 de 9 e guardrails-sem-import 3 de 3; base 8 de 8.'
-  diff_fora: 'git diff 09dc1a6 753088f em web/src, .github, supabase, .aiox-core, .claude e AGENTS.md: vazio.'
+  arquivo_isolado: 'cópia head (sem sondas): ide-config-e-agents-md 9 de 9 e guardrails-sem-import 3 de 3.'
+  diff_fora: 'git diff 09dc1a6 ee2c74a em web/src, .github, supabase, .aiox-core, .claude e AGENTS.md: vazio.'
+
+regra_do_re_gate:
+  '1_sha256_numstat_apply': 'OK.'
+  '2_codigo_sem_comentarios_e_nomes': 'OK.'
+  '3_s1_nova_comentario_554_s2_a_s8': 'OK.'
+  '4_arquivo_9_de_9': 'OK.'
+  '5_mutantes_fixado': 'OK. 17 de 17.'
+  '6_gate_local': 'OK. lint 0, typecheck 0, test 2756, check:migrations 0, guardrails-sem-import 3 de 3.'
+  '7_so_guardrail_e_story': 'OK (mais este gate).'
 
 ac_trace:
-  AC1: 'OK. sha256, 560 linhas, numstat 48 14.'
-  AC2: 'NÃO. S2 a S8 verdadeiras; S1 falsa no domínio que diz (QA-RF119-01).'
-  AC3: 'OK. Prefixo exato por printer; 8 nomes antigos na ordem; nenhuma amostra nem asserção antiga a menos.'
+  AC1: 'OK. sha256 3bca6852...60bb6, 565 linhas, 53/14 e 8/3.'
+  AC2: 'OK. S1 nova verdadeira (grade própria acima); S2 a S8 sem mudança de texto, verdadeiras na iteração 1.'
+  AC3: 'OK. Código igual ao de 37fd0f9; base prefixo; 8 nomes antigos na ordem.'
   AC4: 'OK. 9 de 9; 2755 para 2756; piso OK.'
   AC5: 'OK. 17 de 17; M4, M4b, M8, M9 só no REL-FIX-119; nenhum revive.'
-  AC6: 'OK. 546 e 334 fora; a lista sem frase ressalva o corpo do alvo e não repete o descrito.'
+  AC6: 'OK. Texto da S7 e da S8 sem mudança desde a iteração 1.'
   AC7: 'OK. lint, typecheck, test, check:migrations, guardrails-sem-import; só guardrail e story (mais este gate).'
   AC8: 'OK. Testes que leem os arquivos reais verdes.'
-  AC9: 'Pendente do re-gate (D-19 só fecha com o S1 corrigido); D-22 nasce pela regra de parada (mutantes fora da lista vivos).'
+  AC9: 'OK para proposta: linha D-19 copiada da story; D-22 nasce pela regra de parada (QA-RF119-02).'
 
 seven_checks:
-  1_codigo: 'OK. Só teste e comentário; web/src sem diff.'
-  2_testes: 'OK com ressalva. Teste novo mata M4, M4b, M8, M9; 12 mutantes fora da lista vivos (2 equivalentes).'
-  3_acs: 'NÃO. AC2 (S1).'
+  1_codigo: 'OK. Só comentário nesta iteração; web/src sem diff.'
+  2_testes: 'OK com ressalva. 17 de 17; 12 extras vivos (2 equivalentes por leitura), D-22.'
+  3_acs: 'OK.'
   4_regressao: 'OK. 2755 para 2756, 0 fail.'
   5_desempenho: 'Não se aplica.'
-  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo; nenhuma forma passou nas grades.'
-  7_documentacao: 'NÃO. Uma frase do cabeçalho falsa no domínio que diz.'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo; nada passou na grade da S1.'
+  7_documentacao: 'OK. S1 nova e comentário da linha 554 verdadeiros no domínio que dizem.'
 
 issues:
   - id: QA-RF119-01
     severity: low
-    category: docs
-    owner: '@po (texto), depois @dev (aplicar o diff novo)'
-    blocking: true
-    finding: >-
-      S1 ("Com a abertura na linha da chave, o miolo no recuo dela e o fecho mais fundo que ela, { dá o mesmo que com o
-      miolo mais fundo e [ dá o bloco de cima e a primeira linha do miolo") só vale para o miolo das grades. Com o miolo
-      do { com chave entre aspas (estilo JSON), 0 de 33 formas dão o que a frase diz; com o miolo do [ em "chave:
-      valor", a mensagem é a do bloco que falta. A reprovação não muda (nada passou); a mensagem sim. A linha D-19
-      proposta pelo @po repete a mesma afirmação no item (1).
-    recommendation: >-
-      O @po escolhe o texto. Opção medida pelo @qa (11 chaves, 9 separadores, {, [, { # c, [ # c, 10 miolos: a: 1,/b:
-      2; "a": 1,/"b": 2; a,/b; a: 1,/"b": 2; 'a': 1,/b: 2; a: 1, b: 2; "a"; zz: 1,/yy: [1, 2]; a: 1/# c/b: 2; ? a/: 1;
-      fecho k+1 a k+4): "o miolo é lido como filho do bloco de cima: se cada linha dele é chave: valor sem aspas, dá o
-      mesmo que com o miolo mais fundo; senão, o bloco de cima e a primeira linha do miolo fora dessa forma", 15840 de
-      15840 (chave do miolo repetindo chave do bloco de cima: não medido, dizer fora do domínio). Alternativa mínima:
-      restringir a frase às formas medidas (a: 1, e b: 2 no {; a, e b no [). Ajustar o item (1) da linha D-19 do mesmo
-      modo. Na mesma iteração, se o @po quiser: (a) amostra com espaço no fim do fecho no teste REL-FIX-119 (mataria X1
-      e X2, ligados à linha 549); (b) juntar a linha 46 ("vale também para", quebra curta) à anterior.
+    status: resolved
+    resolution: 'S1 refeita pelo @po (c9bdd6c), aplicada pelo @dev (5b9f3e1); verdadeira na grade do @qa (3189120 de 3189120).'
   - id: QA-RF119-02
     severity: low
-    category: tests
-    owner: 'orquestrador (plano, linha nova D-22)'
+    status: open
     blocking: false
-    finding: >-
-      Mutantes fora da lista fechada vivos na base e na cabeça (X1, X2, X4, X5, X8, X14, X15, X17, X19, X21; X6 e X20
-      equivalentes por leitura). Nenhum revive por causa desta story. Dois são de abertura em forma rara (X15 aprova
-      ideSync.targets vazio; X14 aprova ide.configs vazio com todos os alvos desligados; X21 aprova linha mais funda no
-      corpo do alvo); X8 reprovaria forma legítima; os outros só mudam a mensagem.
-    recommendation: 'Linha D-22 (closure_proposals.linha_d_22). Sem iteração, pela regra de parada.'
+    owner: 'orquestrador (plano, linha nova D-22)'
+    finding: 'Mutantes fora da lista fechada vivos na base e na cabeça ee2c74a; nenhum revive pela D-19. Ver history.iteration_1.'
+    recommendation: 'Linha D-22 de closure_proposals (texto do @po, item (1) reescrito).'
 
 not_executed:
   - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
-  - 'ide-sync real não rodado; js-yaml e yaml só nas formas de teste_novo e no achado do S1.'
-  - '546, 334, 4916, 2416, 22144 e 98 de 490 do @sm e os números do @po (96, 1912, 66, 26208): não refiz as grades deles; as minhas têm outros cortes (contagens acima). Coincidem 522, 23568, 2640, 240/144/96 e 1176/1080/96.'
-  - 'S1 e regra alternativa com chave do miolo repetindo chave do bloco de cima: não medido.'
-  - 'Grades só no recorte embutido (exceto S6, também no arquivo real).'
-  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+  - 'S2 a S8 não regradeadas nesta iteração (texto igual ao da iteração 1); os números do @po (61632, 20232, 1016640, 236160) não refeitos, a grade é outra.'
+  - 'S1 com miolo de 4 linhas ou mais, linhas do miolo em recuos diferentes, fecho além de k+4 (a frase limita a uma a três linhas), U+000D sozinho no miolo (o cabeçalho diz que reprova antes, em qualquer ponto).'
+  - 'Efeitos dos mutantes extras (itens 2 a 7 da D-22): só vivo ou morto nesta iteração; X3, X7, X9 a X13, X16, X18 e X22 não rerodados (trocas da iteração 1 não guardadas).'
+  - 'js-yaml e yaml nas formas da S1 nova; ide-sync real.'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
 
 next_steps:
-  - '@po: novo texto do S1 (e do item (1) da linha D-19), sha256 novo e diff; iteração 1 de 2.'
-  - '@dev: aplicar o diff novo; @qa: re-gate (S1 com sonda própria; sha256; mutantes; gate local).'
-  - 'Orquestrador: depois do merge, linha D-19 com o texto do @po corrigido e linha nova D-22.'
+  - '@devops: push da branch local/d19 e PR (o @qa não faz push).'
+  - 'Orquestrador: depois do merge, linha D-19 de closure_proposals com {PR}, {merge} e {CI} preenchidos; linha nova D-22.'
 
 closure_proposals:
   nota: >-
-    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_d_19 = texto exato fixado pelo @po na
-    story (bloco "Linha D-19 do plano"), com os marcadores {PR}, {merge} e {CI}; só vale depois do re-gate e, se o @po
-    trocar o S1, com o item (1) trocado do mesmo modo. linha_d_22 = achado QA-RF119-02. Cada uma: 6 colunas, 7 barras,
-    uma linha física (conferido por script).
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_d_19 = story, linha 512 (bloco "Linha D-19
+    do plano", fixada pelo @po), com {PR}, {merge} e {CI}. linha_d_22 = story, linha 506 (bloco "Linha D-22", decisão
+    do @po sobre QA-RF119-02). Copiadas byte a byte por script; cada uma uma linha física, 7 barras (conferido depois de
+    ler este YAML).
   linha_d_19: |-
-    | D-19 | **Concluída em 2026-12-15** (story `REL-FIX-119` Done; PR #{PR}, merge `{merge}`, {CI}). Resíduos da D-13 (`REL-FIX-105`), low, só comentário e amostra, sem frase falsa, no guardrail `ide-config-e-agents-md.test.ts` (story `REL-FIX-119`, GO 9/10 do `@po`): no cabeçalho, sem número de grade, (1) miolo no recuo da chave com o fecho mais fundo (`{` como o miolo mais fundo, `[` com o bloco de cima e a primeira linha do miolo) e o resto como limite aceito (reprova, mensagem sem regra curta); (2) fluxo numa linha na linha de baixo: bloco e tipo da mensagem pela coluna do fluxo; (3) fluxo de várias linhas que começa na linha de baixo: a linha citada é a do grupo de colunas mais raso (0; 1 e 2; 3 e 4; 5 em diante), sem linha com âncora ou tag e abertura e fecho mais fundos que a chave; (4) `!!map`, `!!seq` e `!!str` na lista da abertura; (5) coleção aninhada, 7 formas escritas na story; (6) âncora, alias, aspas abertas, `? x`, U+0085 e U+3000 reprovam só nos valores de `ide.configs` e no `enabled` dos alvos e passam nas outras 24 linhas `chave: valor` do recorte; (7) "546" e "334" tirados; (8) a lista "sem frase" ressalva o corpo do `codex` do parágrafo de custo; teste novo `REL-FIX-119` mata M8, M9 e M4, vivos na base (17 de 17 mutantes da lista mortos); código anterior sem comentários igual ao da base; arquivo 9 de 9, `npm test` base + 1, `lint`, `typecheck` e `check:migrations` verdes. Baixa prioridade | `@dev` `@qa` | D-13 | 0,1 d (palpite, não medido) | Cada forma medida e com amostra, ou declarada no cabeçalho com frase verdadeira sem número de grade; os números herdados do cabeçalho reconferidos ou tirados; a lista "sem frase" sem sobrepor o que o cabeçalho já descreve; lint, typecheck e test verdes |
+    | D-19 | **Concluída em 2026-12-15** (story `REL-FIX-119` Done; PR #{PR}, merge `{merge}`, {CI}). Resíduos da D-13 (`REL-FIX-105`), low, só comentário e amostra, sem frase falsa, no guardrail `ide-config-e-agents-md.test.ts` (story `REL-FIX-119`, GO 9/10 do `@po`; S1 refeita pelo `@po` na iteração 1 do gate, QA-RF119-01): no cabeçalho, sem número de grade, (1) abertura na linha da chave, miolo no recuo dela e fecho mais fundo: o miolo é lido como filho do bloco de cima, com a regra do nível (a primeira linha que ela reprova dá a mensagem, fora de `chave: valor` ou chave repetida; sem reprovação, `{` e `[` como o miolo mais fundo), e o resto do miolo no recuo da chave ou mais raso como limite aceito (reprova, mensagem sem regra curta); (2) fluxo numa linha na linha de baixo: bloco e tipo da mensagem pela coluna do fluxo; (3) fluxo de várias linhas que começa na linha de baixo: a linha citada é a do grupo de colunas mais raso (0; 1 e 2; 3 e 4; 5 em diante), sem linha com âncora ou tag e abertura e fecho mais fundos que a chave; (4) `!!map`, `!!seq` e `!!str` na lista da abertura; (5) coleção aninhada, 7 formas escritas na story; (6) âncora, alias, aspas abertas, `? x`, U+0085 e U+3000 reprovam só nos valores de `ide.configs` e no `enabled` dos alvos e passam nas outras 24 linhas `chave: valor` do recorte; (7) "546" e "334" tirados; (8) a lista "sem frase" ressalva o corpo do `codex` do parágrafo de custo; teste novo `REL-FIX-119` (comentário restrito ao TAB do fim) mata M8, M9 e M4, vivos na base (17 de 17 mutantes da lista mortos); código anterior sem comentários igual ao da base; arquivo 9 de 9, `npm test` base + 1, `lint`, `typecheck` e `check:migrations` verdes. Baixa prioridade | `@dev` `@qa` | D-13 | 0,1 d (palpite, não medido) | Cada forma medida e com amostra, ou declarada no cabeçalho com frase verdadeira sem número de grade; os números herdados do cabeçalho reconferidos ou tirados; a lista "sem frase" sem sobrepor o que o cabeçalho já descreve; lint, typecheck e test verdes |
   linha_d_22: |-
-    | D-22 | Resíduos do gate da D-19 (`REL-FIX-119`, gate `docs/qa/gates/REL-FIX-119-guardrail-ide-config-residuos-da-d13-declarar-ou-amostra-d19.yml`), low, só teste: mutantes fora da lista fechada do `@po`, vivos na base `09dc1a6` (arquivo 8 de 8) e na cabeça `753088f` (9 de 9) do guardrail `ide-config-e-agents-md.test.ts`, nenhum revivido pela D-19: (1) aparo da linha citada só de TAB ou de um caractere (a linha sai com o espaço do fim; o comentário do teste `REL-FIX-119` diz "sem espaço ou TAB no fim" e a amostra só tem TAB); (2) `rejectLoneCr` tirado de um só leitor (a mensagem troca `U+000D sozinho` por outra); (3) valor sem o aparo do fim (`enabled: false` seguido de dois espaços e comentário, que o `js-yaml` lê como `false`, passaria a reprovar); (4) `ideSync.targets` sem filhos aceito (com o mutante, o recorte com `targets:` vazio passa); (5) `ide.configs` sem filhos aceito (com o mutante, passa com todos os alvos desligados); (6) corpo do alvo lido com `deeper` (com o mutante, linha mais funda no corpo do `gemini` passa); (7) leitores em ordem trocada em `rejection` e cabeçalho de bloco aceito em qualquer recuo (mudam a mensagem ou reprovam a mais). Equivalentes por leitura, fora da linha: partição só em CRLF e LF e `!entries.get(name)`. Decidir, por item, amostra que mata ou limite declarado no cabeçalho com frase verdadeira. Baixa prioridade | `@po`, `@dev` `@qa` | D-19 | 0,1 d (palpite, não medido) | Cada mutante morto por amostra ou declarado como limite com frase verdadeira; nenhum mutante morto na base revive; lint, typecheck e test verdes |
+    | D-22 | Resíduos do gate da D-19 (`REL-FIX-119`, gate `docs/qa/gates/REL-FIX-119-guardrail-ide-config-residuos-da-d13-declarar-ou-amostra-d19.yml`), low, só teste: mutantes fora da lista fechada do `@po`, vivos na base `09dc1a6` (arquivo 8 de 8) e na cabeça `753088f` (9 de 9), e com o texto da iteração 1 do `@po` (9 de 9), do guardrail `ide-config-e-agents-md.test.ts`, nenhum revivido pela D-19: (1) aparo da linha citada só de TAB ou de um caractere (a linha sai com o espaço do fim; a amostra do teste `REL-FIX-119` só tem TAB no fim, e o comentário dele foi restringido ao TAB pelo `@po` na iteração 1 do gate); (2) `rejectLoneCr` tirado de um só leitor (a mensagem troca `U+000D sozinho` por outra); (3) valor sem o aparo do fim (`enabled: false` seguido de dois espaços e comentário, que o `js-yaml` lê como `false`, passaria a reprovar); (4) `ideSync.targets` sem filhos aceito (com o mutante, o recorte com `targets:` vazio passa); (5) `ide.configs` sem filhos aceito (com o mutante, passa com todos os alvos desligados); (6) corpo do alvo lido com `deeper` (com o mutante, linha mais funda no corpo do `gemini` passa); (7) leitores em ordem trocada em `rejection` e cabeçalho de bloco aceito em qualquer recuo (mudam a mensagem ou reprovam a mais). Equivalentes por leitura, fora da linha: partição só em CRLF e LF e `!entries.get(name)`. Decidir, por item, amostra que mata ou limite declarado no cabeçalho com frase verdadeira. Baixa prioridade | `@po`, `@dev` `@qa` | D-19 | 0,1 d (palpite, não medido) | Cada mutante morto por amostra ou declarado como limite com frase verdadeira; nenhum mutante morto na base revive; lint, typecheck e test verdes |
+
+history:
+  iteration_1: # gate de 2026-12-15T17:49:59Z sobre 753088f, preservado sem edição
+    schema: 1
+    storyId: REL-FIX-119
+    story: 'REL-FIX-119'
+    title: 'Guardrail do core-config.yaml: resíduos da D-13 (REL-FIX-105) declarados no cabeçalho ou cobertos por amostra; teste novo REL-FIX-119 (item D-19)'
+    verdict: FAIL
+    gate: FAIL
+    decision_for_orchestrator: >-
+      NEEDS_WORK: devolução ao @po (texto), iteração 1 de 2 da regra de parada fixada na story. Motivo único de iteração:
+      a frase S1 (cabeçalho, linhas 67 e 68) é falsa dentro do domínio que diz, porque não restringe o miolo e o
+      comportamento depende dele (QA-RF119-01). O resto confere: sha256 e numstat iguais ao fixado, git apply do diff da
+      story sobre a base dá o mesmo arquivo, código anterior sem comentários é prefixo exato do novo, 8 nomes antigos na
+      mesma ordem mais o teste REL-FIX-119, S2 a S8 verdadeiras por sonda própria, 17 de 17 mutantes da lista mortos,
+      nenhum morto na base revive, lint, typecheck, test (2755 para 2756) e check:migrations verdes, só o guardrail e a
+      story mudam. Achado sem iteração: mutantes fora da lista fechada vivos na base e na cabeça (QA-RF119-02), linha
+      nova D-22 proposta. Com o S1 corrigido e sem nova frase falsa, o teto do re-gate é CONCERNS (há linha nova).
+    scope: technical
+    iteration: 1
+    reviewer: 'Quinn (@qa)'
+    updated: '2026-12-15T17:49:59Z'
+    base: 09dc1a6
+    head: 753088f
+    branch: 'local/d19 (worktree wt-d19; sem push, sem PR)'
+    commits_reviewed: >-
+      4630888 (Draft do @sm), 60eb78d (validação do @po, GO 9/10), 37fd0f9 (guardrail: diff fixado), 753088f (story
+      InReview). Entre 37fd0f9 e 753088f só a story muda.
+    story_status_transition: >-
+      [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e Change Log (motivo: instrução da missão).
+      Quem move o status depois da correção do texto é o @po e, no fim, o orquestrador.
+
+    environment:
+      worktree: >-
+        Gate local rodado da raiz do worktree com link temporário de web/node_modules, removido antes do commit (git status
+        limpo antes do commit do gate). Sondas e mutantes só em cópias git archive.
+      copias: >-
+        /tmp/claude-0/s/944647417887/scratchpad/qa-d19/: base (09dc1a6), head (753088f, sondas), applied (09dc1a6 mais o
+        diff da story via git apply), mbase e mhead (mutantes); web/node_modules por link só nas cópias; Node v22.23.5;
+        js-yaml 4.3.2 e yaml 2.9.0 (leitura informativa).
+      sondas_proprias: >-
+        tools/mklib.cjs (troca o import de node:test por função vazia e exporta rejection e afins), _qaprobe.ts (S1 a S8,
+        oráculo escrito a partir do texto do cabeçalho), _qas1.ts (regra alternativa para o S1), _qayaml.ts (js-yaml e yaml
+        nas formas do achado e do teste novo), _qax.ts e _qay.ts (efeito dos mutantes vivos fora da lista),
+        tools/strip.cjs (AC3), tools/qamut.py (mutantes). Nenhum script do @sm, do @po ou do @dev foi rodado; a lista
+        fechada foi lida em po-d19/tools/mut.py e reescrita.
+
+    texto_exato:
+      sha256_arquivo: 'ffa8382954ec21b0e588e06873ee8e1faabe249a60615316adccb2f4ef5fad4c, 560 linhas: igual ao fixado.'
+      numstat: 'git diff --numstat 09dc1a6 753088f: guardrail 48 14; story 503 0. Nenhum outro arquivo.'
+      diff_da_story: >-
+        Bloco diff da story extraído por script: byte a byte igual a po-d19/final.diff (cmp), sha256
+        66ac9939...ebee7; git apply sobre o guardrail de 09dc1a6 (sha256 4eb01514...07f0) dá ffa83829...fad4c.
+      comentarios: 'Texto do cabeçalho e dos comentários do teste novo igual ao do diff fixado (consequência do sha256 igual).'
+      codigo_sem_comentarios: >-
+        createPrinter({ removeComments: true }): o da base (24561 caracteres) é prefixo exato do da cabeça (25220); o resto
+        é só o teste REL-FIX-119. Chamadas test(: 8 na base e 9 na cabeça, os 8 nomes antigos na mesma ordem.
+      invisiveis: 'Python, Cf, Zs fora de U+0020, Zl, Zp, U+0085 e CR: 0 no guardrail, 0 na story, 0 neste gate.'
+
+    frases_s1_a_s8:
+      S1: >-
+        FALSA no domínio que diz (QA-RF119-01). Com o miolo das grades (a: 1, e b: 2 no {; a, e b no [), verdadeira:
+        11 chaves, 4 posições de fecho mais fundo (k+1 a k+4), separador um espaço 88 de 88; os 9 separadores da lista da
+        abertura 792 de 792; { e [ seguidos de comentário 88 de 88. Mas a frase não restringe o miolo: com o miolo do {
+        em estilo JSON ("vscode": false, e "zed": false) no recuo da chave e o fecho mais fundo, 0 de 33 (11 chaves, 3
+        fechos) dão o mesmo que com o miolo mais fundo; dão o bloco de cima e a primeira linha do miolo (exemplo
+        configs, fecho na coluna 5: 'bloco ide: fora de "chave: valor" sem aspas:   "vscode": false,'; com o miolo mais
+        fundo: 'core-config.yaml sem ide.configs'). O js-yaml 4.3.2, leitor do ide-sync, lê essa forma ({vscode: false,
+        zed: false}); o yaml 2.9.0 dá BAD_INDENT, como dá na forma das grades. Com miolo realista sem aspas (vscode: false,
+        e zed: false), 33 de 33 verdadeira. O [ com miolo em "chave: valor" (a: 1, e b: 2; js-yaml lê [{a: 1}, {b: 2}])
+        dá 'core-config.yaml sem ide.configs', não a primeira linha do miolo. Nada passou (a reprovação segue).
+      S2: 'Verdadeira. 11 chaves x 9 separadores x colunas k, k-1, k-2 (>= 0) x { e [: 522 de 522 com a mensagem exata pela coluna; extra com {}, [], {"a": 1}, [ a ] e { a: 1 } # c: 1305 de 1305. 0 passaram.'
+      S3: >-
+        Verdadeira. 11 chaves x 9 separadores x { e [ x abertura de k-2 a k+2 x miolo 1 a 4 colunas mais fundo x fecho
+        com espaços de 0 a k+3: 23568 de 23568 citam a linha do grupo de colunas mais raso (a abertura se empatam); 2640 de
+        2640 com âncora ou tag e abertura e fecho mais fundos dão o mesmo que a abertura na linha da chave, numa linha.
+        Extra, miolo de 1 e de 3 linhas: 6552 de 6552. 0 passaram.
+      S4: >-
+        Verdadeira. Com os 9 separadores da lista e as aberturas {, [, { # c e [ # c, numa linha e em várias com o miolo
+        em k+1 e k+2 e 10 posições de fecho (k+1 a k+3, k, colunas mais rasas, TAB no começo, espaços e TAB): 7254 de 7254
+        iguais à forma com um espaço; numa linha 198 de 198 dão o bloco que falta ou o alvo e o nome; em várias, a regra do
+        fecho (mais fundo, no recuo da chave, coluna 0, coluna 2 abaixo do alvo) 4320 de 4320.
+      S5: 'Verdadeira. N1 a N7 da story, mensagem exata 7 de 7.'
+      S6: >-
+        Verdadeira. Recorte: 40 linhas chave: valor, 240 formas, 144 passam, 96 reprovam, só nas 16 linhas lidas por
+        readBoolean (9 valores de ide.configs e o enabled dos 7 alvos), 0 fora da regra. Arquivo real da base: 196 linhas,
+        1176 formas, 1080 passam, 96 reprovam, nas mesmas 16, 0 fora da regra.
+      S7: >-
+        Verdadeira. "546" e "334" não aparecem no guardrail da cabeça (grep). A story REL-FIX-095 tem a medição em LF e
+        CRLF (linhas 512 e 514); os números dela não foram reproduzidos (scripts indisponíveis).
+      S8: >-
+        Verdadeira. Abertura na linha da chave com o miolo no recuo da chave ou mais raso, fechos de 0 a k+3 com e sem TAB:
+        23328 formas, 0 passaram. Ressalva do corpo do alvo: nos 7 alvos, { e [, numa linha e em duas no recuo do corpo,
+        com nada, dois espaços, TAB ou comentário: 112 de 112 dão o bloco do alvo e a primeira linha do fluxo; com âncora
+        ou tag (fora da ressalva) 0 de 140 (dão o alvo com valor na linha do nome), como a frase não diz o contrário.
+      lf_crlf: 'Todas as formas acima rodadas em LF e em CRLF: 0 diferenças de mensagem.'
+
+    teste_novo:
+      formas: >-
+        As três entradas do teste REL-FIX-119 (configs e targets com { na linha de baixo e } na coluna 0, e a de configs
+        com TAB depois do }) são lidas pelo js-yaml 4.3.2 e recusadas pelo yaml 2.9.0 (BAD_INDENT). O teste não reprova
+        forma válida não declarada: só fixa a mensagem de três formas que o cabeçalho já dá como reprovadas (S3: o fecho
+        na coluna 0 é o grupo mais raso; o bloco segue sem frase, como limite aceito).
+      comentario: >-
+        A linha 549 diz "a linha citada sai sem espaço ou TAB no fim", mas a amostra só tem TAB: o aparo só de TAB (X2) e
+        o de um caractere (X1) vivem (QA-RF119-02).
+
+    mutantes:
+      lista_fechada: >-
+        Script próprio (tools/qamut.py), troca de texto que casa (F5 com 2 trocas, os outros com 1). Base (de 8): M1 1, M2
+        1, M3 7, M4 0, M4b 0, M5 1, M6 1, M7 8, M8 0, M9 0, M10 1, M11 1, F1 1, F2 1, F3 3, F4 2, F5 8. Cabeça (de 9): M1 1,
+        M2 1, M3 8, M4 1, M4b 1, M5 1, M6 1, M7 8, M8 1, M9 1, M10 1, M11 1, F1 2, F2 2, F3 4, F4 2, F5 9. 17 de 17 mortos
+        na cabeça; M4, M4b, M8 e M9 só no REL-FIX-119; nenhum morto na base revive. Sem mutante: 8 de 8 e 9 de 9.
+      fora_da_lista: >-
+        22 extras do @qa (X1 a X22). Mortos na base e na cabeça: X3, X7, X9, X10, X11, X12, X13, X16, X18, X22. Vivos na
+        base e na cabeça (nenhum revive): X1 aparo de 1 caractere, X2 aparo só de TAB, X4 sem rejectLoneCr em ideConfigs,
+        X5 sem rejectLoneCr em ideSyncTargets, X6 partição só em CRLF e LF, X8 sem aparo do valor, X14 ide.configs vazio
+        aceito, X15 ideSync.targets vazio aceito, X17 leitores em ordem trocada em rejection, X19 cabeçalho de bloco em
+        qualquer recuo, X20 !entries.get(name), X21 corpo do alvo com deeper. Equivalentes por leitura: X6 (o
+        rejectLoneCr roda antes da partição nos dois leitores) e X20 (valores são sempre string). Efeito medido dos outros
+        em formas próprias: X1 e X2 mostram o espaço do fim na linha citada; X4 troca 'U+000D sozinho na linha 8' por
+        'bloco ide: fora de "chave: valor" sem aspas:   x'; X5 idem em chamada direta de ideSyncTargets; X8 reprova
+        'enabled: false' seguido de dois espaços e comentário (o js-yaml lê false); X14 aprova ide.configs vazio com todos
+        os alvos desligados; X15 aprova ideSync.targets vazio; X17 troca a mensagem quando os dois leitores falham; X19
+        reprova linha funda configs: sob o item de ide.selected (a base aprova, limite declarado); X21 aprova linha mais
+        funda no corpo do gemini.
+
+    gates_run_by_qa:
+      lint: 'npm run lint (raiz do worktree): exit 0.'
+      typecheck: 'npm run typecheck: exit 0.'
+      test: 'npm test: tests 2756, pass 2756, fail 0, skipped 0, "Piso de cobertura: OK.", exit 0; REL-FIX-119 e os 3 AC6 de guardrails-sem-import com ✔.'
+      test_base: 'npm test na cópia de 09dc1a6: tests 2755, pass 2755, fail 0, skipped 0, "Piso de cobertura: OK.". Base + 1.'
+      check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+      arquivo_isolado: 'cópia applied: ide-config-e-agents-md 9 de 9 e guardrails-sem-import 3 de 3; base 8 de 8.'
+      diff_fora: 'git diff 09dc1a6 753088f em web/src, .github, supabase, .aiox-core, .claude e AGENTS.md: vazio.'
+
+    ac_trace:
+      AC1: 'OK. sha256, 560 linhas, numstat 48 14.'
+      AC2: 'NÃO. S2 a S8 verdadeiras; S1 falsa no domínio que diz (QA-RF119-01).'
+      AC3: 'OK. Prefixo exato por printer; 8 nomes antigos na ordem; nenhuma amostra nem asserção antiga a menos.'
+      AC4: 'OK. 9 de 9; 2755 para 2756; piso OK.'
+      AC5: 'OK. 17 de 17; M4, M4b, M8, M9 só no REL-FIX-119; nenhum revive.'
+      AC6: 'OK. 546 e 334 fora; a lista sem frase ressalva o corpo do alvo e não repete o descrito.'
+      AC7: 'OK. lint, typecheck, test, check:migrations, guardrails-sem-import; só guardrail e story (mais este gate).'
+      AC8: 'OK. Testes que leem os arquivos reais verdes.'
+      AC9: 'Pendente do re-gate (D-19 só fecha com o S1 corrigido); D-22 nasce pela regra de parada (mutantes fora da lista vivos).'
+
+    seven_checks:
+      1_codigo: 'OK. Só teste e comentário; web/src sem diff.'
+      2_testes: 'OK com ressalva. Teste novo mata M4, M4b, M8, M9; 12 mutantes fora da lista vivos (2 equivalentes).'
+      3_acs: 'NÃO. AC2 (S1).'
+      4_regressao: 'OK. 2755 para 2756, 0 fail.'
+      5_desempenho: 'Não se aplica.'
+      6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo; nenhuma forma passou nas grades.'
+      7_documentacao: 'NÃO. Uma frase do cabeçalho falsa no domínio que diz.'
+
+    issues:
+      - id: QA-RF119-01
+        severity: low
+        category: docs
+        owner: '@po (texto), depois @dev (aplicar o diff novo)'
+        blocking: true
+        finding: >-
+          S1 ("Com a abertura na linha da chave, o miolo no recuo dela e o fecho mais fundo que ela, { dá o mesmo que com o
+          miolo mais fundo e [ dá o bloco de cima e a primeira linha do miolo") só vale para o miolo das grades. Com o miolo
+          do { com chave entre aspas (estilo JSON), 0 de 33 formas dão o que a frase diz; com o miolo do [ em "chave:
+          valor", a mensagem é a do bloco que falta. A reprovação não muda (nada passou); a mensagem sim. A linha D-19
+          proposta pelo @po repete a mesma afirmação no item (1).
+        recommendation: >-
+          O @po escolhe o texto. Opção medida pelo @qa (11 chaves, 9 separadores, {, [, { # c, [ # c, 10 miolos: a: 1,/b:
+          2; "a": 1,/"b": 2; a,/b; a: 1,/"b": 2; 'a': 1,/b: 2; a: 1, b: 2; "a"; zz: 1,/yy: [1, 2]; a: 1/# c/b: 2; ? a/: 1;
+          fecho k+1 a k+4): "o miolo é lido como filho do bloco de cima: se cada linha dele é chave: valor sem aspas, dá o
+          mesmo que com o miolo mais fundo; senão, o bloco de cima e a primeira linha do miolo fora dessa forma", 15840 de
+          15840 (chave do miolo repetindo chave do bloco de cima: não medido, dizer fora do domínio). Alternativa mínima:
+          restringir a frase às formas medidas (a: 1, e b: 2 no {; a, e b no [). Ajustar o item (1) da linha D-19 do mesmo
+          modo. Na mesma iteração, se o @po quiser: (a) amostra com espaço no fim do fecho no teste REL-FIX-119 (mataria X1
+          e X2, ligados à linha 549); (b) juntar a linha 46 ("vale também para", quebra curta) à anterior.
+      - id: QA-RF119-02
+        severity: low
+        category: tests
+        owner: 'orquestrador (plano, linha nova D-22)'
+        blocking: false
+        finding: >-
+          Mutantes fora da lista fechada vivos na base e na cabeça (X1, X2, X4, X5, X8, X14, X15, X17, X19, X21; X6 e X20
+          equivalentes por leitura). Nenhum revive por causa desta story. Dois são de abertura em forma rara (X15 aprova
+          ideSync.targets vazio; X14 aprova ide.configs vazio com todos os alvos desligados; X21 aprova linha mais funda no
+          corpo do alvo); X8 reprovaria forma legítima; os outros só mudam a mensagem.
+        recommendation: 'Linha D-22 (closure_proposals.linha_d_22). Sem iteração, pela regra de parada.'
+
+    not_executed:
+      - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+      - 'ide-sync real não rodado; js-yaml e yaml só nas formas de teste_novo e no achado do S1.'
+      - '546, 334, 4916, 2416, 22144 e 98 de 490 do @sm e os números do @po (96, 1912, 66, 26208): não refiz as grades deles; as minhas têm outros cortes (contagens acima). Coincidem 522, 23568, 2640, 240/144/96 e 1176/1080/96.'
+      - 'S1 e regra alternativa com chave do miolo repetindo chave do bloco de cima: não medido.'
+      - 'Grades só no recorte embutido (exceto S6, também no arquivo real).'
+      - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+    next_steps:
+      - '@po: novo texto do S1 (e do item (1) da linha D-19), sha256 novo e diff; iteração 1 de 2.'
+      - '@dev: aplicar o diff novo; @qa: re-gate (S1 com sonda própria; sha256; mutantes; gate local).'
+      - 'Orquestrador: depois do merge, linha D-19 com o texto do @po corrigido e linha nova D-22.'
+
+    closure_proposals:
+      nota: >-
+        Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_d_19 = texto exato fixado pelo @po na
+        story (bloco "Linha D-19 do plano"), com os marcadores {PR}, {merge} e {CI}; só vale depois do re-gate e, se o @po
+        trocar o S1, com o item (1) trocado do mesmo modo. linha_d_22 = achado QA-RF119-02. Cada uma: 6 colunas, 7 barras,
+        uma linha física (conferido por script).
+      linha_d_19: |-
+        | D-19 | **Concluída em 2026-12-15** (story `REL-FIX-119` Done; PR #{PR}, merge `{merge}`, {CI}). Resíduos da D-13 (`REL-FIX-105`), low, só comentário e amostra, sem frase falsa, no guardrail `ide-config-e-agents-md.test.ts` (story `REL-FIX-119`, GO 9/10 do `@po`): no cabeçalho, sem número de grade, (1) miolo no recuo da chave com o fecho mais fundo (`{` como o miolo mais fundo, `[` com o bloco de cima e a primeira linha do miolo) e o resto como limite aceito (reprova, mensagem sem regra curta); (2) fluxo numa linha na linha de baixo: bloco e tipo da mensagem pela coluna do fluxo; (3) fluxo de várias linhas que começa na linha de baixo: a linha citada é a do grupo de colunas mais raso (0; 1 e 2; 3 e 4; 5 em diante), sem linha com âncora ou tag e abertura e fecho mais fundos que a chave; (4) `!!map`, `!!seq` e `!!str` na lista da abertura; (5) coleção aninhada, 7 formas escritas na story; (6) âncora, alias, aspas abertas, `? x`, U+0085 e U+3000 reprovam só nos valores de `ide.configs` e no `enabled` dos alvos e passam nas outras 24 linhas `chave: valor` do recorte; (7) "546" e "334" tirados; (8) a lista "sem frase" ressalva o corpo do `codex` do parágrafo de custo; teste novo `REL-FIX-119` mata M8, M9 e M4, vivos na base (17 de 17 mutantes da lista mortos); código anterior sem comentários igual ao da base; arquivo 9 de 9, `npm test` base + 1, `lint`, `typecheck` e `check:migrations` verdes. Baixa prioridade | `@dev` `@qa` | D-13 | 0,1 d (palpite, não medido) | Cada forma medida e com amostra, ou declarada no cabeçalho com frase verdadeira sem número de grade; os números herdados do cabeçalho reconferidos ou tirados; a lista "sem frase" sem sobrepor o que o cabeçalho já descreve; lint, typecheck e test verdes |
+      linha_d_22: |-
+        | D-22 | Resíduos do gate da D-19 (`REL-FIX-119`, gate `docs/qa/gates/REL-FIX-119-guardrail-ide-config-residuos-da-d13-declarar-ou-amostra-d19.yml`), low, só teste: mutantes fora da lista fechada do `@po`, vivos na base `09dc1a6` (arquivo 8 de 8) e na cabeça `753088f` (9 de 9) do guardrail `ide-config-e-agents-md.test.ts`, nenhum revivido pela D-19: (1) aparo da linha citada só de TAB ou de um caractere (a linha sai com o espaço do fim; o comentário do teste `REL-FIX-119` diz "sem espaço ou TAB no fim" e a amostra só tem TAB); (2) `rejectLoneCr` tirado de um só leitor (a mensagem troca `U+000D sozinho` por outra); (3) valor sem o aparo do fim (`enabled: false` seguido de dois espaços e comentário, que o `js-yaml` lê como `false`, passaria a reprovar); (4) `ideSync.targets` sem filhos aceito (com o mutante, o recorte com `targets:` vazio passa); (5) `ide.configs` sem filhos aceito (com o mutante, passa com todos os alvos desligados); (6) corpo do alvo lido com `deeper` (com o mutante, linha mais funda no corpo do `gemini` passa); (7) leitores em ordem trocada em `rejection` e cabeçalho de bloco aceito em qualquer recuo (mudam a mensagem ou reprovam a mais). Equivalentes por leitura, fora da linha: partição só em CRLF e LF e `!entries.get(name)`. Decidir, por item, amostra que mata ou limite declarado no cabeçalho com frase verdadeira. Baixa prioridade | `@po`, `@dev` `@qa` | D-19 | 0,1 d (palpite, não medido) | Cada mutante morto por amostra ou declarado como limite com frase verdadeira; nenhum mutante morto na base revive; lint, typecheck e test verdes |

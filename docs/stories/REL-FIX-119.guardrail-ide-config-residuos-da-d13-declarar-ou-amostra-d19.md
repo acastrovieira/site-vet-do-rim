@@ -608,6 +608,36 @@ Dex (`@dev`), 2026-12-15, modo YOLO, sobre `c9bdd6c` (guardrail igual ao de `37f
 
 **Não conferido:** CI e Node 22.18.0; `ide-sync` real; as grades do `@sm` e do `@po` (números próprios no gate); chave do miolo repetindo chave do bloco de cima; CodeRabbit (CLI só no WSL do dono).
 
+### Re-gate (iteração 2 de 2)
+
+**Revisor:** Quinn (`@qa`), 2026-12-15. Cabeça revisada `ee2c74a` (guardrail em `5b9f3e1`), base `09dc1a6`. **Decisão: CONCERNS (aprovado, não bloqueante)**, no teto fixado pela regra do re-gate (a D-22 existe). QA-RF119-01 resolvido. Gate atualizado com o histórico da iteração 1 preservado em `history.iteration_1`. Sondas, mutantes e cópias em `/tmp/claude-0/s/944647417887/scratchpad/qa2-d19/`, com scripts próprios. Node v22.23.5.
+
+**Regra do re-gate, item por item:**
+
+1. sha256 `3bca6852...60bb6`, 565 linhas, numstat 8/3 contra `37fd0f9` e 53/14 contra `09dc1a6`. O bloco `diff` desta story é igual a `po2-d19/fix1.diff` (`cmp`). Aplicado com `git apply` ao arquivo de `37fd0f9`, dá o arquivo da cabeça.
+2. TypeScript sem comentários: o de `37fd0f9` e o da cabeça são iguais (25220 caracteres nos dois), e o da base (24561) é prefixo deles. Há 9 chamadas `test(` com nomes e ordem iguais.
+3. **S1 nova: verdadeira no domínio que diz**, pela grade do `@qa`: 11 chaves, um alfabeto de 27 linhas de miolo (válidas, fora da forma, comentário e 4 de chave repetida: a própria chave, chave repetida dentro do miolo e as irmãs anterior e posterior), LF e CRLF.
+   - Miolo de 1 e 2 linhas, com os 9 separadores, 4 aberturas e fecho de k+1 a k+4: 2348352 de 2348352.
+   - Miolo de 3 linhas, com um espaço, `{` e `[` e fecho em k+1: 840768 de 840768.
+   - Nas formas que reprovam, a mensagem bate com a primeira linha do bloco de cima que a regra reprova: fora da forma em 2274168 formas, chave repetida em 572272.
+   - Nas 342680 que não reprovam, a mensagem é igual à do miolo em k+2, à do miolo em k+1 e à da forma numa linha.
+   - Nenhuma forma passou.
+
+   **Comentário da linha 554: verdadeiro.** M8 e M9 morrem só no `REL-FIX-119`, e M4 e M4b também. X1 e X2 vivem, o que a frase restrita ao TAB admite. As frases S2 a S8 têm o mesmo texto da iteração 1.
+4. Arquivo 9 de 9; `guardrails-sem-import` 3 de 3.
+5. Os 17 mutantes da lista morrem, com os números da coluna "Fixado". M4, M4b, M8 e M9 morrem só no `REL-FIX-119`. Nenhum mutante morto na base vive na cabeça. Os 12 extras do gate anterior vivem na base e na cabeça, como diz a D-22.
+6. `npm run lint` 0, `npm run typecheck` 0, `npm test` 2756 pass, 0 fail, 0 skipped e "Piso de cobertura: OK." (a base medida dá 2755), `npm run check:migrations` 0 (46 ativos).
+7. Só o guardrail e esta story mudam, mais o gate.
+
+**Para o orquestrador:** `closure_proposals` do gate traz as linhas D-19 (linha 512 desta story, com `{PR}`, `{merge}` e `{CI}`) e D-22 (linha 506), copiadas byte a byte. Cada uma ocupa uma linha física com 7 barras.
+
+**Não conferido nesta iteração:**
+- S2 a S8 não foram medidas de novo, porque o texto não mudou.
+- Ficaram fora da grade da S1: miolo de 4 linhas ou mais, U+000D sozinho no miolo e fecho além de k+4.
+- Os efeitos dos mutantes extras (itens 2 a 7 da D-22) não foram medidos de novo.
+- Não conferidos: `js-yaml` nas formas novas, `ide-sync` real, CI, Node 22.18.0 e CodeRabbit (CLI só no WSL do dono).
+- O diagnóstico SYNAPSE e o `checklist-runner` anexados ao pedido não foram executados (fora da missão).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -618,3 +648,4 @@ Dex (`@dev`), 2026-12-15, modo YOLO, sobre `c9bdd6c` (guardrail igual ao de `37f
 | 2026-12-15 | 0.3.1 | Gate do `@qa`: FAIL (NEEDS_WORK), iteração 1 de 2, devolvida ao `@po` por QA-RF119-01 (frase S1 falsa no domínio que diz: miolo não restrito). O resto confere: sha256, AC3, S2 a S8, 17 de 17 mutantes, 2755 → 2756, lint, typecheck e `check:migrations` verdes. QA-RF119-02 (mutantes fora da lista vivos) vira proposta da linha D-22. Status mantido em InReview | Quinn (`@qa`) |
 | 2026-12-15 | 0.3.2 | Iteração 1 do gate (QA-RF119-01): S1 refeita (o miolo é lido como filho do bloco de cima; linha fora de `chave: valor` ou chave repetida dá a mensagem; senão, como o miolo mais fundo), medida em 61632 de 61632 formas, incluindo chave repetida (não conferida pelo `@qa`; a regra do gate erra nelas); S2 a S8 relidas, sem outro defeito; comentário de seção do teste novo restrito ao TAB do fim; diff novo sobre `37fd0f9` (8/3, sha256 do arquivo `3bca6852...60bb6`, 565 linhas), regra de parada do re-gate (iteração 2 de 2, falha vai ao orquestrador), D-22 decidida com o item (1) reescrito e linha D-19 refeita. Status: InReview → Ready | Pax (`@po`) |
 | 2026-12-15 | 0.3.3 | T7: diff da iteração 1 aplicado sem adaptação (igual a `fix1.diff`, sha256 `30781cd0...6eac7f`; arquivo `3bca6852...60bb6`, 565 linhas, 8/3 contra `37fd0f9` e 53/14 contra `09dc1a6`; commit `5b9f3e1`); código sem comentários igual ao de `37fd0f9`; 17 de 17 mutantes mortos; lint, typecheck, `npm test` 2756 com "Piso de cobertura: OK." e `check:migrations` verdes. Status: Ready → InReview (re-gate, iteração 2 de 2) | Dex (`@dev`) |
+| 2026-12-15 | 0.3.4 | Re-gate do `@qa`, iteração 2 de 2: CONCERNS (aprovado, não bloqueante; teto pela D-22). sha256, numstat, `git apply` e código sem comentários conferidos; S1 nova verdadeira em 3189120 de 3189120 formas da grade do `@qa` (chave repetida incluída); comentário da linha 554 verdadeiro; 17 de 17 mutantes; 2755 → 2756, lint, typecheck e `check:migrations` verdes. QA-RF119-01 resolvido; QA-RF119-02 vira D-22. Linhas D-19 e D-22 em `closure_proposals` do gate. Status mantido em InReview | Quinn (`@qa`) |

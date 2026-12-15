@@ -168,6 +168,8 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | 2026-12-15 | **D-06: não reescrever o histórico do `.git`.** Varredura por padrão em todo o histórico antes da decisão: nenhum segredo real e nenhum dado pessoal de tutor ou paciente (limites na linha D-06 do plano). | Dono |
 | 2026-12-15 | **D-10: corrigir a frase do `CLAUDE.md`** (não há deny rules versionadas em `.claude/settings.json`) **e abrir story** com hook de migrations, deny rules e `CODEOWNERS` (linha D-14 do plano). | Dono |
 | 2026-12-15 | **D-11, ponto 1: autorizada a correção do `.claude/CLAUDE.md`** (`authorizeClinicalRoute()` no mapa e no exemplo do graphify; só o plano de conclusão citado como vigente). | Dono |
+| 2026-12-15 | **`CRON_SECRET` trocado e Keep-Alive verde (B-36 resolvida):** valor novo salvo na Vercel e no GitHub, Redeploy da produção; runs manuais `49438076765` e `49438135235` success. O run agendado `49437280157` falhou com 401 na janela da troca. | Dono |
+| 2026-12-15 | **Laudo preso em produção (A-03, `prod1_preso = 1`) fica `abandonado`.** O cron `recover-laudo-claims` respondeu 200 com `failed: 1`; causa: 1 laudo antigo com `storage_path` legado viola a restrição canônica `NOT VALID` em qualquer `UPDATE`. Saneamento pelo runbook [`ops-003-saneamento-laudo-prod1.md`](runbooks/ops-003-saneamento-laudo-prod1.md) (re-gate do `@qa`: PASS), com confirmação do dono antes de cada passo de escrita; **ainda não executado**. Linhas novas B-158 e B-159 no plano. | Dono |
 
 ### Pendentes do dono
 

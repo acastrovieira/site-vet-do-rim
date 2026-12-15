@@ -218,3 +218,19 @@ history:
       O @po reabriu pela segunda vez (7b5aa0c; união de 486, amostras N-nel, N-ff, N-vt e U-first) e o @dev aplicou
       (d2807f1, 08643c9). TEST-RF118-02 e 03 fechados (conferido neste gate). Texto integral do gate da iteração 1: git
       show 7b64b22:docs/qa/gates/REL-FIX-118-guardrail-dependabot-kept-e-withoutcomments-de-uma-so-funcao-e-amostras-de-q1-q2-k8-e-q10-so-teste.yml
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 192
+  merge: '8cc1b12'
+  ci: >-
+    CI do PR run `49636208129` (cabeça `d433cc4`), tentativa 1: 11 jobs success e 1 skipped, 2779 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49638235927` (`8cc1b12`), tentativa 1, 11 jobs success e 1 skipped, 2779
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8579896224` success
+  achados: >-
+    Gate da iteração 2 CONCERNS não bloqueante. CI do PR verde na primeira tentativa com a base do main (2778) +
+    1, piso OK. Story Done; linha B-162 fechada; sobra na linha B-185 (com o registro das 5 trocas do
+    TEST-RF118-04). O mesmo PR levou o registro de pós-merge do PR #191.

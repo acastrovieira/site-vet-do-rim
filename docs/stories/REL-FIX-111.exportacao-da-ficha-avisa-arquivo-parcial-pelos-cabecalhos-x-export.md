@@ -70,6 +70,70 @@ Regra de composição (rascunho): `Arquivo pronto, mas incompleto.` + (frase de 
 
 Exemplos montados (protótipo): `Arquivo pronto, mas incompleto. Ele contém os 200 laudos mais recentes de 250; 50 laudos mais antigos ficaram de fora. Se o download não aparecer, tente de novo.` e, para `total=201`, `...de 201; 1 laudo mais antigo ficou de fora.`. As frases de laudo ilegível seguem o vocabulário do aviso que já está dentro do arquivo (`web/src/lib/lab/export-selection.ts:40-46`: "não pôde ser lido pelo sistema", "ficou fora deste arquivo", "confira esse laudo na ficha do paciente"). Pontos para o `@ux-design-expert`: tom (a linha pede texto fixo, sem alarme); se o fecho "Se o download não aparecer..." fica; se "incompleto" ou "parcial" (o arquivo e o nome usam "parcial" no truncamento e "incompleto" no ilegível, `export-selection.ts:31` e `:43`); se vale uma frase de ação ("peça ao suporte..."), que o `@sm` **não** propõe por não existir fluxo para ela; leitura por leitor de tela de números e ponto e vírgula; contraste da classe âmbar (já existente, `ExportDownloadLinks.tsx:17`). Nenhum cabeçalho, nome de paciente, nome de arquivo ou texto da rota entra no aviso.
 
+## Texto (`@ux-design-expert`)
+
+Revisão do rascunho acima (Uma, 2026-12-15, árvore em `6a50fba`). Esta tabela **substitui o rascunho** como proposta para a D1; o `@po` valida e, se aceitar, atualiza os literais dos AC3, AC4 e AC5 (esta seção não edita ACs). Só leitura de código; nada executado em navegador.
+
+### Textos exatos
+
+Composição: abertura + frase de truncamento (se houver) + frase de laudo ilegível (se houver) + fecho, separados por um espaço, nessa ordem (truncamento primeiro, como o aviso de dentro do arquivo, `web/src/app/api/lab/export/route.ts:220`). Marcadores: `{limit}` e `{total}` são os inteiros validados de `X-Export-Truncated`; `{d}` = `total - limit`, calculado pelo código; `{n}` é o inteiro validado de `X-Export-Skipped`. A frase de laudo ilegível tem **duas formas**: sozinha e depois do truncamento.
+
+| Parte | Condição | Texto exato |
+|---|---|---|
+| Abertura | só truncamento, ou truncamento + ilegível | `Arquivo pronto, mas parcial.` |
+| Abertura | só ilegível | `Arquivo pronto, mas incompleto.` |
+| Truncamento, plural | `{d}` ≥ 2 | `Só entraram os {limit} laudos mais recentes de {total} (pela data de envio); os {d} mais antigos ficaram de fora e continuam no histórico completo.` |
+| Truncamento, singular | `{d}` = 1 | `Só entraram os {limit} laudos mais recentes de {total} (pela data de envio); o mais antigo ficou de fora e continua no histórico completo.` |
+| Ilegível sozinho, singular | sem truncamento, `{n}` = 1 | `1 laudo concluído não pôde ser lido pelo sistema e ficou de fora. Confira esse laudo antes de usar o arquivo.` |
+| Ilegível sozinho, plural | sem truncamento, `{n}` ≥ 2 | `{n} laudos concluídos não puderam ser lidos pelo sistema e ficaram de fora. Confira esses laudos antes de usar o arquivo.` |
+| Ilegível com truncamento, singular | com truncamento, `{n}` = 1 | `Dos {limit}, 1 não pôde ser lido pelo sistema e também ficou de fora. Confira esse laudo antes de usar o arquivo.` |
+| Ilegível com truncamento, plural | com truncamento, `{n}` ≥ 2 | `Dos {limit}, {n} não puderam ser lidos pelo sistema e também ficaram de fora. Confira esses laudos antes de usar o arquivo.` |
+| Fecho | sempre que há aviso | `Se o download não aparecer, tente de novo.` |
+
+Exemplos montados (por script fora da árvore, `/tmp/claude-0/s/944647417887/scratchpad/ux-b78-len.py`; contagem de caracteres medida por ele):
+
+- 250 de 200 (210 caracteres): `Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 250 (pela data de envio); os 50 mais antigos ficaram de fora e continuam no histórico completo. Se o download não aparecer, tente de novo.`
+- 201 de 200 (202): `Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 201 (pela data de envio); o mais antigo ficou de fora e continua no histórico completo. Se o download não aparecer, tente de novo.`
+- 1 ilegível (184): `Arquivo pronto, mas incompleto. 1 laudo concluído não pôde ser lido pelo sistema e ficou de fora. Confira esse laudo antes de usar o arquivo. Se o download não aparecer, tente de novo.`
+- 3 ilegíveis (194): `Arquivo pronto, mas incompleto. 3 laudos concluídos não puderam ser lidos pelo sistema e ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.`
+- 250 de 200 e 2 ilegíveis (328): `Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 250 (pela data de envio); os 50 mais antigos ficaram de fora e continuam no histórico completo. Dos 200, 2 não puderam ser lidos pelo sistema e também ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.`
+- 201 de 200 e 1 ilegível (312): `Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 201 (pela data de envio); o mais antigo ficou de fora e continua no histórico completo. Dos 200, 1 não pôde ser lido pelo sistema e também ficou de fora. Confira esse laudo antes de usar o arquivo. Se o download não aparecer, tente de novo.`
+
+Para comparação, o `success` de hoje tem 58 caracteres (`web/src/lib/lab/export-download.ts:22`).
+
+### Decisões e motivos
+
+1. **"Parcial" ou "incompleto": mantidos os dois, sem unificar.** A abertura repete a primeira palavra do aviso que o arquivo traz por dentro: "AVISO: arquivo parcial." no truncamento (`web/src/lib/lab/export-selection.ts:31`) e "AVISO: arquivo incompleto." no ilegível (`:43`, `:45`). Nos dois juntos o aviso de dentro começa por "parcial" (truncamento primeiro, `route.ts:220`) e o nome do arquivo termina em `_parcial` em qualquer caso (`route.ts:223`); por isso a abertura do caso combinado é "parcial". Quem abre o arquivo encontra a mesma palavra que leu na tela.
+2. **"Mais recentes (pela data de envio)".** O corte é por `created_at` (`route.ts:129`, `.order('created_at', { ascending: false })`), não pela data de coleta, que é a ordem das linhas do arquivo (`export-selection.ts:16-25`). A B-49 já usa "(pela data de envio)" no 404 (`export-selection.ts:103`); repetir evita que o veterinário entenda "os exames coletados por último".
+3. **"Só entraram" em vez de "Ele contém os {limit} laudos".** Os laudos ilegíveis são contados dentro dos `{limit}` lidos (`route.ts:145-151`, laço sobre a consulta com `.limit(EXPORT_LAUDO_LIMIT)`, `:130`). Com os dois avisos juntos, dizer que o arquivo "contém" os 200 seria falso; "Só entraram os 200 mais recentes" + "Dos 200, {n} ... também ficaram de fora" diz exatamente o que aconteceu.
+4. **Ação oferecida só onde existe.** Truncamento: "continuam no histórico completo" é verdade conferida: a ficha tem o link "Ver histórico completo →" (`web/src/app/lab/pacientes/[petId]/page.tsx:338-342`) para `/lab/pacientes/[petId]/laudos`, que lista todos os laudos do paciente, sem filtro de status, paginados por `created_at` (`web/src/app/lab/pacientes/[petId]/laudos/page.tsx:85-91`). Não prometo filtro de período nem aumento do limite: a ficha não pede período (`exportDownloadUrl` só leva `petId` e `format`, `export-download.ts:53-54`) e, mesmo com período, o corte de 200 vem antes do filtro (`route.ts:130` e `:155-156`). Ilegível: "Confira esse laudo antes de usar o arquivo" **não diz onde**, de propósito. O aviso de laudo ilegível da ficha só olha os 50 mais recentes (`page.tsx:150`, `PATIENT_LAUDO_WINDOW`; `LaudoIlegivelAviso.tsx:16`) e a lista do histórico não marca o laudo ilegível (nenhuma ocorrência de "não pôde" ou de `isStoredResultadoIA` em `laudos/page.tsx`); dizer "nesta ficha", como no rascunho, prometeria um lugar onde o laudo pode não aparecer. "Antes de usar o arquivo" repete o aviso de dentro (`export-selection.ts:43`). Sem "fale com o suporte": não há fluxo para isso.
+5. **Fecho mantido.** O aviso substitui o `success` (item abaixo); sem o fecho, a orientação "Se o download não aparecer, tente de novo." sumiria justamente no caso em que o arquivo foi entregue.
+6. **Leitor de tela.** Ponto e vírgula e parênteses são lidos como pausa, não como palavra, na verbosidade padrão (não conferido em leitor real). Números vêm sempre como algarismos, sem separador de milhar (o código interpola o inteiro; `{n}` grande fica legível como número). Nada de sigla, nome de cabeçalho ou "CSV"/"XLSX" no texto.
+7. **Limite no plural.** "os {limit} laudos" só tem forma plural: a rota sempre envia `limit=200` (`export-selection.ts:9`, `route.ts:225`). Um `limit=1` válido pela regra de hoje daria "os 1 laudos". Recomendação ao `@po` (D3): aceitar só `limit` ≥ 2, ou exigir `limit` = 200; não decido aqui.
+
+### Mesma região, no lugar de "Arquivo pronto"
+
+O aviso **substitui** `EXPORT_MESSAGES.success` na região única `<div role="status" aria-live="polite">` (`web/src/components/lab/ExportDownloadLinks.tsx:101-106`); não vem junto nem em segunda região. A região passa de "Preparando o arquivo." (`:40`) direto para o aviso: um anúncio educado, sem repetir "Arquivo pronto" (a abertura já o diz). Sem `role="alert"` (proibido pelo guardrail, `web/tests/unit/guardrails/exportacao-download.test.ts:54`) e sem `aria-live="assertive"`: o arquivo já foi entregue, não há ação urgente a interromper. Se `triggerBlobDownload` devolve `unexpected`, vale o `unexpected` e o aviso de parcial não aparece (como no Desenho e no AC7).
+
+### Estilo
+
+Usar `WARNING_CLASS` já existente (`ExportDownloadLinks.tsx:17`: `border-amber-200 bg-amber-50 text-amber-800`, escuro `dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300`), os mesmos tons do aviso de laudo ilegível da ficha (`web/src/components/lab/LaudoIlegivelAviso.tsx:21`). Nenhuma classe, token ou ícone novo. Sem ícone: a região de status só tem texto hoje, e um `AlertTriangle` mudaria o componente sem ganho para o leitor de tela.
+
+Contraste, claro: `amber-800` sobre `amber-50` = **14,08:1** (AA e AAA para texto pequeno), calculado por script (`/tmp/claude-0/s/944647417887/scratchpad/ux-b78-calc.py`) a partir dos valores OKLCH do Tailwind 4.3.0 instalado (`node_modules/tailwindcss/theme.css:34` e `:42`), convertidos para sRGB. Contraste, escuro: **não medido** (o fundo é `amber-500` a 10% sobre o fundo da página, que não conferi).
+
+### Cabeçalho ausente ou inválido
+
+- **Ausente (os dois):** é a exportação completa; a tela fica como hoje (`success`, classe neutra). Não é escolha: AC1 e AC9.
+- **Presente e inválido, sem nenhum válido no outro:** é pergunta ao dono (D5 e pergunta 2). **Recomendação do `@ux-design-expert` (não é decisão):** mostrar um texto genérico, sem número, em vez de calar. Motivo: um cabeçalho presente quer dizer que o servidor marcou o arquivo como parcial (a rota só o envia junto do aviso de dentro, `route.ts:220-227`); calar devolve "Arquivo pronto" e esconde o risco que a story existe para mostrar. Texto proposto, se o dono escolher o genérico (127 caracteres): `Arquivo pronto, mas pode estar parcial. Veja se há aviso na última linha do arquivo. Se o download não aparecer, tente de novo.` "Última linha" é onde o aviso de dentro fica no CSV (`web/src/lib/lab/export-csv.ts:52`) e no XLSX (`web/src/lib/lab/export-xlsx.ts:66`); "veja se há" porque, com cabeçalho estragado, não dá para garantir o que veio no arquivo. Se o dono preferir calar, a story fica como o Desenho propõe.
+- **Um válido e outro inválido:** mostra só a parte válida (AC2), sem o genérico.
+
+### Não conferido (`@ux-design-expert`)
+
+- Leitura real por leitor de tela (NVDA, VoiceOver, TalkBack) do ponto e vírgula, dos parênteses e de números grandes.
+- Contraste no tema escuro.
+- Quebra de linha do texto combinado (até 328 caracteres no exemplo) em tela de celular; só o comprimento foi medido.
+- Se o histórico completo deixa o veterinário achar o laudo ilegível (a lista não o marca; não abri a página de cada laudo).
+
 ## Critérios de Aceitação
 
 Todos testáveis por unidade (módulo puro e componente com o React simulado de `web/tests/unit/support/componente/`); sem navegador. Os textos exatos dependem da decisão do `@ux-design-expert` e do `@po` (D1); os literais abaixo são do rascunho e o teste os escreve **à mão, letra a letra** (sem montar o esperado pela mesma função).
@@ -184,3 +248,9 @@ Linha física única, 6 colunas e 7 barras (tabela B). Substitui a linha B-78 de
 Linha nova **só se o `@po` cortar a prova em navegador (D4)**; sem corte, nenhuma linha nova. Linha física única, 6 colunas e 7 barras:
 
 | B-172 | Aviso de arquivo parcial na ficha (B-78, `REL-FIX-111`): prova em navegador. O teste de unidade cobre o módulo e o componente com React simulado; falta provar, em navegador, com um paciente de mais de 200 laudos concluídos ou com um laudo ilegível, que os cabeçalhos `X-Export-Truncated` e `X-Export-Skipped` chegam ao `fetch` (inclusive atrás da Vercel) e que a região `role="status"` anuncia o aviso. Depende de paciente real ou massa de teste e de decisão do dono (junto da A-09, como a COND-LF16-01). Baixa prioridade | `@qa` `@dev` | B-78 | 0,25 d (palpite) | Teste Playwright escrito e execução registrada; se não executado, condição com o dono; sem dado clínico real no repositório |
+
+## Change Log
+
+| Data | Autor | Mudança |
+|---|---|---|
+| 2026-12-15 | `@ux-design-expert` (Uma) | Seção "Texto (`@ux-design-expert`)": textos exatos do aviso (abertura "parcial"/"incompleto", truncamento e ilegível no singular e no plural, forma combinada, fecho), aviso no lugar de "Arquivo pronto" na região única, `WARNING_CLASS` com contraste claro de 14,08:1, recomendação de texto genérico para cabeçalho inválido (decisão do dono, D5). ACs não editados [B-78] |

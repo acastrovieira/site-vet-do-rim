@@ -1,0 +1,226 @@
+schema: 1
+storyId: REL-FIX-108
+story: 'REL-FIX-108'
+title: 'Creatinina: valor com três dígitos depois do ponto ("1.200") é recusado e a tela pede o valor em mg/dL (IRIS e IRA, item B-30)'
+verdict: CONCERNS
+gate: CONCERNS
+decision_for_orchestrator: >-
+  APPROVED com ressalva: CONCERNS não bloqueante, sem retorno ao @dev. Nenhum item da regra de parada do @po
+  acionado (nenhuma regressão, nenhum teste existente tocado, nenhuma linha da tabela de comportamento falsa por
+  execução, os 13 mutantes M-a a M-m mortos, mensagem byte a byte igual à aprovada, nenhum arquivo fora do AC8).
+  Q1 sem resposta do dono: vale a leitura literal (item 1 da "Regra de parada da Q1"). Libera o PR depois do
+  rebase e do CI (COND-RF108-01). Os achados low (TEST-RF108-01, TEST-RF108-02, OBS-RF108-01) vão para a linha
+  nova B-165.
+scope: clinical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T13:28:56Z'
+base: ae9b8ed
+head: d5c94e1
+branch: 'local/b30 (worktree wt-b30; sem push, sem PR)'
+commits_reviewed: >-
+  dcf0ed7 (Draft do @sm), f2e1358 (texto do @ux-design-expert), 1c87951 (validação do @po, GO 9/10), 97007f0
+  (fix), d5c94e1 (story InReview). Cadeia linear sobre ae9b8ed.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b30/ (base = ae9b8ed, head = d5c94e1, mut =
+    cópia de head por mutante), web/node_modules por link só nas cópias; Node v22.23.5. Ferramentas próprias do
+    @qa, nenhum script de outro agente reaproveitado: qa-b30/tools/sonda.ts (importa os módulos puros da cópia
+    indicada e grava JSONL), qa-b30/tools/compara.py (base x cabeça), qa-b30/tools/mut.py (troca de texto que falha
+    se o trecho não casar exatamente uma vez; nove arquivos de teste, 75 testes; resultados em
+    qa-b30/mutantes.jsonl).
+  worktree: 'Nada rodado na árvore além de git e da varredura de invisíveis; o worktree não recebeu link de node_modules.'
+
+diff_scope: >-
+  git diff --numstat ae9b8ed d5c94e1: web/src/lib/forms/decimal-input.ts 25 0, web/src/lib/forms/ira-form.ts 16 5,
+  web/src/lib/iris-staging.ts 6 3, web/tests/unit/rel-fix-108-creatinina-milhar.test.ts 126 0, story 412 0 (iguais
+  ao declarado pelo @dev). git diff --numstat ae9b8ed d5c94e1 -- web/tests: só o arquivo novo; git diff -U0 nos
+  testes existentes: 0 linha. decimal-input.test.ts e guardrails/iris-e-funil.test.ts sem diff. Nenhum .tsx,
+  supabase/, .github/, .aiox-core/, web/src/lib/lab/ nem web/src/lib/lab-free/. decimal-input.ts continua sem
+  import; iris-staging.ts com uma só declaração import de ./forms/decimal-input.ts (:19).
+
+texto_exato:
+  constante: >-
+    CREATININE_UNIT_MESSAGE (decimal-input.ts:42-43) igual, byte a byte, ao texto da seção "Texto" da story (:130):
+    87 caracteres, único não ASCII U+00B5 (MICRO SIGN), 0 U+03BC. Só decimal-input.ts e ira-form.ts/iris-staging.ts
+    (por import) usam a constante; nenhuma outra string de web/src mudou (leitura do diff).
+  invisiveis: >-
+    Python, categorias Cf e Zs fora de U+0020 e CR: 0 nos cinco arquivos tocados pela story. U+00B5: 2 em
+    decimal-input.ts (constante e comentário do cabeçalho), 1 no teste novo (comentário; a amostra usa µ), 21
+    na story; U+03BC: 0 em todos. U+00A0 da amostra do AC1 escrito como escape.
+
+gates_run_by_qa:
+  test_base_ae9b8ed: 'tests 2718, pass 2718, fail 0, skipped 0, todo 0; "Piso de cobertura: OK."'
+  test_cabeca: 'tests 2724, pass 2724, fail 0, skipped 0, todo 0; "Piso de cobertura: OK." (+6 = os 6 do arquivo novo).'
+  cobertura_dos_tres_arquivos: 'Na cabeça: decimal-input.ts 100 linhas / 94,74 branches / 100 funções; ira-form.ts e iris-staging.ts 100/100/100.'
+  lint: 'exit 0 (cópia da cabeça).'
+  typecheck: 'exit 0 (cópia da cabeça).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+
+sonda_base_x_cabeca:
+  metodo: >-
+    57 entradas (as 17 do pedido do orquestrador, a tabela inteira do @po e extras: U+00A0 no começo, tab/LF,
+    U+2028, U+FEFF, U+202F, dígitos árabe-índicos e de largura total, "1.050", "0,950", "0.0001", "100.000",
+    "000.000", "1..200", "1.2.00", "1.200 mg", "1.200e0", "4.125", "1.500", "30.100") em 9 colunas de creatinina
+    (IRIS cão, gato, sem espécie e com SDMA/UPC/pressão válidos; IRA atual com seção fechada e aberta; IRA anterior
+    com seção aberta, fechada e horas vazias) e 19 colunas de campos que não mudam.
+  campos_que_nao_mudam: >-
+    0 diferença em 1083 células (57 x 19): readDecimalInput, readPositiveDecimal (teto 200 e sem teto),
+    readPesoPaciente, readIdadeAnos, readIdadeMeses, readPositiveField, readNonNegativeField, readBaseExcessField,
+    readFosforoSericoField, readLimitedField (kSerum, weight, fluidRate), horas da IRA (com creatinina válida e
+    inválida), SDMA, UPC e pressão do IRIS, espécie do IRIS.
+  campos_de_creatinina: >-
+    Mudam 23 das 57 entradas, exatamente as que a regra casa: "1.200", "0.950", ".200", "0.000", "12.345", "10.000",
+    " 1.200 ", "1.200" com U+00A0 no fim e no começo, com tab/LF, com U+2028, U+FEFF e U+202F no fim, "30.500",
+    "01.200", ".500", "1.050", "100.000", "000.000", "4.125", "1.500", "200.000", "30.100". Em cada uma, todo campo de
+    creatinina ativo dá a mensagem nova e input null (IRIS) ou values null (IRA); com a seção fechada, a creatinina
+    anterior segue ignorada, sem mensagem. Nenhuma das outras 34 entradas muda em coluna nenhuma ("1,200", "1.20",
+    "1.2000", "1200", "+1.200", "-1.200", "1.200,5", "1.200.", vazio, null, undefined, "0,950", dígitos não ASCII
+    etc.).
+  tabela_do_po: >-
+    Linha a linha verdadeira por execução, base ae9b8ed x cabeça: "1.200"/"10.000"/"12.345"/"01.200" de 1,2/10/12,345/
+    1,2 para recusa; "30.500" de faixa (IRIS) e 30,5 (IRA) para a mensagem de unidade; "0.950" de 0,95 para recusa;
+    ".200" de 0,2 para recusa; "0.000" de erro de faixa (IRIS), "Informe a creatinina sérica atual" (IRA atual) e 0
+    (IRA anterior) para a mensagem de unidade; " 1.200 " e U+00A0 de 1,2 para recusa; "1,200" 1,2 igual; "1.20",
+    "1.2000", "1.5", "1,5", ",500" iguais; "1200" igual (IRIS faixa, IRA 1200: Q3, B-163); "+1.200", "-1.200",
+    "1.200,5", "1.200.", "1 200" com os erros de hoje; peso, UPC, SDMA, pressão, horas e Reposição iguais.
+  ordem_das_checagens: >-
+    Nenhum caminho calcula com o número recusado. Funções: thousands põe erro antes da faixa (IRIS) e antes do
+    vazio/zero (IRA); qualquer erro devolve input/values null (iris-staging.ts:95, ira-form.ts:69), e a sonda
+    confirma para as 23 entradas recusadas em todas as colunas. Componentes (leitura): IRISStagingModel.tsx:238-242
+    sai antes de buildIrisStagingView quando input é null; IRACalculator.tsx:240 sai antes de classifyAKI quando
+    values é null. Mutantes Q06 e Q07 (deixar calcular quando o único erro é o de unidade) morrem.
+
+exibicao_na_tela:
+  leitura: >-
+    Sem mudança de componente. O erro sai pelo prop error do Field do próprio campo (IRISStagingModel.tsx:329
+    errors.creatinina; IRACalculator.tsx:276 fieldErrors.creat; :335 fieldErrors.prevCreat), em FieldError
+    (Field.tsx:88-98, prefixo sr-only "Erro: ") ligado por aria-describedby e aria-invalid (field-a11y.ts:82-95).
+    Uma mensagem por campo: o objeto de erros é substituído a cada envio (setErrors / setFieldErrors), não somado;
+    não duplica. Some quando o campo é editado (onChange com withoutFieldError, IRISStagingModel.tsx:348,
+    IRACalculator.tsx:280 e :338). O resumo do topo lista só os rótulos (errorSummaryText, field-a11y.ts:101-106).
+  observacao: >-
+    OBS-RF108-01 (anterior à story, não regressão): na IRA, um envio com erro não limpa o resultado anterior
+    (handleSubmit sai em :240 sem setResult(null); o onChange só limpa o erro do campo). Quem calculou com um valor
+    válido e depois digita "1.200" vê a mensagem nova no campo e, abaixo, o grau calculado com o valor anterior. O
+    número recusado nunca entra no cálculo; o resultado é velho. O IRIS invalida o resultado a cada mudança
+    (invalidateResult, :205-214). Não medido em navegador.
+  e2e: 'Não conferido: sem navegadores do Playwright nesta máquina (~/.cache/ms-playwright ausente).'
+
+mutations:
+  controle: >-
+    Cópia da cabeça sem mutante, nove arquivos (rel-fix-108, decimal-input, iter005-iris-unificada,
+    clin009-virgula-peso-ira, guardrails/iris-e-funil, guardrails/field-e-graficos, aki-delta-golden,
+    clinical-homologation-gates, production-safety), 75 testes: 1 falha de ambiente da cópia do harness
+    (production-safety "git publication hook rejects command-scoped agent spoofing", que depende de arquivos fora
+    de web/ não copiados; na cópia git archive inteira da cabeça o arquivo dá 26/26). Morto = falha além dessa.
+  tabela_da_story: >-
+    Os 13 mortos, cada um sozinho: M-a 1 (AC2); M-b 3 (AC2, AC3, AC4); M-c 3 (decimal-input.test.ts "vírgula e
+    ponto valem o mesmo como separador decimal", AC2, AC5); M-d 1 (AC5); M-e 1 (AC3; forma do @qa: faixa lida do
+    número antes da regra); M-f 1 (AC4); M-g 1 (AC4); M-h 1 (AC1); M-i 1 (AC1); M-j 3 (AC1, AC3, AC4); M-k 1 (AC3);
+    M-l 1 (AC5); M-m 1 (AC6). Contagens iguais às do @dev.
+  proprios_do_qa: >-
+    Mortos: Q01 regex sem ^ (AC2); Q02 sem $ (AC2 e CLIN-008 de iter005); Q03 \d{2,3} (AC2); Q04 IRA com o erro de
+    vazio antes do de unidade (AC4); Q05 creatinina anterior com a mensagem de malformado (AC4); Q06 IRA calcula
+    quando o único erro é o de unidade (AC4); Q07 IRIS estadia quando o único erro é o de unidade (AC3); Q08 recusa
+    da anterior com a seção fechada (AC4); Q09 kind invalid no lugar de thousands (AC1, AC3, AC4); Q10 mensagem sem
+    ponto final (AC6); Q11 regra só em cão (AC3); Q12 recusa com a mensagem de faixa (AC3); Q14 "0.000"/"000.000"
+    fora da regra (AC1, AC3, AC4); Q15 trim só de espaço ASCII (AC1, pelo U+00A0). Vivos: Q13 (TEST-RF108-02) e Q16
+    (TEST-RF108-01).
+
+ac_trace:
+  AC1: 'OK. As dez amostras dão thousands (teste e sonda); M-h, M-i, Q15 mortos.'
+  AC2: 'OK. Igualdade com readDecimalInput nas amostras do AC2 e nos 20 malformados; readDecimalInput("1.500") e ("1.200") seguem valor.'
+  AC3: 'OK. IRIS cão e gato, "30.500" com a mensagem de unidade; "30.1" com a de faixa, texto idêntico; "1,200" 1,2.'
+  AC4: 'OK. creat e prevCreat com a mensagem nova; seção fechada ignora; mensagens de hoje para vazio e malformado.'
+  AC5: 'OK. Teste e sonda (0 diferença em 1083 células).'
+  AC6: 'OK. Constante exportada, literal com µ, sem dígito, "converter", "fator", "×", "÷".'
+  AC7: 'OK. 0 linha em teste existente; nenhum skip, todo ou only no arquivo novo; decimal-input.test.ts:13 e iris-e-funil.test.ts:103-107 sem edição e verdes.'
+  AC8: 'OK. Só os três arquivos de web/src, o teste novo e a story.'
+  AC9: 'OK. 13 de 13 mortos.'
+  AC10: 'OK. 0 invisível; amostras sintéticas; a mensagem não ecoa o valor.'
+  AC11: 'OK. lint, typecheck, test 2724 com piso OK, check:migrations; git status limpo depois do commit do gate.'
+
+seven_checks:
+  1_codigo: 'OK. Desenho A como fixado (D1 a D5); leitor compartilhado intacto.'
+  2_testes: 'OK. 13 de 13 da tabela mortos; próprios do @qa 14 mortos e 2 vivos (TEST-RF108-01, TEST-RF108-02).'
+  3_acs: 'OK. AC1 a AC11.'
+  4_regressao: 'OK. 2718 → 2724, 0 fail; campos intocados 0 diferença.'
+  5_desempenho: 'Não medido (uma regex a mais por envio).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo; nenhum valor clínico, fator ou faixa novos.'
+  7_documentacao: 'OK. Story com Registro do @dev, File List real e mutantes.'
+
+issues:
+  - id: TEST-RF108-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-165)'
+    blocking: false
+    finding: >-
+      Mutante Q16 do @qa vivo (0 falha além do controle): em ira-form.ts, "if (prev.thousands) errors.prevCreat"
+      trocado por "if (prev.thousands && !errors.creat) errors.prevCreat". Efeito: com a creatinina atual vazia e a
+      anterior "1.200", só o erro da atual aparece; values continua null (nada é calculado) e a mensagem da anterior
+      aparece no envio seguinte. Nenhuma amostra do AC4 tem os dois campos com erro.
+    recommendation: 'B-165: amostra no AC4 com creat vazio (ou "1.200") e prevCreat "1.200", esperando os dois erros.'
+  - id: TEST-RF108-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (B-165)'
+    blocking: false
+    finding: >-
+      Mutante Q13 do @qa vivo: regex com \p{Nd} e flag u (dígitos de qualquer escrita). "１.２００" e "١.٢٠٠" passam a
+      dar a mensagem de unidade em vez do erro de hoje; continuam recusados nos dois casos (nada calculado). O AC2
+      tem "１,５" (vírgula) e nenhuma amostra não ASCII com ponto e três dígitos.
+    recommendation: 'B-165: amostra "１.２００" no AC2 (igual a readDecimalInput).'
+  - id: OBS-RF108-01
+    severity: low
+    category: ux
+    owner: 'orquestrador (B-165, decisão do @po e do @ux-design-expert)'
+    blocking: false
+    finding: >-
+      Anterior à story (IRACalculator.tsx sem diff): um envio da IRA com erro não limpa o resultado anterior; com a
+      recusa nova, a mensagem de unidade pode aparecer ao lado de um grau calculado com o valor anterior. Por leitura
+      (IRACalculator.tsx:236-240, :280, :363); não medido em navegador.
+    recommendation: 'Limpar o resultado da IRA em envio com erro ou na mudança de campo, como o IRIS, com teste; decisão do @po.'
+
+conditions:
+  - id: COND-RF108-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento se ele andou desde ae9b8ed e refazer o gate local; CI do PR verde com total =
+      base do main no momento + 6 e "Piso de cobertura: OK."; diff do PR só nos três arquivos do AC8, no teste novo,
+      na story e neste gate. Se o dono responder a Q1 com (b) ou outra regra antes do merge: parar (item 2 da "Regra
+      de parada da Q1"), nada vai a merge.
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'Navegador e E2E (iris-unificada.spec.ts, tools-functional.spec.ts, a11y): não conferido, sem navegadores do Playwright aqui. A exibição do erro foi conferida só por leitura.'
+  - 'Mutantes medidos em nove arquivos de teste, não na suíte inteira (a suíte foi rodada sem mutante, base e cabeça).'
+  - 'tsc e eslint nos mutantes: não rodados.'
+  - 'check:predeploy: não rodado.'
+  - 'Motor (tfg-calculator.ts, aki-grading.ts) além do que parseIrisForm e parseIraForm entregam: não lido.'
+  - 'LaudoUploader, lançamento manual e planilha com creatinina em µmol/L: fora de escopo, não conferidos.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b30 (COND-RF108-01).'
+  - 'Orquestrador: no fechamento, linha B-30 com closure_proposals.linha_b_30, linha nova B-163 (texto do @po) e linha nova B-165.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_30 = texto do @po na story com o
+    resumo do gate depois de "(PR {PR}, merge {merge}, CI {CI})"; marcadores {PR}, {merge} e {CI}. linha_b_163 copiada
+    da story (texto do @po), sem mudança. B-165 nova (B-164 não usada). Cada uma: 6 colunas, 7 barras, uma linha
+    física, sem invisível (conferido por script).
+  linha_b_30: |-
+    | B-30 | **Implementada pela REL-FIX-108** (PR {PR}, merge {merge}, CI {CI}). Gate do `@qa` (`docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml`): CONCERNS, não bloqueante, sem iteração, cabeça `d5c94e1` (base `ae9b8ed`); medido pelo `@qa` em cópias `git archive`: `npm test` 2718/2718 na base e 2724/2724 na cabeça (+6; no CI vale a base do `main` no momento + 6), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (45); 0 linha em teste existente; sonda base x cabeça com 57 entradas: campos que não mudam (peso, `readPesoPaciente`, Reposição, horas da IRA, SDMA, UPC, pressão) 0 diferença em 1083 células, creatinina muda só nas 23 entradas que a regra casa, sempre sem resultado; os 13 mutantes M-a a M-m mortos; achados low na B-165. CLIN-010 (low, clínico, gate da `ITER-005`): creatinina copiada de laudo em µmol/L com ponto de milhar ("1.200") era lida como 1,2 mg/dL (Estágio 1/2 em vez de 4). Decisão do dono (2026-12-15): "recusar creatinina com três dígitos depois do ponto e pedir o valor em mg/dL". Feito no IRIS e na IRA (creatinina atual e anterior) por `readCreatinineInput` em `web/src/lib/forms/decimal-input.ts` (`/^\d*\.\d{3}$/` sobre o texto sem espaços das pontas), com o texto do `@ux-design-expert` "Esse valor pode estar em µmol/L. Confira a unidade no laudo e informe o valor em mg/dL.". Leitura literal: recusa também "0.950", ".200" e "0.000"; passam como antes "1,200" (vírgula), "1.20", "1.2000" e "1200". Leitor compartilhado intacto (peso, UPC, SDMA, pressão, horas e eletrólitos, com teste). Relacionada à D11 da `ITER-001` (B-134, conversão), não feita aqui. Vírgula, teto da IRA, mensagem do lançamento manual e a Q1 se respondida depois do merge: B-163 | dono (decisão), `@ux-design-expert` (texto), `@dev`, `@qa` | — | 0,5 d | Decisão do dono registrada; teste antes/depois nos campos afetados; nenhum texto novo sem `@ux-design-expert` |
+  linha_b_163: |-
+    | B-163 | Sobras da B-30 (`REL-FIX-108`), a decidir pelo dono (perguntas sem resposta em 2026-12-15): (1) Q2: "1,200" com vírgula continua lido como 1,2 no IRIS e na IRA (a regra da B-30 vale só para ponto); em laudo em formato inglês pode ser 1200 µmol/L; o dono diz se recusa também com vírgula; (2) Q3: a IRA aceita creatinina "1200" sem separador (sem teto em `web/src/lib/forms/ira-form.ts:43-45`; o IRIS recusa pela faixa de 0 a 30 mg/dL); o dono diz se há teto e qual (nenhum valor proposto); (3) a mensagem de ambíguo do lançamento manual e da planilha (`ambiguousNumberMessage`, `web/src/lib/lab/manual-entry-input.ts:61-69`) sugere "Escreva 1200 (sem ponto de milhar) ou 1,2" também para creatinina; texto novo passa pelo `@ux-design-expert`; (4) Q1 ("0.950" em mg/dL é recusado pela leitura literal): só se a resposta do dono chegar depois do merge da `REL-FIX-108` e for diferente de "recusar todos". Baixa prioridade | dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | B-30 (`REL-FIX-108`) | 0,2 d (palpite, não medido) | resposta do dono registrada; teste antes/depois em cada ponto decidido; nenhum valor clínico inventado; nenhum texto novo sem `@ux-design-expert` |
+  linha_b_165: |-
+    | B-165 | Creatinina depois da `REL-FIX-108` (B-30), achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml`), medidos em cópia `git archive` de `d5c94e1`. (1) TEST-RF108-01, só teste: no `web/tests/unit/rel-fix-108-creatinina-milhar.test.ts`, nenhuma amostra do AC4 tem a creatinina atual e a anterior com erro ao mesmo tempo; o mutante "mensagem da anterior só quando a atual não tem erro" em `web/src/lib/forms/ira-form.ts` fica vivo (nada é calculado, mas a mensagem da anterior só aparece no envio seguinte); amostra com a atual vazia e a anterior "1.200", esperando os dois erros. (2) TEST-RF108-02, só teste: a regex com dígitos de qualquer escrita (`\p{Nd}`) fica viva; "１.２００" (largura total) daria a mensagem de unidade em vez do erro de hoje (recusado nos dois casos); amostra no AC2. (3) OBS-RF108-01, anterior à story: na IRA, um envio com erro não limpa o resultado anterior (`web/src/components/ferramentas/IRACalculator.tsx:236-240`; o `onChange` só limpa o erro do campo), então a mensagem de unidade pode aparecer ao lado do grau calculado com o valor anterior (o número recusado nunca entra no cálculo); o IRIS já invalida o resultado a cada mudança; limpar o resultado da IRA como no IRIS, decisão do `@po`, com teste; lido no código, não medido em navegador. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-30 (`REL-FIX-108`) | 0,1 d (palpite, não medido) | os dois mutantes morrem; na IRA, envio com erro (ou mudança de campo) não deixa resultado anterior na tela, com teste; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

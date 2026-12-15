@@ -402,6 +402,23 @@ Medido: base (`f2e1358`) `npm test` 2718 testes, 0 falha, "Piso de cobertura: OK
 
 **Não conferido pelo `@po`:** CI; `lint` e `typecheck` da raiz pelo `npm run` (rodados `eslint` nos quatro arquivos e `tsc --noEmit` no `web/` da cópia); `check:migrations` (nenhum arquivo de `supabase/`); navegador e E2E (a mensagem no `Field` e o resumo de erros, só por leitura do `@ux-design-expert`); `LaudoUploader` e planilha com "Creatinina" em µmol/L; o motor `tfg-calculator.ts`; o total da suíte na ponta do `main` (por isso "base + N"); CodeRabbit.
 
+## QA Results
+
+**Gate do `@qa` (Quinn), 2026-12-15: CONCERNS, não bloqueante, sem iteração** (equivale a APPROVED com ressalva). Arquivo: `docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml`. Cabeça `d5c94e1`, base `ae9b8ed`; cópias `git archive` em `.../scratchpad/qa-b30/`, `web/node_modules` por link só nas cópias, Node v22.23.5; ferramentas próprias (`qa-b30/tools/sonda.ts`, `compara.py`, `mut.py`), nenhum script de outro agente.
+
+Regra de parada do `@po`, item a item:
+
+- (a) Escopo: `git diff --numstat ae9b8ed d5c94e1` igual ao declarado (25/0, 16/5, 6/3, teste novo 126/0, story); 0 linha em teste existente; `decimal-input.test.ts` e `iris-e-funil.test.ts` sem diff e verdes; `decimal-input.ts` sem `import`; uma declaração `import` em `iris-staging.ts`.
+- (b) Sonda própria, 57 entradas, base × cabeça: os campos que não mudam (peso, `readPesoPaciente`, idade, Reposição, horas da IRA, SDMA, UPC, pressão, espécie) **0 diferença em 1083 células**; nos campos de creatinina mudam só as 23 entradas que a regra casa, sempre com a mensagem nova e sem resultado (`input`/`values` null). A tabela "O que a regra recusa e o que deixa passar" é verdadeira linha a linha.
+- (c) M-a a M-m: 13 de 13 mortos, cada um sozinho, com as contagens do `@dev`.
+- (d) Constante igual, byte a byte, ao texto aprovado (87 caracteres, U+00B5, 0 U+03BC).
+- (e) `npm test` 2718 na base e **2724** na cabeça (+6), 0 falha, "Piso de cobertura: OK."; `lint` 0; `typecheck` 0; `check:migrations` PASS (45).
+- (f) 0 invisível nos arquivos tocados; `git status` limpo depois do commit do gate.
+
+Além da regra: nenhum caminho calcula com o número recusado (funções e componentes, por leitura; mutantes Q06 e Q07 morrem). O erro sai no `Field` do próprio campo, uma vez, e some ao editar (leitura). 16 mutantes próprios: 14 mortos, 2 vivos (TEST-RF108-01 e TEST-RF108-02, low). Observação anterior à story: na IRA, um envio com erro não limpa o resultado anterior (OBS-RF108-01, low). Os três vão para a linha nova **B-165** (B-164 não usada). Textos das linhas B-30, B-163 e B-165 em `closure_proposals` do gate. Q1 sem resposta: vale a leitura literal.
+
+**Não conferido pelo `@qa`:** CI; navegador e E2E (sem navegadores do Playwright nesta máquina); `tsc`/`eslint` nos mutantes; `check:predeploy`; motor além do que os leitores entregam; CodeRabbit (CLI só no WSL do dono).
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -410,3 +427,4 @@ Medido: base (`f2e1358`) `npm test` 2718 testes, 0 falha, "Piso de cobertura: OK
 | 2026-12-15 | `@ux-design-expert` (Uma) | Seção "Texto (`@ux-design-expert`)": texto único aprovado para os três campos, `Esse valor pode estar em µmol/L. Confira a unidade no laudo e informe o valor em mg/dL.` (M2 com passo de conferência; dica de vírgula de M3 recusada por abrir a brecha `1,200`/`1.20`); rótulo e ajuda sem mudança. |
 | 2026-12-15 | `@po` (Pax) | Validação GO (9/10), Draft → Ready. Regex fixada em `/^\d*\.\d{3}$/` (D3: `.200` também recusado, leitura literal); constante da mensagem em `decimal-input.ts` (D4); AC1, AC2, AC6, AC7 e AC9 ajustados (amostras de borda, escape do micro, base `ae9b8ed`, mutantes M-h a M-m); seções "O que a regra recusa e o que deixa passar", "Regra de parada da Q1", "Regra de parada para o gate do `@qa`", "Decisões do `@po`" e linhas B-30 e B-163 (substituem o "Texto proposto para o plano" do `@sm`). |
 | 2026-12-15 | `@dev` (Dex) | Implementação do desenho A (D1 a D5) em `decimal-input.ts`, `iris-staging.ts` e `ira-form.ts`; teste novo `rel-fix-108-creatinina-milhar.test.ts` (6 testes, vermelho na base, verde depois); suíte 2724 = 2718 + 6; mutantes M-a a M-m mortos; seção "Registro do `@dev`"; Ready → InReview. |
+| 2026-12-15 | `@qa` (Quinn) | Gate CONCERNS, não bloqueante, sem iteração (`docs/qa/gates/REL-FIX-108-creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.yml`); seção "QA Results"; achados low para a linha nova B-165. Status não alterado. |

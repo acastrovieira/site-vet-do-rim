@@ -1,6 +1,6 @@
 # REL-FIX-105 — Guardrail do `core-config.yaml` depois da `REL-FIX-095`: frases do cabeçalho para os 7 alvos, `[` com comentário, fecho com TAB e fecho em coluna sem bloco; limite do arquivo real e pendência nova declarados (só comentário)
 
-**Status:** InReview
+**Status:** Done (2026-12-15; PR #177, `11449ba`)
 **Tipo:** só comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **D-13** de `docs/plano-conclusao-2026-12.md:226` (linha que começa com `| D-13 |`), resíduos do gate da `REL-FIX-095` (D-09): `docs/qa/gates/REL-FIX-095-guardrail-ide-config-regra-do-rf78-04-amostra-de-divergencia-e-cabecalho-verdadeiro-so-teste.yml` (veredito PASS na iteração 4; `issues:` QA-RF95-R1, TEST-RF95-02 e TEST-RF95-03 fechados, `closure_proposals.linha_d_13`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** 0,1 d (a do plano; mantida: só comentário, com a medida já feita nesta story).
@@ -330,3 +330,4 @@ Conferido por execução em cópias `git archive` fora da árvore (`/tmp/claude-
 | 2026-12-15 | 0.3.0 | Status: Ready → InProgress. Diff do `@po` aplicado ao guardrail (só comentário); T1 a T5 refeitos em cópia (ver "Registro do `@dev`") | Dex (`@dev`) |
 | 2026-12-15 | 0.4.0 | Status: InProgress → InReview. File List atualizada; entregue ao `@qa` | Dex (`@dev`) |
 | 2026-12-15 | 0.5.0 | QA gate CONCERNS (não bloqueante, iteração 0); QA Results adicionado; condição: D-19 no mesmo PR | Quinn (`@qa`) |
+| 2026-12-15 | 0.6.0 | Status: InReview → Done. PR #177 mesclado (`11449ba`); CI do PR run `49547572795` (cabeça `3b8fc93`), tentativa 1: 11 jobs success e 1 skipped, 2718 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; CI do `main`, run `49549380766` (`11449ba`), tentativa 1, 11 jobs success e 1 skipped, 2718 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; deployment de Production `8568378376` success. Total do CI do PR = base do `main` (2718) + 0. Sobras do gate na linha D-19 do plano | Orquestrador |

@@ -1,6 +1,6 @@
 # REL-FIX-097: Registro de óbito: quando o servidor recusa antes de gravar por cota ou por autorização indisponível, o modal continua aberto, com os dados e o texto do servidor
 
-**Status:** Ready (2026-12-15; validada pelo `@po`, GO 9/10)
+**Status:** InReview (2026-12-15; validada pelo `@po`, GO 9/10; implementada pelo `@dev`, Ready → InProgress → InReview)
 **Tipo:** correção de comportamento de tela (SDC) mais edição, por decisão do dono, de três guardrails existentes · **Data:** 2026-12-15
 **Origem:** item **B-116** de `docs/plano-conclusao-2026-12.md` (origem: D3 do `@po` da `REL-FIX-063`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** a da linha é 0,2 d (palpite); com o que a recomendação do `@sm` põe junto (AC6 a AC8, ver "Junto, se couber"), **0,3 d** (palpite, não medido).
@@ -128,13 +128,13 @@ Sobrevivente conhecido, sem linha nova: `setDeleteModal(false)` dentro do handle
 
 ## Tarefas (ordem TDD)
 
-- [ ] **1. Medir a base** no worktree (`npm test`: total, piso) e registrar.
-- [ ] **2. Testes primeiro.** Aplicar **letra a letra** os textos exatos dos três arquivos de teste (seção do `@po`); registrar que, com o componente de hoje, falham exatamente os três do AC10 e o total é 2685.
-- [ ] **3. A linha de produção.** `TutorPetActions.tsx:117` com a linha exata (seção do `@po`), **nada mais** (sem comentário, sem texto novo, sem outro arquivo de `src/`). Rodar os testes verdes.
-- [ ] **4. Mutantes e refatorações.** M1 a M20 e R1 a R2, um por vez em cópia fora da árvore, registrando os testes que caíram e comparando com a tabela.
-- [ ] **5. Vizinhos sem edição.** `frontend-safety`, `guardrails/ui-e-textos`, `guardrails/status-paciente`, `lancamento-manual-mensagem-erro`, `server-error-text`, `mensagens-de-erro-compartilhadas` e `cadastro-autorizacao-indisponivel` (fora do `AC6` editado) passam sem edição.
-- [ ] **6. Gate local** (AC12) e varredura de invisíveis (AC13).
-- [ ] **7. Story:** marcar tarefas, File List real e Dev Agent Record (sem mexer em AC, escopo nem título).
+- [x] **1. Medir a base** no worktree (`npm test`: total, piso) e registrar.
+- [x] **2. Testes primeiro.** Aplicar **letra a letra** os textos exatos dos três arquivos de teste (seção do `@po`); registrar que, com o componente de hoje, falham exatamente os três do AC10 e o total é 2685.
+- [x] **3. A linha de produção.** `TutorPetActions.tsx:117` com a linha exata (seção do `@po`), **nada mais** (sem comentário, sem texto novo, sem outro arquivo de `src/`). Rodar os testes verdes.
+- [x] **4. Mutantes e refatorações.** M1 a M20 e R1 a R2, um por vez em cópia fora da árvore, registrando os testes que caíram e comparando com a tabela.
+- [x] **5. Vizinhos sem edição.** `frontend-safety`, `guardrails/ui-e-textos`, `guardrails/status-paciente`, `lancamento-manual-mensagem-erro`, `server-error-text`, `mensagens-de-erro-compartilhadas` e `cadastro-autorizacao-indisponivel` (fora do `AC6` editado) passam sem edição.
+- [x] **6. Gate local** (AC12) e varredura de invisíveis (AC13).
+- [x] **7. Story:** marcar tarefas, File List real e Dev Agent Record (sem mexer em AC, escopo nem título).
 
 ## Riscos
 
@@ -209,6 +209,16 @@ Decididas em "Decisões do `@po`", que prevalecem sobre as propostas abaixo.
 ## Estimativa
 
 0,3 d (palpite): uma linha de código, três arquivos de teste existentes editados ou ampliados (três guardrails, tabelas do `AC2`/`AC3` da `REL-FIX-035`, AC1, AC6, AC7 e AC8), mutantes M1 a M20 em cópia. Não medido. (D7 do `@po`: mantida.)
+
+## File List (real, `@dev`; `git diff --numstat 930c732 8bfcb4c`)
+
+| Arquivo | Linhas (+/-) |
+|---|---|
+| `web/src/app/lab/tutores/[id]/TutorPetActions.tsx` | 1/1 (`:117`) |
+| `web/tests/unit/obito-error-vazio.test.ts` | 172/23 |
+| `web/tests/unit/cadastro-autorizacao-indisponivel.test.ts` | 6/3 |
+| `web/tests/unit/api-handlers-pets-obito.test.ts` | 20/0 |
+| `docs/stories/REL-FIX-097.modal-do-obito-nao-trava-na-recusa-antes-de-gravar.md` | esta story (commit seguinte) |
 
 ## File List (prevista pelo `@sm`)
 
@@ -691,9 +701,61 @@ Linhas novas:
 | B-147 | Endurecer a prova por fonte do óbito e corrigir um comentário, depois da `REL-FIX-097` (B-116): (1) em `web/tests/unit/obito-error-vazio.test.ts`, proibir saída de fluxo (`return`, `throw`) entre `const copy` e o `toast` de erro em `handleRegistrarObito` (TEST-RF66-01, Q02 do gate da `REL-FIX-066`); (2) no mesmo arquivo, sombra local de `toast` e de `router` no conjunto do `AC4 (g)` (TEST-RF66-03, Q07); (3) só comentário em `web/src/lib/client-mutation.ts:110-118`: incluir a rota do óbito e dizer que no óbito a tela mostra o texto do servidor. Baixa prioridade. Origem: `REL-FIX-097` (D2 e pendência 4 do `@po`) | `@sm` `@po` `@dev` `@qa` | B-116 | 0,1 d (palpite) | Q02 e Q07 do gate da `REL-FIX-066` morrem; refatorações legítimas passam; o comentário confere com o código; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
 ```
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex) · **Data:** 2026-12-15 · **Worktree:** `wt-b116`, branch `local/b116`, base `930c732` (sobre `d7eba56`).
+
+### Execução
+
+- **Diff aplicado por `git apply`**, extraído do bloco `diff` da seção "Textos exatos" (linhas 294 a 647 da story em `930c732`; SHA-256 do bloco extraído `52f3d1988c77c9bb8a689ffff778c7c8ac9b6db0a2611f871c2babd63f2a82d4`; a story não fixa SHA-256, então não há com o que comparar). Primeiro só a parte dos três arquivos de teste, depois a do componente. Conferência cruzada: os três arquivos de teste ficaram byte a byte iguais (`cmp`) ao resultado do script de referência do `@po` (`aplica_testes.py`) aplicado a uma cópia `git archive 930c732`.
+- **Base** (cópia `git archive 930c732`, `npm test`): 2680 testes, 2680 aprovados, "Piso de cobertura: OK.".
+- **Vermelho** (worktree, só os testes): 2685 testes, 2682 aprovados, 3 falhas, exatamente `REL-FIX-046 AC6` (editado), `REL-FIX-066 AC4 (k)` (editado) e `REL-FIX-097 AC1`. Confere com o AC10.
+- **Verde** (worktree, testes e a linha `:117`): 2685 testes, 2685 aprovados, 0 falhas, 0 pulados, "Piso de cobertura: OK.".
+- **Gate local** (raiz do worktree): `npm run lint` exit 0; `npm run typecheck` exit 0; `npm run check:migrations` "Migration integrity PASS: 45 active file(s)".
+- **Contagem de `test(` no início de linha** (base → depois): `obito-error-vazio` 17 → 21; `cadastro-autorizacao-indisponivel` 14 → 14; `api-handlers-pets-obito` 11 → 12. Nenhum teste removido nem pulado.
+- **Vizinhos (tarefa 5):** nenhum arquivo além dos quatro da File List foi tocado; a suíte inteira passou (2685/2685), o que inclui `frontend-safety`, `guardrails/ui-e-textos`, `guardrails/status-paciente`, `lancamento-manual-mensagem-erro`, `server-error-text`, `mensagens-de-erro-compartilhadas` e `cadastro-autorizacao-indisponivel`.
+- **Invisíveis (AC13):** varredura Python (categorias Cf e Zs fora de U+0020, e CR) nos quatro arquivos e nesta story: zero ocorrências.
+
+### Mutantes (AC11), refeitos
+
+Cópia `git archive` de `8bfcb4c` fora da árvore, link próprio para o `node_modules`, um mutante por vez, os três arquivos da story (`node --test --experimental-strip-types`, 51 testes; controle sem mutação: 51/51). Mutações iguais às do script do `@po` (`mutantes.py`), reexecutadas.
+
+| Id | Falhas | Testes que caíram |
+|---|---|---|
+| M1, M2, M3, M4, M5 | 3 cada | `REL-FIX-046 AC6`, `REL-FIX-066 AC4 (k)`, `REL-FIX-097 AC1` |
+| M6 | 2 | `REL-FIX-046 AC6`, `REL-FIX-035 AC4 (h)` |
+| M7 | 3 | `REL-FIX-046 AC6`, `REL-FIX-066 AC4 (k)`, `REL-FIX-097 AC6` (óbito) |
+| M7b, M8, M8b, M9 | 1 cada | `REL-FIX-097 AC6` (óbito) |
+| M10, M10c | 1 cada | `REL-FIX-066 AC4 (k)` |
+| M10b | 2 | `REL-FIX-066 AC4 (k)`, `REL-FIX-097 AC6` (óbito) |
+| M11 | 8 | `REL-FIX-046 AC2` (dois), `REL-FIX-046 AC3`, `REL-FIX-063 AC2`, `AC3`, `AC4`, `REL-FIX-035 AC2`, `REL-FIX-097 AC1` |
+| M12 | 1 | `REL-FIX-035 AC4 (c)` |
+| M13 | 4 | `REL-FIX-046 AC6`, `REL-FIX-035 AC4 (c)`, `REL-FIX-066 AC4 (k)`, `REL-FIX-097 AC1` |
+| M14 | 2 | `REL-FIX-046 AC6`, `REL-FIX-035 AC4 (g)` |
+| M15 | 2 | `REL-FIX-046 AC6`, `REL-FIX-066 AC4 (k)` |
+| M16 | 10 | testes da rota do óbito, entre eles o da cota e o novo de autorização indisponível |
+| M17 | 4 | três testes de 401/403 da rota e o novo de autorização indisponível |
+| M18 | 1 | o teste da cota da rota (`contador indisponível → 503; nada lido nem escrito`) |
+| M19 | 1 | `REL-FIX-097 AC6` (inativar) |
+| M20 | 1 | `REL-FIX-097 AC7` |
+| R1, R2 | 1 cada | só `REL-FIX-046 AC6` (por desenho) |
+| `setDeleteModal(false)` no óbito (sobrevivente conhecido) | 0 | nenhum; confere com a pendência 2 |
+
+Os 24 mutantes (M1 a M20 com as variantes b e c) morreram; o resultado é igual à tabela do `@po`, mutante a mutante.
+
+### Divergências
+
+Nenhuma: o diff aplicou sem ajuste, o total é 2685, o vermelho e os mutantes conferem com a story.
+
+### Não conferido
+
+- Comportamento em navegador (D5): modal liberado, campos preservados e texto na tela seguem sendo leitura do código.
+- CI do GitHub (não há push nesta etapa).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Rascunho (Draft) da story, com a sonda do 503 de autorização e o protótipo da linha nova medidos em cópia | `@sm` (River) |
 | 2026-12-15 | 0.2 | Validada pelo `@po`: GO 9/10, Draft → Ready. D1 a D7 decididas; AC1, AC5, AC6, AC10, AC11 e AC12 ajustados; tabela de mutantes trocada pela medida (M1 a M20, R1 e R2); textos exatos, regra de parada do gate, pendências e texto para o plano (B-116, B-146, B-147). N = 5, total esperado 2685 | `@po` (Pax) |
+| 2026-12-15 | 0.3 | Implementada pelo `@dev`: diff da seção "Textos exatos" aplicado por `git apply` (testes primeiro, vermelho 3/2685 medido, depois a linha `:117`); 2685/2685, piso OK; lint, typecheck e check:migrations verdes; M1 a M20, R1 e R2 refeitos, iguais à tabela. Ready → InProgress → InReview | `@dev` (Dex) |

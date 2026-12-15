@@ -114,7 +114,7 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
         ))
 
         if (!result.ok || !result.id) {
-          if (isMutationOutcomeAmbiguous(result) || result.code === 'STATE_CONFLICT') {
+          if ((isMutationOutcomeAmbiguous(result) && !isMutationRefusedBeforeWrite(result)) || result.code === 'STATE_CONFLICT') {
             releaseMutation = false
             setRequiresVerification(true)
             router.refresh()

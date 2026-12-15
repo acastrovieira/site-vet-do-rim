@@ -9,7 +9,8 @@
 // REL-FIX-066 (B-89): AC4 (i), (j) e (k) prendem por AST, só em
 // `handleRegistrarObito`, o `toast` do ramo de erro (TEST-RF35-01), o terceiro
 // argumento de `requestJsonMutation` (TEST-RF35-02) e a condição e o corpo do
-// `if` de verificação (TEST-RF35-03; edição prevista se a B-116 for aprovada).
+// `if` de verificação (TEST-RF35-03; editado pela REL-FIX-097, B-116, por
+// decisão do dono de 2026-12-15).
 //
 // Literais escritos à mão, nunca importados do código de produção. Caracteres
 // invisíveis e de controle só por escape \uXXXX. Dados sintéticos.
@@ -41,6 +42,7 @@ import ts from 'typescript'
 import {
   getMutationErrorCopy,
   isMutationOutcomeAmbiguous,
+  isMutationRefusedBeforeWrite,
   requestJsonMutation,
   type ClientMutationResult,
 } from '../../src/lib/client-mutation.ts'
@@ -70,8 +72,13 @@ const SESSAO = { title: 'Sessão expirada', message: 'Entre novamente e repita o
 const PENDENTE = { title: 'Confirmação pendente', message: 'Não foi possível confirmar se o cadastro foi concluído. Confira a lista de pacientes antes de iniciar outra tentativa.' }
 // REL-FIX-063 (B-101): `RATE_LIMIT_UNAVAILABLE` passou a ser recusa antes de
 // gravar e tem texto próprio em `getMutationErrorCopy` (D3 do `@po`). Só o texto
-// muda aqui; a condição de trava do óbito continua a mesma (AC4 (c)).
+// mudou ali; a condição de trava do óbito mudou depois, na REL-FIX-097 (B-116):
+// o óbito não trava nesse código nem em `AUTHORIZATION_UNAVAILABLE` (AC4 (k)).
 const COTA_INDISPONIVEL = { title: 'Verificação do limite indisponível', message: 'O sistema não conseguiu verificar o limite de operações agora. Tente novamente em instantes.' }
+// REL-FIX-097 (B-116): reserva de `AUTHORIZATION_UNAVAILABLE` em
+// `getMutationErrorCopy`, escrita à mão; no óbito só aparece se o `error` vier
+// vazio (a rota do óbito manda texto, AC8).
+const AUTORIZACAO_INDISPONIVEL = { title: 'Autorização temporariamente indisponível', message: 'Nada foi salvo nesta tentativa: sua permissão não pôde ser confirmada agora. Os dados preenchidos continuam na tela. Aguarde um pouco e tente de novo.' }
 
 const PONTAS = '  texto com espaços nas pontas  '
 
@@ -183,6 +190,7 @@ const RECUSA_POR_CODIGO: ReadonlyArray<readonly [number, string | typeof SEM_COD
   [401, 'UNAUTHENTICATED', SESSAO],
   [500, 'DATABASE', PENDENTE],
   [503, 'RATE_LIMIT_UNAVAILABLE', COTA_INDISPONIVEL],
+  [503, 'AUTHORIZATION_UNAVAILABLE', AUTORIZACAO_INDISPONIVEL],
 ]
 
 test('REL-FIX-035 AC2: recusa comum do óbito com error vazio ou em branco usa os avisos gerais por código', async () => {
@@ -201,6 +209,10 @@ const RECUSA_COM_TEXTO: ReadonlyArray<readonly [number, string, string, string]>
   [500, 'INTERNAL', 'Erro interno inesperado', 'Erro interno inesperado'],
   // L-B73-1.
   [404, 'NOT_FOUND', '\u200B', '\u200B'],
+  // REL-FIX-097 (B-116): os 503 de cota e de autorização com o texto que a rota
+  // do óbito manda (AC8); o modal mostra esse texto e não trava.
+  [503, 'RATE_LIMIT_UNAVAILABLE', 'Não foi possível validar o limite da operação.', 'Não foi possível validar o limite da operação.'],
+  [503, 'AUTHORIZATION_UNAVAILABLE', 'Não foi possível validar a autorização', 'Não foi possível validar a autorização'],
 ]
 
 test('REL-FIX-035 AC2: recusa comum do óbito com texto utilizável mostra o texto como veio', async () => {
@@ -224,7 +236,7 @@ test('REL-FIX-035 AC3: ok, id, code, status e a decisão de verificação iguais
     for (const error of SEM_TEXTO) entradas.push(await cru(status, code, error))
   }
   for (const [status, code, error] of RECUSA_COM_TEXTO) entradas.push(await cru(status, code, error))
-  assert.strictEqual(entradas.length, 2 * 20 + 7 * 5 + 5)
+  assert.strictEqual(entradas.length, 2 * 20 + 8 * 5 + 7)
   for (const r of entradas) {
     const limpo = withUsableServerError(r)
     const label = `${r.status} ${r.code} ${show(r.error)}`
@@ -233,10 +245,12 @@ test('REL-FIX-035 AC3: ok, id, code, status e a decisão de verificação iguais
     assert.strictEqual(limpo.id, r.id, label)
     assert.strictEqual(limpo.code, r.code, label)
     assert.strictEqual(limpo.status, r.status, label)
-    // Decisão de `setRequiresVerification(true)` e `router.refresh()` no fonte.
+    // Decisão de `setRequiresVerification(true)` e `router.refresh()` no fonte
+    // (forma da REL-FIX-097, decisão do dono de 2026-12-15).
+    assert.strictEqual(isMutationRefusedBeforeWrite(limpo), isMutationRefusedBeforeWrite(r), label)
     assert.strictEqual(
-      isMutationOutcomeAmbiguous(limpo) || limpo.code === 'STATE_CONFLICT',
-      isMutationOutcomeAmbiguous(r) || r.code === 'STATE_CONFLICT',
+      (isMutationOutcomeAmbiguous(limpo) && !isMutationRefusedBeforeWrite(limpo)) || limpo.code === 'STATE_CONFLICT',
+      (isMutationOutcomeAmbiguous(r) && !isMutationRefusedBeforeWrite(r)) || r.code === 'STATE_CONFLICT',
       label,
     )
   }
@@ -307,7 +321,9 @@ function obitoEmbrulhaOResultado(): boolean {
 /** Texto sem espaços em branco e sem vírgula final antes de `}`. */
 const plano = (s: string) => s.replace(/\s+/g, '').replace(/,}/g, '}')
 
-const FUNCOES_DO_RESULTADO = ['isMutationOutcomeAmbiguous', 'getMutationErrorCopy']
+// REL-FIX-097 (B-116): isMutationRefusedBeforeWrite entrou na lista por decisão
+// do dono de 2026-12-15 (o óbito deixa de travar nos 503 de cota e de autorização).
+const FUNCOES_DO_RESULTADO = ['isMutationOutcomeAmbiguous', 'isMutationRefusedBeforeWrite', 'getMutationErrorCopy']
 const CAMPOS_DO_RESULTADO = new Set(['ok', 'id', 'code', 'error'])
 
 test('REL-FIX-035 AC4 (a) e (b): uma chamada de requestJsonMutation no óbito, dentro de withUsableServerError(await ...)', () => {
@@ -334,7 +350,7 @@ test('REL-FIX-035 AC4 (a) e (b): uma chamada de requestJsonMutation no óbito, d
   )
 })
 
-test('REL-FIX-035 AC4 (c): todo uso de result no óbito está na lista fechada', () => {
+test('REL-FIX-035 AC4 (c) (editado pela REL-FIX-097, decisão do dono de 2026-12-15): todo uso de result no óbito está na lista fechada', () => {
   const obito = funcao('handleRegistrarObito')
   const decl = descendants(obito).find(
     (n): n is ts.VariableDeclaration => ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === 'result',
@@ -399,7 +415,8 @@ test('REL-FIX-035 AC4 (f): client-mutation e server-error-text importados uma ve
 })
 
 test('REL-FIX-035 AC4 (g): nenhuma declaração no arquivo usa os nomes das funções de mutação (sombra)', () => {
-  const nomes = new Set(['withUsableServerError', 'requestJsonMutation', 'isMutationOutcomeAmbiguous', 'getMutationErrorCopy'])
+  // REL-FIX-097 (B-116): isMutationRefusedBeforeWrite entrou junto com o AC4 (c).
+  const nomes = new Set(['withUsableServerError', 'requestJsonMutation', 'isMutationOutcomeAmbiguous', 'isMutationRefusedBeforeWrite', 'getMutationErrorCopy'])
   const sombras = todos.filter((n) => (
     ts.isVariableDeclaration(n) || ts.isBindingElement(n) || ts.isParameter(n)
       || ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n)
@@ -537,32 +554,164 @@ test("REL-FIX-066 AC4 (j): o terceiro argumento de requestJsonMutation no óbito
   )
 })
 
-test('REL-FIX-066 AC4 (k): o if de verificação do óbito tem a condição e o corpo de hoje (edição prevista pela B-116)', () => {
+// REL-FIX-097 (B-116): editado por decisão do dono de 2026-12-15. Antes este
+// teste exigia a condição sem isMutationRefusedBeforeWrite e aceitava instruções
+// extras no bloco; agora exige a condição nova e só as três instruções, nesta
+// ordem (TEST-RF66-02).
+test('REL-FIX-066 AC4 (k) (editado pela REL-FIX-097, decisão do dono de 2026-12-15): o if de verificação do óbito trava fora da recusa antes de gravar e o bloco tem só as três instruções', () => {
   const obito = funcao('handleRegistrarObito')
-  const b116 = ' Se a B-116 for aprovada pelo dono, este teste entra na lista de edição junto com o REL-FIX-046 AC6 e o REL-FIX-035 AC4 (c).'
+  const rf097 = ' Editado pela REL-FIX-097 (B-116), decisão do dono de 2026-12-15: o óbito não trava nos 503 de cota e de autorização.'
   const ifs = descendants(obito).filter((n): n is ts.IfStatement => ts.isIfStatement(n))
   const verificacao = ifs.filter(
-    (n) => plano(n.expression.getText()) === "isMutationOutcomeAmbiguous(result)||result.code==='STATE_CONFLICT'",
+    (n) => plano(n.expression.getText()) === "(isMutationOutcomeAmbiguous(result)&&!isMutationRefusedBeforeWrite(result))||result.code==='STATE_CONFLICT'",
   )
   assert.strictEqual(
     verificacao.length,
     1,
-    `exatamente um if (isMutationOutcomeAmbiguous(result) || result.code === 'STATE_CONFLICT') no óbito.${b116}`,
+    `exatamente um if ((isMutationOutcomeAmbiguous(result) && !isMutationRefusedBeforeWrite(result)) || result.code === 'STATE_CONFLICT') no óbito.${rf097}`,
   )
-  const usaAmbiguo = (n: ts.IfStatement) => [n.expression, ...descendants(n.expression)].some((x) => ts.isIdentifier(x)
-    && x.text === 'isMutationOutcomeAmbiguous')
-  assert.deepStrictEqual(ifs.filter(usaAmbiguo), verificacao, `nenhum outro if do óbito usa isMutationOutcomeAmbiguous.${b116}`)
+  const usaPredicado = (n: ts.IfStatement) => [n.expression, ...descendants(n.expression)].some((x) => ts.isIdentifier(x)
+    && (x.text === 'isMutationOutcomeAmbiguous' || x.text === 'isMutationRefusedBeforeWrite'))
+  // Compara o texto das condições, não os nós (o diff de nós da AST estoura a memória).
+  assert.deepStrictEqual(
+    ifs.filter(usaPredicado).map((n) => n.expression.getText()),
+    verificacao.map((n) => n.expression.getText()),
+    `nenhum outro if do óbito usa isMutationOutcomeAmbiguous nem isMutationRefusedBeforeWrite.${rf097}`,
+  )
 
   const bloco = verificacao[0].thenStatement
-  assert.ok(ts.isBlock(bloco), `o if de verificação tem bloco.${b116}`)
+  assert.ok(ts.isBlock(bloco), `o if de verificação tem bloco.${rf097}`)
   const instrucoes = bloco.statements.map((s) => plano(s.getText()).replace(/;$/, ''))
-  for (const esperada of ['releaseMutation=false', 'setRequiresVerification(true)', 'router.refresh()']) {
-    assert.strictEqual(
-      instrucoes.filter((i) => i === esperada).length,
-      1,
-      `${esperada} exatamente uma vez no bloco do if de verificação.${b116}`,
-    )
+  assert.deepStrictEqual(
+    instrucoes,
+    ['releaseMutation=false', 'setRequiresVerification(true)', 'router.refresh()'],
+    `o bloco do if de verificação tem só releaseMutation = false, setRequiresVerification(true) e router.refresh(), nesta ordem.${rf097}`,
+  )
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-097 (B-116): o óbito não trava nos 503 de cota e de autorização
+// (decisão do dono de 2026-12-15); os demais ambíguos e o STATE_CONFLICT travam.
+// ---------------------------------------------------------------------------
+
+/**
+ * Cópia, escrita à mão, da condição do `if` de verificação de
+ * `handleRegistrarObito`. O AC1 da REL-FIX-097 compara o corpo desta função
+ * (via `toString`, sem espaços) com a condição no fonte.
+ */
+const trava = (result: ClientMutationResult) => (isMutationOutcomeAmbiguous(result) && !isMutationRefusedBeforeWrite(result)) || result.code === 'STATE_CONFLICT'
+
+const TRAVA_CASOS: ReadonlyArray<readonly [string, () => Promise<ClientMutationResult>, boolean]> = [
+  // Não trava: recusa antes de gravar (AC8 da REL-FIX-097 e teste da cota).
+  ['503 RATE_LIMIT_UNAVAILABLE com texto', () => cru(503, 'RATE_LIMIT_UNAVAILABLE', 'Não foi possível validar o limite da operação.'), false],
+  ['503 RATE_LIMIT_UNAVAILABLE com error vazio', () => cru(503, 'RATE_LIMIT_UNAVAILABLE', ''), false],
+  ['503 RATE_LIMIT_UNAVAILABLE sem error', () => cru(503, 'RATE_LIMIT_UNAVAILABLE', AUSENTE), false],
+  ['503 AUTHORIZATION_UNAVAILABLE com texto', () => cru(503, 'AUTHORIZATION_UNAVAILABLE', 'Não foi possível validar a autorização'), false],
+  ['503 AUTHORIZATION_UNAVAILABLE com error vazio', () => cru(503, 'AUTHORIZATION_UNAVAILABLE', ''), false],
+  ['503 AUTHORIZATION_UNAVAILABLE sem error', () => cru(503, 'AUTHORIZATION_UNAVAILABLE', AUSENTE), false],
+  // Trava: conflito e os demais ambíguos.
+  ['409 STATE_CONFLICT', () => cru(409, 'STATE_CONFLICT', AUSENTE), true],
+  ['503 STATE_CONFLICT', () => cru(503, 'STATE_CONFLICT', AUSENTE), true],
+  ['500 DATABASE', () => cru(500, 'DATABASE', AUSENTE), true],
+  ['500 INTERNAL', () => cru(500, 'INTERNAL', 'Erro interno inesperado'), true],
+  ['503 código desconhecido', () => cru(503, 'OUTRO_CODIGO', AUSENTE), true],
+  ['503 código em minúsculas', () => cru(503, 'rate_limit_unavailable', AUSENTE), true],
+  ['503 sem code', () => cru(503, SEM_CODE, AUSENTE), true],
+  ['503 corpo não JSON', () => requestJsonMutation('/api/pets/sintetico/obito', {}, {
+    method: 'POST',
+    fetcher: (async () => new Response('<html>indisponível</html>', { status: 503 })) as typeof fetch,
+  }), true],
+  ['TIMEOUT', () => requestJsonMutation('/api/pets/sintetico/obito', {}, {
+    method: 'POST',
+    fetcher: (async () => {
+      const error = new Error('abortado')
+      error.name = 'AbortError'
+      throw error
+    }) as typeof fetch,
+  }), true],
+  ['NETWORK', () => requestJsonMutation('/api/pets/sintetico/obito', {}, {
+    method: 'POST',
+    fetcher: (async () => { throw new TypeError('falha de rede') }) as typeof fetch,
+  }), true],
+  // Não trava, como antes: recusa comum.
+  ['400 VALIDATION', () => cru(400, 'VALIDATION', AUSENTE), false],
+  ['401 UNAUTHENTICATED', () => cru(401, 'UNAUTHENTICATED', AUSENTE), false],
+  ['403 FORBIDDEN', () => cru(403, 'FORBIDDEN', AUSENTE), false],
+  ['404 NOT_FOUND', () => cru(404, 'NOT_FOUND', AUSENTE), false],
+]
+
+test('REL-FIX-097 AC1: o óbito não trava nos 503 de cota e de autorização e trava nos demais ambíguos e no STATE_CONFLICT', async () => {
+  for (const [rotulo, resultado, esperado] of TRAVA_CASOS) {
+    const r = await resultado()
+    assert.strictEqual(r.ok, false, rotulo)
+    assert.strictEqual(trava(obitoEmbrulhaOResultado() ? withUsableServerError(r) : r), esperado, rotulo)
   }
+
+  // A cópia é a condição do fonte (a forma exata é do REL-FIX-066 AC4 (k)).
+  const texto = trava.toString()
+  const seta = texto.indexOf('=>')
+  assert.ok(seta > 0, 'a cópia é uma função de seta')
+  const copiada = plano(texto.slice(seta + 2))
+  assert.ok(copiada.startsWith('(isMutationOutcomeAmbiguous(result)&&'), 'cópia lida por inteiro')
+  const iguais = descendants(funcao('handleRegistrarObito')).filter(
+    (n): n is ts.IfStatement => ts.isIfStatement(n) && plano(n.expression.getText()) === copiada,
+  )
+  assert.strictEqual(iguais.length, 1, 'exatamente um if do óbito com a condição da cópia')
+})
+
+/**
+ * Em `handler`, `setter(false)` aparece uma vez, como instrução do mesmo bloco
+ * do `if (!result.ok || !result.id)`, depois dele e do toast de sucesso: o
+ * modal só fecha no sucesso.
+ */
+function fechaSoNoSucesso(handler: string, setter: string) {
+  const corpo = funcao(handler)
+  const fechar = chamadas(corpo, setter)
+  assert.strictEqual(fechar.length, 1, `${setter} exatamente uma vez em ${handler}`)
+  assert.deepStrictEqual(fechar[0].arguments.map((a) => a.getText()), ['false'], `${setter}(false) em ${handler}`)
+  const ramos = descendants(corpo).filter(
+    (n): n is ts.IfStatement => ts.isIfStatement(n) && plano(n.expression.getText()) === '!result.ok||!result.id',
+  )
+  assert.strictEqual(ramos.length, 1, `um if (!result.ok || !result.id) em ${handler}`)
+  const sucesso = chamadas(corpo, 'toast').filter((c) => tipoDoToast(c) === 'success')
+  assert.strictEqual(sucesso.length, 1, `um toast de sucesso em ${handler}`)
+  const bloco = ramos[0].parent
+  const instrucao = fechar[0].parent
+  const instrucaoSucesso = sucesso[0].parent
+  assert.ok(ts.isBlock(bloco), `o if de erro está num bloco em ${handler}`)
+  assert.ok(
+    ts.isExpressionStatement(instrucao) && instrucao.parent === bloco
+      && ts.isExpressionStatement(instrucaoSucesso) && instrucaoSucesso.parent === bloco,
+    `${setter}(false) e o toast de sucesso são instruções do mesmo bloco do if de erro, fora dele, em ${handler}`,
+  )
+  const pos = (s: ts.Statement) => bloco.statements.indexOf(s)
+  assert.ok(pos(ramos[0]) < pos(instrucaoSucesso) && pos(instrucaoSucesso) < pos(instrucao), `${setter}(false) vem depois do if de erro e do toast de sucesso em ${handler}`)
+}
+
+test('REL-FIX-097 AC6: no óbito o modal só fecha no sucesso, os campos não são trocados, uma verificação e dois router.refresh()', () => {
+  // (a) o modal só fecha no sucesso.
+  fechaSoNoSucesso('handleRegistrarObito', 'setDeathModal')
+  const obito = funcao('handleRegistrarObito')
+  // (b) nenhum setter de campo do modal no handler.
+  for (const campo of ['setDeathDate', 'setDeathPreset', 'setDeathReason', 'setDeathNotes', 'setDeathConfirm']) {
+    const usos = descendants(obito).filter((n) => ts.isIdentifier(n) && n.text === campo)
+    assert.deepStrictEqual(usos.map((n) => n.parent.getText()), [], `(b) ${campo} no handler do óbito`)
+  }
+  // (c) setRequiresVerification uma vez (o AC4 (k) prende que é a do if de
+  // verificação); router.refresh() duas vezes (esse if e o sucesso).
+  const verificacao = chamadas(obito, 'setRequiresVerification')
+  assert.strictEqual(verificacao.length, 1, '(c) setRequiresVerification exatamente uma vez no óbito')
+  const refresh = descendants(obito).filter((n) => ts.isCallExpression(n) && plano(n.expression.getText()) === 'router.refresh')
+  assert.strictEqual(refresh.length, 2, '(c) router.refresh() exatamente duas vezes no óbito')
+})
+
+test('REL-FIX-097 AC6: no inativar o modal só fecha no sucesso (TEST-RF63-02)', () => {
+  fechaSoNoSucesso('handleExcluirPet', 'setDeleteModal')
+})
+
+test('REL-FIX-097 AC7: o óbito tem exatamente dois toast, um de erro e um de sucesso (TEST-RF66-04)', () => {
+  const toasts = chamadas(funcao('handleRegistrarObito'), 'toast')
+  assert.deepStrictEqual(toasts.map(tipoDoToast).sort(), ['error', 'success'])
 })
 
 // ---------------------------------------------------------------------------

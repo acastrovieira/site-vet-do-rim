@@ -1,6 +1,6 @@
 # REL-FIX-124 — Guardrail dos componentes depois da `REL-FIX-101` e da `REL-FIX-120`: texto cru do escape no carregador, pacote por caminho de `node_modules`, custo do `String.raw` e embrulho acima do array (B-161 e B-189; só teste)
 
-**Status:** Ready (2026-12-15; GO 9/10 do `@po`)
+**Status:** InReview (2026-12-15; GO 9/10 do `@po`; implementada pelo `@dev` sobre `1617445`, ver "Dev Agent Record")
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-161** de `docs/plano-conclusao-2026-12.md:211` (linha que começa com `| B-161 |`), aberta pelo gate do `@qa` da `REL-FIX-101` (B-139), achados low `TEST-RF101-01`, `TEST-RF101-02` e `OBS-RF101-01` (`docs/qa/gates/REL-FIX-101-guardrail-dos-componentes-amostras-do-pacote-proibido-no-carregador-custo-do-caminho-local-e-contagem-do-l11-so-teste.yml`, seção `issues`; story `docs/stories/REL-FIX-101.guardrail-dos-componentes-amostras-do-pacote-proibido-no-carregador-custo-do-caminho-local-e-contagem-do-l11-so-teste.md`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano; palpite, não medido; os candidatos medidos vão de `+2 −2` a `+22 −5` linhas no arquivo de teste, ver "Protótipos medidos").
@@ -562,7 +562,7 @@ Linhas novas (só a partir da **B-195**; entram **somente** nas condições escr
 ## Tarefas
 
 - [x] `@po` valida a story e decide D1 a D6 (saída por ponto, juntar ou não a B-189, âncora), fixa o texto exato, os mutantes e a regra de parada (como na `REL-FIX-120`).
-- [ ] `@dev` aplica o texto fixado (as amostras primeiro: mede os mutantes vivos na base e mortos com elas), roda `lint`, `typecheck`, `test` e `check:migrations` da raiz, varre invisíveis e atualiza a File List.
+- [x] `@dev` aplica o texto fixado (as amostras primeiro: mede os mutantes vivos na base e mortos com elas), roda `lint`, `typecheck`, `test` e `check:migrations` da raiz, varre invisíveis e atualiza a File List.
 - [ ] `@qa` reproduz as frases F1 a F5 por execução e os mutantes da lista fechada.
 - [ ] Orquestrador refaz o `numstat` depois do rebase, se B-155, B-156, B-181 ou B-189 entrarem primeiro, e põe as linhas novas do plano no mesmo PR (se D6 as pedir).
 
@@ -603,9 +603,9 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 ## File List
 
-Prevista (o `@dev` confirma depois de `git diff --name-only`):
+Confirmada pelo `@dev` (`git diff --name-only 1617445` depois dos commits; só estes dois arquivos):
 
-- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (o patch fixado na seção "Decisão do `@po`", `25 6`; antes, a previsão do `@sm`, conforme D1 a D5: amostras no `RF88_ARGS`, casos no `REL-FIX-041 AC4`, amostras no `REL-FIX-088 AC3` e no `REL-FIX-089 AC1`, trechos no L11, termos em `L11_TERMS`, e, se D2 = (a), `isForbiddenBoundaryModule`; nenhum teste novo)
+- `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (o patch fixado na seção "Decisão do `@po`", aplicado com `git apply`, numstat `25 6`; nenhum teste novo)
 - `docs/stories/REL-FIX-124.guardrail-dos-componentes-texto-cru-do-escape-no-carregador-pacote-por-caminho-de-node-modules-e-custo-do-string-raw-fechar-ou-declarar-so-teste.md` (esta story)
 
 ## Decisões autônomas do `@sm`
@@ -628,9 +628,50 @@ Prevista (o `@dev` confirma depois de `git diff --name-only`):
 | 5. Testabilidade | PASS | ACs com número, mutante e comando; a lista candidata de mutantes medida |
 | 6. CodeRabbit | N/A | só roda no WSL do dono |
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-15, modo YOLO, 1 iteração. **Árvore:** worktree `wt-b161`, branch `local/b161`, cabeça antes da implementação `0286813` (rebaseada sobre o `main` `1617445`; o arquivo de teste em `1617445` é idêntico ao de `bfd0709`, SHA-256 `ef4543c907e7efeebef294b329588f5ac353855b8dfefae7b5e0c39834074cd4`, 1971 linhas). Node v22.23.5. Pastas temporárias por `mktemp -d` em `/tmp/claude-0/s/944647417887/scratchpad/`: `dev-b161.H1XfQQ` (patch extraído e logs do gate), `dev-b161-tools.Vnp26j` (scripts próprios), `dev-b161-mut.W5dJ7k` (cópias `git archive` e resultados dos mutantes).
+
+### Patch (AC10)
+
+- Bloco `diff` da seção "Patch exato" extraído da story: `cmp` igual à cópia `po-b161.gc1Coq/REL-FIX-124.diff`; SHA-256 dos dois `eb61a99faf48ad5a2d56a5b3ffea2ecf7f5ebad34f2a58ba223c0c6c48910a8a` (o fixado).
+- `git apply --check` limpo e `git apply` na raiz. Arquivo final: SHA-256 `e187d99a0e868c48364326b513ead2bffe6b32e1bc5caf5df640817402b0fad4`, 1990 linhas; `git diff --numstat`: `25 6`. Os números fixados pelo `@po` valem sem ajuste depois do rebase.
+- AC1: `grep -c '^test('` 42 antes e depois; os 42 nomes iguais e na mesma ordem (`diff` vazio); 0 linhas adicionadas com `.skip(`, `.todo(` ou `.only(`.
+- AC2: `git diff --name-only 1617445` em `web/src`, `web/package.json` e nos dois `package-lock.json`: 0 arquivos.
+
+### Mutantes (AC5 a AC9 e AC11)
+
+Script próprio (`dev-b161-tools.Vnp26j/build_specs.py` junta as trocas, copiadas literalmente de `po-b161.gc1Coq/tools/mut-new.json`, `sm-b161.0yjp6Z/tools/mut-reg.json`, `po-b141-tools/mut.py`, `po-b173/tools/mut.py` e `po-b148/tools/mut.py`, com o mesmo escopo de casamento de cada uma; `run_shard.py` aplica uma troca por vez, roda o arquivo mais `guardrails-sem-import` com `node --experimental-strip-types --test`, restaura e confere o SHA-256; `compare.py` compara com a tabela do `@po`). Duas cópias da base (`git archive 0286813`) e duas da cabeça (a mesma mais `git apply` do patch), 4 processos em paralelo, limite de 300 s por execução e 3000 s por lote. 75 mutantes mais a execução sem mutante, nas duas árvores:
+
+- Sem mutante: 0/45 falhas na base e na cabeça (45/45).
+- Desta story: R1 e R7 1/45 na base e na cabeça; R2, R3, R4, R5, R6, R8, T-raw e E1 a E4 0/45 na base e 1/45 na cabeça; N8 0/45 na base e 1/45 na cabeça; N1 a N6, N9 a N12, L-pasta, L-marcado e L-B196 não se aplicam na base e dão 1/45 na cabeça. Quem mata na cabeça, igual à tabela: R e T-raw `REL-FIX-088 AC1`; E `REL-FIX-089 AC1`; N1 a N8 `REL-FIX-041 AC4`; N9 a N12 `REL-FIX-088 AC3`; L `REL-FIX-088 AC4`.
+- Das stories anteriores: os 15 de `mut-reg.json` (`REL-FIX-101` e `MA1` a `MA4`), M2a, M2b, M2c, M3b, M4a, M4b, MB1 a MB7, Q9, Q10, Q10b, Q12, Q13, Q14, Q16, Q17, Q18, MA1 a MA4 (pelo script da 120) e MA5, MA6: 1/45 na base e na cabeça; Q11 3/45 e 3/45; Q15 2/45 e 2/45; Q1 e Mi 0/45 e 0/45; M3a não se aplica nas duas.
+- `compare.py`: **0 divergências** da tabela do `@po`; **nenhum mutante que morre na base vive na cabeça**. SHA-256 restaurado nas quatro cópias (`ef4543c9…` na base, `e187d99a…` na cabeça).
+
+### Gate local (AC3)
+
+Da raiz do worktree, com `web/node_modules` por link temporário (removido antes do commit): `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, **2808 tests, 2808 pass, 0 fail**, 0 skipped, 0 todo, "Piso de cobertura: OK."; `npm run check:migrations` exit 0 ("Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)"). Suíte = base do `main` `1617445` (2808, número do orquestrador) + 0.
+
+### Higiene (AC4)
+
+Varredura com Python (Cf, Zs fora de U+0020, CR) no arquivo de teste e nesta story: 0 ocorrências nos dois.
+
+### Não conferido do `@dev`
+
+- A suíte da base `1617445` (2808) não foi rodada por mim: o número é do orquestrador; a cabeça deu 2808.
+- As frases T1 a T7 e as sondas de `errorUseProblems` (`tools/cases.json`), o plantio (`tsc`, `eslint`, varredura real) e a cópia `pre088` não foram refeitos: o patch é byte a byte o medido pelo `@po` (SHA-256 conferido); ficam com o `@qa`.
+- CI e o Node 22.18.0 do CI; CodeRabbit (só no WSL do dono); `check:predeploy`, navegador e E2E.
+- As linhas B-161, B-189 e B-196 do plano: não editadas (fora do papel do `@dev`; ficam com o orquestrador no PR).
+
+### Decisões autônomas do `@dev`
+
+[AUTO-DECISION] Um script próprio para todos os mutantes, em vez dos cinco scripts de origem? → sim (razão: o pedido manda "script seu"; as trocas foram copiadas literalmente e o resultado bate com a tabela do `@po` em todos os 76 ids, o que confere a cópia).
+[AUTO-DECISION] Dois commits (teste e story)? → sim (razão: o padrão do repositório separa `test(...)` de `docs(story)`).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Rascunho (Draft) da `REL-FIX-124`, item B-161 do plano, sobre `bfd0709`: medidas da linha refeitas em `bfd0709` e `ffd5eec` (nenhum mutante morreu, nenhum número da linha mudou; achados novos: R2 e R5 vivos, `typecheck` não barra o condicional por `node_modules`); decisões D1 a D6 para o `@po` com custo medido por opção (de `+2 −2` a `+22 −5`; suíte 2786, base + 0; 15 mutantes de stories anteriores seguem mortos); B-189 medida para juntar (D4); linha B-161 proposta e linhas condicionais B-195 e B-196 | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validação do `@po`: GO 9/10, Ready. D1 quatro amostras, D2 reprovar com âncora, D3 declarar com `a42`, D4 juntar a B-189, D6 B-196 com o resíduo declarado no L11 e amostra limpa `l11`; patch exato (`25 6`, arquivo `e187d99a…`, 1990 linhas, 42 testes), 27 mutantes desta story e 44 das anteriores medidos na base e na cabeça, gate local verde (2786/2786, base + 0), regra de parada e textos do plano (B-161, B-189, B-196) | Pax (`@po`) |
+| 2026-12-15 | 0.3 | Implementação sobre `1617445`: patch fixado aplicado sem ajuste (patch `eb61a99f…`, numstat `25 6`, arquivo `e187d99a…`, 1990 linhas, 42 testes); 75 mutantes na base e na cabeça com 0 divergências da tabela do `@po` e nenhum que morre na base vivo na cabeça; gate local verde (2808/2808, base + 0, "Piso de cobertura: OK.", `check:migrations` PASS); 0 invisíveis; Status InReview | Dex (`@dev`) |

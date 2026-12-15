@@ -179,12 +179,12 @@ Linhas novas reservadas:
 
 ## Tarefas
 
-- [ ] T1 (AC1 a AC5): migration nova com o corpo sem faixa e sem status (`@data-engineer`).
-- [ ] T2 (AC2 a AC6): pgTAP novo `supabase/tests/populate_exam_result_items_so_numeros_test.sql`, casos (a) a (g).
-- [ ] T3 (AC7): entrada no `supabase/migration-integrity.json` e `npm run check:migrations`.
-- [ ] T4 (AC8): conferir que `database.generated.ts` não muda (CI "Database Types").
-- [ ] T5 (AC10): runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md` (só escrever).
-- [ ] T6 (AC9, AC12): gate local e CI do PR; T-06 e demais guardrails sem edição.
+- [x] T1 (AC1 a AC5): migration nova com o corpo sem faixa e sem status (`@data-engineer`).
+- [x] T2 (AC2 a AC6): pgTAP novo `supabase/tests/populate_exam_result_items_so_numeros_test.sql`, casos (a) a (g).
+- [x] T3 (AC7): entrada no `supabase/migration-integrity.json` e `npm run check:migrations`.
+- [ ] T4 (AC8): conferir que `database.generated.ts` não muda (CI "Database Types"). Parcial: arquivo sem diff nesta branch; o job do CI só roda no PR.
+- [x] T5 (AC10): runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md` (só escrever).
+- [ ] T6 (AC9, AC12): gate local e CI do PR; T-06 e demais guardrails sem edição. Parcial: gate local verde (ver "Registro do `@data-engineer`"); CI do PR pendente.
 - [ ] T7: levar as Perguntas 1 a 6 ao dono pelo orquestrador; registrar respostas na story.
 
 ## Invariantes respeitados
@@ -212,9 +212,13 @@ Migrations append-only (nenhuma existente editada, hook e manifesto). Tenancy: a
 
 ## File List
 
-- `docs/stories/REL-FIX-107.populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.md` (esta story; única alteração desta etapa)
+- `docs/stories/REL-FIX-107.populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.md` (esta story; `@sm`, `@po` e checkboxes, File List, registro e Change Log do `@data-engineer`)
+- `supabase/migrations/20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql` (nova; `@data-engineer`)
+- `supabase/migration-integrity.json` (entrada nova da migration; nenhuma entrada existente mudou)
+- `supabase/tests/populate_exam_result_items_so_numeros_test.sql` (novo pgTAP, 29 asserções, casos a a g)
+- `docs/runbooks/rel-fix-107-aplicacao-producao.md` (novo runbook, só escrito, não executado)
 
-Previstos para a implementação (**não criados agora**): `supabase/migrations/20261216120000_rel_fix_107_populate_exam_result_items_so_numeros.sql`, `supabase/migration-integrity.json`, `supabase/tests/populate_exam_result_items_so_numeros_test.sql`, `docs/runbooks/rel-fix-107-aplicacao-producao.md`, QA gate em `docs/qa/gates/`.
+Previsto para o `@qa`: gate em `docs/qa/gates/`.
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -309,9 +313,40 @@ Resultado: **READY para o `@po`** com D1 a D6 e dependente das respostas do dono
 - Stories com migration em andamento fora deste clone (só branches locais e `origin` daqui foram vistas).
 - CodeRabbit (só no WSL do dono).
 
+## Registro do `@data-engineer` (Dara, 2026-12-15)
+
+**Base:** `local/b137` em `49e2e08`. Decisões D1 a D6 do `@po` seguidas sem desvio.
+
+**O que foi feito.**
+
+- Migration `20261216120000`: `CREATE OR REPLACE FUNCTION private.populate_exam_result_items(uuid)` com cabeçalho, `DECLARE`, autorização, validações e mapeamento de espécie copiados de `20260830000000...sql:854-919`; `VALUES` só com `parametro`, `categoria` e `valor`; `INSERT` sem `unidade`, `ref_min`, `ref_max`, `status_ref`; `ON CONFLICT ... DO UPDATE` regrava `valor`, `especie`, `data_coleta`, `extracted_at` e põe `NULL` em `unidade`, `ref_min`, `ref_max`, `status_ref` (D2, D3). Depois: `ALTER FUNCTION ... OWNER TO postgres`, `REVOKE`/`GRANT` iguais a `:1011-1015`, `COMMENT ON FUNCTION` novo. Comandos de topo: só `BEGIN`, `CREATE OR REPLACE FUNCTION`, `ALTER FUNCTION`, `REVOKE`, `GRANT`, `COMMENT ON FUNCTION`, `COMMIT`. A única palavra `UPDATE` do arquivo é o `ON CONFLICT ... DO UPDATE` dentro do corpo (D2), não um comando de dados da migration.
+- pgTAP `populate_exam_result_items_so_numeros_test.sql`, `plan(29)`: (a) 3, (b) 6, (c) 6, (d) 5 (d1 a d5 da lista D5, sem acréscimo), (e) 2, (f) 2, (g) 5 (dono, `SECURITY DEFINER`, `search_path`, assinatura e retorno, `PUBLIC`, `anon`/`authenticated`, `service_role`). Fixtures sintéticas (clínica, tutor, 3 pets canino/felino/equino, 5 laudos `concluido` com `origem_resultado = 'manual'` e `resultado_ia` gravado direto no `INSERT`); números sintéticos (`101.0101`, `202.0202`, `303.0303`, `909.0909`, `111.1111`, `222.2222`), nenhum valor clínico. Chamada pelo invólucro público com `SET LOCAL ROLE service_role` e o claim.
+- Manifesto: entrada nova com sha256 `9104d3e8cd3da8465c4eccb99e194e11148777f7e2ace63631c8576cd354f683`.
+- Runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md`, seções 0 a 8, com `md5(prosrc)` antes e depois, rollback por migration nova e confirmação explícita do dono. Não executado.
+
+**Executado localmente** (Postgres 16.15 descartável em `/tmp`, `pgtap` 1.3.2 instalado por `apt`; esqueleto mínimo de Supabase escrito para o ensaio: papéis `anon`/`authenticated`/`service_role`, `auth.users`, `auth.jwt()`, `auth.uid()`, `storage.objects`; as 45 migrations do repositório reaplicadas, com uma adaptação **só na cópia do ensaio**: `MAINTAIN` retirado de `20260717114916` porque é privilégio do Postgres 17):
+
+| Verificação | Resultado |
+|---|---|
+| Migration nova aplicada sobre as 45 | sem erro; `md5(prosrc)` antes `9376ca5a6800cce7fc79386fd6fb5fd2`, depois `69c1196955949d712d2091198f599608`; dono `postgres`, `prosecdef` `true`, `proconfig` `{"search_path=\"\""}`, ACL `{postgres=X/postgres,service_role=X/postgres}` |
+| pgTAP novo, corpo novo | **29/29 ok** |
+| pgTAP novo, corpo antigo (banco clonado com `:854-1015` reaplicado) | **9 falhas** (3, 6, 7, 16 a 20, 24): o teste distingue os corpos; os casos (c) passam nos dois, o que confirma AC3 |
+| Rollback por reaplicação de `:854-1015` | `md5(prosrc)` volta a `9376ca5a6800cce7fc79386fd6fb5fd2` |
+| Suíte pgTAP inteira (18 arquivos, 546 asserções) | iguais com corpo novo e antigo, exceto o arquivo novo: 2 falhas do ambiente nos dois (`tenancy_negative_test.sql` teste 32, `DELETE` em `storage.objects`, que o esqueleto não protege; `active_clinic_admin_race_test.sql`, conexões `dblink`); `sprint0_security_forward_test.sql` 17/17 e `laudo_ia_flow_behavior_test.sql` 110/110 |
+| Blocos RF-01, RF-02 e RF-03 do runbook | rodam sem erro no banco local (sem dado real) |
+| `npm run check:migrations` | PASS, 46 arquivos; também com `MIGRATION_BASE_REF` = `49e2e08...` e = `39f2df0...` (hashes completos): PASS 46, exit 0 |
+| `npm run lint` / `npm run typecheck` | exit 0 / exit 0 |
+| `npm test` | 2714 testes, 2714 pass, 0 fail, "Piso de cobertura: OK." (base + 0: nenhum arquivo de `web/` mudou) |
+| Varredura de invisíveis (Cf, Zs fora de U+0020, CR) nos 3 arquivos novos e nos 2 editados | 0 |
+
+**Não executado:** `supabase test db --local`, `supabase db lint --schema public,private --level warning --fail-on warning` e os advisors (sem CLI `supabase` e sem Docker ativo; o `plpgsql_check` do `apt` não carrega neste servidor: `undefined symbol: heap_datum_check`). O ensaio local difere do Supabase real em pontos que importam: Postgres 16 (o CI usa a imagem da CLI 2.107.0), `postgres` superusuário (RLS e `FORCE` não exercitados de verdade dentro da função) e esqueleto de `auth`/`storage` escrito à mão. Database Types e a contagem do CI também só no PR.
+
+**Riscos para o job "Database Contract".** (1) `db lint` com `plpgsql_check`: o corpo novo usa todas as variáveis declaradas (as mesmas do corpo vigente, que passa no CI); `v_laudo.created_at` continua lido e não usado, como hoje. (2) A gravação de `resultado_ia` direto no `INSERT` de `laudos_pdf` funcionou localmente; se alguma política ou gatilho do Supabase real a impedir, o pgTAP quebra nas fixtures. (3) A saída de `SELECT set_config(...)` aparece no TAP como linha solta, igual a `laudo_ia_flow_behavior_test.sql:140`; o `pg_prove` local aceitou.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-137): "hoje" conferido por leitura, desenho, ACs, riscos, perguntas ao dono, decisões do `@po` e texto proposto das linhas B-137, B-166 e B-167 | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Decisões D1 a D6 fixadas (D3 e Pergunta 3: opções conservadoras e reversíveis, perguntas do dono não respondidas); lista fechada do pgTAP (d) e caso (g) da função privada; correções da Edge Function (`index.ts:904-905`) e do `CHECK` (`:73-74`); `check:migrations` e sonda de migration nova executados; regra de parada do gate; textos B-137, B-166 e B-167 | Pax (`@po`) |
+| 2026-12-15 | 0.3.0 | Implementação: migration `20261216120000`, pgTAP novo (29 asserções, casos a a g), entrada no manifesto e runbook escrito; pgTAP executado num Postgres 16 local (29/29; 9 falhas com o corpo antigo); `check:migrations` PASS 46; `lint`, `typecheck` e `test` (2714) verdes; `supabase test db`, `db lint` e advisors não executados (só no CI) | Dara (`@data-engineer`) |

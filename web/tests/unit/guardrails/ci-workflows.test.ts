@@ -870,8 +870,13 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     espaços): o PyYAML 6.0.3, o libyaml e o `yaml` 2.9.0 leem, sem erro, `--user 1001 x`, a imagem seguida de ` x` e
 //     `web x`. NÃO é lido: valor vazio (`options:` com lista embaixo, controle `options-lista-sem-valor`), valor que abre
 //     com `#`, a chave depois de `- ` ou entre aspas, e a linha de baixo cujos espaços do começo não passam o recuo da
-//     chave, mesmo com TAB depois deles (pendência da B-183). Falso positivo aceito (falha alto; conserto: o valor numa
-//     linha só): `options: |` com linha mais recuada embaixo (fonte `options-escalar-em-bloco`). A frase acima que põe a
+//     chave, mesmo com TAB depois deles (pendência da B-183). Também NÃO é lido `options:` com `|` ou `>` (escalar em
+//     bloco, como as opções de saúde de um contêiner de `services:`; fontes `options-escalar-em-bloco` e
+//     `services-options-dobrado`; nos jobs em contêiner o teste REL-FIX-002 (c) já reprova esse `options:`), nem a linha
+//     mais recuada que a chave de um cabeçalho de escalar em bloco (`run: |`, fonte `corpo-de-run-em-bloco`), que é texto
+//     do escalar. Falso positivo aceito (falha alto; conserto: o valor numa linha só): `image:` e `working-directory:` com
+//     `|` ou `>` e linha mais recuada, mesmo de valor igual ao de uma linha só (fonte `image-escalar-em-bloco`), e o corpo
+//     de escalar em bloco cujo cabeçalho não é reconhecido (chave entre aspas, `- |` sem chave). A frase acima que põe a
 //     chave em fluxo e `uses:` entre o que NÃO é lido vale para a regra da REL-FIX-079: `uses:` com linha mais recuada
 //     embaixo reprova no AC22 da REL-FIX-025, e 12 formas em fluxo medidas na story (`shell:` em passo de job em
 //     contêiner, `env:`, `defaults`, `container`, item do `include` e `with` do checkout) reprovam hoje em outros testes
@@ -3149,12 +3154,21 @@ test('REL-FIX-092 (AC13): a falha da chave explícita e do TAB no recuo da chave
 // `working-directory:` com valor na linha e, depois, uma linha mais recuada (a primeira que não seja em branco nem
 // comentário de linha inteira). O YAML junta essa linha ao valor ("--user 1001 x") e os testes que leem essas chaves
 // só na linha não a veem. Valor vazio (`options:` seguido de lista) e valor que abre com `#` não são lidos.
+// `options:` com `|` ou `>` (escalar em bloco, a forma usual das opções de saúde de um contêiner de `services:`) não é
+// lido: nos jobs em contêiner, o teste REL-FIX-002 (c) já reprova o `options:` que não seja `--user 1001` na linha.
+// `image:` e `working-directory:` com `|` ou `>` e linha mais recuada continuam acusados. As linhas mais recuadas que
+// a chave de um cabeçalho de escalar em bloco (`run: |`, `options: >-` e afins; `BLOCK_SCALAR_HEADER`) são o texto do
+// escalar, não chaves: não são lidas. Cabeçalho com a chave entre aspas ou `- |` sem chave não é reconhecido.
 type ValueProblem = { file: string, line: number, key: string, text: string }
-const VALUE_KEY = /^([ \t]*)(options|image|working-directory):[ \t]+[^\s#]/
+const VALUE_KEY = /^([ \t]*)(options(?!:[ \t]+[|>])|image|working-directory):[ \t]+[^\s#]/
+const BLOCK_SCALAR_HEADER = /^([ \t]*(?:-[ \t]+)*)[^\s#'"-][^:#]*:[ \t]+[|>][-+0-9]*[ \t]*(?:#.*)?$/
 
 function valueContinuationProblems(file: string, source: string): ValueProblem[] {
   const lines = source.split('\n')
+  let body = -1
   return lines.flatMap((text, index) => {
+    if (body >= 0 && (/^[ \t]*$/.test(text) || continuationIndent(text) > body)) return []
+    body = BLOCK_SCALAR_HEADER.exec(text)?.[1].length ?? -1
     const match = VALUE_KEY.exec(text)
     if (!match) return []
     const end = lines.findIndex((line, at) => at > index && !CONTINUATION_SKIP.test(line))
@@ -3187,7 +3201,12 @@ const SOURCES_117_VALUE: ValueSource117[] = [
   { id: 'irma-do-mesmo-recuo', group: 'C', lines: ['    container:', IMAGE_117, `${P6_117}options: --user 1001`, '    env:', '      A: b'] },
   { id: 'comentario-recuado-e-irma', group: 'C', lines: ['    defaults:', '      run:', '        working-directory: web', '          # nota', '        shell: bash'] },
   { id: 'options-lista-sem-valor', group: 'C', lines: ['      options:', '        - completo', '        - parcial'] },
-  { id: 'options-escalar-em-bloco', group: 'FP', key: 'options', lines: ['    container:', IMAGE_117, `${P6_117}options: |`, `${P6_117}  --user 1001`] },
+  { id: 'working-directory-escalar-em-bloco', group: 'B', key: 'working-directory', lines: ['    defaults:', '      run:', '        working-directory: >-', '          web', '          x'] },
+  { id: 'with-depois-de-corpo-de-run', group: 'B', key: 'working-directory', lines: ['      - run: |', '          echo a', '        with:', '          working-directory: web', '            x'] },
+  { id: 'options-escalar-em-bloco', group: 'C', lines: ['    container:', IMAGE_117, `${P6_117}options: |`, `${P6_117}  --user 1001`] },
+  { id: 'services-options-dobrado', group: 'C', lines: ['    services:', '      postgres:', '        image: postgres:16', '        options: >-', '          --health-cmd pg_isready', '          --health-interval 10s'] },
+  { id: 'corpo-de-run-em-bloco', group: 'C', lines: ['      - name: Extra', '        run: |', '          cat > c.yml <<EOF', '', '          options: --foo', '            --bar', '          EOF', '      - name: Extra2', '        run: >- # nota', '          echo', '          image: a', '            b'] },
+  { id: 'image-escalar-em-bloco', group: 'FP', key: 'image', lines: ['    container:', `${P6_117}image: >-`, `${P6_117}  mcr.microsoft.com/playwright:v1.0.0`, `${P6_117}options: --user 1001`] },
 ]
 
 const valueSourceProblems = ({ lines }: ValueSource117) => scanWorkflows(valueContinuationProblems, withWorkflowSource('ci.yml', lines))

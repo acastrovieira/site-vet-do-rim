@@ -113,7 +113,7 @@ Texto proposto (rascunho): visível **"sem unidade"**; para leitor de tela, a c�
 
 ## Tarefas (ordem TDD)
 
-- [ ] **`@ux-design-expert`:** fixar o texto visível, o texto para leitor de tela, a cor e o contraste (claro e escuro), a ordem de leitura com "Acima/Abaixo da referência: " e se a legenda ganha uma linha. **Sem isso, o `@dev` não começa.** Registrar na story, em "Textos fixados pelo `@ux-design-expert`".
+- [x] **`@ux-design-expert`:** fixar o texto visível, o texto para leitor de tela, a cor e o contraste (claro e escuro), a ordem de leitura com "Acima/Abaixo da referência: " e se a legenda ganha uma linha. **Sem isso, o `@dev` não começa.** Registrar na story, em "Textos fixados pelo `@ux-design-expert`".
 - [ ] `@po` valida e decide D1 a D5; o dono responde a "Perguntas ao dono" (só as que o `@po` não puder fechar).
 - [ ] `@dev`: ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story; conferir a base (`npm test`, contagem).
 - [ ] Vermelho: escrever `lab-evolucao-valor-sem-unidade.test.ts` (AC1 a AC7) e ver AC1, AC5-marca e AC6 caírem contra o componente de hoje.
@@ -181,7 +181,91 @@ Nenhum arquivo de exportação, `transform-laudo-data.ts`, `canonical-observatio
 
 ## Textos fixados pelo `@ux-design-expert`
 
-(A preencher antes da implementação. Rascunho do `@sm` acima, no "Desenho".)
+Fixados em 2026-12-15: ver a seção seguinte, "Texto e forma (`@ux-design-expert`)". Ela prevalece sobre o rascunho do "Desenho".
+
+## Texto e forma (`@ux-design-expert`)
+
+Uma (`@ux-design-expert`), 2026-12-15, sobre `d00f1af`. Só a forma e o texto da marca; regra de quando marcar (`semUnidade`, D1, D2) continua a do "Desenho" e do `@po`. Nenhuma unidade é afirmada ou sugerida para o valor; nenhum termo clínico novo; nenhuma instrução clínica.
+
+### 1. Texto visível e posição
+
+- Texto visível exato: `sem unidade` (minúsculas, sem parênteses, sem ícone, sem símbolo).
+- Posição: **embaixo do número**, na mesma célula, centralizado (a `<td>` já é `text-center`, `LabEvolutionTable.tsx:318`), em uma linha só (`whitespace-nowrap`).
+- Motivos:
+  - Mesma redação que o projeto já usa para o mesmo caso na tabela da planilha gratuita: `` `${parameter.value} (sem unidade)` `` (`web/src/lib/lab-free/pdf-table.ts:40`, precedente `ITER-001` item 7 citado no plano). Aqui sem parênteses porque a marca fica em linha própria, não colada ao número.
+  - Minúsculas seguem as notas curtas que o próprio componente já põe em células e cabeçalhos: `'varia'` (`:275`), `'por laudo'` (`:306`), `'data do upload'` / `'data indisponível'` (`:149`).
+  - Embaixo, e não ao lado: a coluna de data tem `min-w-[100px]` com `px-3` (`:144`, `:318`), sobram cerca de 76 px; "177 sem unidade" ao lado alargaria a coluna e colaria texto no número. Embaixo, o número continua na mesma posição das outras células da linha, e a marca cabe em uma linha a 10 px (largura real não medida no navegador; ver "Não conferido").
+  - "unidade não registrada" visível foi descartada para a célula: é o dobro do comprimento e quebraria em duas linhas na coluna estreita do celular. Essa redação vai para a legenda (item 4) e para o leitor de tela (item 2).
+
+### 2. Texto para leitor de tela
+
+- Texto `sr-only` exato, logo depois de `sem unidade`, dentro do mesmo `<span>`: `` registrada neste exame`` (começa com espaço).
+- Entre o número e a marca entra um espaço de texto (`{' '}`), para o texto da célula não virar "177sem unidade" em leitores que juntam blocos.
+- Leitura da célula inteira, em ordem (texto de `textContent`):
+  - valor sem classificação: `177 sem unidade registrada neste exame`
+  - valor com classificação, se o caso existir (ver "Não conferido" do `@sm`): `Acima da referência: 177 sem unidade registrada neste exame` (ou `Abaixo da referência: ...`). A ordem de hoje fica: o `sr-only` de `:336` antes do número, a marca nova depois. Motivo: o número continua no meio, ligado às duas marcas, e nada de hoje muda de lugar.
+- A informação é só texto: não depende de cor, de bolinha nem de ícone. `title` não entra (não aparece no toque do celular e é lido de forma irregular).
+
+Forma de referência para o `@dev` (a lógica de `semUnidade` é a do "Desenho"):
+
+```tsx
+{formatLabValue(v.value)}
+{semUnidade && (
+  <>
+    {' '}
+    <span className="mt-0.5 block whitespace-nowrap text-[10px] font-medium leading-tight text-amber-800 dark:text-amber-300">
+      sem unidade<span className="sr-only"> registrada neste exame</span>
+    </span>
+  </>
+)}
+```
+
+AC1 e AC7 afirmam os dois textos exatos (`sem unidade` e ` registrada neste exame`) e não a classe de cor.
+
+### 3. Estilo e contraste
+
+- Classes, todas já usadas no projeto, nenhum token novo:
+  - Tamanho e peso: `text-[10px] font-medium`, os mesmos da linha do laboratório no cabeçalho (`:153`); `mt-0.5` como as notas do cabeçalho (`:148`, `:153`). O `font-medium` sobrescreve o `font-semibold` da célula (`:318`), para a marca não competir com o número.
+  - Cor: `text-amber-800 dark:text-amber-300`, o par usado nos avisos do `/lab` (`web/src/app/lab/pacientes/novo/page.tsx:98`, `web/src/app/lab/tutores/novo/page.tsx:40`, `web/src/app/lab/pacientes/novo/PacienteForm.tsx:253`). Âmbar já é, neste componente, a cor da nota sobre a procedência do dado ("data do upload", `:148`), que é o mesmo tipo de aviso. Distinto do vermelho e do azul de acima/abaixo (`:322`, `:324`). O ícone "Subindo" também é âmbar (`:40`, `amber-500`), mas fica em outra coluna e é ícone, não texto; não há confusão de leitura.
+  - Cor própria no `<span>`: a marca fica âmbar mesmo quando a célula é vermelha ou azul (acima/abaixo).
+- Contraste calculado (WCAG 2.x, luminância relativa), com os valores OKLCH de `web/node_modules/tailwindcss/theme.css` (Tailwind 4) convertidos para sRGB e as transparências compostas sobre o fundo real da célula (`<tbody>` `bg-white` / `dark:bg-[#0F2244]`, `:167`; linhas pares/ímpares `:280-282`; células acima/abaixo `:322`, `:324`). Script descartável fora da árvore; números da saída dele:
+
+| Texto | Fundo | Razão |
+|---|---|---|
+| `amber-800` (claro) | branco | 7,13:1 |
+| `amber-800` (claro) | `slate-50` (linha ímpar) | 6,81:1 |
+| `amber-800` (claro) | `red-50/70` sobre branco / sobre `slate-50` | 6,70:1 / 6,61:1 |
+| `amber-800` (claro) | `blue-50/70` sobre branco / sobre `slate-50` | 6,72:1 / 6,62:1 |
+| `amber-300` (escuro) | `#0F2244` | 10,90:1 |
+| `amber-300` (escuro) | `white/[0.03]` sobre `#0F2244` (linha ímpar) | 10,05:1 |
+| `amber-300` (escuro) | `red-500/10` sobre `#0F2244` / sobre linha ímpar | 10,34:1 / 9,55:1 |
+| `amber-300` (escuro) | `blue-500/10` sobre `#0F2244` / sobre linha ímpar | 9,60:1 / 8,87:1 |
+
+  Mínimo medido: 6,61:1 no claro e 8,87:1 no escuro, acima de 4,5:1 (AA, texto pequeno) em todos os fundos da célula. Descartados pela mesma conta: `amber-700` (4,68:1 no pior fundo claro, margem curta a 10 px) e `slate-500` (4,42:1 no pior fundo claro, abaixo de 4,5:1, e cinza não se destaca do número).
+
+### 4. Legenda (D4)
+
+**Entra uma linha na legenda** (`:187-208`), ao fim, depois de "Estável". Motivo: o texto visível `sem unidade` sozinho pode ser lido como "grandeza sem unidade" (risco listado pelo `@sm`); a legenda dá o sentido para quem enxerga, como o `sr-only` dá para quem usa leitor de tela.
+
+- Amostra: `sem unidade`, com as mesmas classes de cor e tamanho da marca (`text-[10px] font-medium text-amber-800 dark:text-amber-300`) e `aria-hidden` (o texto seguinte já diz tudo; sem isso o leitor leria "sem unidade" duas vezes).
+- Texto exato depois da amostra: `Unidade não registrada neste exame; a coluna Unidade não vale para este valor`
+- Estrutura igual à dos itens de hoje: `<span className="flex items-center gap-1.5">` + amostra + texto.
+- `[AUTO-DECISION]` Legenda sempre ou só quando há marca? → **só quando pelo menos uma célula da tabela recebe a marca** (motivo: tabela sem o caso fica idêntica à de hoje e sem ruído; a legenda explica o que está na tela). Para a marca e a legenda nunca discordarem, o `@dev` usa o mesmo critério nas duas (uma função só). Isso toca `LabEvolutionTable` fora de `CategorySection`; se o `@po` quiser manter a mudança só em `CategorySection`, a alternativa aceitável é a linha **sempre** visível, com o mesmo texto.
+
+### Ordem de leitura e combinação (resumo para o `@qa`)
+
+Número primeiro na tela; embaixo, `sem unidade` em âmbar. Leitor de tela: `[Acima/Abaixo da referência: ]177 sem unidade registrada neste exame`. Conferir no navegador, claro e escuro, largura de celular (360 px), com e sem célula vermelha/azul.
+
+### Recomendação para a Pergunta 2 ao dono (não é resposta dele)
+
+**Recomendação:** manter `sem unidade` como texto visível na célula (curto, cabe na coluna estreita, é a redação já usada na planilha gratuita, `pdf-table.ts:40`) e usar "unidade não registrada" onde há espaço: no leitor de tela (`sem unidade registrada neste exame`) e na legenda (`Unidade não registrada neste exame; ...`). Assim as duas redações aparecem e o sentido "não registrada" fica explícito. A escolha final de significado e de palavra continua do dono; se ele preferir `unidade não registrada` também na célula, ela passa a ocupar duas linhas no celular.
+
+### Não conferido (`@ux-design-expert`)
+
+- Largura real de `sem unidade` a 10 px na fonte da página e se cabe em uma linha em 360 px: estimado, **não medido** no navegador.
+- Comportamento em leitor de tela real (NVDA, VoiceOver, TalkBack), inclusive a pausa entre número e marca: **não testado**.
+- Contraste da amostra na legenda: **não medido** (fundo da página fora deste componente). O texto de hoje da legenda (`text-slate-400`, `:187`) dá 2,63:1 sobre branco pela mesma conta, abaixo de 4,5:1; é comportamento anterior, fora do escopo desta story, registrado para o `@po` decidir se vira linha do plano.
+- Se o caso "valor sem unidade com acima/abaixo" acontece no fluxo real: herdado do `@sm`, não montei caso.
 
 ## Texto proposto para o plano
 
@@ -234,3 +318,4 @@ O `@sm` não edita o plano. Cada linha abaixo é **uma linha física, 6 colunas,
 | Data | Mudança |
 |---|---|
 | 2026-12-15 | Draft do `@sm` (River), a partir da decisão do dono do mesmo dia |
+| 2026-12-15 | `@ux-design-expert` (Uma): seção "Texto e forma" com textos exatos (`sem unidade` visível embaixo do número; ` registrada neste exame` em `sr-only`), cor `text-amber-800 dark:text-amber-300` com contraste calculado (mínimo 6,61:1 claro, 8,87:1 escuro), linha nova na legenda (D4) e recomendação para a Pergunta 2; tarefa do `@ux-design-expert` marcada |

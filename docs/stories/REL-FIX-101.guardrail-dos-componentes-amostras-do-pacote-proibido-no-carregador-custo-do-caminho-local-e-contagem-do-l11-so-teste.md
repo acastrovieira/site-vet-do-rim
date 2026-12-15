@@ -1,6 +1,6 @@
 # REL-FIX-101 — Guardrail dos componentes depois da `REL-FIX-088`: três amostras que faltavam (template com escape, 2º argumento, chamada opcional), o custo do caminho local fixado e declarado, e o `AC4` que conta cada trecho do L11 (só teste)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-139** de `docs/plano-conclusao-2026-12.md:189` (linha que começa com `| B-139 |`): quatro formas que passam e três pendências low do gate da `REL-FIX-088` (`docs/qa/gates/REL-FIX-088-guardrail-dos-componentes-pacote-proibido-dentro-de-expressao-no-argumento-do-carregador-so-teste.yml`): `TEST-RF88-01`, `TEST-RF88-02` e `TEST-RF88-03`.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido; vale para o corte proposto em "Tamanho").
@@ -202,10 +202,10 @@ Texto proposto para a linha B-139 (reduzida pelo corte; o orquestrador decide se
 ## Tarefas
 
 - [x] `@po` valida o corte (D1 a D4), fixa o texto exato das frases F1 a F7 e a regra de parada (seção "Amostras e frases").
-- [ ] `@dev` escreve primeiro as amostras e a contagem e mede o vermelho: as três amostras (M5a, M5b, M5c) com o `AC1` da 088 vivos na base e mortos com o texto; o `AC4` com os 5 mutantes de comentário.
-- [ ] `@dev` aplica as cinco trocas do diff (sem teste novo; arquivo 42, suíte 2680).
-- [ ] `@dev` mede os 9 mutantes da tabela (falhas/total por mutante) e roda `lint`, `typecheck`, `test` e `check:migrations` da raiz.
-- [ ] `@dev` confere o L11 e os comentários novos frase a frase por execução e atualiza a File List.
+- [x] `@dev` escreve primeiro as amostras e a contagem e mede o vermelho: as três amostras (M5a, M5b, M5c) com o `AC1` da 088 vivos na base e mortos com o texto; o `AC4` com os 5 mutantes de comentário.
+- [x] `@dev` aplica as cinco trocas do diff (sem teste novo; arquivo 42, suíte 2680).
+- [x] `@dev` mede os 9 mutantes da tabela (falhas/total por mutante) e roda `lint`, `typecheck`, `test` e `check:migrations` da raiz.
+- [x] `@dev` confere o L11 e os comentários novos frase a frase por execução e atualiza a File List.
 
 ## Riscos
 
@@ -254,6 +254,8 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 - `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (as cinco trocas do diff: duas listas, quatro amostras, o L11 e o `AC4` da 088; nenhum teste novo)
 - `docs/stories/REL-FIX-101.guardrail-dos-componentes-amostras-do-pacote-proibido-no-carregador-custo-do-caminho-local-e-contagem-do-l11-so-teste.md` (esta story)
+
+Conferido pelo `@dev`: `git diff --numstat d7eba56` no arquivo de teste dá `16 8`; nenhum outro arquivo de código.
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -466,9 +468,35 @@ Uma linha física cada, 6 colunas, 7 barras (conferido por script). O orquestrad
 - Plantio em `src/components/zz/` das formas (5) e (6) e de (1) a (4) (`tsc`, `eslint`, varredura real): não refeito pelo `@po`.
 - `npm test` sobre `6860232`; CI (Node 22.18.0); CodeRabbit (só no WSL do dono). Máquina compartilhada: tempos não valem como medida.
 
+## Registro do `@dev`
+
+Dex (`@dev`), 2026-12-15, modo YOLO, worktree `wt-b139`, branch `local/b139` sobre `0fc4f4e`. Cópias `git archive` fora da árvore em `/tmp/claude-0/s/944647417887/scratchpad/dev-b139/` (`base` = `0fc4f4e`; `cand` = `0fc4f4e` mais o diff; `main` = `6860232` mais o diff), cada uma com `web/node_modules` por link; Node v22.23.5. Nenhum link nem arquivo de experimento na árvore.
+
+| Passo | Resultado medido |
+|---|---|
+| SHA-256 do diff do `@po` | `b5723fa716211be7894b09325573849494c25de31258311a8d4676748e0f14e6` (confere) |
+| `git apply` na raiz | OK; `git diff --numstat`: `16 8` só no arquivo de teste |
+| SHA-256 do arquivo resultante | `0ca636939a22b53061bb9041cf845afc914cb77ce7e8c5601c9d414557a40821` (confere; base `01ddfcc7…`, confere) |
+| Testes do arquivo | `grep -c '^test('` 42 antes e 42 depois; os 42 nomes iguais e na mesma ordem (`diff` vazio); 0 `.skip(`/`.todo(`/`.only(`; arquivo sozinho 42/42 na base; arquivo mais `guardrails-sem-import` 45/45 na base e no `cand` |
+| `npm test` (`cand`, base `d7eba56`) | 2680/2680, 0 falhas, "Piso de cobertura: OK." (base + 0) |
+| `npm test` (`6860232` mais o diff) | 2705/2705, 0 falhas, "Piso de cobertura: OK." (base do `main` informada pelo orquestrador: 2705; + 0) |
+| `npm run lint` / `npm run typecheck` (`cand`) | exit 0 / exit 0 |
+| `npm run check:migrations` (`cand`) | exit 0, "Migration integrity PASS: 45 active file(s)" |
+| Mutantes com o diff (`cand`, arquivo mais `guardrails-sem-import`) | 11 de 11 mortos, 1/45 cada: M5a, M5b, M5c, M6a, M6b no `REL-FIX-088 AC1`; M6, M7a1, M7a2, M7b1, M7b2, M7c no `REL-FIX-088 AC4` |
+| Vermelho na base (mesmos mutantes, sem o diff) | M5a, M5b, M5c, M6a, M6b, M7a1, M7a2 vivos, 0/45 cada |
+| L11 depois do diff | `LOADER_ARGUMENT_PROBLEM` 2, `B-155` 2, `B-156` 1, `caminho local` 1; `B-139` 0 no arquivo |
+| Caracteres invisíveis (Cf, Zs fora de U+0020, CR) | 0 no arquivo de teste e 0 na story |
+
+Script dos mutantes: `/tmp/claude-0/s/944647417887/scratchpad/dev-b139/mut.py` (troca que casa exatamente uma vez; os de L11 trocam o último caractere da N-ésima ocorrência por `#`; restaura e confere o arquivo depois de cada um).
+
+**Desvios:** nenhum no texto do diff. A tarefa fala em "9 mutantes"; medidos os 11 da tabela do `@po` (inclui M6a e M6b).
+
+**Não conferido pelo `@dev`:** `npm test` em `6860232` sem o diff (o 2705 da base do `main` é do orquestrador); os três mutantes de `B-139` na base (M7b do `@sm`); plantio em `src/components/zz/`; CI (Node 22.18.0); CodeRabbit (só no WSL do dono).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-139): sete pontos reproduzidos, corte proposto ((5), (6) e (7) agora; (2) a (4) em B-155; (1) em B-156), texto aplicado em cópia (arquivo 45/45, suíte 2680/2680, 9 mutantes) | River (`@sm`) |
 | 2026-12-15 | 0.2 | Validada pelo `@po`: GO 9/10; corte (5), (6), (7) agora, (2) a (4) na B-155, (1) na B-156; D1 a D5; diff exato (+16 −8, SHA-256 do diff `b5723fa7…`, do arquivo `0ca63693…`), F4 reescrita, M6a e M6b novos, regra de parada; Status Draft → Ready | Pax (`@po`) |
+| 2026-12-15 | 0.3 | Implementada: diff do `@po` aplicado (SHA-256 do arquivo `0ca63693…`), arquivo 42 testes, suíte 2680/2680 (base `d7eba56`) e 2705/2705 (`6860232` mais o diff), 11 de 11 mutantes mortos; Status Ready → InProgress → InReview | Dex (`@dev`) |

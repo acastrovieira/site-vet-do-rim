@@ -122,8 +122,63 @@ export interface ExportResponseLike {
 
 export type ExportFetcher = (url: string, init: { signal: AbortSignal }) => Promise<ExportResponseLike>
 
+/** Inteiro positivo em forma canônica: só dígitos, sem sinal, sem zero à esquerda. */
+const POSITIVE_INTEGER = /^[1-9][0-9]*$/
+/** Forma exata que a rota monta em `X-Export-Truncated`. */
+const TRUNCATED_HEADER = /^total=([0-9]+); limit=([0-9]+)$/
+
+/** Inteiro positivo seguro do texto inteiro, ou null. */
+function positiveInteger(value: string): number | null {
+  if (!POSITIVE_INTEGER.test(value)) return null
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) ? parsed : null
+}
+
+/** `X-Export-Truncated` válido: `total` maior que `limit` e `limit` de 2 para cima (D3). */
+function parseTruncated(value: string | null): { total: number; limit: number } | null {
+  const match = value === null ? null : TRUNCATED_HEADER.exec(value)
+  if (match === null) return null
+  const total = positiveInteger(match[1])
+  const limit = positiveInteger(match[2])
+  if (total === null || limit === null || limit < 2 || total <= limit) return null
+  return { total, limit }
+}
+
+function truncatedSentence(total: number, limit: number): string {
+  const older = total - limit
+  return older === 1
+    ? `Só entraram os ${limit} laudos mais recentes de ${total} (pela data de envio); o mais antigo ficou de fora e continua no histórico completo.`
+    : `Só entraram os ${limit} laudos mais recentes de ${total} (pela data de envio); os ${older} mais antigos ficaram de fora e continuam no histórico completo.`
+}
+
+function skippedSentence(skipped: number, limit: number | null): string {
+  if (limit === null) {
+    return skipped === 1
+      ? '1 laudo concluído não pôde ser lido pelo sistema e ficou de fora. Confira esse laudo antes de usar o arquivo.'
+      : `${skipped} laudos concluídos não puderam ser lidos pelo sistema e ficaram de fora. Confira esses laudos antes de usar o arquivo.`
+  }
+  return skipped === 1
+    ? `Dos ${limit}, 1 não pôde ser lido pelo sistema e também ficou de fora. Confira esse laudo antes de usar o arquivo.`
+    : `Dos ${limit}, ${skipped} não puderam ser lidos pelo sistema e também ficaram de fora. Confira esses laudos antes de usar o arquivo.`
+}
+
+/** REL-FIX-111 (B-78): texto fixo do aviso de arquivo parcial a partir dos cabeçalhos X-Export-*, ou null (ausente ou inválido). */
+export function exportPartialNotice(headers: { get(name: string): string | null }): string | null {
+  const truncated = parseTruncated(headers.get('x-export-truncated'))
+  const skippedRaw = headers.get('x-export-skipped')
+  let skipped = skippedRaw === null ? null : positiveInteger(skippedRaw)
+  // D8: com corte, os ilegíveis são contados dentro dos `limit` lidos; `limit` ou mais é inválido.
+  if (truncated !== null && skipped !== null && skipped >= truncated.limit) skipped = null
+  if (truncated === null && skipped === null) return null
+  const parts = [truncated === null ? 'Arquivo pronto, mas incompleto.' : 'Arquivo pronto, mas parcial.']
+  if (truncated !== null) parts.push(truncatedSentence(truncated.total, truncated.limit))
+  if (skipped !== null) parts.push(skippedSentence(skipped, truncated === null ? null : truncated.limit))
+  parts.push('Se o download não aparecer, tente de novo.')
+  return parts.join(' ')
+}
+
 export type ExportDownloadResult =
-  | { ok: true; blob: Blob; filename: string }
+  | { ok: true; blob: Blob; filename: string; partialNotice?: string }
   | { ok: false; kind: ExportFailureKind; message: string }
   | { ok: false; kind: 'aborted' }
 
@@ -150,7 +205,10 @@ async function fetchExport(fetcher: ExportFetcher, url: string, format: ExportFo
     return signal.aborted ? ABORTED : failure('network')
   }
   if (signal.aborted) return ABORTED
-  return { ok: true, blob, filename: exportFilename(response.headers.get('content-disposition'), format) }
+  const filename = exportFilename(response.headers.get('content-disposition'), format)
+  // D6: a chave só existe quando há aviso (sem aviso, o resultado é o de antes, sem `undefined`).
+  const partialNotice = exportPartialNotice(response.headers)
+  return partialNotice === null ? { ok: true, blob, filename } : { ok: true, blob, filename, partialNotice }
 }
 
 /**

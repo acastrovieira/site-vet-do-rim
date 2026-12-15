@@ -10,6 +10,7 @@ import {
   exportDownloadUrl,
   exportFailureKind,
   exportFilename,
+  exportPartialNotice,
   isExpectedExportContentType,
   runExportDownload,
   shouldInterceptExportClick,
@@ -51,6 +52,10 @@ interface FakeResponseInit {
   contentType?: string | null
   disposition?: string | null
   blob?: () => Promise<Blob>
+  /** REL-FIX-111: valor de `X-Export-Truncated` (ausente quando omitido). */
+  truncated?: string | null
+  /** REL-FIX-111: valor de `X-Export-Skipped` (ausente quando omitido). */
+  skipped?: string | null
 }
 
 /** Resposta sintética: `json()`/`text()` lançam; `statusText` e corpo carregam a sentinela. */
@@ -58,6 +63,8 @@ function fakeResponse(init: FakeResponseInit) {
   const headers = new Map<string, string>()
   if (init.contentType != null) headers.set('content-type', init.contentType)
   if (init.disposition != null) headers.set('content-disposition', init.disposition)
+  if (init.truncated != null) headers.set('x-export-truncated', init.truncated)
+  if (init.skipped != null) headers.set('x-export-skipped', init.skipped)
   return {
     status: init.status,
     ok: init.status >= 200 && init.status < 300,
@@ -513,4 +520,216 @@ test('LAB-FIX-016 AC10: falha ao agendar ou ao revogar nunca lança e não vira 
   assert.equal(text, TEXTO.unexpected)
   assert.deepEqual(agenda.log.slice(-2), [`schedule=${EXPORT_REVOKE_DELAY_MS}`, 'revoke=blob:sintetico-1'])
   semSentinela(text)
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-111 (B-78): aviso de arquivo parcial pelos cabeçalhos X-Export-*
+// ---------------------------------------------------------------------------
+
+// REL-FIX-111 (B-78): aviso de arquivo parcial lido só dos cabeçalhos X-Export-Truncated e
+// X-Export-Skipped do 200. Esperados escritos à mão, letra a letra (textos do
+// @ux-design-expert aceitos pelo @po); nunca montados pela função testada. Cabeçalho
+// ausente ou inválido dá null, sem texto e sem registro (D5, caminho conservador; pergunta
+// aberta ao dono: se ele pedir texto genérico antes do merge, o merge para).
+
+const PARCIAL = {
+  trunc250: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 250 (pela data de envio); os 50 mais antigos ficaram de fora e continuam no histórico completo. Se o download não aparecer, tente de novo.',
+  trunc201: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 201 (pela data de envio); o mais antigo ficou de fora e continua no histórico completo. Se o download não aparecer, tente de novo.',
+  trunc3de2: 'Arquivo pronto, mas parcial. Só entraram os 2 laudos mais recentes de 3 (pela data de envio); o mais antigo ficou de fora e continua no histórico completo. Se o download não aparecer, tente de novo.',
+  ilegivel1: 'Arquivo pronto, mas incompleto. 1 laudo concluído não pôde ser lido pelo sistema e ficou de fora. Confira esse laudo antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+  ilegivel3: 'Arquivo pronto, mas incompleto. 3 laudos concluídos não puderam ser lidos pelo sistema e ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+  ilegivel200: 'Arquivo pronto, mas incompleto. 200 laudos concluídos não puderam ser lidos pelo sistema e ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+  juntos250e2: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 250 (pela data de envio); os 50 mais antigos ficaram de fora e continuam no histórico completo. Dos 200, 2 não puderam ser lidos pelo sistema e também ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+  juntos201e1: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 201 (pela data de envio); o mais antigo ficou de fora e continua no histórico completo. Dos 200, 1 não pôde ser lido pelo sistema e também ficou de fora. Confira esse laudo antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+  juntos250e199: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 250 (pela data de envio); os 50 mais antigos ficaram de fora e continuam no histórico completo. Dos 200, 199 não puderam ser lidos pelo sistema e também ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+} as const
+
+/** Cabeçalhos sintéticos: só os dois X-Export-*, sem diferença de maiúsculas no nome. */
+function cabecalhosExport(truncated: string | null, skipped: string | null) {
+  const headers = new Map<string, string>()
+  if (truncated !== null) headers.set('x-export-truncated', truncated)
+  if (skipped !== null) headers.set('x-export-skipped', skipped)
+  return { get: (name: string) => headers.get(name.toLowerCase()) ?? null }
+}
+
+const TRUNCATED_INVALIDOS: readonly string[] = [
+  '',
+  'total=250',
+  'limit=200',
+  'total=250;limit=200',
+  'total=250; limit=200 ',
+  'total=200; limit=200',
+  'total=100; limit=200',
+  'total=0250; limit=200',
+  'total=-1; limit=200',
+  'total=1e3; limit=200',
+  'total=250.5; limit=200',
+  'total=9007199254740993; limit=200',
+  'total=<b>x</b>; limit=200',
+  'Total=250; Limit=200',
+  'total=250; limit=1',
+  'total=3; limit=1',
+  'total=250; limit=0',
+  `total=${'9'.repeat(4983)}; limit=200`,
+]
+
+const SKIPPED_INVALIDOS: readonly string[] = [
+  '',
+  '0',
+  '-1',
+  '01',
+  '1.5',
+  '1e2',
+  'abc',
+  ' 3',
+  '3 ',
+  '9007199254740992',
+  '<script>',
+  '1'.repeat(5000),
+]
+
+async function baixar200(extra: { truncated?: string | null; skipped?: string | null }, blob = new Blob(['a;b'])) {
+  const { fetcher } = recordingFetcher(fakeResponse({
+    status: 200,
+    contentType: CSV_TYPE,
+    disposition: 'attachment; filename="resultados_Rex_2026-12-07_parcial.csv"',
+    blob: async () => blob,
+    ...extra,
+  }))
+  return runExportDownload({ fetcher, url: URL_CSV, format: 'csv', signal: new AbortController().signal })
+}
+
+test('REL-FIX-111 AC1: 200 sem os dois cabeçalhos devolve exatamente { ok, blob, filename } e exportPartialNotice dá null', async () => {
+  assert.equal(TRUNCATED_INVALIDOS[TRUNCATED_INVALIDOS.length - 1].length, 5000)
+  assert.equal(exportPartialNotice(cabecalhosExport(null, null)), null)
+
+  const blob = new Blob(['a;b'])
+  const result = await baixar200({}, blob)
+  assert.deepEqual(result, { ok: true, blob, filename: 'resultados_Rex_2026-12-07_parcial.csv' })
+  assert.equal(Object.hasOwn(result, 'partialNotice'), false)
+  assert.deepEqual(Object.keys(result).sort(), ['blob', 'filename', 'ok'])
+
+  // Falha, tipo inesperado e aborto nunca levam o aviso, mesmo com os dois cabeçalhos válidos.
+  for (const status of [404, 503]) {
+    const { fetcher } = recordingFetcher(fakeResponse({ status, contentType: 'application/json', truncated: 'total=250; limit=200', skipped: '2' }))
+    const falha = await runExportDownload({ fetcher, url: URL_CSV, format: 'csv', signal: new AbortController().signal })
+    assert.deepEqual(falha, { ok: false, kind: status === 404 ? 'empty' : 'unavailable', message: status === 404 ? TEXTO.empty : TEXTO.unavailable })
+    assert.equal(Object.hasOwn(falha, 'partialNotice'), false)
+  }
+  const tipo = recordingFetcher(fakeResponse({ status: 200, contentType: 'text/html', truncated: 'total=250; limit=200', skipped: '2' }))
+  const inesperado = await runExportDownload({ fetcher: tipo.fetcher, url: URL_CSV, format: 'csv', signal: new AbortController().signal })
+  assert.deepEqual(inesperado, { ok: false, kind: 'unexpected', message: TEXTO.unexpected })
+  assert.equal(Object.hasOwn(inesperado, 'partialNotice'), false)
+  const corpo = new AbortController()
+  const abortado = recordingFetcher(fakeResponse({
+    status: 200,
+    contentType: CSV_TYPE,
+    truncated: 'total=250; limit=200',
+    skipped: '2',
+    blob: async () => { corpo.abort(); return new Blob(['x']) },
+  }))
+  const aborto = await runExportDownload({ fetcher: abortado.fetcher, url: URL_CSV, format: 'csv', signal: corpo.signal })
+  assert.deepEqual(aborto, { ok: false, kind: 'aborted' })
+  assert.equal(Object.hasOwn(aborto, 'partialNotice'), false)
+})
+
+test('REL-FIX-111 AC2: cada valor inválido de X-Export-Truncated é ignorado, sozinho e junto de um X-Export-Skipped válido', async () => {
+  for (const valor of TRUNCATED_INVALIDOS) {
+    const rotulo = JSON.stringify(valor.slice(0, 40))
+    assert.equal(exportPartialNotice(cabecalhosExport(valor, null)), null, rotulo)
+    const blob = new Blob(['a;b'])
+    const sozinho = await baixar200({ truncated: valor }, blob)
+    assert.deepEqual(sozinho, { ok: true, blob, filename: 'resultados_Rex_2026-12-07_parcial.csv' }, rotulo)
+    assert.equal(Object.hasOwn(sozinho, 'partialNotice'), false, rotulo)
+
+    assert.equal(exportPartialNotice(cabecalhosExport(valor, '3')), PARCIAL.ilegivel3, rotulo)
+    assert.equal(exportPartialNotice(cabecalhosExport(valor, '1')), PARCIAL.ilegivel1, rotulo)
+  }
+})
+
+test('REL-FIX-111 AC2: cada valor inválido de X-Export-Skipped é ignorado, sozinho e junto de um X-Export-Truncated válido', async () => {
+  for (const valor of SKIPPED_INVALIDOS) {
+    const rotulo = JSON.stringify(valor.slice(0, 40))
+    assert.equal(exportPartialNotice(cabecalhosExport(null, valor)), null, rotulo)
+    const blob = new Blob(['a;b'])
+    const sozinho = await baixar200({ skipped: valor }, blob)
+    assert.deepEqual(sozinho, { ok: true, blob, filename: 'resultados_Rex_2026-12-07_parcial.csv' }, rotulo)
+    assert.equal(Object.hasOwn(sozinho, 'partialNotice'), false, rotulo)
+
+    assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200', valor)), PARCIAL.trunc250, rotulo)
+    assert.equal(exportPartialNotice(cabecalhosExport('total=201; limit=200', valor)), PARCIAL.trunc201, rotulo)
+  }
+  // Os dois inválidos ao mesmo tempo: nada.
+  assert.equal(exportPartialNotice(cabecalhosExport('total=200; limit=200', '0')), null)
+})
+
+test('REL-FIX-111 AC2: com corte, X-Export-Skipped igual ou maior que o limite é ignorado e o truncamento continua (D8)', () => {
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200', '200')), PARCIAL.trunc250)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200', '201')), PARCIAL.trunc250)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200', '199')), PARCIAL.juntos250e199)
+  // Sem corte, 200 ilegíveis continuam válidos (a regra D8 só vale junto do truncamento).
+  assert.equal(exportPartialNotice(cabecalhosExport(null, '200')), PARCIAL.ilegivel200)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=200; limit=200', '200')), PARCIAL.ilegivel200)
+})
+
+test('REL-FIX-111 AC3: truncamento válido, plural, singular e menor limite aceito, letra a letra', async () => {
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200', null)), PARCIAL.trunc250)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=201; limit=200', null)), PARCIAL.trunc201)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=3; limit=2', null)), PARCIAL.trunc3de2)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=9007199254740991; limit=200', null)), 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 9007199254740991 (pela data de envio); os 9007199254740791 mais antigos ficaram de fora e continuam no histórico completo. Se o download não aparecer, tente de novo.')
+
+  const blob = new Blob(['a;b'])
+  assert.deepEqual(await baixar200({ truncated: 'total=250; limit=200' }, blob), {
+    ok: true,
+    blob,
+    filename: 'resultados_Rex_2026-12-07_parcial.csv',
+    partialNotice: PARCIAL.trunc250,
+  })
+})
+
+test('REL-FIX-111 AC4: laudo ilegível sozinho, singular e plural, letra a letra', async () => {
+  assert.equal(exportPartialNotice(cabecalhosExport(null, '1')), PARCIAL.ilegivel1)
+  assert.equal(exportPartialNotice(cabecalhosExport(null, '3')), PARCIAL.ilegivel3)
+  assert.equal(exportPartialNotice(cabecalhosExport(null, '9007199254740991')), 'Arquivo pronto, mas incompleto. 9007199254740991 laudos concluídos não puderam ser lidos pelo sistema e ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.')
+
+  const blob = new Blob(['a;b'])
+  assert.deepEqual(await baixar200({ skipped: '1' }, blob), {
+    ok: true,
+    blob,
+    filename: 'resultados_Rex_2026-12-07_parcial.csv',
+    partialNotice: PARCIAL.ilegivel1,
+  })
+})
+
+test('REL-FIX-111 AC5: os dois juntos, abertura e fecho uma vez, truncamento antes do ilegível, letra a letra', async () => {
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200', '2')), PARCIAL.juntos250e2)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=201; limit=200', '1')), PARCIAL.juntos201e1)
+
+  const blob = new Blob(['a;b'])
+  assert.deepEqual(await baixar200({ truncated: 'total=250; limit=200', skipped: '2' }, blob), {
+    ok: true,
+    blob,
+    filename: 'resultados_Rex_2026-12-07_parcial.csv',
+    partialNotice: PARCIAL.juntos250e2,
+  })
+})
+
+test('REL-FIX-111 AC6: valor válido seguido de lixo descarta o cabeçalho inteiro e nada do lixo aparece', () => {
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200; <img>', null)), null)
+  assert.equal(exportPartialNotice(cabecalhosExport(null, '3<img>')), null)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200; <img>', '3<img>')), null)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200; <img>', '3')), PARCIAL.ilegivel3)
+  assert.equal(exportPartialNotice(cabecalhosExport('total=250; limit=200', '3<img>')), PARCIAL.trunc250)
+  for (const [truncated, skipped] of [
+    ['total=250; limit=200; <img>', '3'],
+    ['total=250; limit=200', '3<img>'],
+    ['total=<b>x</b>; limit=200', '3'],
+    ['total=250; limit=200', '<script>'],
+  ] as const) {
+    const aviso = exportPartialNotice(cabecalhosExport(truncated, skipped))
+    assert.ok(aviso !== null)
+    for (const lixo of ['<', '>', 'img', 'script', 'total=', 'limit=']) {
+      assert.equal(aviso.includes(lixo), false, `${lixo} em ${aviso}`)
+    }
+  }
 })

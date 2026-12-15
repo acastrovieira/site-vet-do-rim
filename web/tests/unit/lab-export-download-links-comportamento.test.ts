@@ -106,9 +106,22 @@ function navegadorFalso(opcoes: { falharCriacao?: boolean } = {}): { cenario: Ce
   return { cenario, restaurar }
 }
 
-/** Resposta falsa da rota: corpo de erro e `statusText` com a sentinela, leitores de texto que lançam. */
-function resposta(status: number, contentType: string | null, disposition: string | null = null) {
-  const cabecalhos: Record<string, string | null> = { 'content-type': contentType, 'content-disposition': disposition }
+/**
+ * Resposta falsa da rota: corpo de erro e `statusText` com a sentinela, leitores de texto que lançam.
+ * `exportacao` (REL-FIX-111) acrescenta, opcionalmente, `x-export-truncated` e `x-export-skipped`.
+ */
+function resposta(
+  status: number,
+  contentType: string | null,
+  disposition: string | null = null,
+  exportacao: { truncated?: string; skipped?: string } = {},
+) {
+  const cabecalhos: Record<string, string | null> = {
+    'content-type': contentType,
+    'content-disposition': disposition,
+    'x-export-truncated': exportacao.truncated ?? null,
+    'x-export-skipped': exportacao.skipped ?? null,
+  }
   return {
     status,
     ok: status >= 200 && status < 300,
@@ -470,5 +483,122 @@ test('REL-FIX-067 AC3 (j): depois de uma falha 503, novo clique pede de novo a U
     assert.equal(textoDoStatus(m), TEXTO.progress)
     assert.equal(classeDoStatus(m), CLASSE_NEUTRA)
     assert.deepEqual(ariaDisabled(m), ['true', 'true'])
+  })
+})
+
+// REL-FIX-111 (B-78): com cabeçalho válido, o aviso de arquivo parcial ocupa a mesma região
+// role="status" polida no lugar de "Arquivo pronto", com a classe de aviso. Sem cabeçalho ou
+// com cabeçalho inválido, a tela é a de hoje. Se createObjectURL lança, vale unexpected e o
+// aviso de parcial não aparece. Esperados literais escritos à mão.
+
+const PARCIAL = {
+  trunc250: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 250 (pela data de envio); os 50 mais antigos ficaram de fora e continuam no histórico completo. Se o download não aparecer, tente de novo.',
+  trunc201: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 201 (pela data de envio); o mais antigo ficou de fora e continua no histórico completo. Se o download não aparecer, tente de novo.',
+  ilegivel1: 'Arquivo pronto, mas incompleto. 1 laudo concluído não pôde ser lido pelo sistema e ficou de fora. Confira esse laudo antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+  ilegivel3: 'Arquivo pronto, mas incompleto. 3 laudos concluídos não puderam ser lidos pelo sistema e ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+  juntos250e2: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 250 (pela data de envio); os 50 mais antigos ficaram de fora e continuam no histórico completo. Dos 200, 2 não puderam ser lidos pelo sistema e também ficaram de fora. Confira esses laudos antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+  juntos201e1: 'Arquivo pronto, mas parcial. Só entraram os 200 laudos mais recentes de 201 (pela data de envio); o mais antigo ficou de fora e continua no histórico completo. Dos 200, 1 não pôde ser lido pelo sistema e também ficou de fora. Confira esse laudo antes de usar o arquivo. Se o download não aparecer, tente de novo.',
+} as const
+
+const DISPOSITION_PARCIAL = 'attachment; filename="resultados_Rex_2026-12-07_parcial.csv"'
+
+/** Regiões `role="status"` da árvore (a ficha tem uma só). */
+const regioesDeStatus = (m: Montagem) => elementos(m.arvore, 'div').filter((no) => no.props.role === 'status')
+
+const PARCIAIS_VALIDOS = [
+  { exportacao: { truncated: 'total=250; limit=200' }, esperado: PARCIAL.trunc250 },
+  { exportacao: { truncated: 'total=201; limit=200' }, esperado: PARCIAL.trunc201 },
+  { exportacao: { skipped: '1' }, esperado: PARCIAL.ilegivel1 },
+  { exportacao: { skipped: '3' }, esperado: PARCIAL.ilegivel3 },
+  { exportacao: { truncated: 'total=250; limit=200', skipped: '2' }, esperado: PARCIAL.juntos250e2 },
+  { exportacao: { truncated: 'total=201; limit=200', skipped: '1' }, esperado: PARCIAL.juntos201e1 },
+] as const
+
+test('REL-FIX-111 AC7: na ficha, o aviso substitui "Arquivo pronto" na região única com a classe de aviso', async () => {
+  for (const caso of PARCIAIS_VALIDOS) {
+    await comComponente(async (m, cenario) => {
+      clicar(m, 0)
+      await esvaziarFila()
+      assert.equal(textoDoStatus(m), TEXTO.progress)
+      cenario.chamadas[0].resolver(resposta(200, CSV_TYPE, DISPOSITION_PARCIAL, caso.exportacao))
+      await esvaziarFila()
+
+      assert.equal(textoDoStatus(m), caso.esperado, JSON.stringify(caso.exportacao))
+      assert.equal(classeDoStatus(m), CLASSE_AVISO)
+      const regioes = regioesDeStatus(m)
+      assert.equal(regioes.length, 1)
+      assert.equal(regioes[0].props['aria-live'], 'polite')
+      assert.equal(JSON.stringify(m.arvore).includes(TEXTO.success), false)
+      // O arquivo foi entregue do mesmo jeito.
+      assert.deepEqual(cenario.registro, ['createObjectURL', 'createElement:a', 'appendChild', 'click', 'remove', 'setTimeout:60000'])
+      assert.equal(cenario.links[0].download, 'resultados_Rex_2026-12-07_parcial.csv')
+      assert.deepEqual(ariaDisabled(m), [undefined, undefined])
+    })
+  }
+})
+
+test('REL-FIX-111 AC7: createObjectURL que lança com cabeçalho válido mostra unexpected, sem o aviso de parcial', async () => {
+  await comComponente(
+    async (m, cenario) => {
+      clicar(m, 0)
+      await esvaziarFila()
+      cenario.chamadas[0].resolver(resposta(200, CSV_TYPE, DISPOSITION_PARCIAL, { truncated: 'total=250; limit=200', skipped: '2' }))
+      await esvaziarFila()
+
+      assert.equal(textoDoStatus(m), TEXTO.unexpected)
+      assert.equal(classeDoStatus(m), CLASSE_AVISO)
+      assert.equal(regioesDeStatus(m).length, 1)
+      assert.equal(JSON.stringify(m.arvore).includes('parcial'), false)
+      assert.equal(JSON.stringify(m.arvore).includes('incompleto'), false)
+      assert.deepEqual(cenario.registro, ['createObjectURL'])
+      assert.deepEqual(ariaDisabled(m), [undefined, undefined])
+    },
+    { falharCriacao: true },
+  )
+})
+
+test('REL-FIX-111 AC9: na ficha, sem os cabeçalhos, texto, classe e região são os de hoje', async () => {
+  // Sem cabeçalho e, pelo mesmo caminho (D5), com cabeçalho presente e inválido sem nenhum válido.
+  for (const exportacao of [{}, { truncated: 'total=200; limit=200' }, { skipped: '0' }, { truncated: 'total=250; limit=1', skipped: '01' }]) {
+    await comComponente(async (m, cenario) => {
+      clicar(m, 1)
+      await esvaziarFila()
+      cenario.chamadas[0].resolver(resposta(200, XLSX_TYPE, 'attachment; filename="resultados_Rex_2026-12-07.xlsx"', exportacao))
+      await esvaziarFila()
+
+      assert.equal(textoDoStatus(m), TEXTO.success, JSON.stringify(exportacao))
+      assert.equal(classeDoStatus(m), CLASSE_NEUTRA)
+      const regioes = regioesDeStatus(m)
+      assert.equal(regioes.length, 1)
+      assert.equal(regioes[0].props['aria-live'], 'polite')
+      assert.equal(cenario.links[0].download, 'resultados_Rex_2026-12-07.xlsx')
+    })
+  }
+})
+
+test('REL-FIX-111 AC10: a sentinela nos cabeçalhos de nome e de erro nunca aparece na região', async () => {
+  const exportacao = { truncated: 'total=250; limit=200', skipped: '2' }
+  // 200: nome do arquivo com a sentinela (statusText também a carrega).
+  await comComponente(async (m, cenario) => {
+    clicar(m, 0)
+    await esvaziarFila()
+    cenario.chamadas[0].resolver(resposta(200, CSV_TYPE, `attachment; filename="${SENTINELA}_parcial.csv"`, exportacao))
+    await esvaziarFila()
+
+    assert.equal(textoDoStatus(m), PARCIAL.juntos250e2)
+    assert.equal(JSON.stringify(m.arvore).includes(SENTINELA), false)
+    assert.equal(JSON.stringify(m.arvore).includes('Rex'), false)
+  })
+  // Erro com os cabeçalhos válidos: vale o texto do erro, sem aviso de parcial e sem a sentinela.
+  await comComponente(async (m, cenario) => {
+    clicar(m, 0)
+    await esvaziarFila()
+    cenario.chamadas[0].resolver(resposta(503, 'application/json', `attachment; filename="${SENTINELA}.csv"`, exportacao))
+    await esvaziarFila()
+
+    assert.equal(textoDoStatus(m), TEXTO.unavailable)
+    assert.equal(classeDoStatus(m), CLASSE_AVISO)
+    assert.equal(JSON.stringify(m.arvore).includes(SENTINELA), false)
+    assert.deepEqual(cenario.registro, [])
   })
 })

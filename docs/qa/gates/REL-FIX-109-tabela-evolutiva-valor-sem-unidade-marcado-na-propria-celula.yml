@@ -200,3 +200,20 @@ closure_proposals:
     | B-171 | Tabela evolutiva da ficha do paciente depois da `REL-FIX-109` (B-54), só teste, achado low TEST-RF109-01 do gate do `@qa` (`docs/qa/gates/REL-FIX-109-tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.yml`), medido em cópia `git archive` de `20be5da`: quatro mutantes de `web/src/components/lab/LabEvolutionTable.tsx` mudam o que a tela mostra e passam em `web/tests/unit/lab-evolucao-valor-sem-unidade.test.ts` (0 de 12 cada); só a comparação de HTML do `@qa` os pega. (1) A legenda olha só a primeira categoria (`groups.slice(0, 1)`) ou (2) só a primeira linha de cada categoria (`rows.slice(0, 1)`): com o valor sem unidade fora delas, a célula tem a marca e a legenda some. (3) Valor zero sem unidade deixa de ser marcado (`Boolean(value.value)` no lugar de `value.value !== null`). (4) Unidade registrada só num exame sem valor (célula "—") deixa de contar (`outro.unit && outro.value !== null`): a coluna continua mostrando a unidade e o valor sem unidade fica sem marca. O componente de hoje faz certo nos quatro (medido). Acrescentar amostras sintéticas desses casos, sem editar as existentes. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,05 d (palpite, não medido) | os quatro mutantes morrem e o componente de hoje passa; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
   linha_b_172: |-
     | B-172 | Tabela evolutiva da ficha do paciente depois da `REL-FIX-109` (B-54), conferência que o gate do `@qa` não alcança (sem navegador nem leitor de tela no ambiente do agente; ordem de leitura medida só por renderização estática): largura real da marca `sem unidade` (10 px, `whitespace-nowrap`) na coluna de data em tela de 360 px, modos claro e escuro, com e sem célula vermelha ou azul (acima ou abaixo da referência); leitura em leitor de tela real (NVDA, VoiceOver, TalkBack) da célula `Acima da referência: 2,1 sem unidade registrada neste exame` e da linha da legenda, com a amostra `aria-hidden`. O contraste da legenda herdado fica na B-169. Baixa prioridade | `@ux-design-expert` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,1 d (palpite, não medido) | capturas em 360 px nos dois modos sem quebra da marca e leitura do leitor de tela registradas com dados sintéticos em ambiente local; o que divergir da story vira linha nova |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 183
+  merge: '0926b9f'
+  ci: >-
+    CI do PR run `49582016134` (cabeça `214d60a`), tentativa 1: 11 jobs success e 1 skipped, 2736 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49584123081` (`0926b9f`), tentativa 1, 11 jobs success e 1 skipped, 2736
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8573046941` success
+  achados: >-
+    Gate CONCERNS sem devolução. COND-RF109-01 cumprida: rebase sobre b7cb5b8 e CI do PR verde com a base do
+    main (2724) + 12, piso OK. COND-RF109-02: o dono não respondeu às perguntas 1 e 2 antes do merge; seguem na
+    linha B-168. Story Done; linha B-54 fechada; sobras nas linhas B-168, B-169, B-171 e B-172. O mesmo PR levou
+    o registro de pós-merge do PR #182.

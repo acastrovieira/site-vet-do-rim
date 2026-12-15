@@ -1,0 +1,196 @@
+schema: 1
+storyId: REL-FIX-111
+story: 'REL-FIX-111'
+title: 'Exportação da ficha do paciente: avisar na própria ficha quando o arquivo baixado é parcial (cabeçalhos X-Export-Truncated e X-Export-Skipped), item B-78'
+verdict: PASS
+gate: PASS
+status_reason: >-
+  Todos os AC medidos em cópia própria: gate verde (2718 → 2730, +12), literais iguais aos da story letra a letra,
+  M1 a M24 mortos (M6b equivalente aceito), rota e guardrails sem diff. Nenhum item de iteração da regra de parada do
+  @po acionado; um achado low sem iteração (OBS-RF111-01).
+decision_for_orchestrator: >-
+  APPROVED (PASS, iteração 0, sem retorno ao @dev). Condição externa do merge que continua aberta (COND-RF111-01): a
+  pergunta 1 do @po ao dono (D5). Prova em navegador fica na B-174 (COND-RF111-02, não bloqueia o Done). Achado low
+  OBS-RF111-01 proposto como B-170, só se o orquestrador decidir abrir a linha.
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15'
+base: 11449ba
+head: d9114fa
+code_commit: 42c3a30
+branch: 'local/b78 (worktree wt-b78; sem push, sem PR)'
+commits_reviewed: >-
+  6a50fba (Draft do @sm), 9ba7171 (textos do @ux-design-expert), bba4fb3 (validação do @po, GO 9/10), 42c3a30 (código
+  e testes), d9114fa (story InReview). Cadeia linear sobre 11449ba. O main está em 99be7ab: git diff --name-only
+  11449ba..99be7ab dá 5 arquivos, todos em docs/ (nada em web/ nem supabase/).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (fica InReview) → motivo: a missão autoriza o @qa a editar só QA Results e
+  Change Log, e a story tem condição de parada do merge (D5) pendente com o dono; o orquestrador põe Done depois do
+  merge.
+
+environment:
+  worktree: 'Nenhum comando com node_modules no worktree; toda execução em cópias git archive.'
+  copias: >-
+    /tmp/claude-0/s/944647417887/scratchpad/qa-b78/: base (11449ba), head (d9114fa), red (11449ba + os dois arquivos
+    de teste da cabeça), mut (d9114fa, mutantes); web/node_modules por link só nas cópias; Node v22.23.5.
+  ferramentas_proprias: >-
+    tools/literais.py e tools/literais.mjs (literais dos AC3 a AC5 tirados do texto da story e comparados com a saída
+    da função), tools/mutants.py (49 mutantes, um por vez, troca que casa exatamente uma vez, fonte restaurada e
+    conferida com diff -r), tools/sonda.mjs (Response e Headers reais do Node), tools/invis.py. Nenhum script do @dev
+    reaproveitado.
+
+gates_run_by_qa:
+  base_11449ba: 'lint exit 0; typecheck exit 0; npm test exit 0, tests 2718, pass 2718, fail 0, skipped 0, "Piso de cobertura: OK."; check:migrations "Migration integrity PASS: 45 active file(s)".'
+  head_d9114fa: 'lint exit 0; typecheck exit 0; npm test exit 0, tests 2730, pass 2730, fail 0, skipped 0, "Piso de cobertura: OK."; check:migrations "Migration integrity PASS: 45 active file(s)".'
+  diferenca: '+12 (8 no módulo, 4 no componente), igual ao esperado.'
+  cobertura: 'export-download.ts 100/100/100 na base e na cabeça; ExportDownloadLinks.tsx linhas 100, branches 96.77 → 97.14, funções 100.'
+
+diff_scope: >-
+  git diff --numstat 11449ba d9114fa: story 442 0; ExportDownloadLinks.tsx 4 1; export-download.ts 60 2;
+  lab-export-download-links-comportamento.test.ts 133 3; lab-export-download.test.ts 219 0. Igual à File List real do
+  @dev. Sem diff: web/src/app/ (inclui route.ts), supabase/, web/tests/unit/guardrails/, api-handlers-lab.test.ts,
+  lab-export-download-links.test.ts. Nenhum Access-Control-Expose-Headers em web/src nem em next.config.
+
+nada_afrouxou: >-
+  As 3 linhas removidas nos testes são a assinatura e o mapa de cabeçalhos do helper resposta(), estendido por um 4.º
+  parâmetro opcional com padrão {} (previsto na Tarefa 2); os novos cabeçalhos valem null quando omitidos, e o código
+  de antes não os lia. Nenhum teste existente editado, removido ou pulado; os 15 testes antigos do componente passam
+  com o helper novo contra o código da base (cópia red).
+
+literais:
+  ac3_ac5: >-
+    7 literais tirados por script das linhas AC3 (3), AC4 (2) e AC5 (2) da story e comparados com exportPartialNotice
+    da cabeça para os cabeçalhos de cada AC: 7 iguais, 0 diferentes. Os 7 aparecem entre aspas, idênticos, em
+    lab-export-download.test.ts; 6 em lab-export-download-links-comportamento.test.ts (o 3 de 2 só no módulo). Os 7
+    cobrem as 9 partes da tabela do @ux-design-expert (duas aberturas, truncamento singular e plural, ilegível sozinho
+    e combinado em singular e plural, fecho).
+  textos_do_po: '12 títulos de teste do @po: 12 presentes com test(''...'') exato; os dois comentários de teste e o JSDoc da função: presentes, idênticos.'
+
+testes_contra_a_base: >-
+  Cópia red (código 11449ba + os dois arquivos de teste da cabeça): lab-export-download.test.ts não carrega
+  ("does not provide an export named 'exportPartialNotice'", os 8 novos e os 25 antigos do arquivo caem juntos);
+  componente 15 antigos + AC7 createObjectURL + AC9 passam, AC7 (aviso substitui) e AC10 falham. Os dois que passam na
+  base guardam o comportamento de hoje, como o @dev declarou.
+
+mutantes:
+  conjunto: '4 arquivos (lab-export-download, -links, -links-comportamento, guardrails/exportacao-download), 63 testes, 63 verdes sem mutante.'
+  lista_da_story: >-
+    34 variantes de M1 a M24 (M5a/b, M6a/b, M8a/b/c, M16a/b, M19a/b, M21a/b, M22a/b, M23a/b, M24a/b): 33 mortas.
+    Falhas: M1 3, M2 4, M3 4, M4 2, M5a 3, M5b 2, M6a 9, M7 7, M8a 7, M8b (ilegível sozinho) 5, M8c (combinado) 4, M9
+    1, M10 4 (inclui o existente LAB-FIX-016 AC4, o :327), M11 4, M12 4, M13 1, M14 3, M15 1 (guardrail LAB-FIX-016
+    AC11), M16a 2, M16b 2, M17 1, M18 9, M19a 4, M19b 7, M20 4, M21a 9, M21b 9, M22a 2, M22b 1, M23a 7, M23b 3, M24a 4,
+    M24b 5.
+  M6b_equivalente: >-
+    Aceito. Mutante: parseTruncated devolve os textos capturados (match[1], match[2]) em vez dos números. Vivo (0
+    falhas). Por leitura: os textos só chegam ao retorno depois de passarem por ^[1-9][0-9]*$ e Number.isSafeInteger;
+    um inteiro seguro tem no máximo 16 dígitos e String(Number(s)) não usa expoente abaixo de 1e21, então a
+    interpolação dá as mesmas letras; total - limit converte texto em número; skipped >= limit (número contra texto)
+    também. Conferido por varredura: 198675 textos canônicos de 1 a 16 dígitos aceitos pela regra, String(Number(s))
+    === s em todos, 0 divergências. Equivale ao exemplo do @po ("Number(x) depois da regex ancorada").
+  mutantes_do_qa: >-
+    15 fora da lista: 10 mortos (Q1 D8 com > em vez de >= 1; Q2 total < limit 4; Q3 limit < 3 1; Q4 D8 contra total 1;
+    Q5 "Dos {skipped}" 4; Q6 \s* entre ; e limit 1; Q7 regex com flag i 1; Q8 nomes de cabeçalho trocados 7; Q9 sem
+    partialNotice 5; Q10 trim antes da regex 1). 5 equivalentes por leitura: Q11 older <= 1 (older >= 1 porque total >
+    limit); Q12 \d no lugar de [0-9] (sem flag u, \d é ASCII); Q13 text !== unexpected (triggerBlobDownload só devolve
+    success ou unexpected, export-download.ts); Q15 skipped <= 1 (skipped >= 1 pela regra); Q14 return antecipado
+    dentro do try (o finally roda igual; mutante mal desenhado pelo @qa, equivalente por construção).
+
+comportamento:
+  sonda_com_Response_real: >-
+    runExportDownload com Response e Headers do Node: ausente → chaves blob,filename,ok (sem partialNotice); truncamento
+    válido e ilegível válido → partialNotice; truncamento inválido sozinho (total=200; limit=200), ilegível inválido
+    sozinho (0), limit=1 e limit=0 (D3) → sem a chave (D5: calada); D8 com corte, Skipped 200 e 500 → texto do
+    truncamento sozinho (210 caracteres, sem "Dos"); 199 → forma combinada (330 caracteres).
+  componente: 'AC9 (laço com ausente e três inválidos) dá "Arquivo pronto..." com classe neutra e uma região role="status" polida; AC7 dá o aviso com a classe de aviso e uma região; createObjectURL que lança dá unexpected sem o aviso.'
+  formato_da_rota: 'route.ts:224-227 (sem diff) monta "total=${totalLaudos}; limit=${EXPORT_LAUDO_LIMIT}" e String(skippedLaudos): casa com a regex do módulo.'
+
+seguranca_e_pii:
+  invisiveis: 'Python, categorias Cf, Zs fora de U+0020 e CR: 0 nos 5 arquivos tocados e 0 neste gate; todos terminam em LF.'
+  pii: >-
+    Sem e-mail, CPF, telefone, path de storage nem domínio Supabase nas linhas acrescentadas (grep por padrões). "Rex"
+    é o nome sintético já usado nos dois arquivos de teste na base (15 e 12 ocorrências). Nenhum console., role="alert"
+    ou aria-live="assertive" no módulo nem no componente; uma única ocorrência de role="status" no componente.
+
+ac_trace:
+  AC1: 'OK. Resultado exato sem a chave; exportPartialNotice null; tela de hoje (AC9 do componente); M10 morto pelo :327.'
+  AC2: 'OK. Listas de inválidos do AC2 iguais às do teste; D3 e D8 medidos (M16, M17, Q1, Q4); D5 calada (M20).'
+  AC3: 'OK. Literais iguais (script próprio).'
+  AC4: 'OK. Literais iguais.'
+  AC5: 'OK. Literais iguais; ordem e abertura/fecho uma vez (M11, M12, M21).'
+  AC6: 'OK. Lixo descarta o cabeçalho inteiro (M5, M6a); guardrail sem diff e verde.'
+  AC7: 'OK. Região única polida; unexpected vence (M9); testes LAB-FIX-016 AC16 sem diff e verdes.'
+  AC8: 'OK. route.ts, api-handlers-lab.test.ts e rotas-e-autorizacao.test.ts sem diff e verdes; sem Access-Control-Expose-Headers.'
+  AC9: 'OK. Testes antigos sem edição; suíte inteira verde.'
+  AC10: 'OK. Sentinela nunca na região; nenhum console. novo (M15 morto pelo guardrail).'
+  AC11: 'OK. lint, typecheck, test 2730/2730 e piso OK; testes novos vermelhos na base (cópia red).'
+
+seven_checks:
+  1_codigo: 'OK. Função pura no módulo já guardado; componente muda 4 linhas.'
+  2_testes: 'OK. 12 novos, literais à mão; 33 de 34 variantes mortas, 1 equivalente aceita.'
+  3_acs: 'OK. AC1 a AC11.'
+  4_regressao: 'OK. 2718 → 2730, 0 fail.'
+  5_desempenho: 'Não se aplica (regex ancorada sobre dois cabeçalhos).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, texto fixo com inteiros recalculados.'
+  7_documentacao: 'OK. File List real igual ao diff; Dev Agent Record completo.'
+
+issues:
+  - id: OBS-RF111-01
+    severity: low
+    category: test
+    owner: 'orquestrador (registro; linha B-170 só se decidir abri-la)'
+    blocking: false
+    finding: >-
+      Com Response e Headers reais (Node v22.23.5), o valor de cabeçalho chega aparado: X-Export-Skipped " 3 " é lido
+      como "3" e gera o aviso de 3 ilegíveis. Os casos " 3", "3 " e "total=250; limit=200 " do AC2 só são inválidos
+      com o Map sintético dos testes; num fetch real eles nunca chegam com o espaço. Não há risco (a rota nunca manda
+      espaço, route.ts:224-227, e o valor aparado é um inteiro canônico válido), mas o AC2 descreve um caso que o
+      navegador não produz. Navegador não conferido (só o Node).
+    recommendation: 'Sem iteração. Se o orquestrador quiser, um comentário no teste dizendo que esses três casos só valem para cabeçalho sintético (o Fetch apara espaço nas pontas).'
+
+conditions:
+  - id: COND-RF111-01
+    owner: 'orquestrador / dono'
+    blocking: true
+    status: open
+    condition: >-
+      Parada externa da D5: se o dono responder à pergunta 1 do @po com o texto genérico (ou qualquer texto) antes do
+      merge, o merge para e a story volta ao @sm, @ux-design-expert e @po (não conta como iteração do @dev). Sem
+      resposta, ou com "calar", segue.
+  - id: COND-RF111-02
+    owner: '@qa / @dev / dono'
+    blocking: false
+    status: open
+    condition: 'Prova em navegador e atrás da Vercel: B-174 (closure_proposals.linha_b_174). Não bloqueia o Done (D4).'
+  - id: COND-RF111-03
+    owner: '@devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde com total = base do main no momento + 12 e "Piso de cobertura: OK."; route.ts, supabase/ e
+      web/tests/unit/guardrails/ sem diff no PR. Se o main tocar export-download.ts, ExportDownloadLinks.tsx ou os dois
+      arquivos de teste antes do merge, refazer o gate.
+
+not_executed:
+  - 'Navegador real, leitor de tela, Vercel/CDN (B-174); contraste do tema escuro; quebra de linha no celular.'
+  - 'Gate sobre o main 99be7ab: medido só sobre 11449ba (o main andou só em docs/, conferido por git diff --name-only).'
+  - 'CI do PR e outras versões de Node: só v22.23.5.'
+  - 'Playwright web/tests/e2e/local-extraction-auth.spec.ts:134: não rodado (COND-LF16-01).'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b78 (COND-RF111-03), salvo parada da D5 (COND-RF111-01).'
+  - 'Orquestrador: no fechamento, linha B-78 com closure_proposals.linha_b_78 e linha nova B-174; B-170 só se decidir registrar OBS-RF111-01.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_78 = o "Texto proposto para o plano"
+    do @po com o resumo do gate logo depois de "(... PR {PR}, merge {merge}, CI {CI})"; marcadores {PR}, {merge} e {CI}
+    a trocar. linha_b_174 = a do @po, sem mudança. linha_b_170 = opcional (OBS-RF111-01). Cada uma: uma linha física,
+    6 colunas, 7 barras, sem invisíveis (conferido por script).
+  linha_b_78: |-
+    | B-78 | **Decisão do dono em 2026-12-15: entra, com prioridade baixa**; **Implementada pela `REL-FIX-111`** (GO 9/10 do `@po` em 2026-12-15; PR {PR}, merge {merge}, CI {CI}). Gate do `@qa` em 2026-12-15: PASS, sem iteração (`docs/qa/gates/REL-FIX-111-exportacao-da-ficha-avisa-arquivo-parcial-pelos-cabecalhos-x-export.yml`): `npm test` 2718 → 2730 (+12), `lint`, `typecheck`, `check:migrations` e piso de cobertura verdes; literais dos AC3 a AC5 iguais letra a letra (script do `@qa`); testes novos vermelhos contra a base; 33 de 34 variantes de M1 a M24 mortas e M6b equivalente aceita; 15 mutantes do `@qa`, 10 mortos e 5 equivalentes por leitura; achado low OBS-RF111-01 (cabeçalho aparado pelo Fetch). Exportação na ficha: avisar na própria ficha quando o arquivo baixado é parcial. No 200 a rota já manda `X-Export-Truncated` (`total=<n>; limit=200`) e `X-Export-Skipped` (`<n>`) (`web/src/app/api/lab/export/route.ts:224-227`; o plano citava `:218-221`), e o arquivo já avisa por dentro e pelo sufixo `_parcial`; depois da B-41 a ficha mostrava só "Arquivo pronto". A ficha passa a ler só esses dois cabeçalhos (mesma origem, sem `Access-Control-Expose-Headers`): inteiro positivo seguro, `total` maior que `limit`, `limit` de 2 para cima e, com corte, ilegíveis menos que `limit`; texto fixo do `@ux-design-expert` ("Arquivo pronto, mas parcial." ou "…incompleto.", com as contagens recalculadas) no lugar de "Arquivo pronto", na mesma região `role="status"` polida e com a classe de aviso; cabeçalho ausente ou inválido deixa a tela como hoje (pergunta aberta ao dono: se ele pedir texto genérico antes do merge, o merge para); rota sem mudança. A B-49 só mexeu no 404 e não deixou nada a decidir sobre o 200 (origem: D4 da `LAB-FIX-016`). Prova em navegador: B-174. Baixa prioridade | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-41, B-49 | 0,25 d | Decisão do dono registrada; teste de unidade com cabeçalho ausente, inválido e válido e texto fixo letra a letra; componente com a região única `role="status"`; mutantes M1 a M24 da story mortos ou equivalentes declarados; rota, testes de rota e guardrail sem diff; `lint`, `typecheck` e `test` verdes com o piso de cobertura |
+  linha_b_174: |-
+    | B-174 | Aviso de arquivo parcial na ficha (B-78, `REL-FIX-111`): prova em navegador. O teste de unidade cobre o módulo e o componente com React simulado; falta provar, em navegador, com um paciente de mais de 200 laudos concluídos ou com um laudo ilegível, que os cabeçalhos `X-Export-Truncated` e `X-Export-Skipped` chegam ao `fetch` (inclusive atrás da Vercel) e que a região `role="status"` anuncia o aviso. Depende de paciente real ou massa de teste e de decisão do dono (junto da A-09, como a COND-LF16-01). Baixa prioridade | `@qa` `@dev` | B-78 | 0,25 d (palpite) | Teste Playwright escrito e execução registrada; se não executado, condição com o dono; sem dado clínico real no repositório |
+  linha_b_170: |-
+    | B-170 | Achado low OBS-RF111-01 do gate do `@qa` da `REL-FIX-111` (B-78), só comentário de teste: com `Response` e `Headers` reais (Node v22.23.5) o valor do cabeçalho chega aparado, e `X-Export-Skipped` " 3 " vira "3" e gera o aviso; os casos " 3", "3 " e "total=250; limit=200 " do AC2 só são inválidos com o `Map` sintético de `web/tests/unit/lab-export-download.test.ts`. Sem risco (a rota nunca manda espaço, `route.ts:224-227`). Ação proposta: comentário no teste dizendo que esses três casos só valem para cabeçalho sintético. Navegador não conferido. Baixa prioridade | `@dev` `@qa` | B-78 | 0,05 d (palpite) | Comentário no teste sem mudar asserção; nenhum teste removido ou afrouxado; `lint`, `typecheck` e `test` verdes |

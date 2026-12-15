@@ -59,7 +59,10 @@ export function ExportDownloadLinks({ petId }: { petId: string }) {
         urls: URL,
         schedule: (fn, ms) => window.setTimeout(fn, ms),
       })
-      setNotice({ text, warning: text !== EXPORT_MESSAGES.success })
+      // REL-FIX-111 (B-78): arquivo parcial entregue troca "Arquivo pronto" pelo aviso, na mesma
+      // região; se o download local falhou, vale o texto de falha e o aviso não aparece.
+      const partial = text === EXPORT_MESSAGES.success ? result.partialNotice : undefined
+      setNotice(partial === undefined ? { text, warning: text !== EXPORT_MESSAGES.success } : { text: partial, warning: true })
     } finally {
       if (!controller.signal.aborted) {
         controllerRef.current = null

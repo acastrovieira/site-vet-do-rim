@@ -1,0 +1,138 @@
+schema: 1
+storyId: REL-FIX-110
+story: 'REL-FIX-110'
+title: 'Remover os 12 arquivos de `.github/agents` (o dono não usa o Copilot) e registrar a frase do `core-config.yaml` como pendência (só remoção de arquivos, item D-20)'
+verdict: PASS
+gate: PASS
+decision_for_orchestrator: >-
+  APPROVED, sem retorno ao @dev (iteração 0). Nenhum item de volta da regra de parada do @po acionado: exatamente os
+  12 arquivos removidos (12 linhas D, nada mais em .github/), diff total contra a base = os 12 removidos + a story,
+  busca do AC2 vazia, .aiox-core/, web/ e supabase/ sem diff, gate local verde com base + 0 (2718 → 2718), sem
+  invisíveis. Dois achados low, sem iteração, já cobertos pela D-21 ou registrados como não conferidos (OBS-RF110-01,
+  OBS-RF110-02). Condição do PR: as linhas D-20 e D-21 entram no plano no mesmo PR (AC5, COND-RF110-01).
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T13:17:23Z'
+base: ae9b8ed
+head: 56769b1
+branch: 'local/d20 (worktree wt-d20; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  8954347 (Draft do @sm), 8523388 (validação do @po, GO 9/10), 56769b1 (git rm dos 12 arquivos e story InReview).
+  Cadeia linear sobre ae9b8ed. Entre 8523388 e 56769b1 a story muda só em Status (Ready → InReview), caixas de AC1 a
+  AC4 e T1 a T6, Registro do @dev, File List e Change Log (texto dos AC, escopo e regra de parada intactos).
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Nenhum comando rodado com node_modules no worktree (sem link); toda execução em cópia.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-d20/: head (56769b1) e base (ae9b8ed);
+    web/node_modules por link só nas cópias; Node v22.23.5.
+
+diff_scope: >-
+  git diff --name-status ae9b8ed 56769b1: 13 linhas, 12 D (.github/agents/<nome>.agent.md: aiox-master, analyst,
+  architect, data-engineer, dev, devops, pm, po, qa, sm, squad-creator, ux-design-expert) e 1 A (a story); 521
+  deleções nos 12 arquivos (21585 B medidos com wc -c na cópia base). git diff --stat ae9b8ed 56769b1 -- .github lista
+  só os 12; -- .aiox-core web supabase: vazio. Na cabeça, git ls-files .github/agents = 0, test ! -e .github/agents
+  verdadeiro, git ls-files | grep -c '^\.github/' = 10 (22 - 12); ls .github: copilot-instructions.md,
+  dependabot.yml, rulesets, workflows. Com este gate: 14 arquivos (12 D, story, gate).
+
+leitores_da_pasta:
+  busca_ac2: >-
+    git grep -n "github/agents\|[a-z-]\.agent\.md" -- . ':!docs' ':!.aiox-core'
+    ':!web/tests/unit/guardrails/ide-config-e-agents-md.test.ts' na cabeça: sem saída, código 1.
+  busca_ampla_do_qa: >-
+    git grep -l -i "github/agents\|[a-z-]\.agent\.md" fora de docs/_archive e .aiox-core: só docs (STATUS.md,
+    plano-conclusao-2026-12.md na linha D-05, cortes-iter-006.md, gates e stories ITER-006, REL-FIX-078, REL-FIX-085,
+    REL-FIX-110, os dois handoffs), todos registro, e web/tests/unit/guardrails/ide-config-e-agents-md.test.ts:236 e
+    :239 (recorte CORE_CONFIG_RECORTE, amostra, não leitura da pasta). Busca por path.join com '.github' fora de docs:
+    só .aiox-core/infrastructure/scripts/documentation-integrity (brownfield-analyzer.js:261, mode-detector.js:217),
+    ambos com 'workflows', não 'agents'. Busca por 'agents' como literal fora de docs e .aiox-core: nenhuma. Testes
+    que citam .github em web/tests/unit: ide-config-e-agents-md, scripts-workflows-e2e, dependabot, ci-workflows,
+    backup-workflows; todos verdes sem a pasta (suíte abaixo).
+  ci_e_ruleset: >-
+    Nenhuma dependência. Os 7 workflows de .github/workflows não têm filtro paths (grep "paths" sem saída) e não citam
+    agents nem copilot; ci.yml dispara em push e pull_request para main e develop e workflow_dispatch, os demais por
+    schedule ou workflow_dispatch. .github/rulesets/main.json não tem condição por caminho (só ref ~DEFAULT_BRANCH) e
+    os 9 status checks exigidos são jobs do CI, nenhum ligado à pasta. dependabot.yml sem menção.
+
+gates_run_by_qa:
+  test_cabeca_56769b1: 'tests 2718, pass 2718, fail 0; "Piso de cobertura: OK." (exit 0)'
+  test_base_ae9b8ed: 'tests 2718, pass 2718, fail 0; "Piso de cobertura: OK." (exit 0). Base + 0.'
+  lint: 'exit 0 (cópia cabeça).'
+  typecheck: 'exit 0 (cópia cabeça).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 na story, 0 neste gate.'
+  pii: 'Nenhuma: nomes de agentes do framework são papéis; a story cita só a frase do dono, sem nome.'
+
+ac_trace:
+  AC1: 'OK. 0 arquivos, pasta ausente, 12 linhas D com os 12 nomes, nada mais em .github/.'
+  AC2: 'OK. Busca sem saída; busca ampla do @qa sem leitor fora de docs e .aiox-core (o recorte do teste é amostra).'
+  AC3: 'OK. Diff vazio em .aiox-core, web (inteiro, não só web/tests e web/src) e supabase.'
+  AC4: 'OK. lint 0, typecheck 0, 2718 → 2718 com piso OK, check:migrations PASS.'
+  AC5: 'Aberto por desenho: é do orquestrador (COND-RF110-01).'
+
+seven_checks:
+  1_codigo: 'OK. Só remoção de 12 arquivos Markdown; web/src sem diff.'
+  2_testes: 'OK. Nenhum teste novo necessário (nada lê a pasta); nenhum teste tocado.'
+  3_acs: 'OK. AC1 a AC4; AC5 com o orquestrador.'
+  4_regressao: 'OK. 2718 → 2718, 0 fail.'
+  5_desempenho: 'Não se aplica.'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo, nada em produção (sem runbook necessário).'
+  7_documentacao: 'OK. Story com Registro do @dev e File List; pendência de texto na D-21.'
+
+issues:
+  - id: OBS-RF110-01
+    severity: low
+    category: docs
+    owner: 'Dono (resposta da D-21)'
+    blocking: false
+    finding: >-
+      .aiox-core/core-config.yaml mantém o comentário "segue versionado, sem sync, ate o dono decidir o Copilot" e
+      path: .github/agents do alvo desligado; depois da remoção o comentário fica falso e o path aponta para pasta
+      inexistente (inofensivo com enabled: false). Fora da autorização do dono; já é a D-21.
+    recommendation: 'Nada nesta story; a D-21 leva a pergunta ao dono.'
+  - id: OBS-RF110-02
+    severity: low
+    category: verification
+    owner: 'orquestrador'
+    blocking: false
+    finding: >-
+      O ide-sync não foi executado por ninguém (sm, po, dev, qa); a afirmação de que ele não recria a pasta com o alvo
+      desligado vem só de leitura. Não muda o resultado do gate: a pasta não volta sem alguém rodar o ide-sync e religar
+      o alvo.
+    recommendation: 'Se o dono autorizar a D-21, conferir por execução que o ide-sync com o alvo desligado não recria a pasta.'
+
+conditions:
+  - id: COND-RF110-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      As linhas D-20 e D-21 (closure_proposals) entram em docs/plano-conclusao-2026-12.md no mesmo PR (AC5); CI do PR
+      verde com total = base do main no momento + 0 e "Piso de cobertura: OK."; no PR, .github/ só com as 12 remoções e
+      .aiox-core/, web/ e supabase/ sem diff. Se o main andar e tocar .github/ ou o recorte, refazer AC1 e AC2.
+
+not_executed:
+  - 'ide-sync (sync e validate): não executado (OBS-RF110-02).'
+  - 'Suíte sobre o main depois da REL-FIX-105 (D-13): não medida; medi base ae9b8ed e cabeça 56769b1 (2718 e 2718).'
+  - 'CI do PR e Node do CI: sem push nem PR; só v22.23.5 local.'
+  - 'Efeito no GitHub (lista de agentes do Copilot no repositório) e configurações fora do repositório (IDE do dono, rulesets aplicados no GitHub): não vistos; só o main.json versionado.'
+  - 'lint, typecheck e check:migrations na base: não rodados (só na cabeça).'
+  - 'CodeRabbit: CLI só no WSL do dono. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/d20 com as linhas D-20 e D-21 no plano (COND-RF110-01).'
+  - 'Orquestrador: no fechamento, preencher {PR}, {merge} e {CI} da linha D-20; levar a pergunta da D-21 ao dono.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_d_20 = a do @po na story com o veredito
+    do gate acrescentado; marcadores {PR}, {merge} e {CI}. linha_d_21 = a do @po, sem mudança. Cada uma: 6 colunas,
+    7 barras, uma linha física (conferido por script).
+  linha_d_20: |-
+    | D-20 | Remover os 12 arquivos de `.github/agents` (`*.agent.md`, 21.585 B), decisão do dono de 2026-12-15: "Copilot: não uso, pode remover os arquivos de .github/agents"; só esses 12 arquivos: `.aiox-core/` e `.github/copilot-instructions.md` ficam (fora da autorização; ver D-21); story `REL-FIX-110`, GO 9/10 do `@po`, gate do `@qa` PASS sem iteração (`docs/qa/gates/REL-FIX-110-remover-os-arquivos-de-github-agents-copilot-fora-so-remocao.yml`) | `@dev`, `@qa` | D-05 (alvo `github-copilot` já `enabled: false`) | 0,1 d (palpite, não medido) | `.github/agents` inexistente (12 linhas `D`, nada mais em `.github/`); nenhum leitor dos removidos fora de `docs/` e `.aiox-core/`; `.aiox-core/` sem diff; `lint`, `typecheck` e `test` verdes com base + 0 (2718 em `ae9b8ed`) (PR {PR}, merge {merge}, CI {CI}) |
+  linha_d_21: |-
+    | D-21 | **[Dono]** Duas perguntas abertas pela D-20: (1) trocar o comentário do alvo `github-copilot` em `.aiox-core/core-config.yaml` ("segue versionado, sem sync, ate o dono decidir o Copilot") e a cópia dele no recorte `CORE_CONFIG_RECORTE` de `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts`, que ficam desatualizados com a remoção (só texto; não muda o resultado dos testes); (2) `.github/copilot-instructions.md` sai ou fica. Sem resposta, ficam como estão | Dono responde; `@sm` `@po` `@dev` `@qa` se autorizado | D-20 | 0,05 d (palpite, não medido) | Respostas do dono registradas no STATUS; se autorizado, comentário e recorte trocados (guardrail editado, não apagado) e/ou arquivo removido, com `lint`, `typecheck` e `test` verdes |

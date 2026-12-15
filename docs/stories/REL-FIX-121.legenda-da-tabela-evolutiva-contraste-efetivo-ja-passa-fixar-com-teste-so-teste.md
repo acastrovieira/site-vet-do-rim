@@ -1,6 +1,6 @@
 # REL-FIX-121 — Legenda da tabela evolutiva da ficha do paciente: o contraste efetivo já passa de 4,5:1 nos dois modos (a conta de 2,63:1 usou a cor errada); fixar texto e cor com teste (só teste)
 
-**Status:** InReview (2026-12-15; GO 9/10 do `@po`, Opção A; implementada pelo `@dev`, aguarda gate do `@qa`)
+**Status:** Ready (2026-12-15; reaberta uma vez pelo `@po` depois do gate PASS do `@qa` em `3927918`, para fechar os achados informativos (a) e (b) do gate; o `@dev` aplica o diff fixado em "Reabertura do `@po`" sobre `11c6add`, 1 iteração, e o `@qa` refaz o gate pela regra de parada dessa seção)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-169** de `docs/plano-conclusao-2026-12.md:219` (linha que começa com `| B-169 |`), aberta pela `REL-FIX-109` (`docs/stories/REL-FIX-109.tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.md`, seção "3. Estilo e contraste" e "Texto proposto para o plano").
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (a do plano; palpite, não medido).
@@ -90,11 +90,13 @@ A premissa da B-169 foi **medida de novo pelo `@po`, com script próprio** (ver 
 - [x] **AC1 (texto).** Dado o componente renderizado com um laudo sintético sem classificação (`laudoSintetico('laudo-sintetico-b169', SEM_EXTRACAO_LOCAL)`), quando o teste procura cada rótulo `Acima da referência`, `Abaixo da referência`, `Subindo`, `Descendo`, `Estável` como texto próprio de um elemento, então cada um aparece em exatamente um elemento e nessa ordem de documento.
 - [x] **AC2 (claro).** Dado o mesmo render, quando o teste resolve a cor de letra de cada rótulo no modo claro (ancestral mais próximo com classe `text-<cor>` sem variante, valor por `theme.textColor` de `web/tests/unit/support/contrast.ts`, que segue `--text-color-*` antes de `--color-*`), então a razão truncada em duas casas sobre `--bg-main` claro é ≥ 4,5:1 (hoje 5,66).
 - [x] **AC3 (escuro).** Idem no escuro, com `dark:text-<cor>` vencendo a classe sem variante no mesmo elemento, sobre `--bg-main` escuro: ≥ 4,5:1 (hoje 5,79).
-- [x] **AC4 (parada declarada).** Cor por `style`, cor arbitrária (`text-[#…]`, `text-(…)`), opacidade (`/NN`), variante de cor que não seja `dark:`, rótulo sem cor de letra no componente e fundo próprio (`bg-*` ou `style` com `background`) em volta do rótulo fazem o teste falhar com mensagem que pede o par medido; as formas válidas V1 a V5 passam sem editar o teste.
-- [x] **AC5 (nada mais muda).** `git diff --numstat c0cd651..HEAD -- web` mostra só `155	0	web/tests/unit/lab-evolucao-legenda-contraste.test.ts`; o `sha256sum` do arquivo é `7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675`.
-- [x] **AC6 (gate).** Da raiz do worktree: `npm run lint`, `npm run typecheck` verdes; `npm test` com **2758 testes, 2758 pass, 0 fail** (base 2755 + 3) e "Piso de cobertura: OK."; `npm run check:migrations` PASS; nenhum teste existente removido nem afrouxado.
+- [ ] **AC4 (parada declarada; refeito na reabertura).** Cor por `style`, cor arbitrária (`text-[#…]`, `text-(…)`), opacidade na cor (`/NN`), opacidade no rótulo ou em ancestral dele dentro do componente (`opacity-*` com ou sem variante, `style` com `opacity`), duas cores de letra da mesma variante no mesmo elemento, variante de cor que não seja `dark:`, rótulo sem cor de letra no componente e fundo próprio (`bg-*` ou `style` com `background`) em volta do rótulo fazem o teste falhar com mensagem que pede o par medido; as formas válidas V1 a V5, V8 a V11 passam sem editar o teste (V10 `text-[11px]/4`, V11 `text-[.6875rem]`).
+- [ ] **AC5 (nada mais muda; refeito na reabertura).** `git diff --numstat 11c6add..HEAD -- web` mostra só `27	8	web/tests/unit/lab-evolucao-legenda-contraste.test.ts`; `git diff --numstat c0cd651..HEAD -- web` mostra só `174	0` do mesmo arquivo; o `sha256sum` do arquivo é `a5073c81ae4cc8272cc6e9b537d08697191d4ec0783e0b7130fd6fe3927fd265` (174 linhas). Valor de `11c6add` (histórico): `155	0`, `7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675`.
+- [ ] **AC6 (gate; refeito na reabertura).** Da raiz do worktree: `npm run lint`, `npm run typecheck` verdes; `npm test` com **2758 testes, 2758 pass, 0 fail** (base 2755 + 3; a reabertura não acrescenta teste) e "Piso de cobertura: OK."; `npm run check:migrations` PASS; nenhum teste existente removido nem afrouxado.
 
 ## Texto exato do teste (fixado pelo `@po`)
+
+> **Histórico (estado de `11c6add`).** Este bloco é o texto da primeira rodada. Na reabertura (seção "Reabertura do `@po`" abaixo) o arquivo passa a ser este texto **mais** o diff fixado lá; o `sha256sum` final é `a5073c81ae4cc8272cc6e9b537d08697191d4ec0783e0b7130fd6fe3927fd265`. A regra de parada desta seção e da seção "Mutantes medidos" foi substituída pela da reabertura.
 
 Arquivo novo `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (o diff completo é o arquivo inteiro como adição: numstat `155	0`; 155 linhas, termina com uma quebra de linha; `sha256sum` `7bddfd4cac6ecede903b73bd645981b309625c7404e07837f70bb84fc870a675`). Copie o bloco abaixo sem alterar nada, nem comentários; se o `sha256sum` não bater, não ajuste à mão: volte ao `@po`.
 
@@ -342,17 +344,164 @@ Mesmo auxiliar, fundos lidos do componente: `:120` cabeçalho (`--bg-main`) 5,66
 - Os números B-183 a B-187 não foram conferidos como reservados; segui a instrução do orquestrador (linha nova a partir de B-188) e não abri nenhuma.
 - O CSS compilado pelo `@po` usou `@tailwindcss/postcss` direto, sem `next build`; não conferi se o `next build` gera a mesma ordem (o Tailwind 4 é o mesmo pacote).
 
+## Reabertura do `@po` (2026-12-15, depois do gate PASS do `@qa`)
+
+**Por quê.** O gate do `@qa` (PASS em `3927918`) registrou achados informativos que o orquestrador decidiu não deixar para depois, com o critério: teste novo não reprova forma válida e plausível sem declarar; e, podendo fechar barato uma regressão real, fecha. Reabertura única: 1 iteração do `@dev`, depois re-gate do `@qa`.
+
+| Achado do gate | Tratamento |
+|---|---|
+| (a) `text-[11px]/4` e `text-[.6875rem]` (tamanho de letra válido) param com "cor de letra em forma não prevista" | **Fechado:** tamanho arbitrário reconhecido com ou sem `/entrelinha` e com número sem zero à esquerda (unidades `px`, `rem`, `em`, `%`); viram as formas válidas V10 e V11 |
+| (b) `opacity-60` (ou `dark:opacity-50`) no contêiner ou nos rótulos passa com contraste efetivo abaixo de 4,5:1 | **Fechado por parada declarada:** `opacity-*` (com ou sem variante) ou `style` com `opacity` no rótulo ou em ancestral dele dentro do componente para com mensagem que pede o par medido (o teste não compõe opacidade); mutantes M16 a M19 |
+| (b) `text-slate-400 text-white` no mesmo elemento passa (o teste pegava a primeira; no CSS vence `.text-white`) | **Fechado por parada declarada:** duas cores de letra da mesma variante (sem variante, ou `dark:`) no mesmo elemento param com mensagem; o teste não tenta adivinhar a ordem do CSS compilado; mutantes M20 e M21 |
+| (c) token redefinido em `html.dark {…}` | **Declarado, não fechado** (pouco plausível): comentário do teste e linha B-188 |
+| cartão com fundo na ficha (`page.tsx:350`, X10 do `@qa`) | Já declarado no comentário desde `11c6add`; segue declarado, agora com número na B-188 |
+
+### Medida refeita pelo `@po` (script próprio, cópia `git archive 468ebf5`)
+
+Cópia em `/tmp/claude-0/s/944647417887/scratchpad/po2-b169/src` (link próprio para `web/node_modules`); ferramentas em `po2-b169/tools/`: `css.mjs` (CSS compilado pelo `@tailwindcss/postcss` do projeto, com um arquivo-sonda temporário que usa as classes), `contraste.py` (WCAG 2.x e composição de opacidade escritas à parte), `x10.ts` (auxiliar `contrast.ts` para o cartão), `mutantes.py` (mesmos mutantes sobre o teste de `11c6add` e sobre o teste novo).
+
+- **CSS compilado:** `.text-slate-400 { color: var(--text-color-slate-400) }` na linha 2912 e `.text-white { color: var(--color-white) }` na 2966 (vem depois: no mesmo elemento vence `text-white`); `.opacity-60 { opacity: 60% }` na 3095; `.dark\:text-science-400` na 5491 e `.dark\:opacity-50` (`&:where(.dark, .dark *) { opacity: 50% }`) na 5582; todas dentro do `@layer utilities` aberto na linha 374.
+- **Contraste (truncado em duas casas, cor composta com o fundo `--bg-main` pela opacidade):** base 5,66 claro / 5,79 escuro; `opacity-60` 2,51 claro / 2,95 escuro; `dark:opacity-50` 2,45 escuro; `text-white` no claro 1,06. Cartão `bg-slate-100 dark:bg-white/10` em `page.tsx:350`: claro `#F1F5F9` 5,49, escuro `#243550` 4,34. Iguais aos do gate do `@qa`.
+- **Teste de `11c6add` (hoje):** M1 a M15 morrem como na tabela original; `opacity-60` no contêiner, `dark:opacity-50` no contêiner, `opacity-60` no `<span>` de `Descendo`, `style={{ opacity: 0.6 }}` no contêiner, `text-slate-400 text-white` e `dark:text-science-400 dark:text-white` **passam (3/0)**; `text-[11px]/4` e `text-[.6875rem]` **param (1/2)** com `cor de letra em forma não prevista`. Os achados (a) e (b) conferem.
+
+### Decisão (mínimo que resolve, medido)
+
+Quatro mudanças no teste, nenhuma em `web/src`: (1) a expressão do tamanho arbitrário aceita `\d*\.\d+` e `/entrelinha`; (2) `corDeLetra` para quando há mais de uma cor de letra da mesma variante no mesmo elemento; (3) função nova `assertSemOpacidade`, chamada ao lado de `assertSemFundoProprio`, que para em `opacity-*` (qualquer variante) e em `style` com `opacity` no caminho do rótulo; (4) comentário de cabeçalho atualizado com as novas paradas, as formas válidas novas e o que segue não coberto. Não há teste novo: a contagem segue **2758** (base 2755 + 3).
+
+- [AUTO-DECISION] Opacidade: compor a cor ou parar? → parar com mensagem declarada (motivo: compor exige ler a cascata de opacidade de cada ancestral e a variante; a parada fecha a regressão com 7 linhas, e quem quiser opacidade mede o par e edita o teste na mesma story).
+- [AUTO-DECISION] `style` com `opacity` entra na parada? → sim (motivo: mesma regressão de (b), uma linha, mesma família da parada já existente de cor por `style`).
+- [AUTO-DECISION] Duas cores de letra: adivinhar a vencedora pela ordem do CSS? → não, parar (motivo: instrução do orquestrador; a ordem depende do CSS compilado, que o teste não lê).
+- [AUTO-DECISION] Tamanho com outras unidades (`pt`, `vw`, `ch`) → fora (motivo: não usadas na legenda; não aumentar o teste além do necessário; se aparecerem, param com a mensagem atual e pedem decisão).
+
+### Diff fixado sobre `11c6add` (texto exato)
+
+Aplicar com `git apply` sobre o arquivo de `11c6add` (`sha256sum` `7bddfd4c…0a675`); `git diff --numstat` do arquivo: `27	8`; resultado: 174 linhas, termina com uma quebra de linha, `sha256sum` **`a5073c81ae4cc8272cc6e9b537d08697191d4ec0783e0b7130fd6fe3927fd265`**. Conferido pelo `@po` com `git apply --check` e `git apply` num repositório descartável com o arquivo de `11c6add`. Se o `sha256sum` não bater, não ajuste à mão: volte ao `@po`.
+
+````diff
+diff --git a/web/tests/unit/lab-evolucao-legenda-contraste.test.ts b/web/tests/unit/lab-evolucao-legenda-contraste.test.ts
+index 38cba4c..95649f5 100644
+--- a/web/tests/unit/lab-evolucao-legenda-contraste.test.ts
++++ b/web/tests/unit/lab-evolucao-legenda-contraste.test.ts
+@@ -10,13 +10,18 @@
+ // Passam sem editar o teste (formas válidas): trocar a classe de cor por outra que meça
+ // 4,5:1 ou mais (ex.: `text-slate-500`, `dark:text-slate-400`), tirar o `dark:` (vale a
+ // classe sem variante), pôr a cor em cada rótulo em vez do contêiner, trocar o tamanho
+-// ou o elemento HTML. Param com mensagem, de propósito, e pedem o par medido aqui:
+-// cor por `style`, cor arbitrária (`text-[#...]`, `text-(...)`), opacidade (`/80`),
+-// variante que não seja `dark:`, rótulo sem cor de letra no componente (herdaria a da
+-// página, que o teste não lê) e fundo próprio (`bg-*`) em volta do rótulo. Trocar,
+-// tirar ou reordenar rótulo é decisão de texto: edite a lista abaixo na mesma story.
+-// Não coberto: a ficha passar a pôr a tabela num cartão com fundo (o teste não lê a
+-// página) e o que só o navegador mostra. Limiar 4,5:1: docs/ux/especificacao-contraste-e-field.md.
++// (também arbitrário, com ou sem entrelinha: `text-[11px]/4`, `text-[.6875rem]`) ou o
++// elemento HTML. Param com mensagem, de propósito, e pedem o par medido aqui: cor por
++// `style`, cor arbitrária (`text-[#...]`, `text-(...)`), opacidade na cor (`/80`),
++// opacidade no rótulo ou em volta dele (`opacity-*` com ou sem variante, `style` com
++// opacity), duas cores de letra da mesma variante no mesmo elemento (quem vence é a
++// ordem do CSS compilado, que o teste não lê), variante que não seja `dark:`, rótulo sem
++// cor de letra no componente (herdaria a da página, que o teste não lê) e fundo próprio
++// (`bg-*`) em volta do rótulo. Trocar, tirar ou reordenar rótulo é decisão de texto:
++// edite a lista abaixo na mesma story. Não coberto: a ficha passar a pôr a tabela num
++// cartão com fundo (o teste não lê a página), token de cor redefinido em seletor que não
++// seja exatamente `.dark` (ex.: `html.dark`; support/contrast.ts só lê esse) e o que só o
++// navegador mostra. Limiar 4,5:1: docs/ux/especificacao-contraste-e-field.md.
+ import assert from 'node:assert/strict'
+ import { resolve } from 'node:path'
+ import test from 'node:test'
+@@ -93,7 +98,7 @@ function tokenDeCor(classe: string): { variante: string | null; token: string }
+   const m = /^(?:(.+):)?text-(.+)$/.exec(classe)
+   if (!m) return null
+   const [, variante = null, valor] = m
+-  if (/^\[\d+(\.\d+)?(px|rem|em|%)\]$/.test(valor)) return null // tamanho arbitrário, ex. text-[11px]
++  if (/^\[(\d+|\d*\.\d+)(px|rem|em|%)\](\/.+)?$/.test(valor)) return null // tamanho arbitrário: text-[11px], text-[.6875rem]/4
+   if (/^[[(]/.test(valor)) assert.fail(`cor de letra em forma não prevista: ${classe} (meça o par e declare aqui)`)
+   const [token, opacidade] = valor.split('/')
+   if (!ehCor(token)) return null // tamanho (text-xs), alinhamento (text-center) etc.
+@@ -107,6 +112,10 @@ function corDeLetra(no: No, modo: Theme): { cor: Rgb; classe: string } {
+   for (let atual: No | null = no; atual && atual.tag !== '#raiz'; atual = atual.pai) {
+     assert.ok(!/\sstyle="[^"]*color/.test(atual.attrs), `cor por style não prevista em <${atual.tag}> (meça o par e declare aqui)`)
+     const cores = atual.classes.map(tokenDeCor).filter((c) => c !== null)
++    for (const variante of [null, 'dark']) {
++      const iguais = cores.filter((c) => c.variante === variante).map((c) => c.token)
++      assert.ok(iguais.length <= 1, `duas cores de letra em <${atual.tag}>: ${iguais.join(', ')} (meça o par e declare aqui)`)
++    }
+     const escolhida =
+       (modo === 'dark' ? cores.find((c) => c.variante === 'dark') : undefined) ?? cores.find((c) => c.variante === null)
+     if (escolhida) {
+@@ -126,6 +135,15 @@ function assertSemFundoProprio(no: No) {
+   }
+ }
+ 
++/** Opacidade no rótulo ou em volta dele clareia a letra sobre o fundo; o teste não compõe. */
++function assertSemOpacidade(no: No) {
++  for (let atual: No | null = no; atual && atual.tag !== '#raiz'; atual = atual.pai) {
++    const opacidades: string[] = atual.classes.filter((c) => /^(?:.+:)?opacity-/.test(c))
++    assert.deepEqual(opacidades, [], `opacidade em volta da legenda não prevista (meça o par e declare aqui)`)
++    assert.ok(!/\sstyle="[^"]*opacity/.test(atual.attrs), `opacidade por style em volta da legenda não prevista`)
++  }
++}
++
+ const html = renderizar(LabEvolutionTable, {
+   laudos: [laudoSintetico('laudo-sintetico-b169', SEM_EXTRACAO_LOCAL)],
+   especie: 'canino',
+@@ -144,6 +162,7 @@ for (const modo of ['light', 'dark'] as const) {
+     for (const rotulo of ROTULOS) {
+       const no = elementoDoRotulo(raiz, rotulo)
+       assertSemFundoProprio(no)
++      assertSemOpacidade(no)
+       const { cor, classe } = corDeLetra(no, modo)
+       const razao = truncate2(contrastRatio(cor, fundo))
+       assert.ok(
+````
+
+Medido pelo `@po` na cópia com o arquivo final: `npm run lint` exit 0; `npm run typecheck` exit 0 (a primeira versão, sem `: string[]` em `opacidades`, deu TS7022; corrigida antes de fixar o hash); `npm test` **2758 testes, 2758 pass, 0 fail**, "Piso de cobertura: OK."; `npm run check:migrations` PASS (46 arquivos ativos).
+
+### Mutantes (lista fechada da reabertura; medida pelo `@po`, 3 testes por rodada)
+
+M1 a M15 são os da tabela "Mutantes medidos" acima, sem mudança de texto. Novos:
+
+| # | Mutação (C = `LabEvolutionTable.tsx`) | Teste de `11c6add` | Teste novo |
+|---|---|---|---|
+| M1 a M8 | (tabela original) | morrem 2/1, `< 4.5:1` | morrem 2/1, mesmas razões (1,39; 1,86; 2,68; 2,47; 2,47; 2,74; 2,68; 1,86) |
+| M9, M11 | (tabela original) | 0/3 | 0/3, `rótulo "Estável"` / `rótulo "Descendo": 0 elementos com esse texto próprio` |
+| M10 | (tabela original) | 2/1 | 2/1, `ordem dos rótulos: 37, 39, 45, 41, 49` |
+| M12 a M15 | (tabela original) | 1/2 | 1/2, mesmas mensagens (`fundo próprio…`, `cor de letra em forma não prevista: text-[#90A1B9]`, `opacidade na cor de letra não prevista: text-slate-400/60`, `cor por style não prevista em <div>`) |
+| M16 | C: ` opacity-60` no fim das classes do contêiner da legenda | sobrevive 3/0 | morre 1/2, `opacidade em volta da legenda não prevista` |
+| M17 | C: ` dark:opacity-50` no fim das classes do contêiner | sobrevive 3/0 | morre 1/2, idem |
+| M18 | C: ` opacity-60` no `<span className="flex items-center gap-1.5">` de `Descendo` | sobrevive 3/0 | morre 1/2, idem |
+| M19 | C: `style={{ opacity: 0.6 }}` no contêiner | sobrevive 3/0 | morre 1/2, `opacidade por style em volta da legenda não prevista` |
+| M20 | C: `text-slate-400` → `text-slate-400 text-white` no contêiner | sobrevive 3/0 | morre 1/2, `duas cores de letra em <div>: slate-400, white` |
+| M21 | C: `dark:text-science-400` → `dark:text-science-400 dark:text-white` | sobrevive 3/0 | morre 1/2, `duas cores de letra em <div>: science-400, white` |
+
+Formas válidas (devem passar 3/0 com o teste novo; medidas): V1, V2, V3, V4, V5, V8, V9 (tabela original) e **V10** `text-[11px]` → `text-[11px]/4`, **V11** `text-[11px]` → `text-[.6875rem]` (com o teste de `11c6add`, V10 e V11 paravam 1/2). Parada declarada: **V7** segue 1/2, `sem cor de letra no componente para o modo light` / `dark`. Declarados e não cobertos (passam 3/0 nos dois testes, de propósito): **X8** `html.dark { --color-science-400: #2B4A7A; }` em `globals.css` e **X10** cartão `rounded-2xl bg-slate-100 p-4 dark:bg-white/10` em `page.tsx:350`; vão para a B-188.
+
+### Regra de parada do re-gate do `@qa`
+
+1 iteração do `@dev` (aplicar o diff, conferir `sha256sum`, gate). O veredito do `@qa` se decide só por: (1) `sha256sum` igual a `a5073c81…7fd265` e `git diff --numstat 11c6add HEAD -- web` só `27	8` do teste (diferente = FAIL, volta ao `@dev`); (2) M1 a M21 morrem, V1 a V5 e V8 a V11 passam, V7 para com a mensagem declarada (divergência = FAIL); (3) AC5 e AC6 com os números fixados (2758 = 2755 + 3). Achado novo do `@qa` de severidade low vira dado da linha B-188, **sem nova reabertura** desta story; achado medium ou acima volta ao orquestrador, não ao `@dev`.
+
+### Não conferido nesta reabertura
+
+- Navegador, axe e `next build` (a ordem do CSS veio do `@tailwindcss/postcss` direto, como nas rodadas anteriores).
+- Que nenhum teste fora deste arquivo dependa das mensagens antigas (o arquivo é novo nesta story; `npm test` completo passou na cópia).
+- Os números B-183 a B-187 e se a B-188 está livre no plano (segui o gate do `@qa` e a instrução do orquestrador).
+- A razão impressa de M1 a M8 com o teste final: medida na versão sem a anotação `: string[]` (a anotação de tipo não muda o código executado); na rodada final conferi só 2/1 por mutante.
+
 ## Texto proposto para o plano
 
-Linha **B-169** de fechamento (uma linha física, 6 colunas, 7 barras; `{PR}`, `{merge}`, `{CI}` para o orquestrador preencher). Não há linha nova.
+Refixado na reabertura do `@po`. Linha **B-169** de fechamento e linha nova **B-188** (resíduo declarado), cada uma numa linha física, 6 colunas, 7 barras; na B-169, `{PR}`, `{merge}`, `{CI}` para o orquestrador preencher. Substituem as linhas `linha_b_169` e `linha_b_188` do gate do `@qa` (que não foi editado).
 
-| B-169 | **Concluída pela `REL-FIX-121` (só teste; PR {PR}, merge {merge}, CI {CI}). Premissa medida e corrigida:** o 2,63:1 da `REL-FIX-109` era a cor `slate-400` da paleta (`#90A1B9`) sobre branco, mas na legenda (`web/src/components/lab/LabEvolutionTable.tsx:200`, `text-[11px] text-slate-400 dark:text-science-400`) `text-slate-400` vira `--text-muted` (`ITER-005` AC2, `web/src/app/globals.css:92`; `#53647D`, `:107`) e no escuro vence `dark:text-science-400` (`#7A9BC8`, `:62`); fundo real `--bg-main` (`#F5F8FF`, `:101`; `#0C1E3D`, `:677`), sem fundo próprio no componente nem no contêiner da ficha (`web/src/app/lab/pacientes/[petId]/page.tsx:350`). Medido sem navegador, com as cores do repositório e o CSS compilado fora da árvore: 5,66:1 no claro e 5,79:1 no escuro; nenhuma classe mudou. O teste novo `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (3 testes) fixa os cinco rótulos e a ordem e calcula o contraste da cor de cada rótulo nos dois modos; 15 mutantes medidos morrem. Os `text-slate-300` de `:270` e `:326` (1,42:1 a 1,48:1 no claro) seguem como resíduo da B-07 (`ITER-005.1`) | `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,1 d (palpite, não medido) | contraste ≥ 4,5:1 medido no claro e no escuro sobre o fundo real da página; teste que fixa o texto e a cor; `lint`, `typecheck` e `test` verdes |
+| B-169 | **Concluída pela `REL-FIX-121` (só teste; PR {PR}, merge {merge}, CI {CI}). Premissa medida e corrigida:** o 2,63:1 da `REL-FIX-109` era a cor `slate-400` da paleta (`#90A1B9`) sobre branco, mas na legenda (`web/src/components/lab/LabEvolutionTable.tsx:200`, `text-[11px] text-slate-400 dark:text-science-400`) `text-slate-400` vira `--text-muted` (`ITER-005` AC2, `web/src/app/globals.css:92`; `#53647D`, `:107`) e no escuro vence `dark:text-science-400` (`#7A9BC8`, `:62`); fundo real `--bg-main` (`#F5F8FF`, `:101`; `#0C1E3D`, `:677`), sem fundo próprio no componente nem no contêiner da ficha (`web/src/app/lab/pacientes/[petId]/page.tsx:350`). Medido sem navegador, com as cores do repositório e o CSS compilado fora da árvore: 5,66:1 no claro e 5,79:1 no escuro; nenhuma classe mudou. O teste novo `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (3 testes) fixa os cinco rótulos e a ordem e calcula o contraste da cor de cada rótulo nos dois modos; 21 mutantes medidos morrem (os 15 da primeira rodada e 6 da reabertura do `@po`: `opacity-*` no contêiner, com `dark:`, num rótulo e por `style`, e duas cores de letra da mesma variante no mesmo elemento, que agora param com mensagem declarada) e 9 formas válidas passam, inclusive os tamanhos `text-[11px]/4` e `text-[.6875rem]`; o que o teste declara não cobrir fica na B-188. Os `text-slate-300` de `:270` e `:326` (1,42:1 a 1,48:1 no claro) seguem como resíduo da B-07 (`ITER-005.1`) | `@sm` `@po` `@dev` `@qa` | B-54 (`REL-FIX-109` mesclada) | 0,1 d (palpite, não medido) | contraste ≥ 4,5:1 medido no claro e no escuro sobre o fundo real da página; teste que fixa o texto e a cor; `lint`, `typecheck` e `test` verdes |
+
+| B-188 | Resíduo declarado do teste da legenda da tabela evolutiva (`web/tests/unit/lab-evolucao-legenda-contraste.test.ts`, `REL-FIX-121`), medido sem navegador em cópia fora da árvore e escrito no comentário do teste como não coberto: (1) a ficha pôr a tabela num cartão com fundo (`web/src/app/lab/pacientes/[petId]/page.tsx:350`; o teste não lê a página): `bg-slate-100 dark:bg-white/10` passa no teste e a legenda fica com 5,49:1 no claro e 4,34:1 no escuro; (2) token de cor redefinido em seletor que não seja exatamente `.dark` (ex.: `html.dark { --color-science-400: #2B4A7A }` em `web/src/app/globals.css`) passa no teste porque `web/tests/unit/support/contrast.ts` só lê `:root` e `.dark`; no navegador o escuro iria a 1,86:1 por raciocínio de cascata, não medido; pouco plausível. Opacidade (`opacity-*`, `style`), duas cores de letra no mesmo elemento e tamanho arbitrário com entrelinha foram fechados na própria `REL-FIX-121` (reabertura do `@po`). Achado novo de severidade baixa do re-gate do `@qa` entra aqui como dado, sem reabrir a `REL-FIX-121` | `@po` `@qa` | B-169 (`REL-FIX-121` mesclada) | 0 d enquanto não houver gatilho (palpite, não medido) | só quando a ficha ganhar cartão com fundo em volta da tabela ou um token de cor for redefinido fora de `.dark`: medir o par e estender o teste na mesma story que fizer a mudança; `lint`, `typecheck` e `test` verdes |
 
 ## Tarefas
 
 - [x] `@po`: escolher a Opção A ou B e validar (`*validate-story-draft`): Opção A, GO 9/10.
 - [x] `@dev`: criar `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` com o texto exato acima; conferir `sha256sum`; sem tocar `web/src`; gate do AC6.
 - [x] `@qa`: aplicar a regra de parada (sha256, M1 a M15, V1 a V5, V7, V8, V9, AC5, AC6) em cópia fora da árvore.
+- [x] `@po`: reabertura única depois do gate PASS (achados (a) e (b) do gate); diff fixado sobre `11c6add`, 21 mutantes e 9 formas válidas medidos, regra de parada do re-gate, linhas B-169 e B-188 refixadas.
+- [ ] `@dev`: aplicar o diff da seção "Reabertura do `@po`" sobre `11c6add` (sem edição à mão), conferir `sha256sum` `a5073c81…7fd265` e numstat `27	8`; sem tocar `web/src`; gate do AC6; 1 iteração.
+- [ ] `@qa`: re-gate pela regra de parada da reabertura (sha256, M1 a M21, V1 a V5, V7, V8 a V11, AC5, AC6); achado low vira dado da B-188, sem nova reabertura.
 
 ## Dev Agent Record
 
@@ -411,7 +560,7 @@ Quinn (`@qa`), 2026-12-15, cabeça `3927918` (base `c0cd651`), iteração 0. **G
 ## File List
 
 - `docs/stories/REL-FIX-121.legenda-da-tabela-evolutiva-contraste-efetivo-ja-passa-fixar-com-teste-so-teste.md` (esta story)
-- `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (novo, criado pelo `@dev`; 155 linhas, texto exato da story)
+- `web/tests/unit/lab-evolucao-legenda-contraste.test.ts` (novo, criado pelo `@dev`; 155 linhas em `11c6add`; depois da reabertura, 174 linhas, `sha256sum` `a5073c81…7fd265`)
 - `docs/qa/gates/REL-FIX-121-legenda-da-tabela-evolutiva-contraste-efetivo-ja-passa-fixar-com-teste-so-teste.yml` (gate do `@qa`)
 
 ## Change Log
@@ -422,3 +571,4 @@ Quinn (`@qa`), 2026-12-15, cabeça `3927918` (base `c0cd651`), iteração 0. **G
 | 2026-12-15 | `@po` (Pax) | Validação GO 9/10, Draft → Ready. Medida refeita com script próprio (5,66 / 5,79 / 2,63 conferem); Opção A; AC3 e AC4 do rascunho trocados por cálculo da cor efetiva (sem prender classe); texto exato do teste (155 linhas, sha256 `7bddfd4c…0a675`), 15 mutantes e 7 formas válidas medidos, regra de parada; linha B-169 de fechamento; `text-slate-300` de `:270`/`:326` registrados como resíduo da B-07, sem linha nova |
 | 2026-12-15 | `@dev` (Dex) | Teste criado com o texto exato (sha256 e numstat `155	0` conferidos); 15 mutantes morrem, V1 a V5, V8, V9 passam, V7 para com a mensagem declarada (script próprio, fora da árvore); gate verde (2758/2758, piso OK, migrations PASS); Ready → InReview |
 | 2026-12-15 | `@qa` (Quinn) | Gate PASS pela regra de parada: sha256 conferido, M1 a M15 morrem, V1 a V5, V8, V9 passam, V7 para; 2758/2758 (base 2755), piso OK, lint e typecheck 0, migrations PASS; premissa refeita com script próprio (5,66 / 5,79 / 2,63); achado informativo de opacidade e conflito de cor proposto como B-188; status mantido InReview até o merge |
+| 2026-12-15 | `@po` (Pax) | Reabertura única depois do gate PASS, por decisão do orquestrador: achados (a) e (b) do gate medidos de novo com script próprio (cópia `git archive 468ebf5`; 2,51 / 2,95 / 2,45 / 1,06 conferem); diff fixado sobre `11c6add` (numstat `27	8`, 174 linhas, sha256 `a5073c81…7fd265`): tamanho arbitrário com entrelinha aceito (V10, V11), parada declarada para `opacity-*`/`style` com opacidade no caminho do rótulo (M16 a M19) e para duas cores de letra da mesma variante no mesmo elemento (M20, M21); contagem segue 2758; X8 (`html.dark`) e X10 (cartão na ficha) declarados na B-188; linhas B-169 e B-188 refixadas; AC4 a AC6 refeitos; regra de parada do re-gate; InReview → Ready |

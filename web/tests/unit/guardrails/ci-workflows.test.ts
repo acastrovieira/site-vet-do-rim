@@ -860,7 +860,7 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     abre com ela (`Persist-Credentials ficam`, fonte `pc-Capitalizada-em-name-de-duas-linhas`). O `yaml` 2.9.0, o PyYAML
 //     6.0.3 e o libyaml leem, sem erro, a primeira como a chave `NODE-VERSION` do mapa `env` e a segunda como parte do
 //     `name`. Conserto: trocar o nome (por exemplo `NODE_VERSION`, controle `NODE_VERSION-env`) ou reescrever o texto; a
-//     mensagem do teste REL-FIX-086 (AC7) começa por "chave de input" também nelas (D7 da REL-FIX-092). Outra forma sem
+//     mensagem do teste REL-FIX-086 (AC7) traz "chave de input" também nelas (D7 da REL-FIX-092). Outra forma sem
 //     fonte é pendência da B-154. `CONTINUATION_KEY` aceita zero ou mais `-` seguidos de espaço ou TAB antes da chave; a
 //     fonte `shell-lista-aninhada-tres-niveis` (`- - - shell: bash` e `-e {0}` embaixo, lido como `bash -e {0}` pelos três
 //     leitores acima, sem erro) fixa três níveis; quatro ou mais níveis seguem sem fonte (pendência da B-154).

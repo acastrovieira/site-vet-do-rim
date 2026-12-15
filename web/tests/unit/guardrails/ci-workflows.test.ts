@@ -854,6 +854,16 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     espaço, TAB ou fim; TAB no recuo antes de uma das quatro chaves em corpo de `run: |`. Como o runner do GitHub
 //     Actions lê a continuação, o separador, a chave explícita e o TAB no recuo NÃO foi conferido, e a regra reprova a
 //     forma de qualquer modo.
+//     REL-FIX-102 (B-144, pontos (7) e (8); resíduo da B-140, INFO-RF86-02 do gate da REL-FIX-086). `caseKeyProblems` reprova
+//     também a chave em outra grafia em duas formas fora do `with:`, fixadas como falso positivo aceito (falha alto): em
+//     `env:` (`NODE-VERSION: 22`, fonte `nv-MAIUSCULA-em-env`) e na linha de continuação de um `name:` em duas linhas que
+//     abre com ela (`Persist-Credentials ficam`, fonte `pc-Capitalizada-em-name-de-duas-linhas`). O `yaml` 2.9.0, o PyYAML
+//     6.0.3 e o libyaml leem, sem erro, a primeira como a chave `NODE-VERSION` do mapa `env` e a segunda como parte do
+//     `name`. Conserto: trocar o nome (por exemplo `NODE_VERSION`, controle `NODE_VERSION-env`) ou reescrever o texto; a
+//     mensagem do teste REL-FIX-086 (AC7) começa por "chave de input" também nelas (D7 da REL-FIX-092). Outra forma sem
+//     fonte é pendência da B-154. `CONTINUATION_KEY` aceita zero ou mais `-` seguidos de espaço ou TAB antes da chave; a
+//     fonte `shell-lista-aninhada-tres-niveis` (`- - - shell: bash` e `-e {0}` embaixo, lido como `bash -e {0}` pelos três
+//     leitores acima, sem erro) fixa três níveis; quatro ou mais níveis seguem sem fonte (pendência da B-154).
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -2970,6 +2980,7 @@ const SOURCES_092: Source092[] = [
   { id: 'shell-lista-aninhada', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - shell: bash', `${P10}  -e {0}`] },
   { id: 'shell-lista-aninhada-varios-espacos', group: 'B', detector: 'continuation', key: 'shell', lines: ['      -   - shell: bash', `${P14}-e {0}`] },
   { id: 'shell-lista-aninhada-coluna-11', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - shell: bash', `${P10} -e {0}`] },
+  { id: 'shell-lista-aninhada-tres-niveis', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - - shell: bash', `${P14}-e {0}`] },
   { id: 'shell-lista-aninhada-U+2028-antes-do-comentario', group: 'B', detector: 'continuation', key: 'shell', lines: ['      - - shell: bash\u{2028}# c'] },
   { id: 'shell-hifen-e-TAB-sem-continuacao', group: 'B', detector: 'continuation', key: 'shell', lines: ['      -\tshell: bash', `${P8}run: echo ok`] },
   { id: 'explicita-hifen-e-TAB', group: 'B', detector: 'explicit', key: '?', lines: ['      -\t? shell', `${P8}: bash`] },
@@ -2991,6 +3002,8 @@ const SOURCES_092: Source092[] = [
   { id: 'nv-separador-e-minuscula', group: 'C', detector: 'case', lines: [...FOLDED_NODE, `          cache: 'npm'\u{2028}${P10}node-version: '22.18.0'`] },
   { id: 'separador-sem-chave', group: 'C', detector: 'case', lines: [...FOLDED_NODE, `          cache: 'npm'\r${P10}cache-dependency-path: a\u{2029}${P10}Cache-X: y`] },
   { id: 'CRLF-no-fim-da-linha', group: 'C', detector: 'case', lines: [...FOLDED_NODE, "          node-version: '22.18.0'\r", "          cache: 'npm'\r"] },
+  { id: 'nv-MAIUSCULA-em-env', group: 'FP', detector: 'case', key: 'NODE-VERSION', lines: ['      - name: Env extra', '        env:', '          NODE-VERSION: 22', '        run: echo ok'] },
+  { id: 'pc-Capitalizada-em-name-de-duas-linhas', group: 'FP', detector: 'case', key: 'Persist-Credentials', lines: ['      - name: Passo que', '          Persist-Credentials ficam', '        run: echo ok'] },
 ]
 
 const sourceProblems092 = ({ file, lines, detector }: Source092) => {

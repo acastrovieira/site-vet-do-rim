@@ -5,7 +5,18 @@
 // Não conta para a cobertura: o script fica fora de src/.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
@@ -196,6 +207,16 @@ test('T-B7: Edit da migration do main dentro de git worktree nega com R1', () =>
 // Falha fechada: cada ramo de erro nega com a razão R2 e código de saída 0.
 test('T-E1: stdin que não é JSON nega com R2', () => {
   assertNega(executar('isto não é JSON'), R2)
+})
+
+test('T-E1b: stdin ilegível (diretório) chega ao catch geral e nega com R2', () => {
+  const fd = openSync(base, 'r')
+  try {
+    const result = spawnSync(process.execPath, [hook], { encoding: 'utf8', env: envLimpo(), stdio: [fd, 'pipe', 'pipe'] })
+    assertNega({ status: result.status, stdout: result.stdout }, R2)
+  } finally {
+    closeSync(fd)
+  }
 })
 
 test('T-E2: stdin null nega com R2', () => {

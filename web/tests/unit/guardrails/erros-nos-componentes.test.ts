@@ -15,7 +15,7 @@
 // L8. Nome de fronteira (getDerivedStateFromError, componentDidCatch) ou o pacote react-error-boundary montados em tempo de execução (concatenação, variável não literal) ficam fora, como no L4; ler ou chamar esses nomes fora de chave de classe reprova também em uso legítimo (super.componentDidCatch), falha fechado (REL-FIX-041, decisão do @po).
 // L9. A REL-FIX-070 (B-96) fecha quatro formas; onde ampliar, regra por regra: (1) pacote proibido com o texto embrulhado ou carregado por require como membro, também com a chamada entre parênteses: ampliar a lista de embrulhos de unwrap (parênteses, as, satisfies, <T>, !) e o nome require em loaderCall; o pacote em si não se amplia, adotá-lo exige story com regra própria (L6); (2) parâmetro this na frente dos parâmetros das fronteiras de classe: realParameters (só o this sai); (3) uso do erro no valor padrão de um parâmetro: nada a ampliar, a leitura das fronteiras (classe e Next) é da função inteira, menos nó de tipo (typeOnly, TEST-RF70-02: anotação de parâmetro ou de retorno, typeof, genérico, assinatura em tipo literal, como reset: (error?: Error) => void, não é uso, porque tipo não existe em execução); expressão dentro de as, satisfies e <T>, a classe em extends e a instanciação f<T> continuam lidas; (4) chave error repetida no padrão da fronteira do Next: todo elemento error é vigiado, e a chave computada sem nome de texto falha fechado (L10). Os usos permitidos continuam sendo B1 a B3 e a lista ERROR_CONSUMERS (U5). Continuam fora: nome ou pacote montado em tempo de execução (L8) e qualquer valor dinâmico.
 // L10. A REL-FIX-083 (B-119) fecha três formas; onde ampliar, regra por regra: (1) chave computada sem nome de texto no padrão da fronteira do Next ([('error')], ['error' as const], ['err' + 'or'], [K]) falha fechado com NEXT_COMPUTED_KEY_PROBLEM, sem adivinhar o nome: staticName continua lendo só literal de texto; custo aceito: chave montada de outro nome (['re' + 'set']) também reprova; (2) carregador de módulo por apelido falha fechado com LOADER_PROBLEM: require (identificador ou literal de texto) fora de posição de nome e fora da chamada direta (subindo parênteses, as, satisfies, <T> e !), createRequire (identificador ou literal de texto) em qualquer posição, module.require como valor (receptor por unwrap), a propriedade require desestruturada em declaração e em atribuição (const { require: r } = module, ({ require: r } = module), for ({ require: r } of …); na atribuição, o objeto literal alvo de =, de for-of ou de for-in, subindo parênteses, as, satisfies, <T> e ! (REL-FIX-120, B-148: o alvo embrulhado também reprova), array, espalhamento de array ou de objeto e objetos aninhados) e require ou import com argumento espalhado; custos aceitos: typeof require, require.resolve, chave de objeto createRequire, o literal de texto require ou createRequire fora de posição de nome (x['require']), desestruturar a propriedade require de qualquer objeto, em declaração ou atribuição (function Field({ require: isRequired }), const { require: r } = rules), a ligação chamada require (const { require } = props) e o nome require em assinatura de método em tipo (interface e tipo literal), acessor (get require(), set require(v)) e membro de enum, porque a regra não lê de onde vem o valor: ler só module deixaria passar const m = module; const { require: r } = m, e isentar o nome em assinatura de método em tipo, acessor ou membro de enum deixaria passar uma forma que entrega o carregador pelo apelido de module (get require() que o devolve) (REL-FIX-089, B-130); ampliar a lista de embrulhos em directCallee ou o receptor module; ficam fora, declarados: .require como valor em outro receptor (process.mainModule.require, Module.prototype.require.call), o apelido de module (REL-FIX-116, B-173: const m = module; const load = m.require.bind(m) e load(pacote) passam, como m.require.call(m, pacote); const { require: r } = m e o acessor get require() que devolve o apelido reprovam só pelo nome), o pacote em variável (L8) e carregador obtido sem nomear require nem createRequire (Module._load, __non_webpack_require__, globalThis.require, process.getBuiltinModule; L4); o pacote dentro de uma expressão no argumento da chamada direta (import(true ? pacote : './x')) não fica mais fora: reprova com LOADER_ARGUMENT_PROBLEM (L11, B-128); (3) typeof error (ou typeof info, typeof error.name) como anotação inteira de parâmetro ou de retorno e o predicado error is Error passam (R-L15, R-L18), porque typeOnly pula esses nós de tipo; mudar typeOnly exige manter RF83_LEGIT limpo.
-// L11. A REL-FIX-088 (B-128) estende a regra (1) do L9: react-error-boundary (ou subcaminho dele) como literal de texto ou como pedaço de template (cabeça, meio ou cauda de template com substituição) em qualquer ponto do 1º argumento de import(), require() ou x.require() reprova com LOADER_ARGUMENT_PROBLEM, seja em condicional, vírgula, ||, ??, array, objeto, chamada de função, função invocada na hora, template ou anotação de tipo (v as 'react-error-boundary'); um problema desta regra por chamada, e só quando o argumento, sem os embrulhos de unwrap, não é um literal de texto (o literal sozinho segue com o motivo da REL-FIX-041 AC4, e a REL-FIX-070 AC5 exige um só); onde ampliar: a regra de LOADER_ARGUMENT_PROBLEM em errorUseProblems (ao lado de loaded e moduleSpec) e loaderCall; custos aceitos: reprova também o pacote lido e descartado ((pacote, './ok')), o template cuja cabeça é o pacote mas que monta outro nome (`react-error-boundary${'-x'}`) e o pacote como pedaço de um caminho local (`./${'react-error-boundary'}-docs`, './x/' + 'react-error-boundary'), e dá um problema por chamada quando uma chamada carregadora está dentro de outra (import(import(pacote))); ficam fora, declarados: o 2º argumento (import(x, { with: … })), o pacote repassado a um ajudante do projeto (const load = (p) => import(p) e load(pacote); B-156), o pacote em tipo de importação sem chamada (import(pacote).ErrorBoundary em posição de tipo; B-155), o nome em expressão regular ou em texto JSX (/react-error-boundary/.source; B-155), o texto do pacote fora do 1º argumento (em variável, enum ou objeto declarados antes) e o pacote montado em tempo de execução (L8).
+// L11. A REL-FIX-088 (B-128) estende a regra (1) do L9: react-error-boundary (ou subcaminho dele, ou o caminho até ele por uma pasta node_modules, como ../../../node_modules/react-error-boundary, que sozinho no import estático ou no literal do carregador reprova pela REL-FIX-041 AC4; REL-FIX-124, B-161) como literal de texto ou como pedaço de template (cabeça, meio ou cauda de template com substituição) em qualquer ponto do 1º argumento de import(), require() ou x.require() reprova com LOADER_ARGUMENT_PROBLEM, seja em condicional, vírgula, ||, ??, array, objeto, chamada de função, função invocada na hora, template ou anotação de tipo (v as 'react-error-boundary'); um problema desta regra por chamada, e só quando o argumento, sem os embrulhos de unwrap, não é um literal de texto (o literal sozinho segue com o motivo da REL-FIX-041 AC4, e a REL-FIX-070 AC5 exige um só); onde ampliar: a regra de LOADER_ARGUMENT_PROBLEM em errorUseProblems (ao lado de loaded e moduleSpec) e loaderCall; custos aceitos: reprova também o pacote lido e descartado ((pacote, './ok')), o template cuja cabeça é o pacote mas que monta outro nome (`react-error-boundary${'-x'}`), o pacote como pedaço de um caminho local (`./${'react-error-boundary'}-docs`, './x/' + 'react-error-boundary') e o template marcado, lido pelo texto cozido (String.raw`react-error-boundar\u{79}` reprova, embora o texto em execução, com a barra invertida, não seja o pacote; REL-FIX-124, B-161), e dá um problema por chamada quando uma chamada carregadora está dentro de outra (import(import(pacote))); ficam fora, declarados: o 2º argumento (import(x, { with: … })), o pacote repassado a um ajudante do projeto (const load = (p) => import(p) e load(pacote); B-156), o pacote em tipo de importação sem chamada (import(pacote).ErrorBoundary em posição de tipo; B-155), o nome em expressão regular ou em texto JSX (/react-error-boundary/.source; B-155), o caminho de node_modules fora da forma simples (node_modules//react-error-boundary, node_modules/./react-error-boundary, node_modules/x/../react-error-boundary ou com barra invertida; B-196), o texto do pacote fora do 1º argumento (em variável, enum ou objeto declarados antes) e o pacote montado em tempo de execução (L8).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -176,8 +176,10 @@ const LOADER_ARGUMENT_HINT = 'conserto: não carregue o pacote; adotá-lo exige 
 const FORBIDDEN_BOUNDARY_MODULE = 'react-error-boundary'
 /** REL-FIX-041 AC2 (D2): motivo do nome de fronteira fora de chave de método ou propriedade de classe. */
 const BOUNDARY_NAME_PROBLEM = 'nome de fronteira (getDerivedStateFromError, componentDidCatch) fora de chave de método ou propriedade de classe'
-/** REL-FIX-041 AC4 (D3): o pacote proibido ou qualquer subcaminho dele. */
-const isForbiddenBoundaryModule = (spec: string) => spec === FORBIDDEN_BOUNDARY_MODULE || spec.startsWith(`${FORBIDDEN_BOUNDARY_MODULE}/`)
+/** REL-FIX-124 (B-161): o pacote proibido (ou subcaminho dele) logo depois de uma pasta node_modules, no início do texto ou depois de /; não casam o nome vizinho (node_modules/react-error-boundary-x) nem pasta de outro nome (old_node_modules/react-error-boundary); fora: barra dupla, /./, .. e barra invertida (L11, B-196). */
+const NODE_MODULES_BOUNDARY = new RegExp(`(^|/)node_modules/${FORBIDDEN_BOUNDARY_MODULE}(/|$)`)
+/** REL-FIX-041 AC4 (D3): o pacote proibido ou qualquer subcaminho dele; REL-FIX-124 (B-161): também pelo caminho de node_modules (NODE_MODULES_BOUNDARY). */
+const isForbiddenBoundaryModule = (spec: string) => spec === FORBIDDEN_BOUNDARY_MODULE || spec.startsWith(`${FORBIDDEN_BOUNDARY_MODULE}/`) || NODE_MODULES_BOUNDARY.test(spec)
 /** AC22 (b): membros de Promise que não podem ser desestruturados. */
 const PROMISE_MEMBERS = new Set(['catch', 'then', 'allSettled'])
 
@@ -1385,6 +1387,7 @@ test('REL-FIX-041 AC3: o 2º parâmetro de componentDidCatch é variável de err
 
 test('REL-FIX-041 AC4: react-error-boundary em toda forma de import, também por subcaminho', () => {
   const sub = 'react-error-boundary/dist/x'
+  const NM = '../../../node_modules/react-error-boundary'
   const cases: Array<[string, string, string]> = [
     ['export { ErrorBoundary } from (burla 4)', RF41_MODULE, "export { ErrorBoundary } from 'react-error-boundary'\n"],
     ['export * from', RF41_MODULE, "export * from 'react-error-boundary'\n"],
@@ -1397,6 +1400,10 @@ test('REL-FIX-041 AC4: react-error-boundary em toda forma de import, também por
     ['import() de subcaminho', RF41_MODULE, `export const m = import('${sub}')\n`],
     ['require de subcaminho', RF41_MODULE, `export const m = require('${sub}')\n`],
     ['import = require de subcaminho', RF41_MODULE, `import EB = require('${sub}')\nexport default EB\n`],
+    ['import() por caminho de node_modules (B-161)', RF41_MODULE, `export const m = import('${NM}')\n`],
+    ['import estático por caminho de node_modules (B-161)', RF41_MODULE, `import { ErrorBoundary } from '${NM}'\nexport { ErrorBoundary }\n`],
+    ['import() de subcaminho por caminho de node_modules (B-161)', RF41_MODULE, "export const m = import('./node_modules/react-error-boundary/dist/x.js')\n"],
+    ['import() com o caminho de node_modules no condicional (B-161)', RF41_MODULE, `export const m = import(cond ? '${NM}' : './x')\n`],
   ]
   assertAccused(cases, FORBIDDEN_BOUNDARY_MODULE)
   assertClean([
@@ -1405,6 +1412,8 @@ test('REL-FIX-041 AC4: react-error-boundary em toda forma de import, também por
     ['fonte real de FreeDashboard.tsx', 'src/components/ferramentas/lab-free/FreeDashboard.tsx', read('src/components/ferramentas/lab-free/FreeDashboard.tsx')],
     ['outro pacote com prefixo parecido', RF41_MODULE, "import x from 'react-error-boundary-x'\nexport { x }\nexport const m = import('react-error-boundary-x')\n"],
     ['o nome do pacote como valor de propriedade', RF41_MODULE, "export const o = { lib: 'react-error-boundary' }\n"],
+    ['pasta de outro nome terminado em node_modules (B-161)', RF41_MODULE, "export const m = import('../old_node_modules/react-error-boundary')\n"],
+    ['outro pacote por caminho de node_modules, com prefixo parecido ou não (B-161)', RF41_MODULE, "export const m = import('../../../node_modules/react-error-boundary-x')\nexport const n = import(cond ? '../../../node_modules/react' : './x')\n"],
   ])
 })
 
@@ -1772,7 +1781,7 @@ test('REL-FIX-083 AC4: o comentário de limites diz onde ampliar as três formas
 const RF88_PKG = "'react-error-boundary'"
 /** Chamadores carregadores (o texto antes do parêntese): loaderCall, depois dos embrulhos de unwrap. */
 const RF88_CALLEES = ['import', 'require', 'module.require', '(require)', 'x.require', 'require?.', 'module.require?.'] as const
-/** Cada forma é o texto entre os parênteses, com o pacote no 1º argumento (a35 leva também um 2º); todas passavam no guardrail antes da REL-FIX-088 (a1 a a33: a coluna "hoje" da REL-FIX-088; a34 a a37: REL-FIX-101). */
+/** Cada forma é o texto entre os parênteses, com o pacote no 1º argumento (a35 leva também um 2º); todas passavam no guardrail antes da REL-FIX-088 (a1 a a33: a coluna "hoje" da REL-FIX-088; a34 a a37: REL-FIX-101; a38 a a42: REL-FIX-124, B-161). */
 const RF88_ARGS: ReadonlyArray<[string, string]> = [
   ['a1 condicional com true', `true ? ${RF88_PKG} : './x'`],
   ['a2 condicional com false', `false ? './x' : ${RF88_PKG}`],
@@ -1811,6 +1820,11 @@ const RF88_ARGS: ReadonlyArray<[string, string]> = [
   ['a35 condicional e um 2º argumento', `cond ? ${RF88_PKG} : './x', {}`],
   ['a36 pacote como pedaço de caminho local, em template (custo aceito, L11)', "`./${'react-error-boundary'}-docs`"],
   ['a37 pacote como pedaço de caminho local, em concatenação (custo aceito, L11)', `'./x/' + ${RF88_PKG}`],
+  ['a38 cauda de template com o y escrito como escape', "`${''}react-error-boundar\\u{79}`"],
+  ['a39 literal de texto com o y escrito como escape, no condicional', "cond ? 'react-error-boundar\\u0079' : './x'"],
+  ['a40 meio de template com o y escrito como escape', "`${''}react-error-boundar\\u{79}${''}`"],
+  ['a41 template sem substituição com o y escrito como escape, no condicional', "cond ? `react-error-boundar\\u{79}` : './x'"],
+  ['a42 template marcado com o y escrito como escape (custo aceito, L11)', "String.raw`react-error-boundar\\u{79}`"],
 ]
 const rf88 = (callee: string, arg: string) => `export const m = ${callee}(${arg})\n`
 
@@ -1858,6 +1872,7 @@ test('REL-FIX-088 AC3: os limites declarados no L11 seguem passando (se algum pa
     ['l8 o nome em texto JSX (B-155)', 'src/components/x/reexporta.tsx', 'export const m = import(String((<>react-error-boundary</>).props.children))\n'],
     ['l9 o pacote em enum declarado antes', RF41_MODULE, `enum E { P = ${RF88_PKG} }\nexport const m = import(E.P)\n`],
     ['l10 o pacote em objeto declarado antes', RF41_MODULE, `const o = { p: ${RF88_PKG} }\nexport const m = import(o.p)\n`],
+    ['l11 o caminho de node_modules fora da forma simples (B-196)', RF41_MODULE, "export const a = import('../../../node_modules//react-error-boundary')\nexport const b = import('../../../node_modules/./react-error-boundary')\nexport const c = import('../../../node_modules/x/../react-error-boundary')\nexport const d = import('..\\\\..\\\\..\\\\node_modules\\\\react-error-boundary')\n"],
   ])
 })
 
@@ -1871,7 +1886,7 @@ test('REL-FIX-088 AC4: o comentário de limites diz o que a REL-FIX-088 fecha e 
   // Cada trecho, ao menos tantas vezes quanto o L11 traz hoje: tirar uma de várias ocorrências não pode deixar o teste verde.
   const L11_TERMS: ReadonlyArray<[string, number]> = [['REL-FIX-088', 1], ['B-128', 1], ['L9', 1], ['LOADER_ARGUMENT_PROBLEM', 2], ['loaded', 1], ['loaderCall', 1],
     ['REL-FIX-041 AC4', 1], ['REL-FIX-070 AC5', 1], ['ajudante', 1], ['tipo de importação', 1], ['2º argumento', 1], ['L8', 1], ['import(import(pacote))', 1],
-    ['pedaço de template', 1], ['expressão regular', 1], ['texto JSX', 1], ['fora do 1º argumento', 1], ['B-155', 2], ['B-156', 1], ['caminho local', 1]]
+    ['pedaço de template', 1], ['expressão regular', 1], ['texto JSX', 1], ['fora do 1º argumento', 1], ['B-155', 2], ['B-156', 1], ['caminho local', 1], ['pasta node_modules', 1], ['template marcado', 1], ['B-196', 1]]
   for (const [term, min] of L11_TERMS) {
     const found = l11.split(term).length - 1
     assert.ok(found >= min, `L11 com "${term}" ${found} vez(es); o mínimo é ${min}`)
@@ -1914,11 +1929,15 @@ test('REL-FIX-089 AC1: o carregador por apelido falha fechado também na chave d
     ['4a ({ ...{ require: box.r } } = module)', RF41_MODULE, `${RF89_BOX};({ ...{ require: box.r } } = module)\nexport const m = box.r?.(${RF89_PKG})\n`],
     ['4b for ({ ...{ require: box.r } } of [module])', RF41_MODULE, `${RF89_BOX}for ({ ...{ require: box.r } } of [module]) break\nexport const m = box.r?.(${RF89_PKG})\n`],
     ['4c [{ ...{ ...{ require: box.r } } }] = [module]', RF41_MODULE, `${RF89_BOX};[{ ...{ ...{ require: box.r } } }] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
-    // m1 a m4: o alvo embrulhado em as, satisfies, ! ou <T> (o tsc recusa, TS2364; só com // @ts-expect-error compila) é acusado como as irmãs 3a a 3f (B-148).
+    // m1 a m4: o alvo embrulhado em as, satisfies, ! ou <T> (o tsc recusa, TS2364; // @ts-expect-error com motivo cala o tsc e passa no eslint; // @ts-ignore e // @ts-nocheck também calam o tsc, mas o eslint os recusa) é acusado como as irmãs 3a a 3f (B-148); m5 a m8: o embrulho acima do array ou do objeto aninhado, não colado no objeto literal (B-189).
     ['m1 [{ require: box.r } as never] = [module]', RF41_MODULE, `${RF89_BOX};[{ require: box.r } as never] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
     ['m2 [{ require: box.r } satisfies object] = [module]', RF41_MODULE, `${RF89_BOX};[{ require: box.r } satisfies object] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
     ['m3 [{ require: box.r }!] = [module]', RF41_MODULE, `${RF89_BOX};[{ require: box.r }!] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
     ['m4 [<never>{ require: box.r }] = [module]', RF41_MODULE, `${RF89_BOX};[<never>{ require: box.r }] = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['m5 ([{ require: box.r }] as never) = [module]', RF41_MODULE, `${RF89_BOX};([{ require: box.r }] as never) = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['m6 [{ require: box.r }]! = [module]', RF41_MODULE, `${RF89_BOX};[{ require: box.r }]! = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['m7 ({ a: { require: box.r } } satisfies object) = { a: module }', RF41_MODULE, `${RF89_BOX};({ a: { require: box.r } } satisfies object) = { a: module }\nexport const m = box.r?.(${RF89_PKG})\n`],
+    ['m8 (<never>[{ require: box.r }]) = [module]', RF41_MODULE, `${RF89_BOX};(<never>[{ require: box.r }]) = [module]\nexport const m = box.r?.(${RF89_PKG})\n`],
   ], LOADER_PROBLEM)
 })
 

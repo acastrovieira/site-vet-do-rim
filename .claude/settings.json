@@ -1,3 +1,23 @@
 {
-  "language": "portuguese"
+  "language": "portuguese",
+  "permissions": {
+    "deny": [
+      "Edit(/.aiox-core/core/**)",
+      "Edit(/.aiox-core/constitution.md)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-existing-migration-edit.cjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
 }

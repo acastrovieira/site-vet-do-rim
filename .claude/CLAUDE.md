@@ -2,7 +2,7 @@
 
 Site e plataforma clínica de nefrologia e urologia veterinária: ferramentas públicas (`/ferramentas`), área profissional de laboratório (`/lab`, laudos com IA) e portal. Dados pessoais e clínicos reais: segurança e LGPD vêm antes de velocidade.
 
-**Estado do projeto:** [`docs/STATUS.md`](../docs/STATUS.md) é a fonte única (produção, migrations aplicadas, gates, pendências). Índice dos docs: [`docs/README.md`](../docs/README.md). Plano vigente: `docs/plano-iteracao-2026-12.md`.
+**Estado do projeto:** [`docs/STATUS.md`](../docs/STATUS.md) é a fonte única (produção, migrations aplicadas, gates, pendências). Índice dos docs: [`docs/README.md`](../docs/README.md). Plano vigente: `docs/plano-conclusao-2026-12.md`.
 
 ## Mapa
 
@@ -11,7 +11,7 @@ Site e plataforma clínica de nefrologia e urologia veterinária: ferramentas p�
 | `web/` | App Next.js 16 (React 19). Leia `web/AGENTS.md`: APIs do Next 16 diferem do que você conhece |
 | `web/src/proxy.ts` | Proxy (antigo middleware): sessão Supabase e autorização de rota por papel (CSP em `web/src/lib/security-headers.ts`) |
 | `web/src/app/api/` | Rotas (`lab`, `laudos`, `pets`, `tutores`, `cron`, `health`) |
-| `web/src/lib/server-authorization.ts` | `authorizeClinicAccess()` — autorização por clínica nas rotas |
+| `web/src/lib/server-authorization.ts` | `authorizeClinicalRoute()` — autorização por clínica nas rotas |
 | `web/tests/unit`, `web/tests/e2e` | Testes `node:test` e Playwright |
 | `supabase/migrations/` | Migrations **append-only**, protegidas por `supabase/migration-integrity.json` |
 | `supabase/tests/` | pgTAP rodado no CI |
@@ -50,7 +50,7 @@ Consulte o grafo antes de ler arquivos inteiros. `graphify-out/` é ignorado pel
 uv tool install "graphifyy[sql]"
 graphify extract . --code-only        # gera o grafo (AST local)
 graphify cluster-only . --no-label    # comunidades
-graphify explain "authorizeClinicAccess()"
+graphify explain "authorizeClinicalRoute()"
 graphify affected "public.pets"       # raio de impacto
 graphify path "LaudoUploader()" "public.laudos_pdf"
 graphify query "<pergunta>"
@@ -96,7 +96,7 @@ Ative com `@agente`; comandos com `*` (`*help`, `*create-story`, `*task {nome}`,
 - **L1 core** (`.aiox-core/core/`, `constitution.md`): nunca modificar.
 - **L2 templates** (`.aiox-core/development/{tasks,templates,checklists,workflows}/`, `infrastructure/`): só estender.
 - **L3 config** (`.aiox-core/data/`, `core-config.yaml`, `MEMORY.md` de agentes): mutável com cuidado.
-- **L4 projeto** (`web/`, `supabase/`, `docs/`): trabalho normal. Deny rules em `.claude/settings.json`.
+- **L4 projeto** (`web/`, `supabase/`, `docs/`): trabalho normal. Não há deny rules versionadas em `.claude/settings.json`; a proteção desses caminhos depende destas instruções (bloqueio real: linha D-14 do plano de conclusão).
 <!-- AIOX-MANAGED-END: framework-boundary -->
 
 <!-- AIOX-MANAGED-START: rules-system -->

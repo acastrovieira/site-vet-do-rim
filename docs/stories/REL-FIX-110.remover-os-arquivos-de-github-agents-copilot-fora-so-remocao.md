@@ -1,6 +1,6 @@
 # REL-FIX-110 — Remover os 12 arquivos de `.github/agents` (o dono não usa o Copilot) e registrar a frase do `core-config.yaml` como pendência (só remoção de arquivos)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só remoção de arquivos versionados (SDC) · **Data:** 2026-12-15
 **Origem:** item **D-20** de `docs/plano-conclusao-2026-12.md` (linha ainda não presente nesta árvore; entra no `main` no próximo PR; o texto da linha está na seção "Linhas do plano" abaixo). Decisão do dono, escrita por ele em 2026-12-15, literal: "Copilot: não uso, pode remover os arquivos de .github/agents." (resposta à pergunta 9 de `docs/relatorios/handoff-2026-12-15-orquestrador.md:46`, aberta desde `docs/relatorios/handoff-2026-12-10-orquestrador.md:63`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,1 d (palpite, não medido: um `git rm` e a conferência).
@@ -59,10 +59,10 @@ Depois da story, `.github/agents` não existe (nem arquivo, nem pasta); `.github
 
 ## Critérios de Aceitação
 
-- [ ] **AC1. Pasta sem arquivo.** `git ls-files .github/agents | wc -l` = 0 e `test ! -e .github/agents` (a pasta some do disco). `git diff --name-status ae9b8ed -- .github` lista exatamente 12 linhas `D`, todas `.github/agents/<nome>.agent.md` dos 12 nomes acima, e nenhuma outra mudança em `.github/`.
+- [ ] **AC1. Pasta sem arquivo.** `git ls-files .github/agents | wc -l` = 0 e `test ! -e .github/agents` (a pasta some do disco). `git diff --name-status $(git merge-base origin/main HEAD) HEAD -- .github` (antes do rebase, a base é `ae9b8ed`) lista exatamente 12 linhas `D`, todas `.github/agents/<nome>.agent.md` dos 12 nomes acima, e nenhuma outra mudança em `.github/`.
 - [ ] **AC2. Ninguém lê os removidos.** `git grep -n "github/agents\|[a-z-]\.agent\.md" -- . ':!docs' ':!.aiox-core' ':!web/tests/unit/guardrails/ide-config-e-agents-md.test.ts'` sem saída (workflows, scripts, `web/src`, `AGENTS.md`, `package.json`, rulesets). Fora dessa exclusão, as ocorrências restantes são só as listadas no "No código" (`.aiox-core/`, o recorte do teste, docs históricos), que a story não toca.
-- [ ] **AC3. Nada em `.aiox-core/`.** `git diff --stat ae9b8ed -- .aiox-core web/tests web/src supabase` vazio.
-- [ ] **AC4. Gate.** `npm run lint`, `npm run typecheck` e `npm test` verdes na raiz; `npm test` com **2718** testes (base + 0), "Piso de cobertura: OK." e `npm run check:migrations` verde.
+- [ ] **AC3. Nada em `.aiox-core/`.** `git diff --stat $(git merge-base origin/main HEAD) HEAD -- .aiox-core web/tests web/src supabase` vazio (antes do rebase, a base é `ae9b8ed`).
+- [ ] **AC4. Gate.** `npm run lint`, `npm run typecheck` e `npm test` verdes na raiz; `npm test` com o total da base + 0 (**2718** medido em `ae9b8ed`; se o `main` avançou, o total medido na base do PR), "Piso de cobertura: OK." e `npm run check:migrations` verde.
 - [ ] **AC5. Pendência registrada.** A linha D-21 (texto abaixo) é colada no plano pelo orquestrador no mesmo PR; a story não edita o plano.
 
 ## Tarefas
@@ -130,7 +130,7 @@ Migrations intocadas; sem `clinic_id`, rota, service role ou cron envolvidos; ca
 3. A pasta some do disco com o `git rm` (git não guarda pasta vazia); `.github/copilot-instructions.md` fica (D2).
 4. Base de testes: **2718** na cabeça `ae9b8ed`, não 2680.
 
-## Linhas do plano (propostas; uma linha física cada, 7 barras; o orquestrador cola, o `@sm` não edita o plano)
+## Linhas do plano (propostas do `@sm`; SUBSTITUÍDAS pela seção "Texto proposto para o plano" do `@po`, abaixo)
 
 Tabela D (ID, Tarefa, Responsável, Depende, Est., Pronto quando):
 
@@ -153,8 +153,74 @@ Observação: a D-20 acima traz `(PR {PR}, merge {merge}, CI {CI}` dentro da úl
 
 Resultado: **READY para o `@po`**, condicionado às decisões D1 a D5. Números só de saída de comando desta sessão.
 
+## Validação do `@po`
+
+**Veredito: GO, 9/10.** Confiança alta. Conferido por busca na cabeça `8954347` (base `ae9b8ed`) e por execução em duas cópias `git archive HEAD` fora da árvore (uma intacta, outra sem `.github/agents`; `web/node_modules` por link só nas cópias; cópias apagadas depois).
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Template e campos (Status, Origem, Executor, Gate, File List, Change Log) | PASS |
+| 2 | Caminhos e linhas citados | PASS (12 arquivos, 21.585 B, `index.js:180-183` e `:319-324`, `core-config.yaml:326-329`, teste `:73-74`, `:198-199`, `:436-437`, handoffs `:46` e `:63`, `cortes-iter-006.md:61` conferidos por leitura em `ae9b8ed`) |
+| 3 | UI/tela | N/A (só remoção de arquivos fora do `web/`) |
+| 4 | ACs mensuráveis | PASS após correção: AC1 e AC3 comparam com a base do PR (`merge-base`), não com `ae9b8ed` fixo; AC4 em "base + 0" |
+| 5 | Instruções de teste | PASS (comando por AC; sem teste novo, nenhum é necessário: nada lê a pasta) |
+| 6 | Segurança e LGPD | PASS (sem `web/src`, sem PII, nada em produção, sem runbook necessário) |
+| 7 | Tarefas em ordem | PASS |
+| 8 | CodeRabbit | N/A (não usado neste fluxo) |
+| 9 | Anti-alucinação | PASS com ressalva: números do `@sm` reproduzem; referências por número de linha ao teste mudam com a `REL-FIX-105` (D4) |
+| 10 | Prontidão do `@dev` | PASS (um `git rm` e as conferências) |
+
+### Releitura do `@po` (por execução)
+
+| Fato afirmado | Medido |
+|---|---|
+| Arquivos versionados em `.github/agents` | 12 (`git ls-files`), 21.585 B (`wc -c`) |
+| Arquivos rastreados em `.github/` | 22 |
+| Busca do AC2 (fora de `docs`, `.aiox-core` e do teste do recorte) | sem saída (código de saída 1) |
+| Busca ampla por `github/agents`, `.agent.md` e `copilot` fora de `docs` | só `.aiox-core/` (config, `ide-sync`, manifestos, registros) e o recorte `CORE_CONFIG_RECORTE` do teste; nenhum manifesto lista os arquivos de `.github/agents` |
+| Testes que leem `.github/` | `ci-workflows.test.ts` e `backup-workflows.test.ts` leem só `.github/workflows` e `.github/rulesets`; nenhum lê `.github/agents` |
+| Teste do recorte | lê do disco só `.aiox-core/core-config.yaml` e `AGENTS.md`; do arquivo real só confere `claude-code` nos dois mapas |
+| `ide-sync` com alvo desligado | `index.js:180-183` retorna antes do `ensureDirSync`; `:319-324` pula no laço (leitura, não execução) |
+| `npm test`, cópia intacta | 2718 testes, 2718 pass, 0 fail, "Piso de cobertura: OK." |
+| `npm test`, cópia sem `.github/agents` | 2718 testes, 2718 pass, 0 fail, "Piso de cobertura: OK." |
+| `lint`, `typecheck`, `check:migrations`, cópia sem a pasta | os três com código 0; "Migration integrity PASS: 45 active file(s)" |
+| `.github` depois da remoção | `copilot-instructions.md`, `dependabot.yml`, `rulesets`, `workflows` |
+
+## Decisões do `@po`
+
+- **D1: aceita a proposta do `@sm`.** O comentário de `.aiox-core/core-config.yaml` ("segue versionado, sem sync, ate o dono decidir o Copilot") e o recorte `CORE_CONFIG_RECORTE` do teste ficam como estão. Motivo: a frase do dono cobre "os arquivos de .github/agents", não `.aiox-core/` (L3); o teste não muda de resultado (2718 com e sem a pasta) nem passa a afirmar algo do repositório (o recorte é amostra datada de 2026-12-12). A troca vai como pergunta ao dono na D-21; o `@po` não responde por ele.
+- **D2: `.github/copilot-instructions.md` fica.** Motivo: não está na frase do dono e ampliar autorização por interpretação é invenção (Artigo IV). Entra na pergunta da D-21.
+- **D3: 12 arquivos.** Medido (`git ls-files`); a linha do plano diz 12.
+- **D4: referências ao teste sem número de linha.** A `REL-FIX-105` (D-13) muda comentários do mesmo arquivo e entra antes; `:236` (medido em `ae9b8ed`) vai deslocar (o orquestrador estima perto de `:247`). A linha D-21 cita o arquivo, a constante `CORE_CONFIG_RECORTE` e o texto literal, que sobrevivem ao rebase. Os números de linha que ficam no corpo desta story são da cabeça `ae9b8ed` e valem como registro; o orquestrador reconfere no rebase (T1 já pede a conferência).
+- **D5: docs históricos sem edição.** `STATUS.md`, `cortes-iter-006.md`, stories e gates da ITER-006 e da `REL-FIX-078` registram o que valia na data. O estado novo entra no STATUS no pós-merge, pelo fluxo normal do orquestrador.
+
+## Regra de parada para o gate do `@qa`
+
+- **Confere:** (1) AC1: `git ls-files .github/agents` vazio, `test ! -e .github/agents`, exatamente 12 linhas `D` dos 12 nomes em `.github/` contra a base do PR e nenhuma outra mudança em `.github/`; (2) `git diff --name-only` contra a base do PR: só os 12 removidos, esta story e o gate; (3) AC2 (busca sem saída) e AC3 (diff vazio em `.aiox-core`, `web/tests`, `web/src`, `supabase`); (4) `lint`, `typecheck`, `npm test` (base + 0, "Piso de cobertura: OK."), `check:migrations`; (5) varredura de invisíveis nos arquivos tocados (a story e o gate).
+- **Volta ao `@dev`** só se: faltar ou sobrar arquivo removido; aparecer qualquer outra mudança fora da story e do gate (em especial `.aiox-core/`, o teste do recorte ou `.github/copilot-instructions.md`); total diferente de base + 0; `lint`, `typecheck`, `test` ou `check:migrations` vermelho; invisível não proposital.
+- **Vira linha nova, sem iteração (achado low, não bloqueia):** comentário e `path` desatualizados em `.aiox-core/` (já são a D-21); `ide-sync` não executado; qualquer pedido de mexer em `copilot-instructions.md`, no transformer `github-copilot` ou nos manifestos do framework.
+- **Máximo:** 1 iteração do `@dev`. Se a segunda rodada falhar, o `@qa` registra FAIL e devolve ao `@po`, sem terceira rodada.
+
+## Texto proposto para o plano
+
+Tabela D, uma linha física cada, 7 barras; marcadores `{PR}`, `{merge}`, `{CI}` a preencher pelo orquestrador no fechamento:
+
+```
+| D-20 | Remover os 12 arquivos de `.github/agents` (`*.agent.md`, 21.585 B), decisão do dono de 2026-12-15: "Copilot: não uso, pode remover os arquivos de .github/agents"; só esses 12 arquivos: `.aiox-core/` e `.github/copilot-instructions.md` ficam (fora da autorização; ver D-21); story `REL-FIX-110`, GO 9/10 do `@po` | `@dev`, `@qa` | D-05 (alvo `github-copilot` já `enabled: false`) | 0,1 d (palpite, não medido) | `.github/agents` inexistente (12 linhas `D`, nada mais em `.github/`); nenhum leitor dos removidos fora de `docs/` e `.aiox-core/`; `.aiox-core/` sem diff; `lint`, `typecheck` e `test` verdes com base + 0 (2718 em `ae9b8ed`) (PR {PR}, merge {merge}, CI {CI}) |
+| D-21 | **[Dono]** Duas perguntas abertas pela D-20: (1) trocar o comentário do alvo `github-copilot` em `.aiox-core/core-config.yaml` ("segue versionado, sem sync, ate o dono decidir o Copilot") e a cópia dele no recorte `CORE_CONFIG_RECORTE` de `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts`, que ficam desatualizados com a remoção (só texto; não muda o resultado dos testes); (2) `.github/copilot-instructions.md` sai ou fica. Sem resposta, ficam como estão | Dono responde; `@sm` `@po` `@dev` `@qa` se autorizado | D-20 | 0,05 d (palpite, não medido) | Respostas do dono registradas no STATUS; se autorizado, comentário e recorte trocados (guardrail editado, não apagado) e/ou arquivo removido, com `lint`, `typecheck` e `test` verdes |
+```
+
+## Não conferido pelo `@po`
+
+- `ide-sync` (sync e validate) não executado: a afirmação de que não recria a pasta vem da leitura de `index.js:180-183` e `:319-324`.
+- `npm test` e demais comandos sobre o `main` depois da `REL-FIX-105` (D-13): não conferidos; o total e os números de linha do teste mudam e o orquestrador reconfere no rebase.
+- `lint`, `typecheck` e `check:migrations` na cópia intacta: não rodados (só na cópia sem a pasta).
+- Efeito no GitHub (lista de agentes do Copilot no repositório) e configurações fora do repositório: não conferidos.
+- Node do CI: não conferido (rodado com o Node local).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (D-20): corte só remoção dos 12 arquivos; frase do `core-config.yaml` e teste para a D-21 (pergunta ao dono); medidas: 12 arquivos, 0 leitores, 2718 testes com e sem a pasta | `@sm` (River) |
+| 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D1 a D5 decididas (D4: D-21 cita a constante `CORE_CONFIG_RECORTE` e o texto, sem número de linha); AC1, AC3 e AC4 contra a base do PR (base + 0); regra de parada e texto do plano (D-20, D-21) | `@po` (Pax) |

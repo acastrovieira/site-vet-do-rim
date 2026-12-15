@@ -1,6 +1,6 @@
 # REL-FIX-119 — Guardrail do `core-config.yaml`: resíduos da D-13 (`REL-FIX-105`), um a um, declarados no cabeçalho com frase verdadeira ou cobertos por amostra (só comentário e/ou amostra de teste)
 
-**Status:** Draft (2026-12-15)
+**Status:** Ready (2026-12-15; GO 9/10 do `@po`, decisões e texto fixados em "Validação do `@po`")
 **Tipo:** comentário de teste e/ou amostras no guardrail (SDC); o que entra de cada tipo é decisão do `@po` (D1 a D8 abaixo) · **Data:** 2026-12-15
 **Origem:** item **D-19** de `docs/plano-conclusao-2026-12.md:262` (linha que começa com `| D-19 |`), resíduos da D-13 (`REL-FIX-105`, Done, PR #177, `11449ba`, ancestral da base por `git merge-base --is-ancestor`): story `docs/stories/REL-FIX-105.guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.md` e gate `docs/qa/gates/REL-FIX-105-guardrail-ide-config-sobras-do-gate-da-095-d13-so-comentario.yml` (CONCERNS não bloqueante; OBS-RF105-01 vira o item (8) da D-19).
 **Executor:** `@dev` · **Gate:** `@qa` · **Validação:** `@po` · **Estimativa:** 0,1 d (a do plano, "palpite, não medido"; ver Riscos: a estimativa só vale se o `@po` escolher "declarar" na maioria dos pontos).
@@ -128,15 +128,17 @@ Todos sem número de grade e sem "todo", "sempre" nem "nenhum"; domínio dito na
 
 ## Critérios de Aceitação
 
-1. **AC1 (decisões aplicadas).** Para cada ponto (1) a (8), o resultado no arquivo é o que o `@po` fixou em D1 a D8 (frase, amostra, ambas, ou "segue sem frase" com a linha D-22/D-23). Nenhum ponto fica sem decisão registrada.
-2. **AC2 (frases verdadeiras).** Cada frase nova de T1 a T8 que o `@po` fixar é verdadeira por execução do `@qa`, no domínio que ela declara, com a grade do apêndice ou outra do próprio `@qa` (referência do `@sm`: `G11` 4916 formas, 0 passaram, LF = CRLF; R2 464 de 464; R3 2176 de 2176 e 176 sem linha; tags 132 de 132; (6) 1080 e 144 passam, 96 reprovam; (8) 56 de 56).
+Fixados pelo `@po` (versão 0.2.0); o texto, o diff e os números estão em "Validação do `@po`".
+
+1. **AC1 (decisões aplicadas).** O guardrail fica byte a byte igual ao texto fixado pelo `@po` (sha256 `ffa8382954ec21b0e588e06873ee8e1faabe249a60615316adccb2f4ef5fad4c`, 560 linhas, numstat 48 e 14 contra a base), que aplica D1 a D9.
+2. **AC2 (frases verdadeiras).** S1 a S8 são verdadeiras por execução do `@qa`, no domínio que cada uma diz, com grade própria (referência do `@po`: S1 96 de 96; S2 522 de 522; S3 23568 de 23568 com linha e 2640 de 2640 sem linha; S4 1912 de 1912 por tag e 66 de 66; S5 N1 a N7; S6 240 e 1176 formas, reprovação só nas 16 linhas; S8 0 passaram nas grades e o `codex` 8 de 8; LF = CRLF em todas).
 3. **AC3 (código e amostras antigas iguais).** O texto do arquivo a partir de `import assert from 'node:assert/strict'` fica igual ao da base, exceto amostras e testes acrescentados; as 8 chamadas `test(` e seus nomes ficam; nenhuma amostra nem asserção sai. Se só declarar: o TypeScript sem comentários (`createPrinter({ removeComments: true })`) é igual ao da base.
-4. **AC4 (contagens só crescem).** Arquivo 8 de 8 (só declarar, ou amostra em teste existente) ou 9 de 9 (teste novo); suíte 2755 + 0 ou 2755 + 1, "Piso de cobertura: OK.".
-5. **AC5 (mutantes).** Se o `@po` escolher as amostras `P3` e `P7t`: M8 e M9 morrem (cada um falha só no teste que traz a amostra) e nenhum mutante morto hoje deixa de morrer; o `@qa` refaz M1 a M11 e F1 a F5.
-6. **AC6 (números herdados).** Os números "546" e "334" saem do cabeçalho (T7), ou o `@po` registra por que ficam; a lista "sem frase" não repete o que o cabeçalho descreve (T8).
+4. **AC4 (contagens só crescem).** Arquivo 9 de 9 (teste novo, D9); suíte base + 1 (2755 → 2756 sobre `09dc1a6`), "Piso de cobertura: OK.".
+5. **AC5 (mutantes).** Os 17 mutantes da lista fechada do `@po` (M1 a M11, M4b, F1 a F5) morrem; M4, M4b, M8 e M9 falham só no teste `REL-FIX-119`; nenhum mutante morto na base revive.
+6. **AC6 (números herdados).** Os números "546" e "334" saem do cabeçalho (S7); a lista "sem frase" (S8) não repete o que o cabeçalho descreve.
 7. **AC7 (invariantes do gate).** `npm run lint` 0, `npm run typecheck` 0, `npm test` verde com "Piso de cobertura: OK.", `npm run check:migrations` sem alteração, `guardrails-sem-import` verde (3 de 3; as amostras novas não importam nada); só o guardrail e esta story mudam (mais o gate do `@qa`); `.aiox-core/`, `.claude/`, `web/src`, `.github/` e `supabase/` sem diff.
 8. **AC8 (arquivos reais).** O `core-config.yaml` e o `AGENTS.md` reais passam sem edição (testes (a), (b), AC5 e `REL-FIX-095` verdes sobre o texto real).
-9. **AC9 (linhas do plano).** A linha D-19 vira "concluída" (marcadores preenchidos pelo orquestrador depois do merge); D-22 e D-23 são criadas só se o `@po` mantiver o que elas descrevem.
+9. **AC9 (linhas do plano).** A linha D-19 vira "concluída" com o texto fixado pelo `@po` (marcadores preenchidos pelo orquestrador depois do merge); D-22 e D-23 não são criadas (D1 e o M4 morto); a D-22 só nasce pela regra de parada do `@qa`.
 
 ## Regra de parada do gate (proposta; o `@po` fixa)
 
@@ -146,10 +148,10 @@ Todos sem número de grade e sem "todo", "sempre" nem "nenhum"; domínio dito na
 
 ## Tarefas (ordem TDD; aqui o "teste" é a conferência por execução)
 
-- [ ] T1. Refazer `G11` e as regras R2 e R3 (apêndice) sobre a base e confirmar 4916 formas, 0 passaram, 464 de 464, 2176 de 2176.
-- [ ] T2. Aplicar ao guardrail as decisões D1 a D8 do `@po` (comentário e/ou amostras); conferir o sha256 fixado.
-- [ ] T3. Se houver amostra: rodar o arquivo (8 de 8 ou 9 de 9) e refazer M1 a M11 e F1 a F5 (AC5).
-- [ ] T4. Rodar `lint`, `typecheck`, `npm test` (2755 + 0 ou + 1, "Piso de cobertura: OK."), `check:migrations`, `guardrails-sem-import`.
+- [ ] T1. Rodar as sondas do `@po` (`po-d19/tools/`) sobre a base e confirmar os números de AC2.
+- [ ] T2. Aplicar o diff fixado pelo `@po` (`git apply`) e conferir o sha256 `ffa83829...fad4c`.
+- [ ] T3. Rodar o arquivo (9 de 9) e a lista fechada de 17 mutantes (AC5).
+- [ ] T4. Rodar `lint`, `typecheck`, `npm test` (base + 1, "Piso de cobertura: OK."), `check:migrations`, `guardrails-sem-import`.
 - [ ] T5. Varrer o arquivo e a story com Python (Unicode Cf, Zs fora do espaço comum e CR) antes do commit.
 - [ ] T6. Atualizar a File List e o Change Log; entregar ao `@qa`.
 
@@ -232,8 +234,213 @@ Cópia: `git archive 09dc1a6 | tar -x -C <pasta fora da árvore>`, link para `we
 
 Resultado: **READY para o `@po`** (GO condicionado às decisões D1 a D9). Números só de saída de comando desta sessão; o que não conferi está em "Não conferido".
 
+## Validação do `@po` (validate-next-story, 10 pontos)
+
+Refeito por execução em cópias `git archive` de `4630888` (base `09dc1a6` mais esta story) fora da árvore: `/tmp/claude-0/s/944647417887/scratchpad/po-d19/base` (sondas e mutantes), `.../po-d19/fin` (o arquivo fixado abaixo) e `.../po-d19/clean` (suíte da base); `web/node_modules` por link só nas cópias; Node v22.23.5. Sondas do `@po` em `.../po-d19/tools/` (`_pogrid.ts`, `_pop123.ts`, `_pop3b.ts`, `_pot1.ts`, `_pop58.ts`, `_pop6.ts`; `_polib.ts` é o guardrail com `import test` trocado por função vazia e `export` no fim, gerado por `sed`; `mut.py` roda a lista fechada de mutantes). Em cópia, `guardrails-sem-import` falha com esses arquivos presentes (esperado; o `fin` não os tem).
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | diz o arquivo, os resíduos e o tipo de mudança |
+| 2 | Descrição completa | PASS | "Em linguagem simples" para o dono; origem na linha D-19 (`plano:262`, conferida) |
+| 3 | Critérios de aceitação testáveis | PARTIAL | o T3 do `@sm` é falso fora de um domínio que ele não diz (abaixo); AC2, AC4, AC5, AC6 e AC9 reescritos pelo `@po` com o texto fixado |
+| 4 | Escopo | PASS | um arquivo de teste mais a story; fora de escopo explícito |
+| 5 | Dependências | PASS | `11449ba` ancestral de `4630888` (`git merge-base --is-ancestor`); risco com a D-21 (1) escrito |
+| 6 | Estimativa | PASS | 0,1 d: aplicar o diff fixado e refazer a conferência |
+| 7 | Valor | PASS | o aviso do vigia diz a verdade sobre os 8 pontos; 3 mutantes vivos morrem |
+| 8 | Riscos | PASS | frase que envelhece, mesmo arquivo que a D-21 |
+| 9 | Critério de pronto | PASS | regra de parada fixada abaixo |
+| 10 | Alinhamento com plano | PASS | linha D-19 em `docs/plano-conclusao-2026-12.md:262`; critério dela atendido ponto a ponto |
+
+**Veredito: GO, 9/10.** Status: Draft → Ready.
+
+### Achado do `@po` no rascunho
+
+O T3 do `@sm` ("a linha citada é a de menor recuo entre a primeira e o fecho") só vale com o fecho no recuo da chave mais 2, no da chave ou menos 2, domínio que a frase não diz. Grade do `@po` (11 chaves, 9 separadores, `{` e `[`, abertura de k-2 a k+2, miolo de 1 a 4 colunas mais fundo que a abertura, fecho com espaços em cada coluna de 0 a k+3): 23568 formas citam linha e a regra de menor recuo acerta 22064; no domínio do `@sm`, 2176 de 2176 (reproduzido). Falha, por exemplo, com `ide:` e a abertura na coluna 2 e o fecho na 1 (cita a abertura). A regra fixada (grupos de colunas) acerta 23568 de 23568.
+
+### Decisões (D1 a D9 e as três perguntas do `@sm`)
+
+Critério: frase só com medida do `@po` no domínio que ela diz; número não reconferível sai; nenhum teste existente muda; mutante vivo que amostra barata mata, morre.
+
+- **D1 (ponto 1): frase S1 (o caso medido) e o resto como limite aceito na frase S8, sem linha D-22.** S1: 96 de 96 (48 com `{`: mensagem igual à da forma numa linha; 48 com `[`: `bloco <o de cima>: fora de "chave: valor" sem aspas: <recuo da chave>a,`). O resto reprova (grade G1 do `@po`: 1912 formas, 0 passaram, LF igual a CRLF), mas a mensagem não tem regra curta. Motivo de não abrir a D-22: o que protege é a reprovação, medida; descrever a mensagem de cada posição é diagnóstico e a cadeia D-09 → D-13 → D-19 já mostrou custo crescente. O dono pode reabrir.
+- **D2 (ponto 2): frase S2, sem amostra.** 522 de 522 com mensagem exata (464 nos 8 separadores do `@sm`, reproduzido, mais 58 com `!!str`), 0 passaram, LF igual a CRLF.
+- **D3 (ponto 3): frase S3 (regra do `@po`, não o T3) e as amostras de raiz `P3` e `P7t`, no teste novo, como `assert.throws` direto em `ideConfigs` e em `ideSyncTargets` com a mensagem exata.** S3: 26208 formas, 0 passaram, LF igual a CRLF; 23568 de 23568 citam a linha do grupo mais raso; 2640 de 2640 sem linha dão a mensagem da forma numa linha.
+- **D4 (ponto 4): frase S4 (lista da abertura), sem amostra.** Com `!!map`, `!!seq`, `!!str`, `&a` e `!t` no lugar do espaço, a mensagem é igual à do espaço em 1912 de 1912 formas cada (G1 do `@po`: miolo de k-2 a k+2 e coluna 0, 11 posições de fecho), LF e CRLF; numa linha, 66 de 66. Por isso a extensão vale para todas as frases do parágrafo da abertura na linha da chave.
+- **D5 (ponto 5): frase S5, sem amostra.** As 7 formas, escritas abaixo para reconferência, reprovam em LF e em CRLF com a mensagem que S5 diz.
+- **D6 (ponto 6): frase S6 (edita a frase existente), sem amostra de "passa".** Recorte: 40 linhas `chave: valor` x 6 formas = 240, 144 passam, 96 reprovam, só nas 16 linhas lidas por `readBoolean` (9 valores de `ide.configs` e o `enabled` dos 7 alvos), 6 de 6 em cada; arquivo real da base: 196 linhas, 1176 formas, 1080 passam, 96 reprovam nas mesmas 16; LF igual a CRLF. Não prender limite em teste (concordo com o `@sm`).
+- **D7 (ponto 7): tirar "546" e "334" (S7).** Fica "medida na story REL-FIX-095, em LF e em CRLF"; a grade G1 do `@po` (inclui `ide`, `configs`, `ideSync`, `targets` e `codex` com `{`, `[` e `{ # c`) e N6 e N7 reprovam em LF e em CRLF.
+- **D8 (ponto 8): ressalva dentro de S8.** O corpo do `codex` do parágrafo de custo (`{` no recuo do corpo, numa linha e em duas) dá o bloco do alvo e a primeira linha do fluxo: 4 de 4 separadores (nada, dois espaços, TAB, comentário) com `{` e 4 de 4 com `[`, e a forma numa linha.
+- **D9: teste novo**, `REL-FIX-119: ...` (nome exato no diff). Contagem: arquivo 9 de 9; suíte **base + 1** (medido: 2755 em `clean`, 2756 em `fin`).
+- **Mutante M4 (D-23 do rascunho): morre agora**, com uma amostra de uma linha no mesmo teste (fecho seguido de TAB, mensagem exata); mata também M4b (aparo só de espaço). Sem linha D-23.
+- **Perguntas do `@sm`:** (a) declarar (2), (3), (4), (6), (7) e (8): sim, com o texto do `@po` (S2, S3, S4, S6, S7, S8), mais (1) e (5) (S1, S5); (b) `P3` e `P7t`: sim, na forma acima; `P1`, `P2`, `P4`, `P5`, `P6` e V15 a V17 não entram; (c) tirar 546 e 334: sim.
+- **Linhas novas do plano: nenhuma.** D-22 e D-23 não são criadas; o `@qa` só usa a D-22 pela regra de parada.
+
+### Formas do ponto 5 (S5), na sintaxe do arquivo
+
+`CFG = section('  configs:\n', 'mcp:\n')`; `CODEX = '    codex:\n      enabled: false\n      path: .codex/agents\n      format: full-markdown-yaml\n'`.
+
+| Id | Forma (`variant`) | Mensagem medida (LF = CRLF) |
+|---|---|---|
+| N1 | `variant(CFG, '  configs: {\n    vscode: {\n      x: 1\n    },\n    claude-code: true\n  }\n')` | `bloco ide: fora de "chave: valor" sem aspas:   }` |
+| N2 | `variant(CFG, '  configs: {\n    vscode: [\n      x\n    ],\n    claude-code: true\n  }\n')` | `bloco ide: fora de "chave: valor" sem aspas:   }` |
+| N3 | `variant(CFG, '  configs: {\n    vscode: {\n  x: 1\n  },\n    claude-code: true\n  }\n')` | `bloco ide: fora de "chave: valor" sem aspas:   },` |
+| N4 | `variant(CFG, '  configs: {\n    vscode: {\n      x: {\n        y: 1\n      }\n    }\n  }\n')` | `bloco ide: fora de "chave: valor" sem aspas:   }` |
+| N5 | `variant(CODEX, '    codex: {\n      enabled: false,\n      path: {\n        a: 1\n      }\n    }\n')` | `bloco ideSync.targets: fora de "chave: valor" sem aspas:     }` |
+| N6 | `variant(CFG, '  configs: { vscode: { x: 1 } }\n')` | `core-config.yaml sem ide.configs` |
+| N7 | `variant(CFG, '  configs: { vscode: {\n    x: 1\n  }\n  }\n')` | `bloco ide: fora de "chave: valor" sem aspas:   }` |
+
+### Texto fixado (diff exato)
+
+Arquivo do diff: `/tmp/claude-0/s/944647417887/scratchpad/po-d19/final.diff` (sha256 `66ac99393219f49a04b89cc477bf748536bf86b7df6f4b933213705bc8febee7`; `git apply --check` limpo no worktree em `4630888`). Contra a base: **48 linhas a mais, 14 a menos**; o arquivo vai de 526 para **560 linhas**; sha256 do arquivo resultante **`ffa8382954ec21b0e588e06873ee8e1faabe249a60615316adccb2f4ef5fad4c`**. Frases: S6 em `:21-28`, S7 em `:45-46`, S4 em `:50-51`, S1 e S5 em `:67-71`, S2 em `:72-78`, S3 em `:79-84`, S8 em `:85-89`; teste novo em `:549-560`. Substitui T1 a T8 e o protótipo do `@sm`.
+
+```diff
+diff --git a/web/tests/unit/guardrails/ide-config-e-agents-md.test.ts b/web/tests/unit/guardrails/ide-config-e-agents-md.test.ts
+index 23b1fa5..b3eae05 100644
+--- a/web/tests/unit/guardrails/ide-config-e-agents-md.test.ts
++++ b/web/tests/unit/guardrails/ide-config-e-agents-md.test.ts
+@@ -18,12 +18,14 @@
+ // `ideSync.validation`; linha funda sob `squadsLocation`, sob o item de `ide.selected` e sob
+ // `ideSync.source`; o `ide-sync` cai no padrão com tudo ligado; ver `core-config-yaml-valido.test.ts`
+ // (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e declara os limites dele no
+-// cabeçalho). Âncora ou alias antes de um valor escalar na mesma linha (`&a x`, `*a`): em `enabled` do
+-// corpo do alvo e nos valores de `ide.configs` reprovam por `readBoolean`; em `path` e `format` do
+-// alvo `codex`, em `source` e `enabled` de `ideSync` e em `markdownExploder` e `squadsLocation` da
+-// raiz passam, como passam ali aspas abertas, `? x` como valor e U+0085 ou U+3000 depois do valor (ver
+-// `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e
+-// declara os limites dele no cabeçalho); YAML 1.1 além do que o `js-yaml` aceita.
++// cabeçalho). Âncora ou alias antes de um valor escalar na mesma linha (`&a x`, `*a`), aspas abertas,
++// `? x` como valor e U+0085 ou U+3000 depois do valor: em `enabled` do corpo do alvo e nos valores de
++// `ide.configs` reprovam por `readBoolean`; nas demais linhas `chave: valor` do recorte (`path`,
++// `skillsPath` e `format` dos alvos, `enabled`, `source` e `redirects` de `ideSync`, as três de
++// `ideSync.validation`, `mcp.enabled`, `markdownExploder` e `squadsLocation`) passam (medido na story
++// REL-FIX-119; ver `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê o arquivo com um
++// leitor de YAML e declara os limites dele no cabeçalho); YAML 1.1 além do que o `js-yaml` aceita.
++// A lista do que segue sem ver é das formas medidas, não de todas.
+ // REL-FIX-095 (D-09), RF78-04 reaberto: alvo ligado em `ideSync.targets` sem chave em `ide.configs`
+ // reprova, no arquivo real e nas amostras do teste REL-FIX-095 (alvo novo ligado, `gemini` tirado de
+ // `ide.configs` e ligado, `kimi` ligado); o teste (a) só compara alvo com chave nos dois. A regra não
+@@ -40,13 +42,13 @@
+ // corpo (numa linha, ou em duas com a segunda no mesmo recuo), com o bloco do alvo e a primeira linha
+ // do fluxo. Coleção em fluxo (`{`, `[`, `{` seguido de comentário ou `{` com outro `{` dentro) depois
+ // de `ide:`, `configs:`, `ideSync:`, `targets:` ou do nome do alvo `codex`, medida na story
+-// REL-FIX-095 (546 formas do `@po`, cada uma em LF e em CRLF, e 334 da sonda do `@qa`, LF e CRLF
+-// contados à parte). Com a abertura na linha da chave depois de um espaço, o que segue vale também para
++// REL-FIX-095, em LF e em CRLF. Com a abertura na linha da chave depois de um espaço, o que segue
++// vale também para
+ // o nome de cada um dos 7 alvos do recorte (`claude-code`, `codex`, `gemini`, `github-copilot`,
+ // `cursor`, `antigravity` e `kimi`), numa linha e em várias linhas com o miolo no recuo da chave mais 1
+ // ou mais 2, e para `[` seguido de comentário em várias linhas (medido na story REL-FIX-105). Com a
+-// abertura na mesma linha da chave (depois de um espaço, dois espaços, TAB,
+-// espaço e TAB, âncora `&a` ou tag `!t`): numa linha, o nível dá só o bloco que falta (por exemplo
++// abertura na mesma linha da chave (depois de um espaço, dois espaços, TAB, espaço e TAB, âncora `&a`
++// ou tag `!t`, `!!map`, `!!seq` ou `!!str`): numa linha, o nível dá só o bloco que falta (por exemplo
+ // `core-config.yaml sem ide.configs`) e o alvo dá o bloco e o nome do alvo, sem a linha; em várias
+ // linhas com o miolo mais fundo que a chave, dá o mesmo quando o fecho (`}` ou `]`) fica mais fundo
+ // que a chave, o bloco de cima e a linha do fecho quando o fecho fica no recuo da chave (amostras F3 e
+@@ -62,10 +64,29 @@
+ // `ideSync` ou, na coluna 3, `ideSync.targets`) e a linha do fecho. Com o mesmo miolo, o fecho com TAB
+ // no começo da linha dá o mesmo que o fecho na coluna 0, e o fecho com espaços no recuo da chave e
+ // depois TAB, o mesmo que o fecho no recuo da chave (a linha na mensagem mostra o TAB como `\u{9}`).
+-// Ficam sem frase aqui (pendência da D-19), por exemplo: o miolo no recuo da chave ou mais raso, o
+-// fluxo da linha de baixo no recuo da chave ou mais raso e o fluxo de várias linhas que começa na linha
+-// de baixo; a mensagem depende da posição e algumas repetem uma das descritas aqui. As formas dessas
+-// posições medidas na story REL-FIX-105 reprovam, em LF e em CRLF.
++// Com a abertura na linha da chave, o miolo no recuo dela e o fecho mais fundo que ela, `{` dá o mesmo
++// que com o miolo mais fundo e `[` dá o bloco de cima e a primeira linha do miolo. Com outra coleção
++// (`{` ou `[`) aninhada no miolo, em dois ou três níveis, inclusive no alvo `codex` e com `{` dentro na
++// linha da chave, as formas medidas na story REL-FIX-119 dão o bloco que falta numa linha e, em várias,
++// o bloco de cima e a linha do primeiro fecho no recuo da chave.
++// Com `{` ou `[` e o fluxo inteiro numa linha só, logo abaixo da chave, no recuo dela ou até 2 colunas
++// mais raso (depois dos dois-pontos nada, dois espaços, TAB, comentário, âncora `&a` ou tag `!t`,
++// `!!map`, `!!seq` ou `!!str`), dá a linha do fluxo e, pela coluna dela: na 0, `fora de "chave: valor"`
++// em `(raiz)`; na 2, `fora de "chave: valor"` em `ide` (abaixo de `configs:`) ou em `ideSync` (abaixo
++// de `targets:` ou do nome do alvo); na 4 (abaixo do nome do alvo), `fora de "chave: valor"` em
++// `ideSync.targets`; na 1, `recuo fora do nível` em `ide` (abaixo de `configs:`) ou em `ideSync`
++// (abaixo de `targets:`); na 3 (abaixo do nome do alvo), `recuo fora do nível` em `ideSync.targets`.
++// Com o fluxo de várias linhas que começa na linha de baixo (`{` ou `[` sozinho, no recuo da chave ou
++// até 2 colunas mais fundo ou mais raso, o miolo mais fundo que ele e o fecho com espaços em qualquer
++// coluna até 3 além da chave; os mesmos separadores), a mensagem cita a abertura ou o fecho: o que fica
++// no grupo de colunas mais raso (0; 1 e 2; 3 e 4; 5 em diante), a abertura se os dois ficam no mesmo
++// grupo; com âncora ou tag depois dos dois-pontos e a abertura e o fecho mais fundos que a chave, não
++// cita linha e dá o mesmo que a abertura na linha da chave, numa linha.
++// Fica sem frase aqui, como limite aceito na story REL-FIX-119 (sem regra curta): a mensagem com a
++// abertura na linha da chave e o miolo no recuo da chave ou mais raso, fora do caso descrito acima, e o
++// bloco que a mensagem cita no fluxo de várias linhas que começa na linha de baixo (salvo o corpo do
++// alvo `codex` do parágrafo de custo). Essas formas, medidas nas stories REL-FIX-105 e REL-FIX-119,
++// reprovam, em LF e em CRLF.
+ // U+000D sozinho nas posições das amostras do AC4 (num comentário, no recuo de um alvo, no fim de
+ // `format:` e no lugar de cada U+000A), só o número da linha.
+ // As amostras dos testes REL-FIX-085 e REL-FIX-095 partem de um recorte do core-config.yaml embutido
+@@ -524,3 +545,16 @@ test('REL-FIX-095: alvo ligado em ideSync.targets sem chave em ide.configs repro
+   })
+   assert.deepEqual(flagged, [])
+ })
++
++// --- REL-FIX-119 (D-19): cada leitor lê a raiz; a linha citada sai sem espaço ou TAB no fim. -------
++
++test('REL-FIX-119: fluxo abaixo de configs: ou targets: fechado na coluna 0 reprova pela raiz nos dois leitores', () => {
++  const below = (key: string, end = '') => `  ${key}:\n    {\n      a: 1,\n      b: 2\n}${end}\n`
++  const configsBlock = section('  configs:\n', 'mcp:\n')
++  const root = 'bloco (raiz): fora de "chave: valor" sem aspas: }'
++  // Mutantes M8 e M9 da story REL-FIX-119: um dos leitores sem a própria leitura da raiz.
++  assert.throws(() => ideConfigs(variant(configsBlock, below('configs'))), { message: root })
++  assert.throws(() => ideSyncTargets(variant(section('  targets:\n', REDIRECTS), below('targets'))), { message: root })
++  // Mutante M4 da story REL-FIX-119: a linha citada sai sem o TAB do fim.
++  assert.equal(rejection(variant(configsBlock, below('configs', '\t'))), root)
++})
+```
+
+### Lista fechada de mutantes (troca de texto em `mut.py`; cópia da base e cópia com o arquivo fixado)
+
+| Id | Troca | Base: falham (de 8) | Fixado: falham (de 9) |
+|---|---|---|---|
+| M1 | `indentOf` com `/^[ \t]+/` | 1 | 1 |
+| M2 | `isIgnorable` com `\s` | 1 | 1 |
+| M3 | raiz com `>=` em `deeper` | 7 | 8 |
+| M4 | `const line = raw` (sem aparo) | **0 (vivo)** | 1 (só `REL-FIX-119`) |
+| M4b | aparo só de espaço (`/ +$/`) | **0 (vivo)** | 1 (só `REL-FIX-119`) |
+| M5 | sem a recusa de valor na linha do alvo | 1 | 1 |
+| M6 | `childBlock` sem `\s*(#.*)?$` | 1 | 1 |
+| M7 | `childBlock` para só em `<` | 8 | 8 |
+| M8 | `ideConfigs` sem a leitura da raiz | **0 (vivo)** | 1 (só `REL-FIX-119`) |
+| M9 | `ideSyncTargets` sem a leitura da raiz | **0 (vivo)** | 1 (só `REL-FIX-119`) |
+| M10 | `unpairedEnabled` com `false` | 1 | 1 |
+| M11 | `ide.configs` com `deeper` | 1 | 1 |
+| F1 | `isIgnorable` aceita linha só de fecho | 1 | 2 |
+| F2 | `directChildren` pula linha que começa com `{ [ } ]` | 1 | 2 |
+| F3 | "fora de chave: valor" não reprova | 3 | 4 |
+| F4 | "recuo fora do nível" não reprova | 2 | 2 |
+| F5 | raiz sem `deeper` (2 trocas) | 8 | 9 |
+
+Base: 4 vivos (M4, M4b, M8, M9); fixado: 17 de 17 mortos, nenhum morto na base revive. A coluna "Base" reproduz a do `@sm` nos 16 dele.
+
+### Regra de parada do gate do `@qa` (fixada)
+
+**Confere:** (1) sha256 do arquivo `ffa83829...fad4c`, numstat 48 e 14, 560 linhas, e `git apply` do diff sobre a base dá o mesmo arquivo; (2) TypeScript sem comentários (`createPrinter({ removeComments: true })`) da base é prefixo exato do resultado e o resto é só o teste novo; as 8 chamadas `test(` antigas com nomes e ordem iguais; (3) S1 a S8 verdadeiras no domínio que cada uma diz, por grade própria do `@qa`; (4) arquivo 9 de 9; (5) os 17 mutantes da lista acima, com o resultado da coluna "Fixado"; (6) `npm run lint` 0, `npm run typecheck` 0, `npm test` base + 1 com "Piso de cobertura: OK.", `npm run check:migrations` 0, `guardrails-sem-import` 3 de 3; (7) só o guardrail e esta story mudam (mais o gate).
+**Volta ao `@dev` (máximo 2 iterações; a terceira reprovação vai ao orquestrador):** sha256 diferente do fixado; código sem comentários diferente do descrito em (2); teste, amostra ou asserção antiga a menos; mutante da lista vivo; gate local vermelho; arquivo fora da lista. Frase falsa dentro do domínio que ela diz volta ao `@po` (texto) e conta como iteração.
+**Vira linha nova sem iteração (D-22, low):** forma fora do domínio declarado com outra mensagem; mutante fora da lista vivo; preferência de redação que não torna frase falsa; número do `@sm` ou do `@po` fora do cabeçalho que o `@qa` não reproduza (registra "não reproduzido").
+**Teto do veredito:** PASS só com (1) a (7) conferidos e nenhuma linha nova; com linha nova, CONCERNS; após 2 iterações sem fechar, FAIL ao orquestrador.
+
+### Linha D-19 do plano (proposta, para o orquestrador depois do merge)
+
+```text
+| D-19 | **Concluída em 2026-12-15** (story `REL-FIX-119` Done; PR #{PR}, merge `{merge}`, {CI}). Resíduos da D-13 (`REL-FIX-105`), low, só comentário e amostra, sem frase falsa, no guardrail `ide-config-e-agents-md.test.ts` (story `REL-FIX-119`, GO 9/10 do `@po`): no cabeçalho, sem número de grade, (1) miolo no recuo da chave com o fecho mais fundo (`{` como o miolo mais fundo, `[` com o bloco de cima e a primeira linha do miolo) e o resto como limite aceito (reprova, mensagem sem regra curta); (2) fluxo numa linha na linha de baixo: bloco e tipo da mensagem pela coluna do fluxo; (3) fluxo de várias linhas que começa na linha de baixo: a linha citada é a do grupo de colunas mais raso (0; 1 e 2; 3 e 4; 5 em diante), sem linha com âncora ou tag e abertura e fecho mais fundos que a chave; (4) `!!map`, `!!seq` e `!!str` na lista da abertura; (5) coleção aninhada, 7 formas escritas na story; (6) âncora, alias, aspas abertas, `? x`, U+0085 e U+3000 reprovam só nos valores de `ide.configs` e no `enabled` dos alvos e passam nas outras 24 linhas `chave: valor` do recorte; (7) "546" e "334" tirados; (8) a lista "sem frase" ressalva o corpo do `codex` do parágrafo de custo; teste novo `REL-FIX-119` mata M8, M9 e M4, vivos na base (17 de 17 mutantes da lista mortos); código anterior sem comentários igual ao da base; arquivo 9 de 9, `npm test` base + 1, `lint`, `typecheck` e `check:migrations` verdes. Baixa prioridade | `@dev` `@qa` | D-13 | 0,1 d (palpite, não medido) | Cada forma medida e com amostra, ou declarada no cabeçalho com frase verdadeira sem número de grade; os números herdados do cabeçalho reconferidos ou tirados; a lista "sem frase" sem sobrepor o que o cabeçalho já descreve; lint, typecheck e test verdes |
+```
+
+### Medido pelo `@po`
+
+Arquivo fixado na cópia `fin`: 9 de 9 (`node --test`), `npx eslint` do arquivo 0; `npm run lint` 0, `npm run typecheck` 0, `npm run check:migrations` 0 (46 ativos), `npm test` 2756 pass, 0 fail, 0 skipped, "Piso de cobertura: OK."; `guardrails-sem-import` 3 de 3. Base `clean`: `npm test` 2755, "Piso de cobertura: OK.". Varredura de invisíveis (Cf, Zs fora de U+0020, CR) no arquivo fixado, no diff e nesta story: nada; U+0085 e U+3000 só aparecem escritos como texto.
+
+### Não conferido pelo `@po`
+
+- "4916" (`G11`), "2416" (`G6`) e "22144" (sonda do `@qa` da `REL-FIX-105`): não refiz as grades do `@sm` nem a sonda; refiz as minhas (números acima).
+- "98 de 490" (ponto 1, regra de menor recuo com o miolo raso) e os 176 sem linha no domínio do `@sm`: não reproduzidos.
+- Leitura de `js-yaml` e `yaml` nas formas de (5) e (6); `ide-sync` real.
+- Ponto 8 nos 7 alvos (56 de 56 do `@sm`): só o `codex` (8 de 8).
+- Node da CI (22.18.0), CI, E2E, CodeRabbit.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft: medição dos 8 pontos da D-19 e de "22144" em cópia da base `09dc1a6`, opções declarar x amostra por ponto com custo medido, mutantes M1 a M11 e F1 a F5, protótipo de amostras, contagem esperada, textos T1 a T8 e linhas D-22 e D-23 propostas | River (`@sm`) |
+| 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D1 a D9 decididos; T3 do `@sm` reprovado (falso fora do domínio não dito) e trocado pela regra por grupos de colunas; texto exato fixado (S1 a S8 e teste novo `REL-FIX-119` com M8, M9 e M4), sha256 `ffa83829...fad4c`; lista fechada de 17 mutantes; regra de parada; linha D-19; sem D-22 e D-23 | Pax (`@po`) |

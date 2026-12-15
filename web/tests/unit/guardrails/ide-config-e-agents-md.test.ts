@@ -64,8 +64,13 @@
 // `ideSync` ou, na coluna 3, `ideSync.targets`) e a linha do fecho. Com o mesmo miolo, o fecho com TAB
 // no começo da linha dá o mesmo que o fecho na coluna 0, e o fecho com espaços no recuo da chave e
 // depois TAB, o mesmo que o fecho no recuo da chave (a linha na mensagem mostra o TAB como `\u{9}`).
-// Com a abertura na linha da chave, o miolo no recuo dela e o fecho mais fundo que ela, `{` dá o mesmo
-// que com o miolo mais fundo e `[` dá o bloco de cima e a primeira linha do miolo. Com outra coleção
+// Com a abertura na linha da chave (depois de um dos separadores listados acima para ela), o miolo
+// no recuo dela e o fecho mais fundo que ela, cada linha do miolo é lida como filha do bloco de cima,
+// com a regra do nível, e a primeira linha desse bloco que a regra reprova dá a mensagem: fora de
+// `chave: valor` sem aspas, o bloco de cima e a linha; chave repetida (inclusive chave do miolo igual
+// a outra do bloco de cima ou do próprio miolo), `bloco <o de cima>: chave <nome> repetida`. Se
+// nenhuma reprova, `{` e `[` dão o mesmo que com o miolo mais fundo (formas medidas na story
+// REL-FIX-119, miolo de uma a três linhas). Com outra coleção
 // (`{` ou `[`) aninhada no miolo, em dois ou três níveis, inclusive no alvo `codex` e com `{` dentro na
 // linha da chave, as formas medidas na story REL-FIX-119 dão o bloco que falta numa linha e, em várias,
 // o bloco de cima e a linha do primeiro fecho no recuo da chave.
@@ -546,7 +551,7 @@ test('REL-FIX-095: alvo ligado em ideSync.targets sem chave em ide.configs repro
   assert.deepEqual(flagged, [])
 })
 
-// --- REL-FIX-119 (D-19): cada leitor lê a raiz; a linha citada sai sem espaço ou TAB no fim. -------
+// --- REL-FIX-119 (D-19): cada leitor lê a raiz; a linha citada sai sem o TAB do fim. ---------------
 
 test('REL-FIX-119: fluxo abaixo de configs: ou targets: fechado na coluna 0 reprova pela raiz nos dois leitores', () => {
   const below = (key: string, end = '') => `  ${key}:\n    {\n      a: 1,\n      b: 2\n}${end}\n`

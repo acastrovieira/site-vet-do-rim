@@ -136,3 +136,20 @@ closure_proposals:
     | D-20 | Remover os 12 arquivos de `.github/agents` (`*.agent.md`, 21.585 B), decisão do dono de 2026-12-15: "Copilot: não uso, pode remover os arquivos de .github/agents"; só esses 12 arquivos: `.aiox-core/` e `.github/copilot-instructions.md` ficam (fora da autorização; ver D-21); story `REL-FIX-110`, GO 9/10 do `@po`, gate do `@qa` PASS sem iteração (`docs/qa/gates/REL-FIX-110-remover-os-arquivos-de-github-agents-copilot-fora-so-remocao.yml`) | `@dev`, `@qa` | D-05 (alvo `github-copilot` já `enabled: false`) | 0,1 d (palpite, não medido) | `.github/agents` inexistente (12 linhas `D`, nada mais em `.github/`); nenhum leitor dos removidos fora de `docs/` e `.aiox-core/`; `.aiox-core/` sem diff; `lint`, `typecheck` e `test` verdes com base + 0 (2718 em `ae9b8ed`) (PR {PR}, merge {merge}, CI {CI}) |
   linha_d_21: |-
     | D-21 | **[Dono]** Duas perguntas abertas pela D-20: (1) trocar o comentário do alvo `github-copilot` em `.aiox-core/core-config.yaml` ("segue versionado, sem sync, ate o dono decidir o Copilot") e a cópia dele no recorte `CORE_CONFIG_RECORTE` de `web/tests/unit/guardrails/ide-config-e-agents-md.test.ts`, que ficam desatualizados com a remoção (só texto; não muda o resultado dos testes); (2) `.github/copilot-instructions.md` sai ou fica. Sem resposta, ficam como estão | Dono responde; `@sm` `@po` `@dev` `@qa` se autorizado | D-20 | 0,05 d (palpite, não medido) | Respostas do dono registradas no STATUS; se autorizado, comentário e recorte trocados (guardrail editado, não apagado) e/ou arquivo removido, com `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 181
+  merge: '26a34c4'
+  ci: >-
+    CI do PR run `49573578438` (cabeça `eb5ff4a`), tentativa 1: 11 jobs success e 1 skipped, 2718 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49575572586` (`26a34c4`), tentativa 1, 11 jobs success e 1 skipped, 2718
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8571925801` success
+  achados: >-
+    Gate PASS sem iteração. COND-RF110-01 cumprida: as linhas D-20 e D-21 entraram no plano no mesmo PR; total
+    do CI do PR = base do main (2718 em 5a1a4ff) + 0, piso OK; .github/ só com as 12 remoções; .aiox-core/, web/
+    e supabase/ sem diff. Story Done; linha D-20 fechada; perguntas ao dono na linha D-21. O mesmo PR levou o
+    registro de pós-merge do PR #180.

@@ -331,9 +331,9 @@ function analyze(text: string) {
   // `#c` sem espaço, `# c` com 2 espaços antes e tabulação antes de `# c`, antes do item /web; CR, U+2028 ou U+2029 no
   // meio da linha do item anterior com `# c` logo acima da linha recusada (REL-FIX-096 AC3); U+0085, U+000B ou U+000C
   // antes de `# z` na linha de `version: 2`, `# c` depois de U+00A0 ou de U+000C e linha em branco ou só de espaços, antes
-  // do item /web (REL-FIX-104 AC1); linha de um espaço, linha só de tabulação e `# c` depois de U+00A0 ou de U+000C, dentro
-  // do item /web, e U+0085 antes de `x: 1` na linha de `version: 2` (REL-FIX-118 AC2). Forma sem amostra é pendência de
-  // linha do plano.
+  // do item /web (REL-FIX-104 AC1); linha de um ou de dois espaços, linha só de tabulação, `# c` depois de U+00A0, de U+000C
+  // ou de tabulação e `#` no meio da linha de uma chave, dentro do item /web, e U+0085 antes de `x: 1` na linha de
+  // `version: 2` (REL-FIX-118 AC2). Forma sem amostra é pendência de linha do plano.
   const details = fileShapeDetails(text)
   const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
   const shapeAt = new Map(details.map(({ number, line }) => [number - 1, line]))
@@ -1644,10 +1644,12 @@ test('REL-FIX-104 AC1: U+0085, U+000C ou U+000B antes de # z na linha de version
 })
 
 // REL-FIX-118 (B-162): amostras do item /web e de `details` para o que a função única `keptLines` mantém ou tira: linha de
-// um espaço e linha só de tabulação dentro do item (Q1, Q2), `# c` depois de U+00A0 ou de U+000C dentro do item (K8, K8f) e
-// U+0085 seguido de texto que não é comentário na linha de `version: 2` (Q10). O texto do item é conferido inteiro: é ele
-// que muda se a função tirar ou mantiver a linha errada, e `details` confere o número de cada linha recusada.
-test('REL-FIX-118 AC2: linha de um espaço, linha só de tabulação, # c depois de U+00A0 ou U+000C e U+0085 antes de x: 1 dão o item /web e details esperados', () => {
+// um espaço e linha só de tabulação dentro do item (Q1, Q2), `# c` depois de U+00A0 ou de U+000C dentro do item (K8, K8f),
+// U+0085 seguido de texto que não é comentário na linha de `version: 2` (Q10) e, da reabertura pelo gate do @qa, linha de
+// dois espaços (R6), tabulação e `# c` (B-notab) e `#` no meio da linha `labels: a # b` (D-hash), dentro do item. O texto
+// do item é conferido inteiro: é ele que muda se a função tirar ou mantiver a linha errada, e `details` confere o número
+// de cada linha recusada.
+test('REL-FIX-118 AC2: linha de um ou dois espaços, linha só de tabulação, # c depois de U+00A0, U+000C ou tabulação, # no meio da linha e U+0085 antes de x: 1 dão o item /web e details esperados', () => {
   const shapeName = 'nome de grupo fora da forma (6 espaços, nome sozinho antes dos dois-pontos)'
   const head = 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n'
   const tail = '    groups:\n      - x\n'
@@ -1659,6 +1661,9 @@ test('REL-FIX-118 AC2: linha de um espaço, linha só de tabulação, # c depois
     ['K8 (U+00A0 e # c dentro do item /web)', `${head}\u00a0# c\n${tail}`, item(''), [[5, '\\u00a0# c', CHAR_REASON], [7, '- x', shapeName]]],
     ['K8f (U+000C e # c dentro do item /web)', `${head}\u000c# c\n${tail}`, item(''), [[5, '\\u000c# c', CHAR_REASON], [7, '- x', shapeName]]],
     ['Q10 (U+0085 e x: 1 na linha de version: 2)', `version: 2\u0085x: 1\nupdates:\n${head.slice(head.indexOf('  - '))}${tail}`, item(''), [[1, 'version: 2\\u0085x: 1', CHAR_REASON], [6, '- x', shapeName]]],
+    ['R6 (linha de dois espaços no item /web)', `${head}  \n${tail}`, item('  \n'), [[7, '- x', shapeName]]],
+    ['B-notab (tabulação e # c dentro do item /web)', `${head}\t# c\n${tail}`, item(''), [[5, '\\u0009# c', CHAR_REASON], [7, '- x', shapeName]]],
+    ['D-hash (# no meio da linha de labels no item /web)', `${head}    labels: a # b\n${tail}`, item('    labels: a # b\n'), [[5, 'labels: a # b', REASON.value], [7, '- x', shapeName]]],
   ]
   for (const [id, text, webItem, details] of samples) {
     const read = analyze(text)

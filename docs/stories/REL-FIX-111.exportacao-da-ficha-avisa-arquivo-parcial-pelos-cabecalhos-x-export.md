@@ -1,0 +1,186 @@
+# REL-FIX-111 — Exportação da ficha do paciente: avisar na própria ficha quando o arquivo baixado é parcial (cabeçalhos `X-Export-Truncated` e `X-Export-Skipped`)
+
+**Status:** Draft (`@sm`, 2026-12-15)
+**Tipo:** funcionalidade pequena de tela, sem mudança de rota (SDC) · **Data:** 2026-12-15
+**Origem:** item **B-78** de `docs/plano-conclusao-2026-12.md:136` (linha que começa com `| B-78 |`); origem da linha: D4 da `LAB-FIX-016` (`docs/stories/LAB-FIX-016.exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.md:231` e `:264`). **Decisão do dono, escrita por ele em 2026-12-15, literal: "B-78: entra, com prioridade baixa."** É tudo o que ele decidiu; o resto desta story é proposta do `@sm`, a validar pelo `@po` e, no texto novo, pelo `@ux-design-expert`.
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,25 d (a do plano; palpite, não medido). Baixa prioridade.
+**Dependência:** B-41 (`LAB-FIX-016`, Done) e B-49 (`REL-FIX-051`, Done); as duas estão no `main`. Árvore do levantamento: `main` em `11449ba`, worktree `wt-b78`, branch `local/b78`.
+**Numeração:** `REL-FIX-111` indicada pelo orquestrador (maior número no `docs/stories/` desta árvore: `REL-FIX-105`). Linha nova do plano só se o `@po` cortar (ver "Texto proposto para o plano"): **B-172**.
+**Sem banco, sem migration, sem mudança da rota `web/src/app/api/lab/export/route.ts`, sem E2E novo obrigatório.**
+**Como foi conferido:** só leitura (`arquivo:linha` da árvore em `11449ba`) mais um protótipo descartável de validação e de texto, fora da árvore (`/tmp/claude-0/s/944647417887/scratchpad/sm-b78/proto.mjs`, não é a implementação). Nada de `npm test`, `lint` ou `typecheck` rodado (o worktree não tem `node_modules`); ver "Não conferido".
+
+## Problema
+
+### Em linguagem simples (para o dono)
+
+Na ficha do paciente, "Baixar CSV" e "Baixar Excel" geram uma planilha com os resultados dos exames. Em dois casos a planilha sai **incompleta de propósito**:
+
+1. o paciente tem **mais de 200 laudos concluídos**: a planilha leva só os 200 mais recentes;
+2. algum laudo concluído **não pôde ser lido** pelo sistema e ficou de fora.
+
+Hoje o sistema já avisa **dentro da planilha** (uma linha de aviso no fim do arquivo) e **no nome do arquivo** (termina em `_parcial`). Mas, na ficha, depois do clique, a tela diz só "Arquivo pronto. Se o download não aparecer, tente de novo." Quem baixa e fecha o arquivo sem abrir, ou só olha a tela, não fica sabendo que a planilha está incompleta. Esta story faz a ficha **dizer na hora**, com os números, que o arquivo é parcial. A planilha, o nome do arquivo e o servidor não mudam.
+
+### No código (conferido em `11449ba`)
+
+- A rota monta os dois cabeçalhos só no 200: `web/src/app/api/lab/export/route.ts:224-227` (`truncationHeaders`: `'X-Export-Truncated': \`total=${totalLaudos}; limit=${EXPORT_LAUDO_LIMIT}\`` só com `limitNotice`, e `'X-Export-Skipped': String(skippedLaudos)` só com `skippedLaudos > 0`) e os espalha no CSV (`:237`) e no XLSX (`:252`). O aviso de dentro e o sufixo `_parcial` saem em `:220` e `:223`. O 404 vem antes (`:213-214`), sem cabeçalho. **Divergência com a linha B-78:** ela cita `:218-221`; na árvore de hoje as linhas são `:224-227` (a base andou).
+- A ficha usa `web/src/components/lab/ExportDownloadLinks.tsx` (`'use client'`), chamado em `web/src/app/lab/pacientes/[petId]/page.tsx:355`. No clique simples, `download()` (`:37`) chama `runExportDownload` (`web/src/lib/lab/export-download.ts:160`), que faz `fetch` com `signal` (`:139`), lê só `status`, `content-type` e `content-disposition` (`:140-153`) e devolve `{ ok: true, blob, filename }` (`:153`). **Nenhum cabeçalho `X-Export-*` é lido hoje** (`grep` em `web/src`: só a rota os escreve, `route.ts:225-226`).
+- Depois do blob, `triggerBlobDownload` (`export-download.ts:200`) devolve `EXPORT_MESSAGES.success` ("Arquivo pronto. Se o download não aparecer, tente de novo.", `:22`) ou `unexpected`; o componente grava `setNotice({ text, warning: text !== EXPORT_MESSAGES.success })` (`ExportDownloadLinks.tsx:62`), classe neutra para sucesso (`:16`, `NEUTRAL_CLASS`) e âmbar para aviso (`:17`, `WARNING_CLASS`).
+- Leitor de tela: uma única região `<div role="status" aria-live="polite">` sempre presente (`ExportDownloadLinks.tsx:101-106`), que troca de texto: "Preparando o arquivo." (`EXPORT_MESSAGES.progress`, `export-download.ts:21`) e depois o resultado. Sem `role="alert"` (o guardrail proíbe, `web/tests/unit/guardrails/exportacao-download.test.ts:54`, `COMPONENT_FORBIDDEN`). O aviso de arquivo parcial entra na mesma região: um único anúncio, educado, no lugar de "Arquivo pronto".
+
+### Legibilidade dos cabeçalhos pelo cliente (por leitura)
+
+A ficha chama `/api/lab/export` na **mesma origem** (URL relativa, `exportDownloadUrl`, `export-download.ts:53`). Em requisição de mesma origem o navegador entrega ao script todos os cabeçalhos da resposta; `Access-Control-Expose-Headers` só vale para resposta de outra origem. `grep -rn "Access-Control\|cors" web/src web/next.config.*` não acha nada: **nenhum `Access-Control-Expose-Headers` é necessário, e a story não adiciona nenhum** (mudaria a rota, o que o AC8 proíbe). `Headers.get` não diferencia maiúsculas, então `get('x-export-truncated')` serve. Não conferido em navegador real nem em produção (CDN/Vercel preservar cabeçalhos `X-*`): ver "Não conferido".
+
+### O que a B-49 já entregou e o que sobra
+
+A B-49 (`REL-FIX-051`, Done, PR #114, `0d697c7`, `docs/plano-conclusao-2026-12.md:109`) cuidou do **404**: quando nada sobra do período e o paciente tem mais de 200 laudos, o texto do 404 ganha uma frase com o total, o limite e quantos laudos mais antigos não foram lidos (função pura `exportTruncatedSearchNotice` em `web/src/lib/lab/export-selection.ts`, usada em `route.ts:213`). Ela **não mexeu** no 200, nos cabeçalhos nem na tela (a linha dela diz: "200, cabeçalhos, consulta e tela sem mudança"), e a tela não lê o corpo do 404 (`export-download.ts`, "o corpo de resposta de erro nunca é lido"). **Sobra o 200**: o arquivo parcial entregue. Não há conflito de desenho com a B-49: o texto novo é só do 200 e não toca `exportTruncatedSearchNotice`. Dependência "decidir junto com a B-49" da linha B-78: cumprida por esta leitura (a B-49 não deixou nada a decidir sobre o 200).
+
+## Valor
+
+Quem exporta para enviar a um colega, ou para conferir um valor, pode usar uma planilha sem o histórico antigo (ou sem um laudo ilegível) sem perceber. O aviso já está no arquivo, mas só quem o abre e rola até a última linha o vê. Dizer na ficha, no momento do download, quanto ficou de fora reduz o risco de decisão clínica com base em dado incompleto. Prioridade baixa por decisão do dono: o arquivo já se avisa por dentro.
+
+## Desenho (proposta do `@sm`; "Decisões abertas para o `@po`" prevalecem)
+
+**Onde mora a regra:** função pura nova `exportPartialNotice(headers)` em `web/src/lib/lab/export-download.ts` (módulo puro: sem import, sem `console.`, sem `.message`, sem `.json(`/`.text(`; `moduleProblems` em `web/tests/unit/guardrails/exportacao-download.test.ts:57` (com `MODULE_FORBIDDEN`, `:53`) acusa qualquer um). Recebe só `{ get(name: string): string | null }`, lê os dois cabeçalhos e devolve o texto fixo ou `null`.
+
+**Validação (só do cabeçalho; nunca de texto livre):**
+
+- `X-Export-Skipped`: o valor inteiro tem de casar `^[1-9][0-9]*$` (só dígitos, sem sinal, sem zero à esquerda, sem espaço, sem ponto, sem expoente) e `Number.isSafeInteger`. Senão, ignorado.
+- `X-Export-Truncated`: o valor inteiro tem de casar `^total=([0-9]+); limit=([0-9]+)$` (a forma exata que a rota monta, `route.ts:225`), cada número com a mesma regra de inteiro positivo seguro, e `total > limit` (a rota só envia o cabeçalho quando `total > limit`, `export-selection.ts:30`). Senão, ignorado.
+- "Mais antigos" = `total - limit`, calculado a partir dos dois inteiros validados (nunca copiado de texto).
+- Teto: **ver D2** (proposta: nenhum número inventado; só o teto objetivo de inteiro seguro do JavaScript).
+- Cabeçalho ausente ou inválido: ignorado em silêncio, sem registro (sem log, sem PII), a tela fica como hoje.
+
+Protótipo (fora da árvore, `proto.mjs`) confirmou as bordas: `null`, `''`, `total=200; limit=200`, `total=0250; limit=200`, `total=-1; limit=200`, `total=250;limit=200` (sem espaço), `total=1e3; limit=200`, `total=9007199254740993; limit=200`, `total=<b>; limit=200` e um valor de 5000 caracteres dão todos "inválido" (nenhum texto); `total=250; limit=200` e `total=201; limit=200` dão válido; para `X-Export-Skipped`: `1`, `2` e `9007199254740991` válidos; `0`, `-1`, `01`, `1.5`, `abc`, ` 3` e `9007199254740992` inválidos.
+
+**Como entra no fluxo:** `runExportDownload` (`export-download.ts:160`) passa a acrescentar ao resultado de sucesso o campo `partialNotice: string` **somente quando** o texto não é `null`. Sem aviso, o objeto é exatamente `{ ok: true, blob, filename }` (o teste existente `web/tests/unit/lab-export-download.test.ts:327` usa `assert.deepEqual` e segue verde, sem edição; um campo `undefined` o quebraria, por isso "só quando"). No componente, depois de `triggerBlobDownload`: se `text === EXPORT_MESSAGES.success` e há `result.partialNotice`, o aviso (classe `WARNING_CLASS`) substitui o texto; se `text` é `unexpected` (o download local falhou), o `unexpected` vale e o aviso de parcial não aparece (não se diz "arquivo pronto" sem arquivo). Exportação completa: nenhum cabeçalho, nada muda.
+
+### Texto proposto (RASCUNHO, a passar pelo `@ux-design-expert` antes da implementação; nenhum texto novo entra sem ele)
+
+Regra de composição (rascunho): `Arquivo pronto, mas incompleto.` + (frase de truncamento, se houver) + (frase de laudo ilegível, se houver) + `Se o download não aparecer, tente de novo.` Frases separadas por um espaço; contagens só dos inteiros validados.
+
+| Parte | Condição | Texto (rascunho) |
+|---|---|---|
+| Abertura | qualquer aviso válido | `Arquivo pronto, mas incompleto.` |
+| Truncamento, mais de 1 laudo fora | `total - limit` ≥ 2 | `Ele contém os {limit} laudos mais recentes de {total}; {total - limit} laudos mais antigos ficaram de fora.` |
+| Truncamento, 1 laudo fora | `total - limit` = 1 | `Ele contém os {limit} laudos mais recentes de {total}; 1 laudo mais antigo ficou de fora.` |
+| Ilegível, 1 | `skipped` = 1 | `1 laudo concluído não pôde ser lido pelo sistema e ficou fora do arquivo. Confira esse laudo nesta ficha.` |
+| Ilegível, mais de 1 | `skipped` ≥ 2 | `{skipped} laudos concluídos não puderam ser lidos pelo sistema e ficaram fora do arquivo. Confira esses laudos nesta ficha.` |
+| Fecho | sempre que há aviso | `Se o download não aparecer, tente de novo.` |
+
+Exemplos montados (protótipo): `Arquivo pronto, mas incompleto. Ele contém os 200 laudos mais recentes de 250; 50 laudos mais antigos ficaram de fora. Se o download não aparecer, tente de novo.` e, para `total=201`, `...de 201; 1 laudo mais antigo ficou de fora.`. As frases de laudo ilegível seguem o vocabulário do aviso que já está dentro do arquivo (`web/src/lib/lab/export-selection.ts:40-46`: "não pôde ser lido pelo sistema", "ficou fora deste arquivo", "confira esse laudo na ficha do paciente"). Pontos para o `@ux-design-expert`: tom (a linha pede texto fixo, sem alarme); se o fecho "Se o download não aparecer..." fica; se "incompleto" ou "parcial" (o arquivo e o nome usam "parcial" no truncamento e "incompleto" no ilegível, `export-selection.ts:31` e `:43`); se vale uma frase de ação ("peça ao suporte..."), que o `@sm` **não** propõe por não existir fluxo para ela; leitura por leitor de tela de números e ponto e vírgula; contraste da classe âmbar (já existente, `ExportDownloadLinks.tsx:17`). Nenhum cabeçalho, nome de paciente, nome de arquivo ou texto da rota entra no aviso.
+
+## Critérios de Aceitação
+
+Todos testáveis por unidade (módulo puro e componente com o React simulado de `web/tests/unit/support/componente/`); sem navegador. Os textos exatos dependem da decisão do `@ux-design-expert` e do `@po` (D1); os literais abaixo são do rascunho e o teste os escreve **à mão, letra a letra** (sem montar o esperado pela mesma função).
+
+1. **AC1 (cabeçalho ausente).** Resposta 200 sem `X-Export-Truncated` e sem `X-Export-Skipped`: `runExportDownload` devolve exatamente `{ ok: true, blob, filename }` (sem a chave `partialNotice`, nem `undefined`); `exportPartialNotice` devolve `null`; o texto da região é `Arquivo pronto. Se o download não aparecer, tente de novo.` com a classe neutra. O teste existente `lab-export-download.test.ts:327` segue verde sem edição.
+2. **AC2 (cabeçalho inválido).** Para cada valor da lista abaixo, em cada um dos dois cabeçalhos (sozinho e junto de um válido no outro), o cabeçalho inválido é ignorado: nenhuma contagem sua aparece, nenhum erro, nenhum log, e o resto do resultado é o do caso sem aviso (ou só o aviso do cabeçalho válido). Truncated: `''`, `total=250`, `limit=200`, `total=250;limit=200`, `total=250; limit=200 ` (espaço no fim), `total=200; limit=200`, `total=100; limit=200`, `total=0250; limit=200`, `total=-1; limit=200`, `total=1e3; limit=200`, `total=250.5; limit=200`, `total=9007199254740993; limit=200`, `total=<b>x</b>; limit=200`, `Total=250; Limit=200`, e um valor de 5000 caracteres. Skipped: `''`, `0`, `-1`, `01`, `1.5`, `1e2`, `abc`, ` 3`, `3 `, `9007199254740992`, `<script>`, e um valor de 5000 caracteres. Nenhum caractere de nenhum desses valores aparece no texto montado.
+3. **AC3 (truncamento válido).** `X-Export-Truncated: total=250; limit=200` sozinho: a região mostra, com a classe `WARNING_CLASS`, `Arquivo pronto, mas incompleto. Ele contém os 200 laudos mais recentes de 250; 50 laudos mais antigos ficaram de fora. Se o download não aparecer, tente de novo.`; com `total=201; limit=200`: `... de 201; 1 laudo mais antigo ficou de fora. ...` (singular). Textos finais conforme D1.
+4. **AC4 (ilegível válido).** `X-Export-Skipped: 1` sozinho: `Arquivo pronto, mas incompleto. 1 laudo concluído não pôde ser lido pelo sistema e ficou fora do arquivo. Confira esse laudo nesta ficha. Se o download não aparecer, tente de novo.`; `X-Export-Skipped: 3` sozinho: `... 3 laudos concluídos não puderam ser lidos pelo sistema e ficaram fora do arquivo. Confira esses laudos nesta ficha. ...`.
+5. **AC5 (os dois válidos).** `total=250; limit=200` e `Skipped: 2` juntos: abertura uma vez, frase de truncamento, frase de ilegível, fecho uma vez, nessa ordem (a mesma ordem do aviso de dentro do arquivo, truncamento primeiro, `route.ts:220`).
+6. **AC6 (texto fixo).** O texto é montado só de literais fixos mais inteiros que o código recalculou a partir dos valores validados (`total`, `limit`, `total - limit`, `skipped`). Teste: com um valor válido seguido de lixo (`total=250; limit=200; <img>` e `3<img>`), nada do lixo aparece e o cabeçalho inteiro é descartado (AC2). Guardrail: `web/tests/unit/guardrails/exportacao-download.test.ts` (`moduleProblems` e `componentProblems`) verde **sem edição** (o módulo continua sem import, sem `console.`, sem `.message`, sem `.json(`, sem `.text(`; o componente sem `role="alert"`).
+7. **AC7 (leitor de tela e estado).** A região continua única, `role="status"` e `aria-live="polite"` (`lab-export-download-links.test.ts:54`); o aviso ocupa a mesma região no lugar de `success`; o aviso não aparece se `triggerBlobDownload` devolve `unexpected` (teste com `createObjectURL` que lança, junto de cabeçalho válido: texto `Não foi possível baixar o arquivo. Atualize a página e tente de novo.` com a classe de aviso, sem o aviso de parcial); novo download e desmonte durante o download seguem como em `LAB-FIX-016 AC16 (f)` e `(g)` (testes existentes verdes sem edição).
+8. **AC8 (rota sem mudança).** `git diff 11449ba -- web/src/app/api/lab/export/route.ts` vazio; `web/tests/unit/api-handlers-lab.test.ts` (as asserções dos dois cabeçalhos, `:320-323`, `:357`, `:410-411`, `:451-452`, `:639`) e `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts:966` verdes sem edição; nenhum `Access-Control-Expose-Headers`.
+9. **AC9 (exportação completa sem mudança de tela).** Com 200 ou menos laudos legíveis (sem os dois cabeçalhos), o texto, a classe e o `aria` da região são os de hoje (AC1); os 25 testes de `lab-export-download.test.ts` e os de `lab-export-download-links*.test.ts` passam sem edição.
+10. **AC10 (sem PII).** Nenhum `console.*` novo; o aviso não contém nome de paciente, nome de arquivo, id nem texto da rota; teste com a sentinela `SENTINELA_INTERNA_export` (já usada em `lab-export-download-links-comportamento.test.ts:22`) nos cabeçalhos de nome e de erro: ela nunca aparece na região.
+11. **AC11 (gate).** `npm run lint`, `npm run typecheck`, `npm test` verdes e "Piso de cobertura: OK." (`src/lib/**` e `export-download.ts` com a cobertura de hoje); teste novo escrito antes (vermelho: a função não existe) e depois verde.
+
+## Mutantes que `@dev` e `@qa` devem matar
+
+M1 aceitar `total=0250` (regex frouxa sem `^[1-9]`); M2 aceitar `total <= limit`; M3 usar `parseInt` (aceita `250abc`, `1e3`); M4 tirar `Number.isSafeInteger`; M5 não ancorar a regex (`^`/`$`); M6 montar o texto com o valor bruto do cabeçalho; M7 trocar `total - limit` por `total`; M8 singular/plural invertido; M9 aviso de parcial mesmo quando `triggerBlobDownload` devolve `unexpected`; M10 `undefined` em vez de chave ausente (quebra `:327`); M11 abertura repetida quando os dois avisos vêm juntos; M12 ordem trocada (ilegível antes do truncamento); M13 classe neutra no aviso; M14 `Number(x)` sem a regex (aceita ` 3`, `0x10`, `1e2`); M15 `console.error` com o valor do cabeçalho.
+
+## Tarefas (ordem TDD)
+
+- [ ] 1. `@ux-design-expert` revisa o rascunho de texto e devolve a tabela final (D1); `@po` valida a story (GO ou NO-GO).
+- [ ] 2. Testes vermelhos em `web/tests/unit/lab-export-download.test.ts` para `exportPartialNotice` (AC1, AC2, AC3, AC4, AC5, AC6, AC10) e em `web/tests/unit/lab-export-download-links-comportamento.test.ts` para o componente (AC3, AC4, AC7, AC9, AC10), com `fakeResponse` estendido para aceitar `x-export-truncated` e `x-export-skipped` (hoje só `content-type` e `content-disposition`, `lab-export-download.test.ts:57-71`).
+- [ ] 3. `exportPartialNotice` e o campo condicional `partialNotice` em `web/src/lib/lab/export-download.ts` (sem import).
+- [ ] 4. `ExportDownloadLinks.tsx`: usar `result.partialNotice` depois de `triggerBlobDownload` (AC7).
+- [ ] 5. Conferir que a rota e os testes de rota/guardrail seguem sem diff (AC8); rodar o gate (AC11); preencher a File List real.
+
+## Riscos
+
+- **Texto longo na região polida**: o anúncio fica maior que o de hoje; o `@ux-design-expert` avalia (D1).
+- **Cabeçalho que some no caminho (CDN, proxy)**: o aviso simplesmente não aparece e a tela fica como hoje, que já é o comportamento atual; o arquivo continua avisando por dentro e pelo `_parcial`. Não é regressão, mas a prova em produção não existe (D4).
+- **Mudança futura do formato do cabeçalho na rota**: o parse estrito deixa de reconhecer e o aviso some em silêncio. Mitigação: AC8 mantém a rota e os testes dela fixos, e o teste do módulo fixa o literal `total=250; limit=200`, o mesmo de `api-handlers-lab.test.ts:357`; uma mudança de formato derruba os dois testes (um dos lados).
+- **Conflito com guardrail**: o módulo puro não pode importar `EXPORT_LAUDO_LIMIT` (`moduleProblems` proíbe import); por isso o limite vem do cabeçalho, não da constante (D3).
+- **Número do cabeçalho divergir da realidade**: é o que a própria rota calcula (`count: 'exact'`, `route.ts:125`); a tela repete o que o servidor disse, não recalcula contra o banco.
+
+## Fora de escopo
+
+Mudar a rota, o arquivo (CSV/XLSX), o nome do arquivo ou o `_parcial`; ler corpo de resposta; avisar no 404 (B-49, já feita); paginar ou aumentar o limite de 200; explicar a causa do laudo ilegível; prova em navegador (D4); qualquer texto fora do aviso de parcial; calculadoras, valores clínicos ou unidades.
+
+## Não conferido (registro do `@sm`)
+
+- `npm run lint`, `typecheck`, `npm test` e o piso de cobertura: não rodados (worktree sem `node_modules`); a base de 2680 testes é a do orquestrador (`main` em `d7eba56`), a conferir pelo `@dev`.
+- Comportamento em navegador real e em produção (cabeçalhos `X-Export-*` chegando ao `fetch` atrás da Vercel): não conferido; a conclusão "mesma origem, sem `Access-Control-Expose-Headers`" é por leitura e pela regra do navegador, sem execução.
+- O teste Playwright `web/tests/e2e/local-extraction-auth.spec.ts:134` (caminho feliz da `LAB-FIX-016`) não foi executado (COND-LF16-01, com o dono, junto da A-09); esta story não o altera.
+- Onde o aviso de dentro aparece no XLSX: lido só no CSV (`web/src/lib/lab/export-csv.ts:50-52`, última linha); XLSX não lido.
+- Texto final: depende do `@ux-design-expert`; o rascunho não foi revisado por ele.
+- Protótipo `proto.mjs` testa só a validação e a montagem do texto em Node puro; não é código da story.
+
+## Invariantes respeitados
+
+Rota e autorização inalteradas (`authorizeClinicalRoute`, tenancy por `clinic_id`, cota); sem service role; sem migration; sem PII em log ou na tela; texto fixo; nenhum valor clínico novo; calculadoras não tocadas; guardrails existentes sem afrouxar.
+
+## File List (prevista)
+
+- `docs/stories/REL-FIX-111.exportacao-da-ficha-avisa-arquivo-parcial-pelos-cabecalhos-x-export.md` (esta story)
+- `web/src/lib/lab/export-download.ts` (função `exportPartialNotice` e campo condicional)
+- `web/src/components/lab/ExportDownloadLinks.tsx` (uso do aviso)
+- `web/tests/unit/lab-export-download.test.ts` (testes da função e do campo; `fakeResponse` com os dois cabeçalhos)
+- `web/tests/unit/lab-export-download-links-comportamento.test.ts` (testes do componente)
+- `web/tests/unit/lab-export-download-links.test.ts` (só se o `@dev` precisar fixar a região única com o aviso)
+- Sem diff: `web/src/app/api/lab/export/route.ts`, `web/tests/unit/api-handlers-lab.test.ts`, `web/tests/unit/guardrails/exportacao-download.test.ts`, `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts`, `supabase/`, `docs/plano-conclusao-2026-12.md` e `docs/STATUS.md` (o orquestrador edita o plano depois).
+
+## Decisões abertas para o `@po` (propostas do `@sm`)
+
+- **D1 — Texto do aviso.** Proposta: a tabela do rascunho, depois de revisada pelo `@ux-design-expert` (tom, "incompleto" ou "parcial", fecho, anúncio por leitor de tela). Sem revisão dele, a story não passa de Draft.
+- **D2 — Teto do número.** Proposta: **nenhum teto inventado**; só inteiro positivo, dígitos canônicos e `Number.isSafeInteger`. Alternativa: um teto declarado (por exemplo, 9 dígitos); o `@sm` não tem número de origem para escolher, e o valor, se existir, é decisão do `@po` (e não de memória).
+- **D3 — Limite: do cabeçalho ou da constante.** Proposta: usar o `limit` do cabeçalho (validado, `total > limit`), sem importar `EXPORT_LAUDO_LIMIT` (o módulo é puro e o guardrail proíbe import). Alternativa: exigir `limit === 200` com a constante duplicada no módulo (dois lugares para mudar).
+- **D4 — Prova em navegador.** Proposta: não bloqueia o Done (mesma condição da `LAB-FIX-016`, D5); fica registrada como condição com o dono, se o `@po` quiser, vira a linha **B-172**.
+- **D5 — Cabeçalho presente mas inválido.** Proposta: ignorar em silêncio (tela como hoje, o arquivo já avisa por dentro). Alternativa: um texto genérico sem número ("pode estar incompleto"), que é mais seguro e acrescenta um texto novo a revisar pelo `@ux-design-expert`.
+- **D6 — Campo condicional no resultado.** Proposta: `partialNotice` só quando há aviso, para não editar `lab-export-download.test.ts:327`. Alternativa: sempre presente, editando essa asserção (precisa de decisão explícita: regra da casa, edita-se, não se apaga).
+- **D7 — Aviso e "Arquivo pronto".** Proposta: o aviso **substitui** o `success` (uma frase só, um anúncio). Alternativa: mostrar `success` e o aviso numa segunda região (dois anúncios; o guardrail e `lab-export-download-links.test.ts:54` exigem uma única região `role="status"`, teria de ser editado).
+
+## Perguntas ao dono (linguagem simples)
+
+1. Quando a planilha sair incompleta, o aviso deve aparecer **no lugar** de "Arquivo pronto" (uma frase só, recomendado) ou junto dela?
+2. Se o sistema não conseguir entender o aviso que o servidor mandou (por exemplo, um número estranho), prefere que a tela **não diga nada** (como hoje, e o arquivo já avisa por dentro) ou que diga de forma geral "o arquivo pode estar incompleto"?
+3. Para o texto, "arquivo parcial" ou "arquivo incompleto" soa melhor para o dia a dia da clínica? (Hoje o arquivo usa "parcial" quando passa de 200 laudos e "incompleto" quando um laudo não pôde ser lido.)
+
+## Divergências entre a linha B-78 do plano e o código desta árvore
+
+| Linha B-78 | Código em `11449ba` |
+|---|---|
+| Cabeçalhos em `route.ts:218-221` | `route.ts:224-227` (montagem) e `:237`, `:252` (uso); o plano está defasado |
+| "Decidir junto com a B-49" | B-49 concluída; só mexeu no 404 (`route.ts:213`); nada a decidir sobre o 200 |
+| "Depois da B-41 a ficha mostra só 'Arquivo pronto'" | Confere: `EXPORT_MESSAGES.success`, `export-download.ts:22`, usado em `ExportDownloadLinks.tsx:62` |
+| "Estimativa 0,25 d" | Mantida (palpite) |
+
+## Validação do `@sm` (`story-draft-checklist`)
+
+| Item | Resultado |
+|---|---|
+| Objetivo e valor claros, problema em linguagem simples | OK |
+| Relação com o plano e dependências (B-41, B-49 Done) | OK |
+| Arquivos a mudar identificados; rota e testes de rota sem diff | OK |
+| Referências com `arquivo:linha` conferidas por leitura | OK |
+| ACs testáveis: ausente, inválido e válido; texto letra a letra; rota sem mudança; exportação completa sem mudança de tela | OK |
+| Texto novo marcado como rascunho para o `@ux-design-expert` | OK (pendente a revisão dele) |
+| Sem invenção (Art. IV): números só de leitura ou do protótipo; teto não inventado (D2) | OK |
+| Execução do gate | Pendente (não rodado) |
+
+`[AUTO-DECISION]` Função pura nova no módulo existente em vez de módulo novo → motivo: `export-download.ts` já é o módulo puro guardado por `moduleProblems`; módulo novo exigiria guardrail novo.
+`[AUTO-DECISION]` Campo `partialNotice` só quando há aviso → motivo: `lab-export-download.test.ts:327` usa `deepEqual`; a regra pede não editar teste existente sem decisão.
+`[AUTO-DECISION]` Sem teto numérico inventado → motivo: Art. IV; vira D2.
+
+## Texto proposto para o plano
+
+Linha física única, 6 colunas e 7 barras (tabela B). Substitui a linha B-78 de hoje (`docs/plano-conclusao-2026-12.md:136`); o orquestrador troca `{PR}`, `{merge}` e `{CI}` quando houver:
+
+| B-78 | **Decisão do dono em 2026-12-15: entra, com prioridade baixa** (story `REL-FIX-111` em Draft, `@sm` 2026-12-15; ao concluir: **Implementada pela REL-FIX-111** (PR {PR}, merge {merge}, CI {CI}). Exportação na ficha: avisar na própria ficha quando o arquivo baixado é parcial. No 200 a rota já manda `X-Export-Truncated` (`total=<n>; limit=200`) e `X-Export-Skipped` (`<n>`) (`web/src/app/api/lab/export/route.ts:224-227`, linha antiga `:218-221`), o arquivo já avisa por dentro e pelo sufixo `_parcial`, e a ficha mostra só "Arquivo pronto" (`web/src/lib/lab/export-download.ts:22`). A B-49 (`REL-FIX-051`) cuidou só do 404 e não deixou nada a decidir sobre o 200. Ler só os dois cabeçalhos (mesma origem: sem `Access-Control-Expose-Headers`), número validado como inteiro positivo seguro, texto fixo (contagem só do cabeçalho validado, nunca de texto), sem mudar a rota; texto novo passa pelo `@ux-design-expert` (rascunho na story; origem: D4 da `LAB-FIX-016`). Baixa prioridade | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-41, B-49 | 0,25 d | Texto final do `@ux-design-expert` e GO do `@po`; teste de unidade com cabeçalho ausente, inválido e válido, texto fixo letra a letra e componente com a região única `role="status"`; rota, testes de rota e guardrail do módulo sem diff; `lint`, `typecheck` e `test` verdes com o piso de cobertura |
+
+Linha nova **só se o `@po` cortar a prova em navegador (D4)**; sem corte, nenhuma linha nova. Linha física única, 6 colunas e 7 barras:
+
+| B-172 | Aviso de arquivo parcial na ficha (B-78, `REL-FIX-111`): prova em navegador. O teste de unidade cobre o módulo e o componente com React simulado; falta provar, em navegador, com um paciente de mais de 200 laudos concluídos ou com um laudo ilegível, que os cabeçalhos `X-Export-Truncated` e `X-Export-Skipped` chegam ao `fetch` (inclusive atrás da Vercel) e que a região `role="status"` anuncia o aviso. Depende de paciente real ou massa de teste e de decisão do dono (junto da A-09, como a COND-LF16-01). Baixa prioridade | `@qa` `@dev` | B-78 | 0,25 d (palpite) | Teste Playwright escrito e execução registrada; se não executado, condição com o dono; sem dado clínico real no repositório |

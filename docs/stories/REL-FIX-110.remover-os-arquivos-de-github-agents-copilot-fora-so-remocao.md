@@ -236,6 +236,26 @@ Cópias em `dev-d20/` do scratchpad, com link de `web/node_modules` só nelas; o
 
 **Não conferido pelo `@dev`:** `ide-sync` não executado (mesma ressalva do `@sm` e do `@po`); efeito no GitHub (lista de agentes do Copilot); Node do CI; comandos sobre o `main` depois da `REL-FIX-105` (reconferir no rebase). AC5 é do orquestrador (colar D-20 e D-21 no plano) e fica aberto.
 
+## QA Results
+
+**Gate: PASS** (Quinn, `@qa`, 2026-12-15, iteração 0). Arquivo: `docs/qa/gates/REL-FIX-110-remover-os-arquivos-de-github-agents-copilot-fora-so-remocao.yml`.
+
+Conferido por execução própria na cabeça `56769b1` (base `ae9b8ed`), em cópias `git archive` fora da árvore (`qa-d20/` do scratchpad, `web/node_modules` por link só nas cópias, Node v22.23.5):
+
+| Verificação | Medido |
+|---|---|
+| AC1 | `git ls-files .github/agents` = 0; `test ! -e .github/agents` verdadeiro; `git diff --name-status ae9b8ed HEAD -- .github`: 12 linhas `D`, os 12 nomes, nada mais; 10 arquivos rastreados em `.github/` (22 - 12); 21585 B removidos (`wc -c` na cópia base) |
+| Diff total contra a base | 12 `D` em `.github/agents` e 1 `A` (esta story); com o gate, 14 arquivos |
+| AC2 | busca da story sem saída (código 1). Busca ampla do `@qa` (`github/agents`, `.agent.md`, `path.join` com `'.github'`, literal `'agents'`): só docs históricos, `.aiox-core/` e o recorte `CORE_CONFIG_RECORTE` do teste |
+| CI e ruleset | nenhum dos 7 workflows tem filtro `paths` nem cita `agents`/`copilot`; `rulesets/main.json` só condiciona por ref e exige 9 checks de job do CI; nada depende da pasta |
+| AC3 | `git diff --stat ae9b8ed HEAD -- .aiox-core web supabase` vazio |
+| AC4 | `lint` 0, `typecheck` 0, `check:migrations` 0 ("Migration integrity PASS: 45 active file(s)"); `npm test` cabeça 2718/2718/0 fail e base 2718/2718/0 fail, "Piso de cobertura: OK." nos dois (base + 0) |
+| Invisíveis e PII | 0 (Cf, Zs fora de U+0020, CR) na story e no gate; sem PII |
+
+Achados low, sem iteração: OBS-RF110-01 (comentário e `path` desatualizados em `.aiox-core/core-config.yaml`, já na D-21); OBS-RF110-02 (`ide-sync` não executado por ninguém). Condição do PR: COND-RF110-01 (linhas D-20 e D-21 no plano no mesmo PR, AC5). Textos das linhas em `closure_proposals` do gate.
+
+**Não conferido pelo `@qa`:** `ide-sync`; suíte sobre o `main` depois da `REL-FIX-105`; CI e Node do CI; efeito no GitHub e configurações fora do repositório; `lint`, `typecheck` e `check:migrations` na base.
+
 ## File List
 
 | Arquivo | Mudança |
@@ -252,7 +272,8 @@ Cópias em `dev-d20/` do scratchpad, com link de `web/node_modules` só nelas; o
 | `.github/agents/sm.agent.md` | removido |
 | `.github/agents/squad-creator.agent.md` | removido |
 | `.github/agents/ux-design-expert.agent.md` | removido |
-| `docs/stories/REL-FIX-110.remover-os-arquivos-de-github-agents-copilot-fora-so-remocao.md` | registro do `@dev`, checkboxes, File List, Change Log, Status InReview |
+| `docs/stories/REL-FIX-110.remover-os-arquivos-de-github-agents-copilot-fora-so-remocao.md` | registro do `@dev`, checkboxes, File List, Change Log, Status InReview; QA Results e Change Log do `@qa` |
+| `docs/qa/gates/REL-FIX-110-remover-os-arquivos-de-github-agents-copilot-fora-so-remocao.yml` | novo (gate do `@qa`) |
 
 ## Change Log
 
@@ -261,3 +282,4 @@ Cópias em `dev-d20/` do scratchpad, com link de `web/node_modules` só nelas; o
 | 2026-12-15 | 0.1 | Draft inicial (D-20): corte só remoção dos 12 arquivos; frase do `core-config.yaml` e teste para a D-21 (pergunta ao dono); medidas: 12 arquivos, 0 leitores, 2718 testes com e sem a pasta | `@sm` (River) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. D1 a D5 decididas (D4: D-21 cita a constante `CORE_CONFIG_RECORTE` e o texto, sem número de linha); AC1, AC3 e AC4 contra a base do PR (base + 0); regra de parada e texto do plano (D-20, D-21) | `@po` (Pax) |
 | 2026-12-15 | 0.3.0 | Implementada: 12 arquivos de `.github/agents` removidos com `git rm`, nada mais em `.github/`; AC1 a AC4 conferidos (2718 testes, base + 0; `lint`, `typecheck`, `check:migrations` verdes); varredura de invisíveis na story sem achado; AC5 com o orquestrador — Status: Ready → InReview | `@dev` (Dex) |
+| 2026-12-15 | 0.4.0 | Gate PASS, iteração 0: AC1 a AC4 conferidos por execução (2718 → 2718, base + 0; `lint`, `typecheck`, `check:migrations` verdes); nenhum workflow nem ruleset depende da pasta; achados low OBS-RF110-01 (D-21) e OBS-RF110-02; COND-RF110-01 (D-20 e D-21 no plano no mesmo PR); QA Results e gate `docs/qa/gates/REL-FIX-110-remover-os-arquivos-de-github-agents-copilot-fora-so-remocao.yml` | `@qa` (Quinn) |

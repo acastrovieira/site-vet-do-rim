@@ -1,6 +1,6 @@
 # REL-FIX-111 — Exportação da ficha do paciente: avisar na própria ficha quando o arquivo baixado é parcial (cabeçalhos `X-Export-Truncated` e `X-Export-Skipped`)
 
-**Status:** Ready (`@po`, 2026-12-15: GO 9/10; Draft do `@sm` em 2026-12-15). **Condição de parada do merge (D5):** se o dono responder à pergunta 1 do `@po` com o texto genérico (ou qualquer texto) antes do merge, o merge para e a story volta ao `@sm`/`@ux-design-expert`/`@po` (ver "Validação do `@po`").
+**Status:** InReview (`@dev`, 2026-12-15; Ready pelo `@po` em 2026-12-15, GO 9/10; Draft do `@sm` em 2026-12-15). **Condição de parada do merge (D5):** se o dono responder à pergunta 1 do `@po` com o texto genérico (ou qualquer texto) antes do merge, o merge para e a story volta ao `@sm`/`@ux-design-expert`/`@po` (ver "Validação do `@po`").
 **Tipo:** funcionalidade pequena de tela, sem mudança de rota (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-78** de `docs/plano-conclusao-2026-12.md:136` (linha que começa com `| B-78 |`); origem da linha: D4 da `LAB-FIX-016` (`docs/stories/LAB-FIX-016.exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.md:231` e `:264`). **Decisão do dono, escrita por ele em 2026-12-15, literal: "B-78: entra, com prioridade baixa."** É tudo o que ele decidiu; o resto desta story é proposta do `@sm`, a validar pelo `@po` e, no texto novo, pelo `@ux-design-expert`.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,25 d (a do plano; palpite, não medido). Baixa prioridade.
@@ -159,10 +159,10 @@ Acrescentados pelo `@po` (decisões D1, D3, D5 e D8): M16 aceitar `limit` 1 ou 0
 ## Tarefas (ordem TDD)
 
 - [x] 1. `@ux-design-expert` revisa o rascunho de texto e devolve a tabela final (D1); `@po` valida a story (GO 9/10, 2026-12-15).
-- [ ] 2. Testes vermelhos em `web/tests/unit/lab-export-download.test.ts` para `exportPartialNotice` (AC1, AC2, AC3, AC4, AC5, AC6, AC10) e em `web/tests/unit/lab-export-download-links-comportamento.test.ts` para o componente (AC3, AC4, AC5, AC7, AC9, AC10), com `fakeResponse` (`lab-export-download.test.ts:57-71`) e `resposta` (`lab-export-download-links-comportamento.test.ts`, hoje com `cabecalhos` só de `content-type` e `content-disposition`) estendidos por parâmetro opcional para `x-export-truncated` e `x-export-skipped`, sem mudar as chamadas existentes. Comentários e títulos dos testes: os da seção "Validação do `@po`".
-- [ ] 3. `exportPartialNotice` e o campo condicional `partialNotice` em `web/src/lib/lab/export-download.ts` (sem import).
-- [ ] 4. `ExportDownloadLinks.tsx`: usar `result.partialNotice` depois de `triggerBlobDownload` (AC7).
-- [ ] 5. Conferir que a rota e os testes de rota/guardrail seguem sem diff (AC8); rodar o gate (AC11); preencher a File List real.
+- [x] 2. Testes vermelhos em `web/tests/unit/lab-export-download.test.ts` para `exportPartialNotice` (AC1, AC2, AC3, AC4, AC5, AC6, AC10) e em `web/tests/unit/lab-export-download-links-comportamento.test.ts` para o componente (AC3, AC4, AC5, AC7, AC9, AC10), com `fakeResponse` (`lab-export-download.test.ts:57-71`) e `resposta` (`lab-export-download-links-comportamento.test.ts`, hoje com `cabecalhos` só de `content-type` e `content-disposition`) estendidos por parâmetro opcional para `x-export-truncated` e `x-export-skipped`, sem mudar as chamadas existentes. Comentários e títulos dos testes: os da seção "Validação do `@po`".
+- [x] 3. `exportPartialNotice` e o campo condicional `partialNotice` em `web/src/lib/lab/export-download.ts` (sem import).
+- [x] 4. `ExportDownloadLinks.tsx`: usar `result.partialNotice` depois de `triggerBlobDownload` (AC7).
+- [x] 5. Conferir que a rota e os testes de rota/guardrail seguem sem diff (AC8); rodar o gate (AC11); preencher a File List real.
 
 ## Riscos
 
@@ -198,6 +198,16 @@ Rota e autorização inalteradas (`authorizeClinicalRoute`, tenancy por `clinic_
 - `web/tests/unit/lab-export-download-links-comportamento.test.ts` (testes do componente)
 - `web/tests/unit/lab-export-download-links.test.ts` (só se o `@dev` precisar fixar a região única com o aviso)
 - Sem diff: `web/src/app/api/lab/export/route.ts`, `web/tests/unit/api-handlers-lab.test.ts`, `web/tests/unit/guardrails/exportacao-download.test.ts`, `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts`, `supabase/`, `docs/plano-conclusao-2026-12.md` e `docs/STATUS.md` (o orquestrador edita o plano depois).
+
+### File List (real, `@dev`)
+
+- `docs/stories/REL-FIX-111.exportacao-da-ficha-avisa-arquivo-parcial-pelos-cabecalhos-x-export.md` (status, checkboxes, File List, Dev Agent Record, Change Log)
+- `web/src/lib/lab/export-download.ts` (`exportPartialNotice`, validação dos dois cabeçalhos e `partialNotice` condicional no resultado de sucesso)
+- `web/src/components/lab/ExportDownloadLinks.tsx` (aviso no lugar de `success`, `WARNING_CLASS`, só quando `triggerBlobDownload` devolve `success`)
+- `web/tests/unit/lab-export-download.test.ts` (8 testes novos; `fakeResponse` com `truncated` e `skipped` opcionais; import de `exportPartialNotice`)
+- `web/tests/unit/lab-export-download-links-comportamento.test.ts` (4 testes novos; `resposta` com o 4.º parâmetro opcional `exportacao`)
+- `web/tests/unit/lab-export-download-links.test.ts`: não tocado (a região única já é fixada pelos testes novos do comportamento).
+- Sem diff (conferido com `git diff --stat 11449ba`, saída vazia): `web/src/app/api/lab/export/route.ts`, `web/tests/unit/api-handlers-lab.test.ts`, `web/tests/unit/guardrails/`, `supabase/`.
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
 
@@ -366,9 +376,67 @@ Comentário de uma linha na função nova do módulo (sem `.message` nem `consol
 - Ocupação dos números B-163 a B-173 (informada pelo orquestrador; no `origin/main` desta árvore o maior B é B-162).
 - CodeRabbit (CLI só no WSL do dono); `core-config.yaml` tem `coderabbit_integration.enabled: true`, mas a story, como as irmãs, não traz a seção.
 
+## Dev Agent Record (`@dev`, Dex, 2026-12-15)
+
+**Árvore:** worktree `wt-b78`, branch `local/b78`, base `bba4fb3`. Execução em cópias `git archive` fora da árvore, com link para `node_modules` só na cópia (`/tmp/claude-0/s/944647417887/scratchpad/dev-b78/{red,green,base,mut}`).
+
+**TDD.** Testes escritos antes do código e rodados contra a base (cópia `red`: `HEAD` + só os dois arquivos de teste novos): `lab-export-download.test.ts` falha no carregamento (`does not provide an export named 'exportPartialNotice'`), e no componente falham `REL-FIX-111 AC7: na ficha, o aviso substitui...` e `REL-FIX-111 AC10`; `AC7 createObjectURL` e `AC9` já passavam na base (guardam o comportamento de hoje). Depois do código: os quatro arquivos da exportação (com o guardrail) 63 de 63.
+
+**Gate** (cópia `green` = `HEAD` + diff desta story, da raiz): `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, **2730** testes, 2730 pass, 0 fail, "Piso de cobertura: OK."; `npm run check:migrations`: "Migration integrity PASS: 45 active file(s)". Base medida na cópia `base` (`HEAD` `bba4fb3` sem diff): 2718 testes, todos verdes; diferença +12 = 8 do módulo + 4 do componente.
+
+**Mutantes** (cópia `mut`, um por vez, sobre os quatro arquivos da exportação, 63 testes; script `/tmp/claude-0/s/944647417887/scratchpad/dev-b78/tools/mutants.py`). Número = testes que falham.
+
+| Mutante | Alteração aplicada | Falham |
+|---|---|---|
+| M1 | `POSITIVE_INTEGER` = `/^[0-9]+$/` | 3 |
+| M2 | sem `total <= limit` | 4 |
+| M3 | `Number.parseInt` sem a regex | 4 |
+| M4 | sem `Number.isSafeInteger` | 2 |
+| M5a | `POSITIVE_INTEGER` sem `^`/`$` | 3 |
+| M5b | `TRUNCATED_HEADER` sem `^`/`$` | 2 |
+| M6a | valor bruto do cabeçalho acrescentado ao texto | 9 |
+| M6b | `total`/`limit` como texto capturado, sem `Number` | 0, equivalente |
+| M7 | `older = total` | 7 |
+| M8a | singular/plural invertido no truncamento | 7 |
+| M8b | singular/plural invertido no ilegível (as duas formas) | 7 |
+| M9 | aviso mesmo com `unexpected` | 1 |
+| M10 | `partialNotice: undefined` sempre presente | 4 (inclui o existente `LAB-FIX-016 AC4`, o `:327` da base) |
+| M11 | abertura repetida no combinado | 4 |
+| M12 | ilegível antes do truncamento | 4 |
+| M13 | classe neutra no aviso | 1 |
+| M14 | `Number(x)` sem a regex | 3 |
+| M15 | `console.error(skippedRaw)` | 1 (guardrail `LAB-FIX-016 AC11`) |
+| M16a | aceita `limit` 1 | 2 |
+| M16b | aceita `limit` 0 e 1 | 2 |
+| M17 | sem a regra D8 | 1 |
+| M18 | aberturas trocadas | 9 |
+| M19a | forma sozinha no combinado | 4 |
+| M19b | formas trocadas (`limit !== null`) | 7 |
+| M20 | texto genérico com cabeçalho presente e inválido | 4 |
+| M21a | fecho ausente | 9 |
+| M21b | fecho repetido | 9 |
+| M22a | `Skipped` inválido derruba tudo | 2 |
+| M22b | D8 derruba também o truncamento | 1 |
+| M23a | `partialNotice` na falha de status | 2 |
+| M23b | `partialNotice` no `aborted` | 2 |
+| M24a | frase de truncamento do rascunho ("Ele contém os") | 7 |
+| M24b | frase de ilegível do rascunho ("nesta ficha") | 3 |
+
+**Equivalente declarado, M6b (por leitura):** depois de `positiveInteger`, cada número passou por `^[1-9][0-9]*$` e `Number.isSafeInteger`, então o texto capturado é a forma canônica e `String(Number(s)) === s`; a interpolação dá a mesma letra, e `-`, `<` e `>=` convertem o texto em número. É o caso que o `@po` cita como exemplo ("`Number(x)` depois da regex ancorada"). A forma não equivalente de M6 (valor bruto no texto) é a M6a, morta.
+
+**Decisões do `@dev`:**
+
+- `[AUTO-DECISION]` Textos novos fora de `EXPORT_MESSAGES` → motivo: o teste existente `LAB-FIX-016 AC1` faz `deepEqual` do objeto inteiro com a tabela de hoje; acrescentar chaves o editaria.
+- `[AUTO-DECISION]` Casos de M23 (falha de status, tipo inesperado e `aborted` com os dois cabeçalhos válidos) dentro do teste `REL-FIX-111 AC1`, e cabeçalho presente e inválido (D5) no laço do teste `REL-FIX-111 AC9` do componente → motivo: a lista de títulos do `@po` é fechada; AC1 trata da forma exata do resultado e o comentário do componente fixado pelo `@po` já diz "com cabeçalho inválido, a tela é a de hoje".
+- `[AUTO-DECISION]` Valor de 5000 caracteres: `total=` + 4983 noves + `; limit=200` (cai por `isSafeInteger`) e `'1'` repetido 5000 vezes no `Skipped` (idem) → motivo: o AC2 só pede o comprimento; o teste confere que o valor tem 5000 caracteres.
+- IDS: REUSE de `export-download.ts` (módulo puro já guardado pelo guardrail), de `WARNING_CLASS` e da região `role="status"`; ADAPT de `fakeResponse` e `resposta` (parâmetros opcionais, chamadas existentes sem mudança); nada criado.
+
+**Não conferido (`@dev`):** navegador, Vercel e leitor de tela (B-174); contraste do tema escuro; CodeRabbit (CLI só no WSL do dono); o Playwright `local-extraction-auth.spec.ts:134` não foi rodado.
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-15 | `@ux-design-expert` (Uma) | Seção "Texto (`@ux-design-expert`)": textos exatos do aviso (abertura "parcial"/"incompleto", truncamento e ilegível no singular e no plural, forma combinada, fecho), aviso no lugar de "Arquivo pronto" na região única, `WARNING_CLASS` com contraste claro de 14,08:1, recomendação de texto genérico para cabeçalho inválido (decisão do dono, D5). ACs não editados [B-78] |
 | 2026-12-15 | `@po` (Pax) | Validação GO 9/10, Status Draft → Ready; textos do `@ux-design-expert` nos AC3 a AC5; D3 (`limit` ≥ 2), D5 (calar, com pergunta ao dono e condição de parada do merge), D8 (com corte, ilegíveis < `limit`); mutantes M16 a M24; textos dos testes e regra de parada do gate; linha condicional renumerada para B-174; linha B-78 do plano reescrita [B-78] |
+| 2026-12-15 | `@dev` (Dex) | `exportPartialNotice` e `partialNotice` condicional em `export-download.ts`; aviso no lugar de "Arquivo pronto" em `ExportDownloadLinks.tsx`; 12 testes novos (vermelhos antes do código); gate verde com 2730 testes; mutantes M1 a M24 mortos, M6b equivalente declarado; Status Ready → InReview [B-78] |

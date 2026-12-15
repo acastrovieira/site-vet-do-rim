@@ -279,3 +279,19 @@ closure_proposals:
     | D-17 | Resíduos da `REL-FIX-098` (D-14), sem frase falsa: P1 deny rules não valem em worktrees fora da raiz do projeto; P2 `MultiEdit` e `NotebookEdit` fora do `matcher`; P3 `origin/main` desatualizada; P4 `node` fora do `PATH` e estouro do `timeout`; P5 `check:migrations` local sem base; P6 macOS e Windows não medidos; P7 releitura do `settings.json`, subagentes e `bypassPermissions` não conferidos. Baixa prioridade | `@po` prioriza; `@dev` `@qa` | D-14 | 0,25 d (palpite) | Cada pendência fechada por teste ou tentativa registrada, ou aceita pelo dono com motivo; `lint`, `typecheck` e `test` verdes |
   linha_d_18: |-
     | D-18 | Resíduos do gate da `REL-FIX-098` (D-14), sem frase falsa, medidos pelo `@qa` em cópia `git archive` de `53e940f`: (1) um link criado antes (só por `Bash` ou fora do Claude Code) leva `Write` ou `Edit` a uma migration do `main` sem negação: link de diretório seguido de `..` (`<link para supabase/migrations>/../migrations/<do main>`; `path.resolve` tira o `..` antes do `realpath`), link pendente para migration do `main` ausente do disco e link físico; o sistema de arquivos leva a escrita à migration (medido com `fs.writeFileSync`); se o Claude Code normaliza o `file_path` antes do hook e da escrita: não conferido; (2) `GIT_DIR` no ambiente do hook apontando outro repositório faz a migration do `main` passar (o script não limpa `GIT_*`); (3) ramos sem amostra, corretos por sonda: sem `origin/main` e sem `HEAD`, `ls-tree` que falha, `tool_name` que não é texto e `supabase/migrations/` aninhada fora da raiz (mutantes Q7, Q8, Q9 e Q14 do gate vivos). Baixa prioridade | `@po` prioriza; `@dev` `@qa` | D-14 | 0,25 d (palpite, não medido) | Cada forma do item 1 com amostra que nega ou aceita pelo dono com motivo; `GIT_*` fora do ambiente do `git` do script, com amostra; amostras dos quatro ramos do item 3 com Q7, Q8, Q9 e Q14 mortos; nenhum caso existente editado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 170
+  merge: '6860232'
+  ci: >-
+    CI do PR run `49440190771` (cabeça `087c9d0`), tentativa 1: 11 jobs success e 1 skipped, 2705 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49441532231` (`6860232`), tentativa 1, 11 jobs success e 1 skipped, 2705
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8554580348` success
+  achados: >-
+    Gate CONCERNS. Total do CI do PR = base do main (2680 em d7eba56) + 25. COND-RF98-02 (AC11, tentativa real
+    de edição numa sessão nova) segue pendente; a linha D-14 fica como "camadas 1 e 2 implementadas", não
+    "concluída". Resíduos nas linhas D-15 a D-18.

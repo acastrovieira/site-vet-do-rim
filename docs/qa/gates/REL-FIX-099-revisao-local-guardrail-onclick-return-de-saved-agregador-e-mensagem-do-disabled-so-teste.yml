@@ -1,0 +1,220 @@
+schema: 1
+storyId: REL-FIX-099
+story: 'REL-FIX-099'
+title: 'Revisão local do laudo: o guardrail prende o onClick que retorna cedo e o aviso no return de saved, ganha autoteste do agregador e mensagem curta do disabled (só teste, item B-125)'
+verdict: CONCERNS
+gate: CONCERNS
+decision_for_orchestrator: >-
+  APPROVED com ressalva: CONCERNS não bloqueante, sem retorno ao @dev. Nenhum item da regra de parada do @po acionado
+  (nenhuma frase falsa por execução, nenhuma regressão contra d7eba56, nenhum teste antigo afrouxado, nenhum mutante da
+  tabela vivo, SHA-256 igual ao fixado). Libera o PR depois do rebase e do CI (COND-RF99-01). Os três achados low
+  (TEST-RF99-01, OBS-RF99-01, OBS-RF99-02) vão para a linha nova B-157.
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T01:52:22Z'
+base: d7eba56
+head: b57841d
+branch: 'local/b125 (worktree wt-b125; sem push, sem PR)'
+commits_reviewed: >-
+  4381e8b (Draft do @sm), 46ea136 (validação do @po, GO 8/10), f4beb99 (teste), b57841d (story InReview). Cadeia linear
+  sobre d7eba56.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Gate local (lint, typecheck, npm test, check:migrations) rodado da raiz do worktree com link temporário web/node_modules, removido antes do commit.'
+  copias: >-
+    Cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b125/ (base = d7eba56, head = b57841d, mut =
+    b57841d para mutantes), web/node_modules por link só na cópia; Node v22.23.5. Harness qa-b125/mut.py (troca de
+    texto que falha se o trecho não casar exatamente uma vez); arquivo isolado com node --experimental-strip-types
+    --test; resultados em qa-b125/mutantes.jsonl.
+
+diff_scope: >-
+  git diff --numstat d7eba56 b57841d: web/tests/unit/guardrails/leitura-local-erros.test.ts 174 4 e a story 697 0.
+  web/src, .github/, supabase/, .aiox-core/ e .claude/ sem diff. Entre 46ea136 (validação) e b57841d a story muda só em
+  Status, caixas de Tarefas, File List real, Dev Agent Record e Change Log.
+
+texto_exato:
+  sha256_arquivo: 'ac6b4ff37c5928fac2c85e9c611fb03eaf196eead9fc8d8c7ecb6bfd958d062e no worktree: igual ao fixado.'
+  sha256_diff: '27da4dc76e0caeb4f6d0f809178f8751fafed2e347066bcc582dc2e2def71eec (bloco extraído da story em 46ea136 por awk): igual ao fixado; git diff d7eba56 HEAD do arquivo é byte a byte igual ao bloco (diff sem saída).'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no arquivo de teste, 0 na story.'
+
+nada_afrouxou:
+  linhas_removidas: >-
+    4, todas correção de frase que ficaria falsa, nenhuma afrouxa (ponto de atenção a): (1) "chamados só pelos testes
+    REL-FIX-081" vira "REL-FIX-081 e REL-FIX-099": rg das chamadas dá definições, rf81Problems e testes a partir de
+    :2661 (081 e 099); (2 e 3) o C02 sai da lista de limites sem prova e vira "preso pela REL-FIX-099": C02 cai em 099
+    AC1 pelo verificador (mensagem :208 abaixo); a frase do embrulho fora do arquivo fica, reordenada; (4) o where de
+    disabledPropOnlyProblems troca excerpt(node.name) por excerpt(element ?? node.name): o achado continua sendo
+    empurrado em todo caso, só o trecho citado encolhe (331 → 284 na casca, V5 prende).
+  continue_novo: >-
+    O continue depois do achado do último comando pula os achados "entre o alerta e o return" para aquele alvo; o
+    veredito segue com pelo menos um achado (falha fechado). Mutante Q15 (sem o continue) 0/36: não é afrouxamento.
+  testes: 'Os 32 nomes de test( da base iguais e na mesma ordem; os 4 novos no fim. Nenhum skip, todo ou only. Imports só node:assert/strict, node:fs, node:path, node:test, typescript; linhas 1 a 5 iguais à base.'
+
+gates_run_by_qa:
+  arquivo_isolado: 'base 32/32; cabeça 36/36.'
+  pasta_guardrails: 'base 1137/1137; cabeça 1141/1141.'
+  test: 'cabeça (worktree): tests 2684, pass 2684, fail 0; "Piso de cobertura: OK."'
+  test_base_d7eba56: 'tests 2680, pass 2680, fail 0; "Piso de cobertura: OK." (+4 na cabeça).'
+  lint: 'exit 0.'
+  typecheck: 'exit 0.'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+
+mutations:
+  tabela_da_story: >-
+    Arquivo isolado, falhas/36, todos mortos pelo teste REL-FIX-099 indicado e pelo verificador (nenhum por "ponto não
+    encontrado pela AST"): C02, C02b, C02c, N07 6/36 (081 AC1 a AC5, 099 AC1); C02 com "(k)
+    src/components/lab/LocalExtractionReview.tsx:208: onClick do botão de extração fora de RETRY_CLICKS: onClick={() =>
+    { if (!length) return; void extract() }}; conserto: ... ou amplie RETRY_CLICKS na mesma mudança". X01 e X01b na
+    forma do @po (tira também a linha em branco e reindenta) 6/36 (031 AC3, 069 AC1, 081 AC1, AC4, AC5, 099 AC2), com
+    "(l) ...:178: o alerta está no return de if (phase==='saved'), não no último comando de LocalExtractionReview()".
+    R1 a R5 1/36 (099 AC4, "rf81Problems difere dos quatro verificadores na ordem"). V1 2/36 (099 AC1 "handler nomeado:
+    o verificador não acusou nada", AC4). V2 2/36 (AC1 "abort() extra (N07)", AC4). V3 1/36 (AC1 "dois onClick"). V4
+    1/36 (AC2 "alerta no return de saved"). V5 1/36 (AC3, cita o padrão inteiro). V6 2/36 (081 AC5, 099 AC1 "onClick
+    em bloco"). V7 1/36 (AC1 "onClick em bloco com ponto e vírgula"). Custo handler nomeado 7/36 (023 AC6, 081 AC1 a
+    AC5, 099 AC1; mensagem :210 manda ampliar RETRY_CLICKS). Legítimo onClick em bloco 7/36, nenhum 099. Iguais à
+    tabela.
+  x01_divergencia_do_dev: >-
+    Ponto de atenção c. Na forma do @dev (tira o bloco e deixa a linha em branco, sem reindentar) X01 e X01b dão 5/36
+    (sem 031 AC3); na do @po, 6/36. O 099 AC2 cai pelo verificador nas quatro. Nenhuma frase do teste cita contagem;
+    a tabela da story diz 6/36 e vale para a forma do @po; o Dev Agent Record registra a diferença. Nenhuma frase
+    falsa.
+  declarados_vivos: >-
+    Ponto de atenção b. Medidos na cabeça: AT2 (if (!length) return na primeira linha de extract(), tsc 0, eslint 0)
+    0/36; D09 (reatribuição) 0/36; D11 (disabled || !disabled) 1/36 (só 031 AC3); S06 (createElement), tag dinâmica
+    Folha e dangerouslySetInnerHTML espalhado 0/36 cada. O cabeçalho novo os declara "sem prova aqui (linhas novas do
+    plano)": verdadeiro.
+  proprios_do_qa: >-
+    Componente: Q1 () => extract() 6/36; Q2 async () => { await extract() } 6/36; Q3 () => void (length &&
+    extract()) 6/36; Q4 ternário 6/36; Q5 vírgula com abort() 6/36; Q8 (): void => 6/36 (todos 099 AC1 pelo
+    verificador); Q6 comentário depois da chamada 4/36, 099 verde (o comentário não entra no texto da expressão;
+    legítimo); Q7 return principal num bloco nu 7/36 (099 AC2 fonte real, falha fechado); Q19 saved como ramo de
+    ternário no último return, sem o alerta (refatoração, tsc 0, eslint 0) 2/36 com 099 AC2 "X01: ponto não
+    encontrado pela AST", como o comentário do AC2 diz. Teste: Q9 (aceita o que inclui voidextract()) 2/36; Q12
+    (elemento qualquer do padrão) 1/36; Q14 (ordem trocada no agregador) 1/36; Q16 (conserto sem RETRY_CLICKS) 1/36;
+    Q17 (último comando só fora de if) 1/36: mortos. Q11 (filho direto do corpo em vez de último), Q13 (retryClickProblems
+    devolve [] sem botão), Q15 (sem o continue) 0/36: equivalentes no efeito (o (d) da 081 já reprova return direto que
+    não é o último; sem botão, componentReturnProblems devolve a mensagem de retryButton no agregador; o continue só
+    escolhe a mensagem). Q10 (aceita sufixo de RETRY_CLICKS sem o ()=>) 0/36: vivo e não equivalente (TEST-RF99-01).
+
+frases_que_vao_para_o_main:
+  cabecalho_081: '"chamados só pelos testes REL-FIX-081 e REL-FIX-099": verdadeira (rg). "o onClick que retorna cedo (C02) é preso pela REL-FIX-099": verdadeira (C02 6/36, 099 AC1 pelo verificador).'
+  cabecalho_novo: >-
+    "um só onClick ... prende C02 e N07": verdadeira (C02, C02b, C02c, N07; V2, V3). "o return dono ... último
+    comando (X01)": verdadeira (X01, X01b; V4). "cita só o elemento disabled": verdadeira (V5). "rf81Problems agrega os
+    quatro": verdadeira (R1 a R5). "Custo declarado: handler nomeado reprova; a mensagem diz o que ampliar": verdadeira
+    (custo-handler, :210). "Seguem sem prova aqui: return antecipado dentro de extract(), montagem sob demanda, disabled
+    por forma, estilo por caminho indireto": verdadeira (AT2, legítimo em bloco, D09, D11, S06, tag, espalhado acima).
+    O cabeçalho nomeia só o handler nomeado como custo; outras formas legítimas também reprovam (OBS-RF99-01), sem
+    tornar a frase falsa.
+  comentarios_dos_testes: >-
+    AC1 (handler nomeado reprova por desenho): verdadeiro. AC2 ("sem o if (phase === 'saved') no fonte real, o X01 não
+    se monta e este teste cai com 'ponto não encontrado pela AST'"): verdadeiro (Q19). AC3 (padrão longo, casca):
+    verdadeiro, as duas amostras passam em assertFindingShape (≤ 300). AC4 ("tirar um do agregador deixa este teste
+    vermelho"): verdadeiro (R1 a R4).
+  comentarios_nos_verificadores: 'componentReturnProblems (X01) e disabledPropOnlyProblems (TEST-RF81-06): verdadeiros (V4, V5).'
+  textos_antigos: >-
+    O rótulo "${label}, três verificadores" (:2874) e o título do 081 AC5 ("nos três verificadores novos") rodam
+    rf81Problems, agora com quatro; nenhum fica falso (os três seguem rodando e a asserção ficou mais forte); a decisão
+    8 do @po os deixou como estão (OBS-RF99-02).
+  resultado: 'Nenhuma frase falsa como escrita.'
+
+falso_positivo:
+  fonte_real: 'retryClickProblems, componentReturnProblems, disabledPropOnlyProblems e rf81Problems dão [] no componente de hoje (099 AC1 a AC4 verdes).'
+  custo_retry_clicks: >-
+    Ponto de atenção d. Reprovam por desenho, com mensagem que manda ampliar RETRY_CLICKS na mesma mudança: handler
+    nomeado (declarado), (): void => (declarado na story), () => extract() e async () => { await extract() } (tsc 0,
+    eslint 0, não declarados no cabeçalho: OBS-RF99-01). Custo baixo: uma edição de lista na mesma mudança; falha
+    fechado. O componente real e as três formas aceitas passam.
+
+ac_trace:
+  AC1: 'OK. retryClickProblems e RETRY_CLICKS; fonte real e A3C []; três certas; cinco erradas; C02, C02b, C02c, N07 com conserto que cita RETRY_CLICKS e "na mesma mudança".'
+  AC2: 'OK. Último comando; amostras do A3C e X01 reprovados com "no return de if (phase===''saved'')" e conserto com COMPONENT_RETURNS.'
+  AC3: 'OK. excerpt(element ?? node.name); casca do fonte real e do A3C passam em assertFindingShape.'
+  AC4: 'OK. rf81Problems igual à concatenação dos quatro, na ordem (R1 a R5, Q14).'
+  AC5: 'OK. Texto igual ao diff fixado (SHA-256); frases verdadeiras.'
+  AC6: 'OK. 174 + e 4 -, as quatro do AC6; 32 nomes preservados; 32 → 36, 1137 → 1141, 2680 → 2684.'
+  AC7: 'OK. 18 mutantes da tabela mortos pelo verificador.'
+  AC8: 'OK. Imports e cabeçalho :1-5 intactos; nada em web/tests/unit/support; guardrails-sem-import e erros-nos-componentes na pasta guardrails verde (1141/1141).'
+  AC9: 'OK. Só o arquivo de teste e a story.'
+  AC10: 'OK. 0 invisível; amostras sintéticas; nenhum console.* nem escrita de arquivo nas linhas novas (leitura do diff).'
+  AC11: 'OK. lint, typecheck, test 2684 com piso OK, check:migrations; worktree limpo depois do commit do gate.'
+
+seven_checks:
+  1_codigo: 'OK. Só teste; web/src sem diff.'
+  2_testes: 'OK. 18 de 18 da tabela mortos; próprios do @qa: 11 mortos, 3 equivalentes no efeito, 1 vivo (Q10, TEST-RF99-01).'
+  3_acs: 'OK. AC1 a AC11.'
+  4_regressao: 'OK. 2680 → 2684, 0 fail.'
+  5_desempenho: 'Não medido (+4 testes; arquivo isolado em cerca de 2 s).'
+  6_seguranca: 'OK. Sem PII, sem banco, sem rota, sem segredo.'
+  7_documentacao: 'OK. Story com Dev Agent Record e divergência do X01 registrada.'
+
+issues:
+  - id: TEST-RF99-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, linha nova B-157)'
+    blocking: false
+    finding: >-
+      Mutante Q10 do @qa: em retryClickProblems, RETRY_CLICKS.includes(flat(expression)) trocado por
+      RETRY_CLICKS.some((item) => flat(expression).endsWith(item.slice(4))) fica 0/36. Não equivalente: testemunha
+      onClick={() => length > 0 && void extract()} no componente (tsc 0, eslint 0, botão sem efeito com length 0): na
+      cabeça cai 099 AC1 pelo verificador (6/36); com Q10, 4/36 (só 081 AC1 a AC4, montagem). Nenhuma frase diz que o
+      AC1 prova a igualdade exata: cobertura, não iteração.
+    recommendation: 'B-157: amostra com texto antes de void extract() no AC1.'
+  - id: OBS-RF99-01
+    severity: low
+    category: docs
+    owner: 'orquestrador (B-157, decisão do @po)'
+    blocking: false
+    finding: >-
+      () => extract() e async () => { await extract() } (tsc 0, eslint 0) reprovam por RETRY_CLICKS (6/36 cada);
+      o cabeçalho declara como custo só o handler nomeado. A mensagem diz o conserto. Não é frase falsa.
+    recommendation: 'Declarar no cabeçalho ou ampliar RETRY_CLICKS com amostra.'
+  - id: OBS-RF99-02
+    severity: low
+    category: docs
+    owner: 'orquestrador (B-157)'
+    blocking: false
+    finding: 'Rótulo "${label}, três verificadores" (:2874) roda rf81Problems, que agora agrega quatro. Não é falso; fica impreciso.'
+    recommendation: 'Ajustar o rótulo quando o arquivo for tocado (B-149 ou B-157).'
+
+conditions:
+  - id: COND-RF99-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento se ele andou desde d7eba56 e refazer o gate local; CI do PR verde com total =
+      base do main no momento + 4 e "Piso de cobertura: OK."; web/src, .github/ e supabase/ sem diff no PR.
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'Mutantes medidos por arquivo isolado, não pela suíte inteira (a suíte foi rodada sem mutante, base e cabeça).'
+  - 'tsc e eslint só nos mutantes de componente Q1, Q2, Q19, AT2 e na testemunha do Q10; nos demais, não.'
+  - 'check:predeploy: não rodado. Navegador e E2E: não rodados.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b125 (COND-RF99-01).'
+  - 'Orquestrador: no fechamento, linha B-125 com closure_proposals.linha_b_125 e linhas novas B-149, B-150, B-151 e B-157.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_125 = linha de hoje do plano (:175) com
+    o prefixo de implementação da story e o resumo do gate no começo da coluna Tarefa; marcadores {PR}, {merge} e {CI}.
+    B-149, B-150 e B-151 copiadas da story (texto do @po), sem mudança. B-157 nova. Cada uma: 6 colunas, 7 barras, uma
+    linha física (conferido por script).
+  linha_b_125: |-
+    | B-125 | **Implementada pela REL-FIX-099 nos pontos (1), (2), (5) e (7)** (PR {PR}, merge {merge}, CI {CI}); (6) passou à B-149, (4) à B-150 e (3) à B-151. Gate do `@qa` (`docs/qa/gates/REL-FIX-099-revisao-local-guardrail-onclick-return-de-saved-agregador-e-mensagem-do-disabled-so-teste.yml`): CONCERNS, não bloqueante, sem iteração, cabeça `b57841d` (base `d7eba56`); medido pelo `@qa` em cópias `git archive`: diff igual ao fixado pelo `@po` (SHA-256 do diff e do arquivo conferidos), numstat 174 4; arquivo 32/32 na base e 36/36 na cabeça; pasta `guardrails` 1137 → 1141; `npm test` 2680/2680 na base e 2684/2684 na cabeça (+4; no CI vale a base do `main` no momento + 4), "Piso de cobertura: OK.", `lint` 0, `typecheck` 0, `check:migrations` PASS (45); os 18 mutantes da tabela mortos pelo verificador (X01 e X01b 6/36 na forma do `@po`, 5/36 sem tirar a linha em branco, `099 AC2` cai nas duas); AT2 (0/36) segue vivo, na B-150; achados low na B-157. Revisão local do laudo, o que sobra da `REL-FIX-081` (B-118), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: (1) o `onClick` do botão "Extrair parâmetros gratuitamente" que retorna antes de `extract()` (`onClick={() => { if (!length) return; void extract() }}`) deixa o botão sem efeito e passa nos verificadores (medido pelo `@po` e pelo `@qa`, `tsc` e `eslint` 0; antes da `REL-FIX-081` 0 de 27, depois o arquivo cai 4 de 32, mas só porque a montagem dos mutantes não acha o `onClick` de hoje); aceitar só `() => void extract()` e `() => { void extract() }` ou declarar junto do N07 da `REL-FIX-069`; (2) TEST-RF81-01 (low): o alerta posto no `return` de `if (phase === 'saved')` passa nos verificadores e cai só pela montagem; o aviso nunca aparece; exigir que o `return` dono do alerta e do botão seja o último comando do componente; (3) TEST-RF81-02 (low): folha de estilo por caminho indireto (`createElement('style', …)`, tag dinâmica com `'style'`, `dangerouslySetInnerHTML` por atributo espalhado) passa em tudo; reprovar atributo espalhado, `createElement` e literal `'style'` ou `'link'` no componente (0 hoje) ou declarar; (4) TEST-RF81-03 (low): botão travado só com o nome `disabled` (reatribuição no corpo, alias de outra prop na desestruturação, tautologia "disabled OU NÃO disabled") passa nos verificadores; aceitar só `{ disabled }` ou `{ disabled = false }`, nenhuma atribuição a `disabled` e no valor só `disabled`, `(disabled)` e `!!disabled`; (5) TEST-RF81-04 (low): a composição de `rf81Problems` não tem autoteste (tirar um verificador do agregador deixa o arquivo verde); afirmar que o agregador traz o achado de cada verificador ou chamar os três um a um no AC5 e no laço de 300 caracteres; (6) TEST-RF81-05 (low): `rf81Mutants` afirma todos os pontos de uma vez com âncora no texto do `onClick`, então o `onClick` em bloco e o alerta em ternário (legítimos pelo AC5 da `REL-FIX-081`) aplicados ao fonte real derrubam AC1 a AC5 juntos pela montagem (os testes antigos já caíam, 2 de 27); montar cada mutante sob demanda e achar o `onClick` pela AST; (7) TEST-RF81-06 (low): mensagem de 312 caracteres com o componente renomeado ou embrulhado (padrão desestruturado inteiro); citar só o elemento `disabled` e a função dona, com amostra de padrão longo. Baixa prioridade | `@dev` `@qa` | B-118 | 0,15 d | Testes que falham com o `onClick` que retorna cedo, com o alerta no `return` de `saved`, com `createElement('style')`, tag dinâmica e `dangerouslySetInnerHTML` espalhado, com a reatribuição, o alias e a tautologia no `disabled`, aplicados ao fonte real pela AST, pelo verificador e não pela montagem, e passam no fonte de hoje; o agregador com autoteste; o `onClick` em bloco e o alerta em ternário aplicados ao fonte real não derrubam os testes da `REL-FIX-081` pela montagem; amostra de padrão longo dentro de 300 caracteres; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_149: |-
+    | B-149 | Revisão local do laudo, ponto (6) da B-125 (TEST-RF81-05, low), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: `rf81Mutants` monta os 21 mutantes de uma vez, acha o `onClick` do H05 pelo texto e afirma o alerta só em `&&` (`alertRight`); com o `onClick` em bloco ou o alerta em ternário (legítimos pelo AC5 da `REL-FIX-081`) aplicados ao componente, `REL-FIX-081 AC1` a `AC4` caem pela montagem e o `AC5` pelo `assert.notEqual(altered, source, label)` (medido pelo `@po` da `REL-FIX-099`: 7 de 32 em `d7eba56` e 7 de 36 com a `REL-FIX-099`, cada forma). Montar cada mutante sob demanda e achar o `onClick` e o alerta pela AST; no `AC5`, dispensar o `notEqual` só quando o fonte real já tiver a forma da variante, conferido pela AST (dispensa sempre, para dois rótulos, seria afrouxamento; proposta não prototipada). Os testes anteriores à 081 que também caem nessas formas (`REL-FIX-038 AC10`, `REL-FIX-069 AC5`, `REL-FIX-023 AC6 (h)`, `REL-FIX-031 AC3`) ficam fora. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | com o `onClick` em bloco e com o alerta em ternário aplicados ao componente em cópia, os testes `REL-FIX-081` ficam verdes pela montagem; os mutantes de hoje seguem mortos pelo verificador; o `notEqual` vale igual no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_150: |-
+    | B-150 | Revisão local do laudo, ponto (4) da B-125 (TEST-RF81-03, low) e o `return` antecipado dentro de `extract()`, só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`. (1) Botão travado só com o nome `disabled` passa nos verificadores (medido pelo `@po` da `REL-FIX-099` em cópia de `d7eba56`): reatribuição no corpo (`disabled = !file.name.includes('.')`, `tsc` 0, `eslint` 0, 0 de 32), alias (`{ file, file: disabled, ..., disabled: travar = false }` com `disabled: !!disabled` em `canSaveLocalReview`; sem essa troca o `tsc` dá 1 erro; `eslint` 1 aviso; 3 de 32, só montagem e texto igual) e tautologia (`disabled` OU `!disabled` no valor do botão, 1 de 32, só âncora antiga); `{ disabled = true }` passa (INFO-RF81-02, medido pelo `@sm`). Aceitar só `{ disabled }` ou `{ disabled = false }`, nenhuma atribuição a `disabled` e no valor só `disabled`, `(disabled)` e `!!disabled`. (2) AT2 do `@po` da `REL-FIX-099`: `if (!length) return` na primeira linha de `extract()` deixa o botão sem efeito e passa em tudo (`tsc` 0, `eslint` 0, 0 de 36 com a `REL-FIX-099`); prender o começo de `extract()` ou declarar. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | testes que falham com cada forma, aplicada ao fonte real pela AST, pelo verificador e não pela montagem, e passam no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_151: |-
+    | B-151 | Revisão local do laudo, ponto (3) da B-125 (TEST-RF81-02, low), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: folha de estilo por caminho indireto passa em tudo; medido pelo `@po` da `REL-FIX-099` em cópia de `d7eba56`: `createElement('style', null, '[role=alert]{display:none}')` irmão do alerta, com `createElement` importado de `react` (`tsc` 0, `eslint` 0, 0 de 32); tag dinâmica com o literal `'style'` e `dangerouslySetInnerHTML` por atributo espalhado (0 de 32, medido pelo `@sm`). Reprovar atributo espalhado, `createElement` e `cloneElement` e os literais `'style'` e `'link'` no componente (0 hoje), com custo declarado (`{...props}` em qualquer elemento reprova), ou só os três últimos, ou declarar; tag montada sem o literal segue sem prova. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | testes que falham com as três formas, aplicadas ao fonte real pela AST, pelo verificador, e passam no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_157: |-
+    | B-157 | Revisão local do laudo depois da `REL-FIX-099` (B-125), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`, achados low do gate do `@qa` (`docs/qa/gates/REL-FIX-099-revisao-local-guardrail-onclick-return-de-saved-agregador-e-mensagem-do-disabled-so-teste.yml`), medidos em cópia `git archive` de `b57841d` (arquivo 36/36). (1) TEST-RF99-01: o `REL-FIX-099 AC1` não distingue a igualdade exata de `retryClickProblems` de um teste por sufixo; trocar `RETRY_CLICKS.includes(flat(expression))` por "termina com a forma sem o `()=>`" deixa o arquivo 0/36; testemunha `onClick={() => length > 0 && void extract()}` no componente (`tsc` 0, `eslint` 0): na cabeça cai `099 AC1` pelo verificador; com o mutante, só `081 AC1` a `AC4`, pela montagem (botão sem efeito passa no verificador). (2) OBS-RF99-01: `onClick={() => extract()}` e `onClick={async () => { await extract() }}` (`tsc` 0, `eslint` 0, edições legítimas plausíveis) reprovam por `RETRY_CLICKS` (6/36 cada, `099 AC1` pelo verificador, com a mensagem que manda ampliar a lista), mas o custo declarado no cabeçalho da `REL-FIX-099` nomeia só o handler nomeado; declarar ou ampliar a lista, decisão do `@po`. (3) OBS-RF99-02: o rótulo `${label}, três verificadores` do laço de 300 caracteres do `REL-FIX-081 AC4` roda `rf81Problems`, que agora agrega quatro; ajustar o rótulo quando o arquivo for tocado (a decisão 8 da `REL-FIX-099` deixou os textos antigos como estão; nenhum fica falso). Hoje 0 ocorrência; o componente real passa. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,05 d (palpite, não medido) | amostra de texto antes de `void extract()` no `onClick` (`length > 0 && void extract()`) reprovada pelo verificador no `REL-FIX-099 AC1`, e o mutante por sufixo morre; as duas formas sem `void` e com `await` declaradas no cabeçalho ou aceitas com amostra; o rótulo do laço diz quantos verificadores roda; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

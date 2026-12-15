@@ -2364,15 +2364,15 @@ test('REL-FIX-069 AC5: refatorações legítimas do fonte real, pela AST, não r
 
 // ---------------------------------------------------------------------------
 // REL-FIX-081 (B-118): o que sobra do gate da REL-FIX-069 (TEST-RF69-01 a 03 e MNT-RF69-01).
-// Três verificadores novos, por acréscimo, chamados só pelos testes REL-FIX-081 (fora de
+// Três verificadores novos, por acréscimo, chamados só pelos testes REL-FIX-081 e REL-FIX-099 (fora de
 // rf69PathProblems e de rf69Problems): componentReturnProblems, (l) e (k), o return do alerta e
 // do botão é o do próprio componente; styleInjectionProblems, (l), sem <style>, <link> nem
 // dangerouslySetInnerHTML; disabledPropOnlyProblems, (k), no disabled só o nome disabled, ligado
 // só como parâmetro do componente. Mutantes montados uma vez, pela AST, a partir do fonte real.
 // Limites declarados (AC6), seguem sem prova: S05 (document.createElement('style') num efeito),
 // CSS global, ajudante ou estilo importado de outro arquivo, esconder por classe (N03, N11),
-// onClick que retorna cedo (C02, linha nova do plano) e embrulho do componente fora do arquivo
-// (na página). disabledPropOnlyProblems é mais estrito que disabledNameProblems (aceita só o nome
+// e embrulho do componente fora do arquivo (na página); o onClick que retorna cedo (C02) é preso
+// pela REL-FIX-099. disabledPropOnlyProblems é mais estrito que disabledNameProblems (aceita só o nome
 // disabled, ligado no arquivo ou não) e é usado sobre o fonte real, onde o tsc recusa nome solto;
 // as amostras antigas com disabled || ocupado seguem aceitas pelo verificador antigo.
 // Custo declarado: componente em const, memo ou forwardRef (já cai hoje pela REL-FIX-031 AC1) e
@@ -2400,6 +2400,7 @@ const EARLY_RETURN_FIX = 'tire o return antecipado ou amplie COMPONENT_RETURNS n
 const STYLE_FIX = 'tire a tag; estilo só por className, ou amplie STYLE_TAGS na mesma mudança'
 const INNER_HTML_FIX = 'tire o dangerouslySetInnerHTML; HTML cru pode trazer <style> que esconde o aviso ou o botão'
 const DISABLED_PROP_FIX = 'deixe disabled={disabled}, só a prop de REVIEW_COMPONENT; ajuste este guardrail na mesma mudança'
+const LAST_RETURN_FIX = 'deixe o alerta e o botão só no último return do componente; o return de COMPONENT_RETURNS não os traz'
 
 /** Nome de uma função para a mensagem: declarada, expressão nomeada, método ou arrow em `const`; senão "função anônima". */
 function functionLabel(fn: ts.Node) {
@@ -2466,6 +2467,13 @@ function componentReturnProblems(source: string, componentName: string): string[
       problems.push(finding(tag, COMPONENT, owner ?? start, found, OWNER_FIX))
       continue
     }
+    // REL-FIX-099 AC2 (X01): o return dono do alerta e do botão é também o último comando do componente.
+    if (returned !== component.body.statements[component.body.statements.length - 1]) {
+      const condition = enclosingIfCondition(returned)
+      const where = condition === null ? 'num return' : `no return de if (${condition})`
+      problems.push(finding(tag, COMPONENT, returned, `o ${what} está ${where}, não no último comando de ${componentName}()`, LAST_RETURN_FIX))
+      continue
+    }
     for (const node of between) {
       problems.push(finding(tag, COMPONENT, node, `${ts.SyntaxKind[node.kind]} entre o ${what} e o return: ${excerpt(node)}`, RETURN_PATH_FIX))
     }
@@ -2518,16 +2526,38 @@ function disabledPropOnlyProblems(source: string, componentName: string): string
   for (const binding of bindingsOf(sf, 'disabled')) {
     const node = binding.node
     if (ts.isParameter(node) && declarations.length === 1 && node.parent === declarations[0]) continue
-    const where = ts.isParameter(node) ? `parâmetro de ${functionLabel(node.parent)}: ${excerpt(node.name)}` : excerpt(node)
+    // REL-FIX-099 AC3 (TEST-RF81-06): cita o elemento disabled do padrão, não o padrão inteiro.
+    const element = descendants(node).find((item) => ts.isBindingElement(item) && ts.isIdentifier(item.name) && item.name.text === 'disabled')
+    const where = ts.isParameter(node) ? `parâmetro de ${functionLabel(node.parent)}: ${excerpt(element ?? node.name)}` : excerpt(node)
     problems.push(finding('k', COMPONENT, node, `disabled ligado fora dos parâmetros de ${componentName}(), ${where}`, DISABLED_PROP_FIX))
   }
   return problems
+}
+
+/** REL-FIX-099 AC1 (C02): textos (sem espaços) aceitos no onClick do botão de extração; hoje só chamar extract(). */
+const RETRY_CLICKS: ReadonlyArray<string> = ['()=>voidextract()', '()=>{voidextract()}', '()=>{voidextract();}']
+const RETRY_CLICK_FIX = 'o clique só chama extract(), como () => void extract(), ou amplie RETRY_CLICKS na mesma mudança'
+
+/** REL-FIX-099 AC1 (C02), tag (k): um só onClick no botão de extração, com o texto em RETRY_CLICKS. */
+function retryClickProblems(source: string): string[] {
+  const button = retryButton(parse(COMPONENT, source))
+  if (typeof button === 'string') return [button]
+  const clicks = button.openingElement.attributes.properties
+    .filter((attribute): attribute is ts.JsxAttribute => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'onClick')
+  if (clicks.length !== 1) {
+    return [finding('k', COMPONENT, clicks[1] ?? button, `${clicks.length} onClick no botão de extração, esperado 1`, RETRY_CLICK_FIX)]
+  }
+  const value = clicks[0].initializer
+  const expression = value && ts.isJsxExpression(value) ? value.expression : undefined
+  if (expression && RETRY_CLICKS.includes(flat(expression))) return []
+  return [finding('k', COMPONENT, clicks[0], `onClick do botão de extração fora de RETRY_CLICKS: ${excerpt(clicks[0])}`, RETRY_CLICK_FIX)]
 }
 
 const rf81Problems = (source: string) => [
   ...componentReturnProblems(source, REVIEW_COMPONENT),
   ...styleInjectionProblems(source),
   ...disabledPropOnlyProblems(source, REVIEW_COMPONENT),
+  ...retryClickProblems(source),
 ]
 
 /** REL-FIX-081: aplica trocas [início, fim, texto] achadas pela AST no fonte real, da última para a primeira. */
@@ -2880,4 +2910,144 @@ test('REL-FIX-081 AC5: refatorações legítimas do fonte real, pela AST, não r
     assert.notEqual(altered, source, label)
     assert.deepEqual(rf81Problems(altered), [], label)
   }
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-099 (B-125): pontos 1, 2, 5 e 7 da linha B-125, o que sobra do gate da REL-FIX-081.
+// retryClickProblems, (k): o botão de extração tem um só onClick, e o texto dele, sem espaços,
+// está em RETRY_CLICKS; prende o onClick que retorna cedo (C02) e o abort() extra no onClick (N07).
+// componentReturnProblems passa a exigir que o return dono do alerta e do botão seja o último
+// comando do componente (X01). A ligação do disabled fora do parâmetro do componente cita só o
+// elemento disabled do padrão. rf81Problems agrega os quatro verificadores.
+// Custo declarado: onClick por handler nomeado (onClick={onExtract}) reprova; a mensagem diz o
+// que ampliar. Seguem sem prova aqui (linhas novas do plano): o return antecipado dentro de
+// extract(), montagem dos mutantes da REL-FIX-081 sob demanda, disabled por forma (reatribuição,
+// alias, tautologia) e estilo por caminho indireto (createElement, tag dinâmica,
+// dangerouslySetInnerHTML por atributo espalhado).
+// ---------------------------------------------------------------------------
+
+const spanOf = (node: ts.Node | undefined, text: string): [number | undefined, number | undefined, string] => [node?.getStart(), node?.getEnd(), text]
+const insertBefore = (position: number | undefined, text: string): [number | undefined, number | undefined, string] => [position, position, text]
+
+/** REL-FIX-099: o onClick do botão de extração e o fim do return de saved no fonte real, achados pela AST. */
+function rf99Points(source: string) {
+  const sf = parse(COMPONENT, source)
+  const button = retryButton(sf)
+  const click = typeof button === 'string'
+    ? undefined
+    : button.openingElement.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'onClick')
+  const component = functionsNamed(sf, REVIEW_COMPONENT)[0]
+  const saved = component?.body?.statements.find((statement) => ts.isIfStatement(statement) && flat(statement.expression) === "phase==='saved'")
+  const savedRoot = saved ? descendants(saved).find(ts.isJsxElement) : undefined
+  return { click, savedClose: savedRoot?.closingElement.getStart() }
+}
+
+test('REL-FIX-099 AC1 (C02): o onClick do botão de extração só chama extract(), com o texto em RETRY_CLICKS (C02, C02b, C02c, N07)', () => {
+  // AC5: o handler nomeado reprova por desenho (custo declarado); quem o quiser amplia RETRY_CLICKS na mesma mudança.
+  const source = read(COMPONENT)
+  assert.deepEqual(retryClickProblems(source), [], 'fonte real')
+  assert.deepEqual(retryClickProblems(A3C), [], 'A3C')
+  const click = 'onClick={() => void extract()}'
+  const good: Array<[string, string]> = [
+    ['onClick em bloco', mutate(A3C, click, 'onClick={() => { void extract() }}')],
+    ['onClick em bloco com ponto e vírgula', mutate(A3C, click, 'onClick={() => { void extract(); }}')],
+    ['onClick em duas linhas', mutate(A3C, click, 'onClick={() =>\n          void extract()}')],
+  ]
+  for (const [label, altered] of good) assert.deepEqual(retryClickProblems(altered), [], label)
+  const samples: Array<[string, string, string]> = [
+    ['handler nomeado', mutate(A3C, click, 'onClick={onExtract}'), 'onClick={onExtract}'],
+    ['extract(true)', mutate(A3C, click, 'onClick={() => void extract(true)}'), 'extract(true)'],
+    ['abort() extra (N07)', mutate(A3C, click, 'onClick={() => { void extract(); controllerRef.current?.abort() }}'), 'abort()'],
+    ['dois onClick', mutate(A3C, click, `${click} onClick={() => {}}`), '2 onClick'],
+    ['sem onClick', mutate(A3C, ` ${click}`, ''), '0 onClick'],
+  ]
+  for (const [label, altered, name] of samples) {
+    const problems = retryClickProblems(altered)
+    assertCaughtName(problems, '(k)', name, label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+  }
+  const at = rf99Points(source)
+  const mutants: Array<[string, string, string]> = [
+    ['C02', 'onClick={() => { if (!length) return; void extract() }}', 'if (!length) return'],
+    ['C02b', 'onClick={() => { if (disabled) return; void extract() }}', 'if (disabled) return'],
+    ['C02c', 'onClick={() => { if (!status) return; void extract() }}', 'if (!status) return'],
+    ['N07', 'onClick={() => { void extract(); controllerRef.current?.abort() }}', 'abort()'],
+  ]
+  for (const [label, text, name] of mutants) {
+    const altered = editAt(source, [spanOf(at.click, text)], label)
+    const problems = retryClickProblems(altered)
+    assertCaughtName(problems, '(k)', name, label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+    assert.ok(problems.every((problem) => fixOf(problem).includes('RETRY_CLICKS') && fixOf(problem).includes('na mesma mudança')), `${label}: conserto sem RETRY_CLICKS`)
+  }
+})
+
+test('REL-FIX-099 AC2 (TEST-RF81-01): o return dono do alerta e do botão é o último comando do componente (X01)', () => {
+  // AC5: o return antecipado de COMPONENT_RETURNS segue aceito só sem o alerta e sem o botão; sem o
+  // if (phase === 'saved') no fonte real, o X01 não se monta e este teste cai com "ponto não encontrado pela AST".
+  const source = read(COMPONENT)
+  assert.deepEqual(componentReturnProblems(source, REVIEW_COMPONENT), [], 'fonte real')
+  const inSaved = (block: string) => mutate(mutate(A3C, block, ''), A3C_RETURN,
+    `  if (phase === 'saved') return (\n    <div role="status">\n${block}    </div>\n  )\n${A3C_RETURN}`)
+  const samples: Array<[string, string, string]> = [
+    ['alerta no return de saved', inSaved(A3C_ALERT), '(l)'],
+    ['botão no return de saved', inSaved(A3C_BUTTON), '(k)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = componentReturnProblems(altered, 'Tela')
+    assertCaughtName(problems, tag, "no return de if (phase==='saved')", label)
+    assertFindingShape(problems, ['(l)', '(k)'], [COMPONENT], [altered], label)
+  }
+  const at = rf99Points(source)
+  const points = rf81Points(source)
+  const x01 = editAt(source, [spanOf(points.alertBlock, ''), insertBefore(at.savedClose, `${points.alertBlock?.getText()}\n      `)], 'X01')
+  const problems = componentReturnProblems(x01, REVIEW_COMPONENT)
+  assertCaughtName(problems, '(l)', "no return de if (phase==='saved')", 'X01')
+  assertFindingShape(problems, ['(l)', '(k)'], [COMPONENT], [x01], 'X01')
+  assert.ok(problems.every((problem) => fixOf(problem).includes('COMPONENT_RETURNS')), 'X01: conserto sem COMPONENT_RETURNS')
+})
+
+test('REL-FIX-099 AC3 (TEST-RF81-06): a ligação do disabled fora do parâmetro cita só o elemento disabled, dentro de 300 caracteres', () => {
+  // AC5: amostras de padrão longo, o componente renomeado e embrulhado por uma casca com o nome exportado.
+  const source = read(COMPONENT)
+  const points = rf81Points(source)
+  const shell = '\nexport function LocalExtractionReview(props: Props) {\n  return <div hidden><LocalExtractionReviewInner {...props} /></div>\n}\n'
+  const renamed = editAt(source, [spanOf(points.exportKeyword, ''), spanOf(points.component?.name, 'LocalExtractionReviewInner'),
+    insertBefore(source.length, shell)], 'casca')
+  const longPattern = mutate(A3C, 'export function Tela() {',
+    'function TelaInterna({ arquivoDoLaudoSelecionado, imagemDaFotoDoLaudo = null, identificadorDoLaudo, disabled = false, aoSalvar }) {')
+    + 'export function Tela(props) {\n  return <div hidden><TelaInterna {...props} /></div>\n}\n'
+  const samples: Array<[string, string, string, string]> = [
+    ['casca do fonte real', renamed, REVIEW_COMPONENT, 'parâmetro de LocalExtractionReviewInner(): disabled = false'],
+    ['casca do A3C com padrão longo', longPattern, 'Tela', 'parâmetro de TelaInterna(): disabled = false'],
+  ]
+  for (const [label, altered, name, cited] of samples) {
+    const problems = disabledPropOnlyProblems(altered, name)
+    assertCaughtName(problems, '(k)', cited, label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+  }
+  assertFindingShape(rf81Problems(renamed), ['(l)', '(k)'], [COMPONENT], [renamed], 'casca do fonte real, quatro verificadores')
+})
+
+test('REL-FIX-099 AC4 (TEST-RF81-04): rf81Problems traz os achados dos quatro verificadores, na ordem, num mutante com os quatro defeitos', () => {
+  // AC5: cada verificador acusa sozinho um defeito do mutante; tirar um do agregador deixa este teste vermelho.
+  const source = read(COMPONENT)
+  const at = rf99Points(source)
+  const points = rf81Points(source)
+  const four = editAt(source, [
+    spanOf(at.click, 'onClick={() => { if (!length) return; void extract() }}'),
+    insertBefore(points.alertBlock?.getStart(), "<style>{'[role=alert]{display:none}'}</style>\n      "),
+    spanOf(points.disabled, 'disabled={disabled || !length}'),
+    insertBefore(points.mainReturn, 'if (error) return null\n\n  '),
+  ], 'quatro defeitos')
+  const parts: Array<[string, string[], string, string]> = [
+    ['componentReturnProblems', componentReturnProblems(four, REVIEW_COMPONENT), '(l)', 'if (error) return null'],
+    ['styleInjectionProblems', styleInjectionProblems(four), '(l)', '<style>'],
+    ['disabledPropOnlyProblems', disabledPropOnlyProblems(four, REVIEW_COMPONENT), '(k)', 'usa length'],
+    ['retryClickProblems', retryClickProblems(four), '(k)', 'if (!length) return'],
+  ]
+  for (const [label, problems, tag, name] of parts) assertCaughtName(problems, tag, name, label)
+  const all = rf81Problems(four)
+  assert.deepEqual(all, parts.flatMap(([, problems]) => problems), 'rf81Problems difere dos quatro verificadores na ordem')
+  assertFindingShape(all, ['(l)', '(k)'], [COMPONENT], [four], 'quatro defeitos')
 })

@@ -202,3 +202,18 @@ closure_proposals:
   linha_b_147: |-
     | B-147 | Endurecer a prova por fonte do óbito e corrigir um comentário, depois da `REL-FIX-097` (B-116): (1) em `web/tests/unit/obito-error-vazio.test.ts`, proibir saída de fluxo (`return`, `throw`) entre `const copy` e o `toast` de erro em `handleRegistrarObito` (TEST-RF66-01, Q02 do gate da `REL-FIX-066`); (2) no mesmo arquivo, sombra local de `toast` e de `router` no conjunto do `AC4 (g)` (TEST-RF66-03, Q07); (3) só comentário em `web/src/lib/client-mutation.ts:110-118`: incluir a rota do óbito e dizer que no óbito a tela mostra o texto do servidor. Baixa prioridade. Origem: `REL-FIX-097` (D2 e pendência 4 do `@po`) | `@sm` `@po` `@dev` `@qa` | B-116 | 0,1 d (palpite) | Q02 e Q07 do gate da `REL-FIX-066` morrem; refatorações legítimas passam; o comentário confere com o código; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
   linha_b_148: 'Não usada (nenhuma cobertura nova faltando sem frase falsa).'
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 171
+  merge: '93c9e9f'
+  ci: >-
+    CI do PR run `49441748099` (cabeça `9467de5`), tentativa 1: 11 jobs success e 1 skipped, 2710 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49443022040` (`93c9e9f`), tentativa 1, 11 jobs success e 1 skipped, 2710
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8554755243` success
+  achados: >-
+    Gate PASS sem iteração. Total do CI do PR = base do main (2705 em 6860232) + 5. Story Done; linha B-116 do
+    plano fechada; sobras nas linhas B-146 e B-147. O comportamento no navegador não foi visto.

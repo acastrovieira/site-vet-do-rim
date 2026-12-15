@@ -47,6 +47,7 @@ O que **não** muda:
 | 4 | Produção com exatamente as 45 migrations do repositório, última `20261204120000` (STATUS, linha "Migrations em produção") | RF-01 da seção 3 |
 | 5 | Confirmação explícita do dono, por escrito, na conversa | Frase da pré-condição absoluta |
 | 6 | Backup: a migration **não apaga nem altera dado**, só troca o corpo de uma função que ninguém chama. O risco é de função errada, não de perda de dado; mesmo assim, o dono decide se quer janela de backup. **Não crie tabela de cópia no banco** | — |
+| 7 | **Data de corte do RF-02** escrita pelo dono, na conversa, no formato AAAA-MM-DD, antes de rodar o RF-02 (story `REL-FIX-114`). Este runbook **não** traz a data: uma data sugerida em story não vale como data de corte | Frase do dono com a data. Sem a frase: **pare** |
 
 ## 2. Ordem das migrations
 
@@ -106,7 +107,14 @@ FROM public.exam_result_items;
 ROLLBACK;
 ```
 
-Anote todas as colunas. Na seção 5 elas têm de ser **iguais**, caractere por caractere (a migration não toca em linha). `ultima_gravacao` mostra a data da última vez que a função (ou outra coisa) escreveu na tabela: se for recente, **pare** e avise o `@data-engineer`, porque alguém fora do repositório pode estar chamando a função.
+Anote todas as colunas. Na seção 5 elas têm de ser **iguais**, caractere por caractere (a migration não toca em linha). `ultima_gravacao` mostra a data e a hora da última vez que a função (ou outra coisa) escreveu na tabela. Compare o **dia** de `ultima_gravacao` com a data de corte que o dono escreveu (pré-condição 7 da seção 1):
+
+- `ultima_gravacao` vazia (tabela sem linhas) ou num dia **anterior** à data de corte: siga;
+- `ultima_gravacao` **no dia** da data de corte ou depois: **pare** e avise o `@data-engineer` antes de aplicar. Essa escrita pode vir de um chamador fora do repositório ou da Edge Function `parse-laudo` publicada em produção, que o repositório não consegue verificar; seguir depois disso só com decisão do dono, por escrito, ouvido o `@data-engineer`;
+- data de corte não escrita pelo dono: **pare**. Não troque a data de corte por impressão ("faz pouco tempo") nem por uma data sugerida em story;
+- na dúvida sobre o dia (horário perto da meia-noite, fuso do SQL Editor): trate como "no dia da data de corte" e **pare**.
+
+Anote em RF-02c (seção 7) só `sim` ou `não` para "anterior à data de corte", sem a data e a hora.
 
 ## 4. Aplicação
 
@@ -193,6 +201,7 @@ Só contagens, booleanos, hashes e nomes de objetos.
 |---|---|---|---|
 | RF-01a | RF-01 antes | 45, `20261204120000`, `0`, md5 `9376ca5a...` | PENDENTE |
 | RF-02a | RF-02 antes | contagens anotadas | PENDENTE |
+| RF-02c | `ultima_gravacao` do RF-02a comparada com a data de corte do dono (pré-condição 7) | `sim` (anterior à data de corte, ou tabela vazia) | PENDENTE |
 | RF-04 | `--dry-run` (caminho 1) ou bloco revisado (caminho 2) | 1 migration, `20261216120000` | PENDENTE |
 | RF-01b | RF-01 depois | 46, `20261216120000`, `1`, md5 `69c11969...`, ACLs iguais | PENDENTE |
 | RF-02b | RF-02 depois | contagens iguais às de RF-02a | PENDENTE |

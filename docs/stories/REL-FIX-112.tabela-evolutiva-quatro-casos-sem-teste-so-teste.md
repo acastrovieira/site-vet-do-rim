@@ -1,6 +1,6 @@
 # REL-FIX-112 — Tabela evolutiva da ficha do paciente: quatro casos da marca "sem unidade" sem teste depois da REL-FIX-109 (só teste)
 
-**Status:** InReview (2026-12-15, `@dev`: teste em `35be13f`; Ready do `@po` em `7c4efea`, GO 9/10; Draft do `@sm` em `c0ab97c`)
+**Status:** Done (2026-12-15; PR #186, `09dc1a6`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-171** de `docs/plano-conclusao-2026-12.md:220` (linha que começa com `| B-171 |`); achado low **TEST-RF109-01** do gate do `@qa` da `REL-FIX-109` (`docs/qa/gates/REL-FIX-109-tabela-evolutiva-valor-sem-unidade-marcado-na-propria-celula.yml`, achados `issues` e `mutantes`: Q1, Q2, Q3 e Q11 vivos).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano; palpite, não medido)
@@ -459,6 +459,7 @@ Os cinco da lista fechada morrem, cada um só no teste do seu caso; o componente
 | 2026-12-15 | `@po` (Pax): validação GO 9/10, Draft → Ready; citações de `transform-laudo-data.ts` corrigidas; sonda QCOL na lista fechada de mutantes; "Forma final do teste" com comentário do caso 4; pergunta ao dono (B-178); regra de parada do gate; linhas B-171 e B-178 propostas |
 | 2026-12-15 | `@dev` (Dex), registrado pelo `@qa` a pedido do orquestrador: teste novo `web/tests/unit/lab-evolucao-valor-sem-unidade-bordas.test.ts` igual à "Forma final" (`35be13f`); gate local, mutantes Q1, Q2, Q3, Q11 e QCOL e File List real no Dev Agent Record; Ready → InReview (`a1a3371`) |
 | 2026-12-15 | `@qa` (Quinn): gate PASS, iteração 0; teste igual byte a byte à "Forma final", 5 mutantes da lista fechada reproduzidos e mortos, 2736 → 2740 com piso OK, `lint`, `typecheck` e `check:migrations` verdes; achado low OBS-RF112-01; condições COND-RF112-01 (B-171 e B-178 no plano no mesmo PR) e COND-RF112-02 (resposta do dono antes do merge); QA Results e gate `docs/qa/gates/REL-FIX-112-tabela-evolutiva-quatro-casos-sem-teste-so-teste.yml` |
+| 2026-12-15 | Orquestrador: Status: InReview → Done. PR #186 mesclado (`09dc1a6`); CI do PR run `49595093306` (cabeça `ef81ffc`), tentativa 1: 11 jobs success e 1 skipped, 2755 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; CI do `main`, run `49597180936` (`09dc1a6`), tentativa 1, 11 jobs success e 1 skipped, 2755 testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem repetição; **deployment de Production não ocorreu**: o status `Vercel` do commit ficou `failure` com a mensagem "Deployment rate limited — retry in 24 hours." (limite de deployments da Vercel); a produção segue no deployment `8574180264` (`ddc6099`), e este PR só muda teste e documento. Total do CI do PR = base do `main` (2751) + 4. O dono não respondeu à pergunta da B-178 nem à pergunta 2 da B-54 antes do merge (COND-RF112-02 não acionada). Sobra na linha B-178 do plano |
 
 ## QA Results
 

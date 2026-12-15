@@ -1,0 +1,158 @@
+schema: 1
+storyId: REL-FIX-093
+story: 'REL-FIX-093'
+title: 'core-config.yaml lido como YAML de verdade: o que o ide-sync não consegue carregar passa a reprovar (só teste, item D-08)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 2
+status_reason: >-
+  PASS no re-gate da iteração 2 (final). Nenhum item da regra de parada da iteração 2: sem regressão, nada
+  afrouxado, arquivo igual a T1-it2 (sha256 5ee961fdc571e974d83033c61f835c4afe1c4bacb8ba6e96228f7d3221768049,
+  conferido por script contra o bloco da story), 34 de 34 mutantes da tabela mortos com receitas do @qa, nenhuma
+  frase falsa como escrita. TEST-RF93-01, 02, 04, 05 e 06 fechados por amostra (as receitas do 1º gate derrubam o
+  AC1; M8 morre pelo AC1; bordas e número de linha conferidos); 03 e 07 declarados com frase verdadeira. Gate
+  local na cabeça b39b3e7: lint 0, typecheck 0, arquivo isolado 3/3, npm test 2544/2544 (c4a1944 + 3), "Piso de
+  cobertura: OK.", check:migrations PASS (45), guardrails 1008/1008. Sobre o main a347f49: 2552/2552 e, com o
+  arquivo novo, 2555/2555. Resíduos low sem frase falsa vão para a D-12 (QA-RF93-R1 e R2).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-14T21:00:00Z'
+base: c4a1944
+head: b39b3e7
+branch: 'local/d08 (worktree wt-d08; sem push, sem PR)'
+commits_reviewed: >-
+  Iteração 2: 9b58a62 (story, @po: decisões, T1-it2, T2-it2, mutantes, regra de parada), e0c2e3d (teste, +88 -21
+  contra 54ba1ca), b39b3e7 (story, @dev). 1º gate: d87056e (sobre a5bd776). Cadeia linear sobre c4a1944.
+  origin/main em a347f49: só docs/ e web/tests/unit/support/laudo-items-nao-lista.ts depois de d471b5f;
+  .aiox-core/ igual a c4a1944; linhas D-08 e D-09 do plano iguais às de d471b5f.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: 'Leitura e git no worktree; nenhum comando de build ou teste rodou dentro dele; nenhum link deixado nele.'
+  copia: >-
+    Cópias git archive fora da árvore em /tmp/claude-0/s/033409223554/scratchpad/qa-d08/: cp2 (cabeça b39b3e7),
+    main2 (a347f49) e main2plus (a347f49 mais o arquivo novo), web/node_modules por link só nas cópias; Node
+    v22.23.5, js-yaml 4.3.2, yaml 2.9.0. Scripts do 1º gate em scripts/ com lib.mjs ajustada para carregar a regra
+    nova (lineAt, badCharLine, sameKey, keyProblemLine e yamlProblem do próprio arquivo); saídas em it2/.
+
+diff_scope: >-
+  git diff --numstat c4a1944..HEAD: o teste (+235 -0), a story (+1242 -0) e este gate. Contra 54ba1ca o teste é
+  +88 -21; as 21 linhas removidas são cabeçalho, comentários, o import e o return de badCharLine trocado por
+  lineAt; todas as linhas de amostra e de asserção do arquivo de 54ba1ca seguem no arquivo novo (script: 0
+  ausentes). git diff c4a1944..HEAD em .aiox-core, .claude, web/src, package.json, lockfile, guardrails, .github,
+  supabase, plano e STATUS: 0 linhas. Sem skip, todo ou only. Imports: node:*, yaml (CST, Parser, isNode, isScalar,
+  parseAllDocuments, visit) e o tipo Document; nenhuma dependência nova.
+
+gates_run_by_qa:
+  lint: 'exit 0.'
+  typecheck: 'exit 0.'
+  arquivo_isolado: '3 tests, 3 pass, 0 fail.'
+  test: '2544 tests, 2544 pass, 0 fail, 0 skipped, 0 todo; "Piso de cobertura: OK.".'
+  test_main_a347f49: '2552 tests, 2552 pass, 0 fail; "Piso de cobertura: OK.".'
+  test_main_a347f49_mais_arquivo: '2555 tests, 2555 pass, 0 fail; "Piso de cobertura: OK." (base do main no momento + 3).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  guardrails: '1008/1008 (25 arquivos).'
+
+achados_do_1o_gate:
+  TEST-RF93-01: 'Fechado. B8, B8b, B8c, B8d derrubam o AC1 (chave: linha N); B8e (erro). Par sem chave em item de lista e quatro níveis abaixo também reprova (it2/emptykey-out, it2/enum-out).'
+  TEST-RF93-02: 'Fechado. B1, B1b, B1c, B2, B2b, B5 e [a] com a derrubam o AC1; ? com mapa ou lista antes de linha mais funda reprova (it2/confirm-out, it2/guard2-out).'
+  TEST-RF93-03: 'Declarado, frase verdadeira: B3, B4, B4b seguem 3/3 e o js-yaml lança; também 0b11 e 3 em fluxo, 0b101 e 5, data e data-hora com fração (mesma família).'
+  TEST-RF93-04: 'Fechado. B6 e a chave sem valor quebrada do flow.mjs reprovam; aspas simples em duas linhas em fluxo reprova; redirects em fluxo correto de duas linhas segue aprovado.'
+  TEST-RF93-05: 'Fechado. M8 morre pelo AC1. M8c (asserção trocada) segue mutante de asserção (regra de parada item 2).'
+  TEST-RF93-06: 'Fechado. M28 a M34 mortos (receitas do @qa).'
+  TEST-RF93-07: 'Declarado, frase verdadeira: U+000D U+000D U+000A, !!int 0b11 e !<!> x reprovam e o js-yaml lê.'
+
+frase_a_frase:
+  metodo: >-
+    Cada frase de T1-it2 contra execução no sentido em que está escrita: forma enumerada como reprovada (amostra do
+    AC2 e variações no arquivo real), forma listada como "passa aqui e o js-yaml recusa", forma listada como
+    "reprova aqui e o js-yaml lê", nomes dos testes (o arquivo executado com test e assert falsos guardando cada
+    amostra).
+  abertura_e_reprova: >-
+    Confere. As 38 amostras do AC2 batem no tipo e no formato (AC2 verde) e fazem a loadConfig cair no padrão
+    (36 com aviso; vazio e lista sem aviso); as duas conferências de linha (caractere: linha 15, chave: linha 18)
+    passam. Variações no arquivo real das formas enumeradas (31 em it2/enum-out e as receitas do 1º gate): todas
+    reprovam.
+  comparacao_por_amostras: 'Frase de método, verdadeira: não afirma concordância universal; amostra de 10000 do @qa dá 66 burlas, todas !!merge em escalar, que a frase declara.'
+  passam_e_o_js_yaml_recusa: 'Confere as 6: %YAML repetida, %TAG repetida, !!binary "@@", !!merge x, 0b11 e 3, 2001-01-01 e 2001-01-01 00:00:00: js-yaml lança, ide-sync cai no padrão, teste 3/3.'
+  reprovam_e_o_js_yaml_le: >-
+    Confere item a item: os 19 do 1º gate (it2/claims-out F1 a F16; "--- a: 1" como documento inteiro), U+000D
+    U+000D U+000A, !!int 0b11, !<!> x, chave única que é mapa, lista ou alias (bloco e fluxo) e {: a}.
+  comentarios: >-
+    lineAt, badCharLine (intervalo de PATTERN_NON_PRINTABLE sem substitutos; Buffer UTF-8 não produz substituto),
+    sameKey ("1", "1.0" e "1" entre aspas: o js-yaml lança nos três pares, a regra também), keyProblemLine,
+    recorte, variant e a mensagem do assert.ok do AC1: conferem.
+  nomes_dos_testes: 'AC1, AC2 (38/38 caem no padrão) e AC3 (13/13 o js-yaml lê, a loadConfig não cai): conferem.'
+  resultado: 'Nenhuma frase falsa como escrita.'
+
+falsos_positivos:
+  arquivo_real: '0 (AC1 verde na cabeça e no main).'
+  edicoes_plausiveis: '0 em 27 (it2/plausible-out, as mesmas 27 do 1º gate).'
+  amostra_10000: '756, todos de formas declaradas (controle em comentário e chave única que é mapa ou lista).'
+
+mutations:
+  tabela_da_iteracao_2: 'Receitas do @qa (it2/mutants-out): M0 a M34 (sem M6), 34 de 34 mortos; M8, M25 e M20 pelo caso previsto (AC1, AC3, AC3), M14 por AC2 e AC3, os demais pelo AC2.'
+  proprios_do_qa: >-
+    Vivos fora da tabela: Q9 (U+000C fora), Q10 (U+0080 a U+0084 fora), Q11 (U+0000 fora), por falta de amostra
+    (o cabeçalho enumera só os 7 caracteres com amostra, então sem frase falsa); Q1, Q12 e Q13 prováveis
+    equivalentes. Vão para a D-12 (QA-RF93-R1).
+
+caracteres_invisiveis: '0 Cf, Zs fora de U+0020, Zl, Zp ou CR no teste, na story e neste gate (Python).'
+pii: 'Nenhuma.'
+
+regra_de_parada_iteracao_2:
+  regressao: 'Nenhuma.'
+  afrouxado: 'Nenhum (0 linha de amostra ou asserção antiga ausente).'
+  texto_diferente_de_T1_it2: 'Não: igual, sha256 confere.'
+  mutante_da_tabela_vivo: 'Nenhum (34/34).'
+  frase_falsa: 'Nenhuma.'
+  decisao: 'Não devolve. Sem iteração 3.'
+
+issues:
+  - id: QA-RF93-R1
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, D-12)'
+    blocking: false
+    finding: 'Mutantes vivos fora da tabela: U+0000, U+000C e U+0080 a U+0084 tirados de badCharLine passam (sem amostra). O cabeçalho só enumera os 7 caracteres com amostra; o comentário de badCharLine descreve o intervalo, que o código tem.'
+    recommendation: 'Amostras de U+000C e U+0080 (U+0000 o js-yaml já recusa por "null byte") quando o arquivo for mexido.'
+  - id: QA-RF93-R2
+    severity: low
+    category: docs
+    owner: 'orquestrador (plano, D-12)'
+    blocking: false
+    finding: '{a: 1, : b} e {*k : 1} reprovam e o js-yaml lê; mesma família de {: a} e de chave única que é alias, já declaradas; não listadas literalmente.'
+    recommendation: 'Nenhuma ação obrigatória; registrar na D-12.'
+
+conditions:
+  - id: COND-RF93-02
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main (a347f49 hoje; só docs/ e um arquivo de suporte de teste mudaram) e abrir o PR; CI do
+      PR verde com "Quality Gates" na base do main no momento + 3 (hoje 2552 + 3 = 2555, medido) e "Piso de
+      cobertura: OK."; nada em .aiox-core/, .claude/, guardrails/, web/src, package.json nem lockfile.
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR.'
+  - 'ide-sync inteiro (só a loadConfig recortada); js-yaml além de 4.3.2 e yaml além de 2.9.0.'
+  - '181 formas e 2 × 20000 edições do @po e do @sm: não refeitas; refeitas as receitas e a amostra de 10000 do @qa.'
+  - 'lint e typecheck sobre o main mais o arquivo: não rodados (rodados na cabeça).'
+  - 'CodeRabbit: CLI só no WSL do dono.'
+
+closure_proposals:
+  nota: >-
+    Textos finais para o orquestrador; o @qa NÃO editou o plano nem o STATUS. Cada linha: 6 colunas, 7 barras
+    (iguais às linhas atuais D-08, D-09 e D-10 no main a347f49, conferido por script) e uma linha física. D-08: o
+    texto da iteração 2 do @po com o estado e o resumo do gate na frente. D-09: a linha atual do main com o
+    acréscimo da iteração 2 (item (4) e critério). D-12: o texto da iteração 2 do @po mais os resíduos deste
+    re-gate. Os do 1º gate (d87056e) ficam substituídos.
+  linha_d_08: |-
+    | D-08 | **Implementada em 2026-12-14, aguardando CI do PR e merge** (story `REL-FIX-093`, GO 9/10 do `@po`; 1º gate do `@qa` CONCERNS com iteração do `@dev` (8 famílias de burla não declaradas, TEST-RF93-01 a 07); re-gate do `@qa` sobre a iteração 2 PASS, `docs/qa/gates/REL-FIX-093-core-config-yaml-valido-para-o-leitor-do-ide-sync-so-teste.yml`: só o arquivo de teste (+235 -0 contra `c4a1944`, igual ao T1-it2 da story, sha256 `5ee961fd...`) e a story mudam, nada em `.aiox-core/`, `.claude/`, `guardrails/`, `web/src`, `package.json` nem lockfile; nenhuma amostra nem asserção antiga tirada; TEST-RF93-01, 02, 04, 05 e 06 fechados (as receitas do 1º gate derrubam o `AC1`; M8 morre pelo `AC1`; bordas e número da linha com amostra), 03 e 07 declarados com frase verdadeira; cada frase do cabeçalho conferida por execução contra o `js-yaml` 4.3.2 e a `loadConfig` recortada (38 amostras do `AC2` fazem o `ide-sync` cair no padrão, 13 do `AC3` o `js-yaml` lê; as 6 formas declaradas que passam e as declaradas do lado seguro se confirmam); AC9 32/32 com receitas do `@qa`; 34 de 34 mutantes da tabela mortos com receitas do `@qa`; amostra de 10000 do `@qa` (semente 93): 66 burlas, todas `!!merge` em escalar, declarada; 0 falso positivo no arquivo real e em 27 edições plausíveis; `lint` 0, `typecheck` 0, arquivo isolado 3/3, `npm test` 2544/2544 sobre `c4a1944` e 2555/2555 sobre o `main` `a347f49` (2552 + 3), "Piso de cobertura: OK.", `check:migrations` PASS; pendências low na D-12). `core-config.yaml` válido para o leitor do `ide-sync`, o que sobra da `REL-FIX-085` (D-07), story `REL-FIX-093`: o guardrail por texto só lê a raiz, `ide`, `ide.configs`, `ideSync`, `ideSync.targets` e os corpos dos alvos, e o `ide-sync` (`yaml.load` do `js-yaml`) cai no padrão do script com os sete alvos ligados quando a leitura lança, o arquivo está vazio ou a raiz não é mapa (medido na `loadConfig` real com `js-yaml` 4.3.2). Conserto, só teste: `web/tests/unit/core-config-yaml-valido.test.ts` (fora de `guardrails/`, que não importa pacote) lê o arquivo com o pacote `yaml` (dependência direta do `web`, 2.9.0, com `<<` ligado, chave escalar repetida comparada pelo texto do valor, avisos e o analisador lidos) e reprova as formas que o cabeçalho enumera, cada uma com amostra: caractere que o `js-yaml` trata como não imprimível e U+000D sozinho, mais de um documento ou nenhum, erro e aviso do `yaml`, chave sem nome (`: valor`), chave sem `?` em duas linhas, chave que é mapa, lista ou alias, alias sem âncora, `<<` com escalar e raiz que não é mapa (texto letra a letra na story, iteração 2 depois do 1º gate do `@qa`, TEST-RF93-01 a 07). A comparação com o `js-yaml` é por amostras: o cabeçalho lista 6 formas medidas que passam e o `js-yaml` recusa (`%YAML` ou `%TAG` repetida, `!!binary` que não é base64, `!!merge` em escalar, chaves `0b11` e `3`, chaves data e data-hora) e os falsos positivos medidos do lado seguro, 0 no arquivo real e em 27 edições plausíveis; forma nova sem amostra é pendência da D-12. Fecha também o U+000D sozinho antes de um alvo que o gate da `REL-FIX-085` (`TEST-RF85-03`) atribuía à D-08. Baixa prioridade | `@dev` `@qa` (local do teste decidido pelo `@architect`) | D-07 | 0,1 d | O arquivo igual ao texto da story (iteração 2); as 32 formas do AC9 derrubam o `AC1` sobre o arquivo real e as 9 legítimas não; o `core-config.yaml` de hoje segue verde; nenhum teste de `guardrails/` muda; `npm test` base do `main` no momento + 3 (isolado: 2541 -> 2544); lint, typecheck e test verdes |
+  linha_d_09: |-
+    | D-09 | Resíduos do gate da iteração 2 da `REL-FIX-085` (D-07), todos low, só teste: (1) TEST-RF85-06: com as contagens do AC5 movidas para o recorte embutido, o `core-config.yaml` real deixou de reprovar por acaso o RF78-04 (alvo ligado em `ideSync.targets` sem chave em `ide.configs`; medido em cópia: tirar `gemini` de `ide.configs` e ligá-lo no `ideSync` fica 7/7, e o `js-yaml` lê `gemini` ligado, então o `ide-sync` recriaria `.gemini`), forma aceita no gate da `REL-FIX-078` que a iteração 1 pegava pelas contagens; (2) TEST-RF85-05: nenhuma amostra dos testes `REL-FIX-085 AC1` a `AC4` reprova só por divergência e o mutante Q23 (`rejection` ignora divergência) voltou a viver; (3) TEST-RF85-07: o comentário da amostra P7b diz que o escape de seis caracteres é o caractere `S`, e a frase de custo do cabeçalho promete o bloco e a linha também para nível em fluxo e U+000D sozinho, que dão só o bloco ou só a linha; (4) depois da `REL-FIX-093` (D-08) no `main`, o cabeçalho de `ide-config-e-agents-md.test.ts` diz duas vezes "pendência D-08" (`:18` e `:22`); as duas viram "ver `core-config-yaml-valido.test.ts` (`REL-FIX-093`, D-08), que lê o arquivo com um leitor de YAML e declara os limites dele no cabeçalho", e o resto das frases "segue sem ver" fica, porque o guardrail de texto segue sem ver. Contra o `main` não é regressão: o teste (a) da `REL-FIX-078` no `main` já aprova as quatro formas do TEST-RF85-06 (medido pelo `@po` em cópia, 2/2 verdes em cada); o que se perdeu foi um ganho acidental da iteração 1. Conserto proposto: o RF78-04 decidido e registrado na story antes do código (recomendação do `@po` no pós-gate da iteração 2 da `REL-FIX-085`: reabrir, com a regra "alvo ligado em `ideSync.targets` exige a mesma chave `true` em `ide.configs`", verificada no arquivo real, sem mudar os 2 testes da `REL-FIX-078`); uma amostra só de divergência no AC4 (M1 sobre o recorte); o comentário da P7b e a frase de custo do cabeçalho corrigidos. Baixa prioridade | `@po` decide o RF78-04; `@dev` `@qa` | D-07 | 0,1 d | O RF78-04 decidido e registrado na story (reaberto ou mantido aceito, com motivo; se mantido, o cabeçalho diz que a iteração 1 o pegava só pelas contagens); Q23 morre por uma amostra que reprova só por divergência; o comentário da P7b e a frase de custo do cabeçalho corrigidos e conferidos com a execução (nível em fluxo dá só o bloco, U+000D sozinho dá só a linha); se o RF78-04 for reaberto, alvo ligado só no `ideSync` (e `gemini` tirado de `ide.configs` e ligado no `ideSync`) reprova e o `core-config.yaml` de hoje segue verde; os 2 testes da `REL-FIX-078` iguais byte a byte; o cabeçalho do guardrail não diz mais "pendência D-08", aponta `core-config-yaml-valido.test.ts` e não diz "reprovado" para forma que aquele teste declara como limite; lint, typecheck e test verdes |
+  linha_d_12: |-
+    | D-12 | **[Dono]** `ide-sync` falhar fechado: `loadConfig` (`.aiox-core/infrastructure/scripts/ide-sync/index.js:53-126`) devolve o padrão com os sete alvos ligados quando o `js-yaml` lança (com aviso) e quando o arquivo está vazio, a raiz não é mapa ou `ideSync` falta, é nulo ou `false` (sem aviso; medido pelo `@qa`: `ideSync` ausente, `ideSync: ~` e `ideSync: false` passam no teste da D-08 e o guardrail de texto os reprova, 4/7), e o comando recria pastas de IDE que a ITER-006 tirou. O teste da `REL-FIX-093` (D-08) só aproxima o leitor (pacote `yaml`, outro leitor) por amostras: declara 6 formas medidas que o `js-yaml` recusa e o teste aprova (`%YAML` ou `%TAG` repetida, `!!binary` que não é base64, `!!merge` em escalar, chaves `0b11` e `3`, chaves `2001-01-01` e `2001-01-01 00:00:00`), e outra forma sem amostra pode existir. O conserto de raiz é o script parar com erro nesses casos, o que exige editar `.aiox-core/` (L2, restrição do dono). Formas novas achadas no teste da D-08 sem frase falsa entram aqui. Resíduos do re-gate do `@qa` (low, só teste, sem frase falsa): mutantes vivos fora da tabela por falta de amostra, U+0000, U+000C e U+0080 a U+0084 fora de `badCharLine` (o comentário promete o intervalo do `js-yaml`; o cabeçalho enumera só os 7 caracteres com amostra); `{a: 1, : b}` e alias como chave em fluxo (`{*k : 1}`) reprovam e o `js-yaml` lê, da mesma família de `{: a}` e de "chave única que é alias", já declaradas. Baixa prioridade | Dono decide; `@dev` implementa se aprovado; `@qa` confere | D-08 | 0,25 d | Decisão registrada; se aprovada, `ide-sync` com `core-config.yaml` ilegível, vazio, sem mapa na raiz ou sem `ideSync` sai com erro e não recria pasta; o caminho feliz segue igual |

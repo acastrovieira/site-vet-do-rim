@@ -1,0 +1,248 @@
+# REL-FIX-108 — Creatinina: valor com três dígitos depois do ponto ("1.200") é recusado e a tela pede o valor em mg/dL (IRIS e IRA)
+
+**Status:** Draft (2026-12-15)
+**Tipo:** correção clínica pequena, com texto novo (SDC) · **Data:** 2026-12-15
+**Origem:** item **B-30** de `docs/plano-conclusao-2026-12.md:90` (linha que começa com `| B-30 |`): CLIN-010 (low, clínico) do gate da `ITER-005`. Decisão do dono (médico veterinário), escrita por ele em 2026-12-15: "B-30: recusar creatinina com três dígitos depois do ponto e pedir o valor em mg/dL." É a **única** decisão clínica desta story; o que ela não cobre vira pergunta ao dono (seção "Perguntas ao dono").
+**Executor:** `@dev` · **Texto:** `@ux-design-expert` (nenhum texto novo sem ele) · **Gate:** `@qa` · **Estimativa:** **0,5 d** (a da linha; palpite, não medido).
+**Dependência:** nenhuma. A B-134 (conversão µmol/L → mg/dL, D11 da `ITER-001`) **não é pré-requisito** e esta story não a implementa: aqui o valor é só recusado, nunca convertido.
+**Numeração:** `REL-FIX-108` indicada pelo orquestrador. Linha nova do plano **B-163** usada (texto em "Texto proposto para o plano"); B-165 não usada.
+**Sem banco, sem migration, sem `supabase/`, sem `.github/`, sem `.aiox-core/`, sem componente `.tsx`** (a mensagem sai pelo `error` que os campos já mostram).
+**Árvore do levantamento:** `main` em `ae9b8ed`, worktree `wt-b30`, branch `local/b30`, Node v22.23.5.
+**Como foi conferido:** leitura (arquivo:linha) e **execução de sondas** que importam os módulos puros da árvore com `node --experimental-strip-types` (script em `.../scratchpad/sm-b30/`, fora da árvore, nada escrito nela). Os quatro arquivos de teste que tocam o leitor (30 testes) rodaram verdes na base.
+
+## Problema
+
+### Em linguagem simples (para o dono)
+
+Quando o laudo vem em µmol/L, a creatinina aparece com ponto de milhar: "1.200" é 1200 µmol/L, uma creatinina muito alta. A calculadora de IRIS e a de IRA, hoje, **leem esse "1.200" como 1,2 mg/dL**, que dá um estágio leve (Estágio 1 ou 2) em vez do estágio 4, e não avisam nada. O resultado sai bonito e errado.
+
+Sua decisão: quando a creatinina vier com **três dígitos depois do ponto**, a calculadora **recusa** e **pede o valor em mg/dL**. É isso que a story faz, nos campos de creatinina das duas calculadoras. Os outros campos (peso, UPC, SDMA, pressão, horas, eletrólitos) **não mudam**: neles "1.500" continua sendo 1,5, porque ali três casas depois do ponto são um número decimal comum (o peso do paciente aceita até três casas, por exemplo "4,125").
+
+Efeito colateral inevitável da sua decisão, que está nas perguntas abaixo: um valor legítimo em mg/dL como "0.950" também tem três dígitos depois do ponto e será recusado.
+
+### No código (conferido em `ae9b8ed`)
+
+O leitor `web/src/lib/forms/decimal-input.ts` (`readDecimalInput`, `:19-25`) aceita "só dígitos com no máximo UM separador" (`DECIMAL`, `:17`) e o comentário do cabeçalho diz de propósito que **não há separador de milhar** (`:9-10`: "'1.500' é 1,5"). O teste `web/tests/unit/decimal-input.test.ts:13` fixa isso (`['1,500', 1.5], ['1.500', 1.5]`).
+
+Campos de **creatinina** que usam o leitor (todos por leitura; o `grep` de `readDecimalInput|readPositiveDecimal|parseIrisForm|parseIraForm` em `web/src` e `web/tests` não achou outro):
+
+| Campo | Onde é lido | Tela |
+|---|---|---|
+| IRIS, "Creatinina sérica (mg/dL)" (`name="creatinina"`) | `web/src/lib/iris-staging.ts:79-83` (`readDecimalInput`, depois `> 0` e `<= 30`) | `IRISStagingModel.tsx:325-329` e `:231`; rota `/ferramentas/estadiamento-iris` |
+| IRA, "Creatinina sérica atual (mg/dL)" (`name="creat"`) | `web/src/lib/forms/ira-form.ts:43-45` | `IRACalculator.tsx:274` e `:230-233`; rota `/ferramentas/injuria-renal-aguda` |
+| IRA, "Creatinina anterior (mg/dL)" (`name="prevCreat"`) | `ira-form.ts:50` por `readOptional` (`:33-38`), **o mesmo ajudante que lê "Intervalo entre dosagens (horas)"** (`:51`) | `IRACalculator.tsx:335` |
+
+Fora do leitor, também há creatinina, e **já recusa** "1.200" (não é o que esta story muda; ver D5 e a B-163):
+
+| Campo | Leitor | "1.200" hoje |
+|---|---|---|
+| Lançamento manual do lab (`ManualExamForm.tsx:42`, `key: 'creatinina'`, unidade padrão mg/dL) | `parseManualNumber` (`manual-entry-input.ts:42-53`) | recusado como ambíguo (decisão D3 da `ITER-001`; P0-2 do STATUS: "`12.500` agora é recusado com mensagem") |
+| Planilha gratuita (`FreeExamForm.tsx`, nome do exame digitado; regra por nome de parâmetro em `lab-free/categories.ts:87`) | `parseLabNumber` (`reference-status.ts:15-21`) | `null` (ambíguo), e `findAmbiguousLabInput` (`:38-52`) mostra a mensagem do lançamento manual |
+
+Não há `Field` de creatinina em `ControlePesoTool` nem em Reposição (`eletrolitos-form.ts` não tem campo de creatinina: `grep` de `reatinin` em `src/lib/forms` só acha comentário e a mensagem do `ira-form.ts`).
+
+### O "hoje", medido (sonda sobre `ae9b8ed`)
+
+Cada linha: texto digitado no campo de creatinina; "IRIS" é `parseIrisForm(...).input.creatininaMgDl` (ou o erro); "IRA" é `parseIraForm(...).values.creat` e `.prevCreat`; "lançamento manual" e "planilha" são só para comparar.
+
+| Digitado | Leitor (`readDecimalInput`) | IRIS | IRA (`creat` / `prevCreat`) | Planilha (`parseLabNumber`) | Lançamento manual |
+|---|---|---|---|---|---|
+| `1.200` | valor 1,2 | **1,2** | **1,2 / 1,2** | `null` | recusa "ambíguo" |
+| `1.20` | valor 1,2 | 1,2 | 1,2 / 1,2 | 1,2 | 1,2 |
+| `1,200` | valor 1,2 | **1,2** | **1,2 / 1,2** | 1,2 | 1,2 |
+| `0.950` | valor 0,95 | 0,95 | 0,95 / 0,95 | 0,95 | 0,95 |
+| `12.345` | valor 12,345 | **12,345** | **12,345 / 12,345** | `null` | recusa "ambíguo" |
+| `10.000` | valor 10 | 10 | 10 / 10 | `null` | recusa "ambíguo" |
+| `1.2000` | valor 1,2 | 1,2 | 1,2 / 1,2 | 1,2 | 1,2 |
+
+Outras medidas da mesma sonda:
+
+- IRIS com `30.500`: devolve `Creatinina inválida (0–30 mg/dL)` (fora do teto, mensagem de faixa, não de unidade). IRIS com `1200` (sem ponto): o mesmo erro de faixa.
+- IRA com `1200` (sem ponto, sem separador): **aceito** como 1200 mg/dL (`ira-form.ts:43-45` não tem teto); fora do que a decisão cobre (pergunta Q3).
+- Peso: `readPositiveDecimal('1.500', 200)` = 1,5; `readPesoPaciente('4.125')` = valor 4,125; eletrólitos: `readPositiveField('1.200')` = valor 1,2; IRA `hours: '1.200'` = 1,2 e IRIS `sdma: '1.200'` = 1,2.
+- A mensagem do lançamento manual para `1.200` é "Valor ambíguo para Creatinina: "1.200". Escreva 1200 (sem ponto de milhar) ou 1,2 (com vírgula decimal)." (`manual-entry-input.ts:61-69`, medida). Para creatinina em mg/dL, sugerir "1200" ou "1,2" pode induzir o erro que a decisão quer evitar; fora desta story (B-163).
+
+### Testes que hoje fixam o comportamento (a mudar ou a manter)
+
+| Teste | O que fixa | Depois da story |
+|---|---|---|
+| `web/tests/unit/decimal-input.test.ts:13` | `readDecimalInput('1,500')` e `('1.500')` = 1,5 (o leitor compartilhado) | **intacto**, sem edição (prova de que peso, UPC, SDMA, pressão, horas e eletrólitos não mudam) |
+| `decimal-input.test.ts:25-32` | lista de entradas malformadas | intacto |
+| `web/tests/unit/clin009-virgula-peso-ira.test.ts:7-20` | `readPositiveDecimal` (peso) | intacto |
+| `clin009-virgula-peso-ira.test.ts:22-60` | IRA: vírgula/ponto, erros `Informe a creatinina sérica atual` e `Resultado não é válido`, em branco e seção fechada | intacto (nenhuma amostra tem três dígitos depois do ponto: conferido por `grep`) |
+| `web/tests/unit/iter005-iris-unificada.test.ts:295-337` (tabela literal), `:260-275` | limites da creatinina do IRIS e mensagem `Creatinina inválida (0–30 mg/dL)` | intacto (amostras `0`, `-2`, `30.1`, `30`, `1e`, `--5`, `1,5,2`, `1.234,5`, vazio) |
+| `web/tests/unit/guardrails/iris-e-funil.test.ts:105-107` | `iris-staging.ts` importa só `./tfg-calculator.ts` e `./forms/decimal-input.ts`; `decimal-input.ts` não importa nada | **vale por desenho** (D1): a regra nova mora no próprio `decimal-input.ts`, sem import novo |
+| `web/tests/unit/guardrails/field-e-graficos.test.ts:107`, `:158` | `parseIraForm(` no componente; sem `parseFloat/parseInt` nos arquivos listados | intacto |
+| `web/tests/e2e/iris-unificada.spec.ts`, `tools-functional.spec.ts`, `a11y-scenarios.ts` | nenhuma amostra com três dígitos depois do ponto (`grep`) | intactos |
+
+Medido na base: `decimal-input.test.ts`, `iter005-iris-unificada.test.ts`, `clin009-virgula-peso-ira.test.ts` e `guardrails/iris-e-funil.test.ts`, juntos, **30/30**. O `npm test` da raiz, `lint` e `typecheck` **não foram rodados** pelo `@sm`; a base de 2680 vem do orquestrador (`regras-comuns`, `d7eba56`), a reconferir pelo `@dev` no `ae9b8ed`.
+
+## Valor
+
+Evita a leitura silenciosa de um valor 1000 vezes menor, que muda o estágio clínico (de 4 para 1 ou 2) sem nenhum sinal na tela. A recusa é fechada: a pessoa precisa conferir o laudo e digitar o valor em mg/dL.
+
+## Desenho (proposta do `@sm`; "Decisões do `@po`", quando houver, prevalecem)
+
+**Regra (a única que a decisão do dono pede):** no campo de **creatinina**, texto digitado (depois de tirar espaços das pontas) que seja **só dígitos, um ponto e exatamente três dígitos** (`/^\d+\.\d{3}$/`) é **recusado**, com mensagem que pede o valor em mg/dL. Nada mais muda: `1,200` (vírgula), `1.20`, `1.2000`, `.500`, `1.5` e tudo o que o leitor já aceitava ou recusava seguem como estão.
+
+**Onde mora (D1):** uma função nova **no mesmo arquivo** `web/src/lib/forms/decimal-input.ts`, ao lado do leitor, sem alterar `readDecimalInput` nem `readPositiveDecimal`:
+
+```ts
+export type CreatinineInput = DecimalInput | { kind: 'thousands' }
+export function readCreatinineInput(raw: string | null | undefined): CreatinineInput
+// 'thousands' quando /^\d+\.\d{3}$/ casa com o texto sem espaços das pontas; senão devolve readDecimalInput(raw)
+```
+
+Os três pontos de leitura de creatinina passam a chamá-la: `iris-staging.ts:79`, `ira-form.ts:43` e `ira-form.ts:50` (este último **sem** mexer em `readOptional`, que continua lendo as horas: o ramo da creatinina anterior ganha o seu próprio ajudante).
+
+| Alternativa | Prós | Contras |
+|---|---|---|
+| **A. Função nova no mesmo arquivo (recomendada)** | `readDecimalInput` e os usos de peso, UPC, SDMA, pressão, horas e eletrólitos ficam byte a byte iguais; a lista de imports do `iris-e-funil.test.ts:105-107` segue verdadeira (sem arquivo novo); o tipo novo não entra na união `DecimalInput`, então nenhum chamador existente precisa tratar um caso a mais | o arquivo de leitor ganha uma função de creatinina (nome clínico num arquivo genérico) |
+| B. Parâmetro opcional em `readDecimalInput(raw, { recusarMilhar: true })` | uma função só | muda a assinatura e o retorno do leitor compartilhado por peso, IRA, Reposição e IRIS; a nova variante de retorno obriga todos os chamadores (`iris-staging.ts:63`, `ira-form.ts:34`, `paciente-form.ts:26`, `eletrolitos-form.ts:98,191`) a tratá-la |
+| C. Validar só no campo (`iris-staging.ts` e `ira-form.ts` testam o texto cru) | não toca o leitor | a regra fica copiada em dois arquivos; um terceiro campo de creatinina futuro não a herda |
+| D. Arquivo novo `creatinine-input.ts` | isolamento | exige **editar** a lista fechada de imports de `iris-e-funil.test.ts:105-107` (decisão do `@po`: editar, não afrouxar) |
+
+**Mensagem e ordem das checagens:**
+
+- **IRIS** (`parseIrisForm`): se a leitura da creatinina é `thousands`, `errors.creatinina` recebe a mensagem nova (constante nova; **não** entra em `IRIS_ERROR_MESSAGES`, que tem `satisfies Record<'species' | 'creatinina', string>` em `iris-staging.ts:29-32`). A checagem de milhar vem **antes** da de faixa (`:81`): `30.500` deve dar a mensagem de unidade, não a de faixa. As mensagens de hoje (`Creatinina inválida (0–30 mg/dL)`, `Selecione a espécie`) não mudam.
+- **IRA** (`parseIraForm`): `creat` com `thousands` vira `errors.creat` = mensagem nova (a de hoje, `Informe a creatinina sérica atual`, fica para vazio/zero/malformado); `prevCreat` com `thousands` vira `errors.prevCreat` = a mesma mensagem nova (a de hoje, `Resultado não é válido`, fica para o malformado). `hours` continua lendo `1.200` como 1,2.
+- Nenhuma mudança de componente: `IRISStagingModel.tsx` e `IRACalculator.tsx` já mostram `errors.*` pelo `Field` e já levam os erros para o resumo (`reportErrors`, `IRACalculator.tsx:236`).
+
+### Texto novo (RASCUNHO do `@sm`; passa pelo `@ux-design-expert` antes da implementação)
+
+> Nenhum texto desta seção vale até o `@ux-design-expert` aprovar. A decisão do dono é "pedir o valor em mg/dL"; o resto é redação.
+
+| Variante | Texto (uma mensagem para os três campos) | Comentário |
+|---|---|---|
+| M1 (curta) | `Informe a creatinina em mg/dL.` | só pede; não diz por que recusou |
+| **M2 (proposta)** | `Esse valor pode estar em µmol/L. Informe a creatinina em mg/dL.` | diz o motivo provável e o que fazer; não cita conversão, fator nem faixa |
+| M3 (com formato) | `Esse valor pode estar em µmol/L. Informe a creatinina em mg/dL, com vírgula decimal.` | acrescenta o formato; mais longa |
+
+Pontos para o `@ux-design-expert`: tamanho dentro do que o `Field` suporta (leitor de tela lê o erro; o resumo de erros do IRA junta as mensagens); mesma mensagem nos três campos ou rótulo por campo; se o texto nomeia o exemplo digitado (não: evita eco do valor). **Nenhum fator de conversão, valor de referência ou exemplo clínico entra no texto.**
+
+## Critérios de Aceitação
+
+(Tudo verificável por teste; "antes" = em `ae9b8ed`, onde o teste novo falha; "depois" = com a story, onde passa. Os testes novos vão em **arquivo novo** `web/tests/unit/rel-fix-108-creatinina-milhar.test.ts`; nenhum teste existente é editado.)
+
+1. **AC1 (leitor, antes falha / depois passa).** `readCreatinineInput` devolve `{ kind: 'thousands' }` para `1.200`, `0.950`, `12.345`, `10.000`, `01.200` e ` 1.200 ` (espaços das pontas); antes a função não existe e `readDecimalInput('1.200')` devolve `{ kind: 'value', value: 1.2 }`.
+2. **AC2 (leitor: o que não muda).** Para `1,200`, `1.20`, `1.2000`, `1.5`, `1,5`, `.500`, `,500`, `1`, `12`, `1200`, vazio, `null`, `undefined` e toda a lista de malformados de `decimal-input.test.ts:26-29`, `readCreatinineInput(x)` é **igual** a `readDecimalInput(x)` (`deepEqual`). `readDecimalInput('1.500')` e `readDecimalInput('1.200')` continuam `{ kind: 'value', ... }` com 1,5 e 1,2.
+3. **AC3 (IRIS).** `parseIrisForm({ species: 'cao', creatinina: '1.200', ... })` devolve `input: null` e `errors: { creatinina: <mensagem nova> }`; o mesmo para `0.950` e `12.345` e para `30.500` (a de unidade, não a de faixa); em gato também. Antes: `input.creatininaMgDl` = 1,2 / 0,95 / 12,345 e `30.500` dá a mensagem de faixa. `1,5`, `1.5`, `30`, `30.1` (erro de faixa de hoje, texto idêntico) e `1,200` seguem como hoje.
+4. **AC4 (IRA).** `parseIraForm` com `creat: '1.200'` devolve `values: null` e `errors: { creat: <mensagem nova> }`; com `showPrev: true` e `prevCreat: '1.200'`, `errors: { prevCreat: <mensagem nova> }`; com `showPrev: false`, `prevCreat: '1.200'` é ignorado como hoje (`values.prevCreat === null`). Antes: 1,2 nos dois campos.
+5. **AC5 (campos não afetados, sem mudança).** Teste que prova, com `1.200` e `1.500` como amostra: `readPositiveDecimal('1.500', 200)` = 1,5 (peso); `parseIraForm({ creat: '2', showPrev: true, prevCreat: '1', hours: '1.200' }).values.hours` = 1,2; `parseIrisForm` com `sdma: '1.200'`, `upc: '1.200'` e `pressao: '1.200'` lê 1,2 em cada (medido em `ae9b8ed` com `creatinina: '2'`: `sdmaMcgDl`, `upcRatio` e `pressaoSistolicaMmhg` = 1,2, sem erro); `readPesoPaciente('4.125')` = valor 4,125; `readPositiveField('1.200')` (Reposição) = valor 1,2. Todos medidos iguais em `ae9b8ed` e devem continuar iguais.
+6. **AC6 (mensagem).** A mensagem nova é **uma constante exportada** e o teste a compara pelo valor da constante (o texto exato é o aprovado pelo `@ux-design-expert`, registrado na story antes do `@dev`). Termo exigido: contém "mg/dL". Termos proibidos (teste): "converter", "fator", dígitos, "×", "÷" (nenhum número nem conversão no texto).
+7. **AC7 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main` nos testes existentes: **0 linhas** (só arquivo de teste novo); nenhum `skip`, `todo` ou `only`; `decimal-input.test.ts:13` intacto; `iris-e-funil.test.ts:105-107` verde sem edição.
+8. **AC8 (escopo).** `git diff --stat` fora dos testes e da story: só `web/src/lib/forms/decimal-input.ts`, `web/src/lib/iris-staging.ts` e `web/src/lib/forms/ira-form.ts`. Nenhum `.tsx`, nenhuma rota, nada em `web/src/lib/lab/` nem em `web/src/lib/lab-free/`.
+9. **AC9 (mutantes).** Cada mutante abaixo, aplicado sozinho em cópia `git archive` fora da árvore, derruba o teste indicado: (M-a) regex da regra trocada por `\d{3,}` depois do ponto (recusaria `1.2000`): AC2; (M-b) incluir a vírgula (`[.,]`): AC2 (`1,200`); (M-c) `readDecimalInput` passa a recusar `1.500`: AC5 e `decimal-input.test.ts:13`; (M-d) `readOptional` do IRA troca para o leitor de creatinina (as horas passariam a recusar): AC5; (M-e) checagem de milhar depois da de faixa no IRIS: AC3 (`30.500`); (M-f) `prevCreat` sem a recusa: AC4; (M-g) regra só no IRIS: AC4.
+10. **AC10 (sem caractere invisível, sem PII).** Nenhum Cf, Zs fora de U+0020 nem CR nos arquivos tocados; amostras sintéticas.
+11. **AC11 (gate de saída).** Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (base do `main` no momento + testes novos, "Piso de cobertura: OK.") e `npm run check:migrations` verdes; `git status --porcelain` limpo.
+
+## Tarefas (ordem TDD)
+
+- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md` e esta story, inclusive "Decisões do `@po`" e as respostas do dono às perguntas.
+- [ ] **Pré-condição:** texto da mensagem aprovado pelo `@ux-design-expert` e gravado nesta story (AC6); respostas do dono às Q1 a Q2 gravadas.
+- [ ] Base: rodar `npm test` na cabeça (anotar o total) e os quatro arquivos citados (30/30).
+- [ ] Vermelho: escrever `rel-fix-108-creatinina-milhar.test.ts` (AC1 a AC6) e ver cair o que deve cair antes de mexer em `web/src`.
+- [ ] `readCreatinineInput` e o tipo em `decimal-input.ts` (sem import novo); constante da mensagem; ligar em `iris-staging.ts:79` (milhar antes da faixa) e em `ira-form.ts:43` e `:50` (horas continuam em `readOptional`).
+- [ ] Verde; conferir AC7 e AC8 por `git diff`.
+- [ ] Mutantes (AC9), cada um sozinho em cópia fora da árvore; registrar falhou/total.
+- [ ] Gate local (AC11); marcar caixas, File List real, Dev Agent Record.
+
+## Riscos
+
+1. **Falso positivo clínico:** `0.950`, `1.050`, `1.450` etc. são creatininas em mg/dL **plausíveis** com três casas e passam a ser recusados (a decisão do dono é literal: três dígitos depois do ponto). Um laudo que traga três casas em mg/dL é incomum, mas não impossível. Pergunta Q1. Custo para o usuário: reescrever com vírgula e duas casas ou conferir o laudo.
+2. **Brecha da vírgula:** `1,200` segue lido como 1,2 (a decisão fala de "ponto"). Quem copia de um laudo em formato inglês ou de uma planilha em inglês pode ter "1,200" para 1200 µmol/L. Pergunta Q2.
+3. **Brecha do número sem separador:** `1200` é recusado no IRIS pela faixa (`0–30`) mas **aceito no IRA** (sem teto, `ira-form.ts:43-45`). Pergunta Q3 e linha B-163.
+4. **Regressão no leitor compartilhado:** mitigada pelo desenho A (função nova, leitor intacto) e pelos AC2/AC5/AC9.
+5. **Texto novo sem revisão de UX:** bloqueia o `@dev` (pré-condição); o `@sm` só propõe.
+6. **Regra por nome de campo:** só vale onde o campo é de creatinina por construção (IRIS e IRA). Planilha e lançamento manual identificam exame por nome ou chave e já recusam "1.200" por outra regra; não são tocados (D5).
+
+## Fora de escopo
+
+- Converter µmol/L em mg/dL (B-134; fatores só do dono). A story só recusa.
+- Peso, UPC, SDMA, pressão, horas, eletrólitos e qualquer campo que não seja creatinina (sem mudança, com teste).
+- Lançamento manual do lab e planilha gratuita (já recusam "1.200" com a mensagem genérica; a mensagem sugere "1200" para creatinina: B-163).
+- Extração por IA e revisão de laudo (`LaudoUploader.tsx:957`, `reviewedUnit`): outro caminho de leitura, não conferido.
+- Teto de creatinina na IRA (Q3) e o formato `1,200` (Q2): só depois da resposta do dono.
+- E2E novo (o erro sai pelo `Field` já coberto); mudança de componente, rota ou migration.
+
+## Não conferido (registro do `@sm`)
+
+- **`npm test`, `lint` e `typecheck` da raiz:** não rodei; só os quatro arquivos citados (30/30) e as sondas.
+- **Motor (`tfg-calculator.ts`):** li só a leitura do formulário (`iris-staging.ts:85-90`); o AC5 mede `parseIrisForm`, não o estágio calculado.
+- **Navegador e E2E:** não rodei; o efeito na tela (foco no erro, resumo de erros do IRA) foi julgado por leitura (`IRACalculator.tsx:230-240`, `IRISStagingModel.tsx:229-232`).
+- **Laudo por IA e `LaudoUploader`:** o fluxo `reviewedUnit` e o campo "Creatinina" revisado (`LaudoUploader.tsx:957`) não foram lidos além da linha; a decisão do dono não os cita.
+- **Planilha gratuita com nome de exame livre:** a regra por nome (`categories.ts:87`) foi vista; não medi "Creatinina" digitada na planilha com unidade µmol/L.
+- **`@ux-design-expert`:** nenhum texto foi revisado; M1 a M3 são rascunho.
+- **Estimativa 0,5 d:** a da linha, não medida.
+- CI, Node além de v22.23.5, CodeRabbit (CLI só no WSL do dono).
+
+## Invariantes respeitados
+
+Conferidos contra `.claude/CLAUDE.md`: (1) migrations append-only: nenhuma tocada; (2) tenancy: sem dado clínico, rota ou banco; (3) service role: não usada; (4) cron: não tocado; (5) calculadoras não homologadas: não reativa nenhuma (IRIS e IRA seguem como estão quanto a `ClinicalReviewNotice` e `noindex`); (6) produção: sem runbook nem produção; (7) sem PII: amostras sintéticas, a mensagem não ecoa o valor digitado. Art. III (story antes do código), Art. IV (cada número é de leitura ou sonda; o resto em "Não conferido"; nenhum valor clínico, fator ou faixa novos), Art. V.
+
+## File List (prevista)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/forms/decimal-input.ts` | `readCreatinineInput` e `CreatinineInput`; `readDecimalInput` e `readPositiveDecimal` intactos; sem import novo |
+| `web/src/lib/iris-staging.ts` | `:79-83` usa `readCreatinineInput`, milhar antes da faixa; constante da mensagem nova (fora de `IRIS_ERROR_MESSAGES`) |
+| `web/src/lib/forms/ira-form.ts` | `:43` e `:50` usam `readCreatinineInput`; `readOptional` (horas) intacto; mensagem nova |
+| `web/tests/unit/rel-fix-108-creatinina-milhar.test.ts` | novo: AC1 a AC6 |
+| `docs/stories/REL-FIX-108.creatinina-recusa-tres-digitos-depois-do-ponto-e-pede-mg-dl-iris-e-ira.md` | esta story |
+
+Nenhum `.tsx`, `supabase/`, `.github/` nem `.aiox-core/`.
+
+## Perguntas ao dono (linguagem simples)
+
+**Q1. "0.950" (e "1.050", "1.450"...):** a sua regra recusa qualquer creatinina com três dígitos depois do ponto. Isso recusa também um valor que está certo em mg/dL, como "0.950". O que prefere? (a) recusar todos, como escreveu (mais simples e mais seguro); (b) recusar só quando o número antes do ponto não for zero (um valor em µmol/L nunca começa com "0."), aceitando "0.950". **Proposta do `@sm`:** (a), por ser a sua decisão literal.
+
+**Q2. Vírgula:** "1,200" (com vírgula) hoje é lido como 1,2. Em laudo em formato inglês, "1,200" pode ser 1200 µmol/L. Devo recusar também com vírgula, ou só com ponto, como escreveu? **Proposta:** só ponto, até o senhor responder.
+
+**Q3. Número sem separador na IRA:** se digitarem "1200" na IRA (sem ponto), a calculadora aceita e classifica como o grau mais alto de creatinina. No IRIS o campo já recusa (limite de 0 a 30 mg/dL). A IRA deve ter um teto de creatinina? Qual? (a resposta é sua; não proponho valor.)
+
+## Decisões abertas para o `@po` (propostas do `@sm`)
+
+| # | Pergunta | Proposta do `@sm` e motivo |
+|---|---|---|
+| D1 | Onde mora a regra: função nova no `decimal-input.ts` (A), parâmetro (B), validação no campo (C) ou arquivo novo (D)? | **A.** Leitor compartilhado intacto, imports guardados pelo `iris-e-funil.test.ts:105-107` seguem verdadeiros, sem editar teste existente |
+| D2 | A story cobre IRIS e IRA (três campos) e deixa fora o lançamento manual e a planilha (que já recusam)? | **Sim.** A decisão do dono é sobre o leitor compartilhado; os dois outros já recusam por outra regra |
+| D3 | Q1 (zero antes do ponto), Q2 (vírgula) e Q3 (teto da IRA) antes de o `@dev` começar, ou a story segue com a decisão literal e abre linha para o resto? | **Seguir literal** (ponto, três dígitos exatos, qualquer inteiro) e abrir **B-163** para Q3 e para a mensagem do lançamento manual. Q1 e Q2 mudam só uma regex e uma amostra; se o dono responder antes do `@dev`, entram na story |
+| D4 | Uma mensagem para os três campos (M2) ou uma por campo? | **Uma** (M2, a conferir pelo `@ux-design-expert`); menos texto novo para revisar |
+| D5 | A ordem da checagem no IRIS (milhar antes da faixa) vale? | **Sim.** `30.500` é um valor em µmol/L; a mensagem de unidade ajuda mais que a de faixa |
+| D6 | Corte da B-163 (Q3 e a mensagem do lançamento manual) fora desta story? | **Sim**, porque dependem de resposta do dono (teto) e de texto de UX em outro componente |
+
+`[AUTO-DECISION]` Regra literal da decisão (ponto, exatamente três dígitos, qualquer parte inteira) → motivo: o dono escreveu; Q1 e Q2 ficam como pergunta, não como mudança.
+`[AUTO-DECISION]` Função nova no mesmo arquivo em vez de arquivo novo → motivo: não editar a lista de imports fixada por guardrail (`iris-e-funil.test.ts:105-107`).
+`[AUTO-DECISION]` Testes novos em arquivo novo → motivo: nenhum teste existente editado (regra 6).
+
+## Validação do `@sm` (`story-draft-checklist`)
+
+| Item | Resultado |
+|---|---|
+| Objetivo e valor claros (problema em linguagem simples e no código; arquivo:linha em `ae9b8ed`) | OK |
+| Relação com o plano e dependências (B-30; B-134 relacionada e não bloqueante) | OK |
+| Arquivos a mudar identificados; sem variável de ambiente, API, migration | OK |
+| Autocontida: "hoje" medido por sonda para sete entradas; testes que fixam o comportamento listados com linha | OK |
+| Casos de borda (zero antes do ponto, vírgula, quatro dígitos, `.500`, `30.500`, `1200`, horas e `prevCreat` no mesmo ajudante) | OK |
+| ACs testáveis com antes/depois; campos não afetados com teste; mutantes | OK |
+| Sem invenção (Art. IV): nenhum valor clínico, fator, faixa ou limite novo; texto novo marcado rascunho | OK |
+| Texto novo passa pelo `@ux-design-expert` antes da implementação | Pendente (pré-condição das Tarefas) |
+| Decisão do dono registrada | OK (literal no topo); Q1 a Q3 abertas |
+| CodeRabbit | N/A (CLI só no WSL do dono) |
+| Pendências | texto de UX, respostas Q1 a Q3, `npm test`/`lint`/`typecheck` da raiz não rodados pelo `@sm` |
+
+## Texto proposto para o plano
+
+Linha **B-30** (para o orquestrador trocar a linha atual quando a story for implementada; uma linha física, 7 barras; os `{...}` são preenchidos com PR, merge e CI reais):
+
+| B-30 | **Implementada pela REL-FIX-108** (PR {PR}, merge {merge}, CI {CI}). CLIN-010 (low, clínico, gate da `ITER-005`): creatinina copiada de laudo em µmol/L com ponto de milhar ("1.200") era lida como 1,2 mg/dL (Estágio 1/2 em vez de 4). Decisão do dono (2026-12-15): recusar creatinina com três dígitos depois do ponto e pedir o valor em mg/dL. Feito no IRIS e na IRA (atual e anterior) por `readCreatinineInput` em `web/src/lib/forms/decimal-input.ts`, sem mudar o leitor compartilhado (peso, UPC, SDMA, pressão, horas e eletrólitos intactos, com teste). Relacionada à D11 da `ITER-001` (B-134, conversão); a B-134 não foi feita aqui. Pontos que dependem do dono (zero antes do ponto, vírgula, teto da IRA) e a mensagem do lançamento manual: B-163 | dono (decisão), `@ux-design-expert` (texto), `@dev`, `@qa` | — | 0,5 d | Decisão do dono registrada; teste antes/depois nos campos afetados; nenhum texto novo sem `@ux-design-expert` |
+
+Linha nova **B-163** (B-165 não usada):
+
+| B-163 | Sobras da B-30 (`REL-FIX-108`), a decidir pelo dono: (1) IRA aceita creatinina "1200" sem separador (sem teto em `web/src/lib/forms/ira-form.ts:43-45`; o IRIS recusa pela faixa de 0 a 30 mg/dL); o dono diz se há teto e qual; (2) a mensagem de ambíguo do lançamento manual e da planilha (`web/src/lib/lab/manual-entry-input.ts:61-69`) sugere "Escreva 1200 ... ou 1,2" também para creatinina em mg/dL; texto novo passa pelo `@ux-design-expert`; (3) "0.950" e "1,200" (Q1 e Q2 da `REL-FIX-108`), se o dono mudar a regra. Baixa prioridade | dono (decisão), `@ux-design-expert` (texto), `@sm` `@po` `@dev` `@qa` | B-30 (REL-FIX-108) | 0,2 d (palpite, não medido) | resposta do dono registrada; teste antes/depois em cada ponto decidido; nenhum valor clínico inventado; nenhum texto novo sem `@ux-design-expert` |
+
+## Change Log
+
+| Data | Autor | Mudança |
+|---|---|---|
+| 2026-12-15 | `@sm` (River) | Rascunho (Draft) do item B-30, com o "hoje" medido por sonda em `ae9b8ed`, desenho A (função nova), texto M1 a M3 para o `@ux-design-expert`, perguntas Q1 a Q3 ao dono e linha B-163. |

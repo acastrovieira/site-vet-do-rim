@@ -236,6 +236,32 @@ test('rotas de tutores/pets: rate limit (429/503) acontece antes do cliente serv
   assert.equal(unavailable.serviceClientsCreated(), 0)
 })
 
+// REL-FIX-125 (B-146, TEST-RF63-01): com o contador de cota indisponível, as quatro rotas
+// deste arquivo (cadastro e edição de tutor e de paciente) respondem 503 antes de criar
+// o cliente service role. O corpo é conferido inteiro de propósito (contrato exato: um
+// campo a mais reprova). As RPCs do cliente do usuário são conferidas por nome e argumento
+// porque o dublê devolve erro sem lançar para outra RPC: neste teste, só a lista exata
+// acusa uma RPC de gravação por esse cliente ou o escopo do contador trocado.
+test('rotas de tutores/pets (B-146): contador de cota indisponível → 503 RATE_LIMIT_UNAVAILABLE com o corpo exato, sem service role nem RPC de gravação', async () => {
+  captureTelemetry()
+  const cases: Array<[string, string, () => Promise<Response>]> = [
+    ['POST /api/tutores', 'tutores_mutation', () => tutoresRoute.POST(jsonRequest('/api/tutores', 'POST', tutorBody))],
+    ['PATCH /api/tutores/[id]', 'tutores_mutation', () => tutorRoute.PATCH(jsonRequest(`/api/tutores/${SYNTHETIC.tutorA}`, 'PATCH', { nome: 'Tutor Sintetico' }), idParams(SYNTHETIC.tutorA))],
+    ['POST /api/pets', 'pets_mutation', () => petsRoute.POST(jsonRequest('/api/pets', 'POST', petBody))],
+    ['PATCH /api/pets/[id]', 'pets_mutation', () => petRoute.PATCH(jsonRequest(`/api/pets/${SYNTHETIC.petA}`, 'PATCH', { status_paciente: 'inativo' }), idParams(SYNTHETIC.petA))],
+  ]
+  for (const [rotulo, scope, call] of cases) {
+    const ctx = setup({ rateLimit: 'unavailable' })
+    const response = await call()
+    const { body } = await readJson(response)
+    assert.equal(response.status, 503, rotulo)
+    assert.deepEqual(body, { ok: false, error: 'Não foi possível validar o limite da operação.', code: 'RATE_LIMIT_UNAVAILABLE' }, rotulo)
+    assert.equal(ctx.serviceClientsCreated(), 0, rotulo)
+    assert.equal(ctx.service.rpcCalls().length, 0, rotulo)
+    assert.deepEqual(ctx.user.rpcCalls(), [{ name: 'consume_clinical_rate_limit', args: { p_scope: scope } }], rotulo)
+  }
+})
+
 // ---------------------------------------------------------------------------
 // Sucesso: contrato das RPCs (D1 = i).
 // ---------------------------------------------------------------------------

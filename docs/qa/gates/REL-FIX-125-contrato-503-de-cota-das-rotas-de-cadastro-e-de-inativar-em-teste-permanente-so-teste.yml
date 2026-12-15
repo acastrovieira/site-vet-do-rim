@@ -1,0 +1,195 @@
+schema: 1
+storyId: REL-FIX-125
+story: 'REL-FIX-125'
+title: 'Contrato 503 de cota indisponível das quatro rotas que gravam tutor e paciente em teste permanente (só teste, item B-146)'
+verdict: CONCERNS
+gate: CONCERNS
+status_reason: >-
+  Regra de parada da story conferida por execução própria: nenhum dos quatro motivos de FAIL acionado (o teste novo
+  passa na base limpa com o patch e afirma só o que as rotas fazem; as sete frases do comentário se sustentam por
+  medida; 0 mutante que morre na base vive na cabeça em 80 mutantes próprios; nenhuma forma válida e plausível
+  reprovada fora da lista declarada). SHA-256, numstat 26 0, 21 testes, suíte 2809 (base 2808 + 1), Q8 e Q9 na
+  suíte 2808 de 2809 e gate da raiz verde, tudo medido pelo @qa. O teto vem de um achado low fora da união medida
+  (TEST-RF125-01: o 503 sem os cabeçalhos privados passa a suíte inteira), que vira a linha nova B-198 sem reabrir a
+  story.
+decision_for_orchestrator: >-
+  APPROVED com ressalva: CONCERNS não bloqueante, sem retorno ao @dev (iteração 1). O patch fixado pelo @po entrou
+  byte a byte. TEST-RF125-01 (low) vai para a linha nova B-198 (closure_proposals). Libera o PR depois do rebase e do
+  CI (COND-RF125-01), com as linhas B-146 e B-198 no plano no mesmo PR (COND-RF125-02).
+scope: technical
+iteration: 1
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T23:31:18Z'
+base: 1617445
+head: 94e330d
+branch: 'local/b146 (worktree wt-b146; sem push, sem PR)'
+commits_reviewed: >-
+  2f0798d (Draft do @sm), c3b2321 (GO do @po, 9/10, patch fixado), 35010f3 (teste), 94e330d (story InReview).
+  Cadeia linear sobre 1617445.
+story_status_transition: >-
+  [AUTO-DECISION] Status fica InReview, anotado com o veredito (motivo: CONCERNS não bloqueante aprova, mas o Done é do
+  orquestrador depois do merge, como na REL-FIX-120; o @qa só edita QA Results e o Change Log).
+
+environment:
+  worktree: >-
+    No worktree: git, leitura e o gate da raiz (lint, typecheck, test, check:migrations) com link temporário de
+    web/node_modules, removido em seguida (git status limpo antes da edição do @qa). Node v22.23.5.
+  copias: >-
+    Pasta /tmp/claude-0/s/944647417887/scratchpad/qa-b146.GzaJZk/ (de mktemp -d, prefixo conferido antes de
+    escrever). Cópias git archive: base/w1, base/w2 (1617445), head/w1, head/w2 (94e330d), hn/w1 (94e330d com a
+    última asserção do teste novo, a lista exata das RPCs do usuário, trocada por "void scope"; controle). web/node_modules
+    por link só nas cópias. Ferramentas próprias em tools/: qamut.py (80 mutantes escritos do zero, 20 por rota; cada
+    troca exige 1 ocorrência; roda só o arquivo com timeout 120 s; restaura o arquivo), suite_mut.py (Q8, Q9 e o
+    mutante de cabeçalho nas quatro rotas, npm test da raiz da cópia, um por vez). No máximo 2 processos em paralelo;
+    nenhuma execução saiu sem resumo pass/fail (0 NOSUMMARY, 0 BADCOUNT). Nada das pastas do @sm, @po ou @dev foi
+    executado; da pasta do @po só foram lidos o patch e o arquivo final, para cmp.
+
+diff_scope: >-
+  git diff --numstat 1617445 94e330d: web/tests/unit/iter003-tutores-pets-routes.test.ts 26 0 e a story 497 0;
+  git diff --name-only: só esses dois; git diff --name-only 1617445 94e330d -- web/src vazio. SHA-256 das quatro
+  rotas no worktree iguais aos da "Validação do @po" (tutores/route.ts 1f755c6a…, tutores/[id]/route.ts 7fd69c3e…,
+  pets/route.ts dad1e7ad…, pets/[id]/route.ts 8a91bd7e…). As quatro rotas, o arquivo de teste e
+  support/fake-supabase.ts têm o mesmo blob em 1617445 e em 1a47fc4 (main).
+
+texto_exato:
+  sha256_arquivo: 'd2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202, 606 linhas, no worktree e na cópia head; cmp igual à cópia do @po (po-b146.MsxHQe/final). Base a97cd03ef62c61588c9cf1002eaeaff04dd24f46538a4b326d1403c684f3406a (igual à story).'
+  sha256_patch: 'git diff 1617445 94e330d -- <arquivo> | sha256sum = 9e1cab8bc72f8977fbc9a97a6a6b1016a5959ce6655e7938db6e92a95196a9d8, igual ao patch fixado e à cópia do @po.'
+  comentarios: >-
+    Seis linhas de comentário e o nome do teste, frase por frase, contra medida própria: (1) "REL-FIX-125 (B-146,
+    TEST-RF63-01)": linha B-146 em docs/plano-conclusao-2026-12.md:196. (2) "as quatro rotas deste arquivo (cadastro e
+    edição de tutor e de paciente) respondem 503": o arquivo importa exatamente as quatro (:21-24); X-st502 e X-st429
+    morrem nas quatro. (3) "antes de criar o cliente service role": X-svcbranch (createServiceClient() no ramo do 503)
+    e X-svcwrite morrem nas quatro. (4) "O corpo é conferido inteiro de propósito (contrato exato: um campo a mais
+    reprova)": X-extra (retryable: true) morre nas quatro, X-nook e X-oktrue também; X-V-keyorder (mesmas chaves em
+    outra ordem) vive, coerente com deepEqual. (5) "conferidas por nome e argumento": a asserção é deepEqual de
+    [{ name: 'consume_clinical_rate_limit', args: { p_scope: scope } }]. (6) "porque o dublê devolve erro sem lançar
+    para outra RPC": leitura de :59-61 ({ code: '42501' }, sem throw). (7) "neste teste, só a lista exata acusa uma
+    RPC de gravação por esse cliente ou o escopo do contador trocado": controle hn: X-userwrite vivo nas quatro (21/21),
+    TI-, P- e I-scopeprof vivos; T-scopeprof morre em hn só pelo teste "POST /api/tutores chama create_tutor…" (outro
+    teste, por isso "neste teste" é exato). Nenhuma frase falsa nem mais larga que o medido.
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no arquivo de teste, 0 na story e 0 neste gate (depois da edição do @qa).'
+  pii: 'Linhas + do diff: só SYNTHETIC.tutorA, SYNTHETIC.petA (UUIDs 00000000-…), tutorBody, petBody, "Tutor Sintetico" e { status_paciente: ''inativo'' }; grep de @, CPF, telefone e URL nas linhas +: 0.'
+
+nada_afrouxou:
+  testes: '20 test( na base, 21 na cabeça; diff da lista de nomes: só a 8ª linha acrescentada (o teste novo); 0 .skip(, .todo(, .only( no arquivo.'
+  linhas_removidas: '0 (numstat 26 0; grep de linhas "-" no diff: 0). O teste de :225-237 fica byte a byte igual.'
+
+gates_run_by_qa:
+  arquivo: 'base 20/20; cabeça 21/21; hn 21/21 (sem mutante).'
+  test: 'Worktree (94e330d), da raiz: ℹ tests 2809, pass 2809, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."; exit 0. Base 1617445 2808 (medida do @sm e do @po, não refeita pelo @qa) + 1.'
+  lint: 'exit 0 (worktree, npm run lint da raiz).'
+  typecheck: 'exit 0 (worktree, npm run typecheck da raiz).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+
+mutations:
+  q8_q9_suite: >-
+    Cópia head/w2, um por vez, npm test da raiz: Q8 (bloco do 503 de POST /api/tutores apagado) ℹ tests 2809, pass
+    2808, fail 1, exit 1, "Piso de cobertura: OK."; Q9 (PATCH /api/pets/[id] com code RATE_LIMITED) ℹ tests 2809, pass
+    2808, fail 1, exit 1, "Piso de cobertura: OK."; nos dois o único ✖ é o teste novo (B-146). Rotas restauradas
+    (SHA-256 conferido depois).
+  proprios: >-
+    80 mutantes do @qa, 20 por rota (T = POST /api/tutores, TI = PATCH /api/tutores/[id], P = POST /api/pets, I =
+    PATCH /api/pets/[id]), escritos do zero: st502, st429, oktrue, nook, codealt (SERVICE_UNAVAILABLE), err429 (texto
+    do 429), errnodot (sem o ponto final), fall429 (state !== 'allowed' no ramo do 429: a indisponível vira 429),
+    failopen (comparação com texto errado: segue e grava), svcbranch (createServiceClient() no ramo do 503),
+    svcwrite (RPC de gravação do service role no ramo), userwrite (RPC de gravação pelo cliente do usuário no ramo),
+    uinsert (insert em tabela pelo cliente do usuário no ramo), dblconsume (cota consumida duas vezes), scopeprof
+    (escopo profile_mutation), extra (campo retryable a mais), e quatro formas válidas V-noprivhdr (Response.json no
+    lugar de privateApiJson no 503), V-keyorder (mesmo corpo, chaves em outra ordem), V-retry (Retry-After no 503),
+    V-bodyfirst (readJsonObject(request.clone()) antes da cota, isto é, leitura do corpo antes da cota com corpo
+    válido). Base: 9 mortos de 80 (T-dblconsume, T-scopeprof, P-st502, P-st429, P-fall429, P-failopen, P-svcbranch,
+    P-svcwrite, P-uinsert). Cabeça: 64 mortos de 80; vivos só os 16 V-. As 64 formas erradas: 64 de 64 mortas na
+    cabeça. Critério duro (nenhum mutante que morre na base vive na cabeça): atendido, lista vazia por script
+    (out/qmut-base.txt, out/qmut-head.txt, out/qmut2-*.txt).
+  controle_hn: >-
+    Cabeça sem a lista exata das RPCs do usuário: X-userwrite vivo nas quatro; TI-, P-, I-scopeprof e TI-, P-,
+    I-dblconsume vivos; T-scopeprof e T-dblconsume morrem pelo teste do sucesso de POST /api/tutores (:269, asserção de p_scope em :299);
+    T-svcwrite e I-st502 morrem pelo teste novo. A lista é o que prende gravação pelo cliente do usuário, escopo e
+    cota em dobro.
+  suite_cabecalho: >-
+    ALL-noprivhdr (V-noprivhdr nas quatro rotas juntas), npm test da raiz da cópia head/w2: ℹ tests 2809, pass 2809,
+    fail 0, exit 0, "Piso de cobertura: OK.". Nenhum teste da suíte prende os cabeçalhos privados do 503 destas rotas.
+    Ver TEST-RF125-01.
+
+false_positive:
+  reprova_declarado: 'Campo a mais (extra), outro code, outro texto de error, outro status, escopo trocado, cota em dobro ou outra RPC do usuário antes do 503, cliente service role antes da cota: todos na lista "Reprova, de propósito (declarado)" da story ou formas erradas.'
+  nao_reprova_medido: 'V-retry (Retry-After), V-keyorder, V-bodyfirst (leitura do corpo antes da cota, corpo válido) e V-noprivhdr vivos nas quatro rotas, base e cabeça. Nenhuma forma válida e plausível reprovada fora da lista declarada.'
+  comentario_declara: 'O comentário diz "contrato exato: um campo a mais reprova" e "só a lista exata acusa"; o deepEqual do corpo e a lista exata das RPCs estão declarados como contrato exato de propósito, com verdade (medido acima).'
+
+ac_trace:
+  AC1: 'OK. 20 nomes iguais e na mesma ordem, o novo é a 8ª linha; numstat 26 0; 0 skip/todo/only.'
+  AC2: 'OK. SHA-256 d2b89286…, 606 linhas, 21 testes; corpo, status, cliente service role, RPCs do service role e lista do usuário com p_scope por rota, cada asserção com o rótulo.'
+  AC3: 'OK. Q8 e Q9 na suíte: 2809 tests, 2808 pass, 1 fail, exit 1, só o teste novo falha. No arquivo: T-failopen (equivalente a Q8) e I-codealt morrem com 20 pass, 1 fail.'
+  AC4: 'OK por equivalência, não pela lista literal: os 39 da tabela do @po não foram rodados pelo roteiro dele; os 80 do @qa cobrem as mesmas classes (code, text, status, client, write, scope, extra, uwrite, uinsert, header nas quatro rotas) com 0 que morre na base e vive na cabeça.'
+  AC5: 'OK. Ver false_positive.'
+  AC6: 'OK. web/src sem diff; SHA-256 das quatro rotas iguais aos da story; git diff --name-only: o teste e a story.'
+  AC7: 'OK. lint 0, typecheck 0, test 2809/2809 com "Piso de cobertura: OK.", check:migrations PASS (46).'
+  AC8: 'OK. Dados sintéticos; 0 invisível no teste e na story.'
+
+seven_checks:
+  1_codigo: 'OK. Só teste; web/src sem diff.'
+  2_testes: 'OK. 64 de 64 formas erradas mortas na cabeça (8 na base); controle hn confirma a função da lista.'
+  3_acs: 'OK. AC1 a AC8 (AC4 por equivalência; ver ac_trace).'
+  4_regressao: 'OK. 2809/2809, base 2808 + 1.'
+  5_desempenho: 'Não medido além do arquivo (21 testes, cerca de 0,4 s segundo a story; não cronometrado pelo @qa).'
+  6_seguranca: 'OK com ressalva: o contrato que a tela usa ("nada gravado" no 503) fica preso nas quatro rotas; cabeçalhos privados do 503 sem teste (TEST-RF125-01, low).'
+  7_documentacao: 'OK. File List, Dev Agent Record, Change Log presentes; comentário verdadeiro.'
+
+issues:
+  - id: TEST-RF125-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha nova B-198)'
+    blocking: false
+    finding: >-
+      Trocar privateApiJson por Response.json no bloco do 503 RATE_LIMIT_UNAVAILABLE (o que tira Cache-Control
+      "private, no-store, no-cache, max-age=0, must-revalidate", Expires e Pragma da resposta) passa o arquivo em cada
+      uma das quatro rotas, na base (20/20) e na cabeça (21/21), e a suíte inteira com as quatro juntas (2809/2809,
+      "Piso de cobertura: OK."). O teste novo prende status, corpo e RPCs, não cabeçalho; no arquivo, o único
+      cache-control conferido é o do 201 de POST /api/tutores (:279). Fora da união medida (o @po mediu só
+      Retry-After; Cache-Control ficou "não reprova, por leitura" e fora de escopo). Corpo do 503 sem dado clínico;
+      não é regressão; não aciona nenhum motivo de FAIL.
+    recommendation: 'Conferir cache-control com no-store no 503 das quatro rotas no teste da B-146, sem prender Retry-After (B-198).'
+
+conditions:
+  - id: COND-RF125-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento (1a47fc4 hoje: arquivo de teste, quatro rotas e fake-supabase com o mesmo blob
+      da base) e conferir o SHA-256 do arquivo (d2b89286…) ou do patch (9e1cab8b…); CI do PR verde com total = base do
+      main no momento + 1 e "Piso de cobertura: OK."; web/src, .github/ e supabase/ sem diff no PR.
+  - id: COND-RF125-02
+    owner: 'orquestrador'
+    blocking: true
+    status: open
+    condition: 'As linhas B-146 (fechamento) e B-198 (nova) entram no plano no mesmo PR (closure_proposals).'
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'Suíte em 1a47fc4 (main) com o patch e a suíte da base 1617445: não rodadas pelo @qa (2808 e 2809 em main são do @po e do orquestrador; o blob do teste, das rotas e do dublê é o mesmo).'
+  - 'Os 39 mutantes pelo roteiro do @po ou do @dev: não executados; o @qa usou só os 80 próprios (mesmas classes).'
+  - 'Mutantes próprios medidos pelo arquivo, não pela suíte (exceto Q8, Q9 e ALL-noprivhdr).'
+  - 'Ordem com validação inteira antes da cota (só a leitura do corpo foi movida, V-bodyfirst); telemetria rate_limit_unavailable (o teste não a confere; fora de escopo).'
+  - 'Qual chamada da tela usa PATCH /api/pets/[id] para inativar.'
+  - 'Números livres: B-198 a partir da última linha B do plano em 1a47fc4 (B-197); o orquestrador confirma.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/b146 (COND-RF125-01).'
+  - 'Orquestrador: no fechamento, B-146 com closure_proposals.linha_b_146 (trocar {PR}, {merge} e {CI}) e B-198 nova (COND-RF125-02).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_b_146 é cópia byte a byte da story
+    (seção "Textos para o plano", @po), conferida por script: uma linha física, 7 barras, {PR}, {merge} e {CI}, 0
+    invisível; o texto depois de "Texto original da linha: " é igual ao resto da linha B-146 do plano em 1617445 (e a
+    linha é igual em 1a47fc4). Números da linha conferidos pelo @qa: +26 −0, 21, SHA-256, 2809, 2808 de 2809 com Q8 e
+    Q9. "38 de 39 … contra 8 na base" é medida do @po e do @dev, não refeita pelo roteiro deles (o @qa mediu 64 de 64
+    formas erradas próprias, 8 + 1 na base). A frase "único vivo, declarado: Retry-After" vale para os 39 do @po; o
+    @qa achou também V-noprivhdr vivo (TEST-RF125-01, B-198). linha_b_198 é nova, do @qa (uma linha física, 7 barras).
+  linha_b_146: |-
+    | B-146 | **Implementada pela REL-FIX-125** (PR {PR}, merge {merge}, CI {CI}; story `REL-FIX-125`, GO do `@po` 9/10; muda só `web/tests/unit/iter003-tutores-pets-routes.test.ts` (+26 −0, um teste novo, 21 no arquivo, nenhum teste existente editado nem tirado; arquivo final SHA-256 `d2b89286bd1a996baabf89625df77d28ea48719feb075924062e833f9f29d202`) e a story; `web/src` sem diff; suíte 2809 (base `1617445` 2808 mais 1)): para `POST /api/tutores`, `PATCH /api/tutores/[id]`, `POST /api/pets` e `PATCH /api/pets/[id]`, contador de cota indisponível dá 503 com o corpo exato (`ok` falso, `error` "Não foi possível validar o limite da operação.", `code` `RATE_LIMIT_UNAVAILABLE`, nenhum campo a mais), zero cliente service role, zero RPC do service role e, no cliente do usuário, só `consume_clinical_rate_limit` com o `p_scope` da rota; Q8 e Q9 do gate da `REL-FIX-063` (vivos na base) derrubam o teste novo (suíte 2808 de 2809 com cada um); dos 39 mutantes medidos pelo `@po`, 38 morrem na cabeça contra 8 na base, nenhum que morre na base vive na cabeça; único vivo, declarado: `Retry-After` acrescentado ao 503 (forma que não é erro). A quarta rota e o escopo do contador entraram por decisão do `@po` (D3 e D5), por isso as linhas B-198 e B-199 propostas no rascunho não são abertas. Texto original da linha: Contrato 503 de cota das rotas de cadastro e de inativar em teste permanente (TEST-RF63-01, low, gate da `REL-FIX-063`), só teste: em `web/tests/unit/iter003-tutores-pets-routes.test.ts`, para `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]`, cota indisponível dá 503 com `code` `RATE_LIMIT_UNAVAILABLE`, `error` exato da rota, zero cliente service role e zero RPC de gravação (hoje `:225-237` só confere o 503 de `POST /api/pets` e o cliente service role, sem `code` nem `error`). Nenhuma rota muda. Baixa prioridade. Origem: `REL-FIX-097` (D2 do `@po`) | `@sm` `@po` `@dev` `@qa` | — | 0,1 d (palpite) | Os três contratos prendem status, `code`, `error` e a ausência de gravação; os mutantes Q8 e Q9 do gate da `REL-FIX-063` morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_198: |-
+    | B-198 | Cabeçalhos privados do 503 de cota das rotas de tutor e de paciente em teste, só teste, achado low do gate do `@qa` da `REL-FIX-125` (`docs/qa/gates/REL-FIX-125-contrato-503-de-cota-das-rotas-de-cadastro-e-de-inativar-em-teste-permanente-so-teste.yml`), medido em cópias `git archive` de `1617445` e `94e330d`: TEST-RF125-01: trocar `privateApiJson` por `Response.json` no bloco do 503 `RATE_LIMIT_UNAVAILABLE` (o que tira `Cache-Control: private, no-store, no-cache, max-age=0, must-revalidate`, `Expires` e `Pragma` da resposta) passa `web/tests/unit/iter003-tutores-pets-routes.test.ts` em cada uma das quatro rotas (`POST /api/tutores`, `PATCH /api/tutores/[id]`, `POST /api/pets`, `PATCH /api/pets/[id]`), na base (20/20) e na cabeça (21/21), e a suíte inteira com as quatro juntas (2809/2809, "Piso de cobertura: OK."); o teste da B-146 prende status, corpo e RPCs, não cabeçalho, e o único `cache-control` conferido no arquivo é o do 201 de `POST /api/tutores`. Corpo do 503 sem dado clínico; não é regressão. Caso real hoje: 0 (as quatro rotas usam `privateApiJson`). Conserto candidato: no teste da B-146, conferir `cache-control` com `no-store` no 503 das quatro rotas, sem prender `Retry-After` (forma válida que segue passando). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-146 (REL-FIX-125) | 0,05 d (palpite, não medido) | os quatro mutantes do 503 sem cabeçalho privado morrem; `Retry-After` acrescentado ao 503 continua passando; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |

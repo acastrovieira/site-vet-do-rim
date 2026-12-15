@@ -752,6 +752,21 @@ Nenhuma: o diff aplicou sem ajuste, o total é 2685, o vermelho e os mutantes co
 - Comportamento em navegador (D5): modal liberado, campos preservados e texto na tela seguem sendo leitura do código.
 - CI do GitHub (não há push nesta etapa).
 
+## QA Results
+
+**Revisor:** `@qa` (Quinn) · **Data:** 2026-12-15 · **Cabeça revisada:** `e53ac3e` (base `930c732`, sobre `d7eba56`) · **Gate:** `docs/qa/gates/REL-FIX-097-modal-do-obito-nao-trava-na-recusa-antes-de-gravar.yml`
+
+**Veredito: PASS.** Nenhum item da regra de parada acionado; sem iteração.
+
+- **Texto exato:** o bloco `diff` desta story, aplicado a uma cópia de `930c732`, dá os quatro arquivos idênticos byte a byte (`cmp`) aos do worktree. Em `web/src`, só `TutorPetActions.tsx:117` (1/1, sem comentário).
+- **Gate local (worktree):** `lint` 0; `typecheck` 0; `npm test` 2685/2685, "Piso de cobertura: OK."; `check:migrations` PASS (45). Base `d7eba56` em cópia: 2680/2680, piso OK. Nomes de teste: os da base todos presentes, salvo os três títulos editados; 5 novos.
+- **Nada afrouxou:** os três guardrails foram editados com título novo; cada troca é consequência da decisão (o `AC4 (k)` ficou mais forte no bloco). Contagem de `test(`: 17 → 21, 14 → 14, 11 → 12.
+- **Comportamento (condição e escolha do aviso extraídas do fonte real, base e cabeça, sobre `requestJsonMutation` e `withUsableServerError` reais, 50 respostas):** 12 casos mudaram contra o `main`, todos de "trava" para "livre" e todos com um dos dois códigos e status 5xx. Os outros 38 ficaram iguais, entre eles minúsculas, espaço, código numérico, 503 sem `code`, sem corpo ou com HTML, `STATE_CONFLICT`, rede, timeout e resposta malformada. O aviso ficou igual nos 50. Entre os 12 há 500, 502 e 504 com esses códigos: é a ampliação teórica já registrada (pendência 3), sem emissor no código. Rota e `proxy.ts` conferidos: nenhum emissor dos dois códigos depois de `createServiceClient()`.
+- **Mutantes:** 14 da tabela refeitos, iguais (M1 a M8, M10, M13 a M15, M20, R1). 17 próprios, todos mortos (Q1 a Q17: tirar o `!`, mover o `STATE_CONFLICT` para dentro do parêntese, destravar por status 503, trocar o texto, limpar campo, fechar o modal, predicado só de um código, rota reordenada, entre outros). Nos testes novos, o AC1 sem a parte que o prende ao fonte deixa passar a linha do `main`, como a story declara; a parte de comportamento derruba a regra do `main` quando cópia e fonte mudam juntas.
+- **Frases:** nenhuma falsa. A de memória do `AC4 (k)` foi conferida: com a forma de nós e M7, o processo termina com código -9 (SIGKILL). Observação OBS-RF97-01 (low, sem linha): "só aparece se o error vier vazio" também vale para `error` em branco ou ausente.
+- **Não executado:** navegador (D5); CI; M7b, M8b, M9, M10b, M10c, M11, M12, M16 a M19 e R2 não refeitos.
+- **Plano:** `closure_proposals` do gate traz a linha B-116 final e as linhas B-146 e B-147; B-148 não usada.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -759,3 +774,4 @@ Nenhuma: o diff aplicou sem ajuste, o total é 2685, o vermelho e os mutantes co
 | 2026-12-15 | 0.1 | Rascunho (Draft) da story, com a sonda do 503 de autorização e o protótipo da linha nova medidos em cópia | `@sm` (River) |
 | 2026-12-15 | 0.2 | Validada pelo `@po`: GO 9/10, Draft → Ready. D1 a D7 decididas; AC1, AC5, AC6, AC10, AC11 e AC12 ajustados; tabela de mutantes trocada pela medida (M1 a M20, R1 e R2); textos exatos, regra de parada do gate, pendências e texto para o plano (B-116, B-146, B-147). N = 5, total esperado 2685 | `@po` (Pax) |
 | 2026-12-15 | 0.3 | Implementada pelo `@dev`: diff da seção "Textos exatos" aplicado por `git apply` (testes primeiro, vermelho 3/2685 medido, depois a linha `:117`); 2685/2685, piso OK; lint, typecheck e check:migrations verdes; M1 a M20, R1 e R2 refeitos, iguais à tabela. Ready → InProgress → InReview | `@dev` (Dex) |
+| 2026-12-15 | 0.4 | Gate do `@qa`: PASS, sem iteração; QA Results e gate `docs/qa/gates/REL-FIX-097-modal-do-obito-nao-trava-na-recusa-antes-de-gravar.yml` | `@qa` (Quinn) |

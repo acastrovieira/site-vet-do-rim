@@ -1,0 +1,204 @@
+schema: 1
+storyId: REL-FIX-097
+story: 'REL-FIX-097'
+title: 'Registro de óbito: o modal deixa de travar no 503 de cota (RATE_LIMIT_UNAVAILABLE) e no 503 de autorização (AUTHORIZATION_UNAVAILABLE), com o texto do servidor; três guardrails editados por decisão do dono (item B-116)'
+verdict: PASS
+gate: PASS
+decision_for_orchestrator: >-
+  APPROVED. Nenhum item da regra de parada do @po foi acionado: nenhuma frase falsa por execução, nenhuma regressão
+  contra o main (2680 nomes da base presentes, 3 renomeados por decisão, 5 novos; 2685/2685), o modal só destrava
+  quando o código é um dos dois aprovados, os três guardrails foram editados (título novo, nenhum apagado) e o diff é
+  byte a byte o texto exato. Sem iteração do @dev. Pendências já registradas pela story (navegador, ampliação teórica
+  para 5xx que não seja 503) seguem como estão; B-148 não usada.
+scope: technical
+iteration: 0
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T01:39:35Z'
+base_main: d7eba56
+base_implementacao: 930c732
+head: e53ac3e
+branch: 'local/b116 (worktree wt-b116; sem push, sem PR)'
+commits_reviewed: >-
+  06b05e8 (Draft do @sm), 930c732 (validação do @po, GO 9/10), 8bfcb4c (fix: linha :117 e três arquivos de teste),
+  e53ac3e (story InReview). Cadeia linear sobre d7eba56.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (InReview): o @qa só edita QA Results e o Change Log (motivo: instrução da
+  missão). O orquestrador põe Done depois do merge.
+
+environment:
+  worktree: >-
+    Gate local rodado no worktree com o link temporário web/node_modules (removido antes do commit). Mutantes,
+    sondas e base só em cópias git archive em /tmp/claude-0/s/944647417887/scratchpad/qa-b116/ (base = d7eba56,
+    head = e53ac3e, cmp = 930c732 com o bloco diff da story aplicado), cada uma com link próprio para o node_modules.
+    Node v22.23.5 (CI 22.18.0). Scripts do @qa em qa-b116/sonda/ (sonda-qa.mts na cópia head, mutantes.py,
+    mut_testes.py, mem.py); saídas em qa-b116/sonda/*.txt e qa-b116/*.log.
+
+diff_scope: >-
+  git diff --name-only 930c732 e53ac3e: a story, TutorPetActions.tsx, api-handlers-pets-obito.test.ts,
+  cadastro-autorizacao-indisponivel.test.ts e obito-error-vazio.test.ts. Em web/src só TutorPetActions.tsx, 1/1, a
+  linha :117, sem comentário. Nada em supabase/, .github/, .aiox-core/, .claude/, web/tests/e2e nem
+  coverage-floor.json. A story mudou contra 930c732 só no Status (única linha removida) e nas seções File List real,
+  Dev Agent Record, tarefas e Change Log; AC, escopo e título intactos.
+
+texto_exato:
+  metodo: 'Bloco diff extraído por script da story em 930c732 e aplicado (git apply) numa cópia git archive de 930c732; cmp com o worktree.'
+  resultado: 'Os quatro arquivos (componente e três testes) idênticos byte a byte ao texto exato.'
+
+gates_run_by_qa:
+  lint: 'exit 0 (npm run lint da raiz do worktree).'
+  typecheck: 'exit 0.'
+  test: 'tests 2685, pass 2685, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK." (2680 + 5).'
+  test_base_d7eba56: 'tests 2680, pass 2680, fail 0; "Piso de cobertura: OK." (cópia git archive).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+  nomes_de_teste: >-
+    Diff dos nomes de teste aprovados (saída spec, base contra cabeça): só na base, os 3 títulos antigos de
+    REL-FIX-046 AC6, REL-FIX-035 AC4 (c) e REL-FIX-066 AC4 (k); só na cabeça, os 3 títulos novos desses mesmos
+    testes mais 5 novos (REL-FIX-097 AC1, os dois AC6, AC7 e o de autorização indisponível da rota). Nenhum outro
+    nome mudou.
+  contagem_test: 'Linhas iniciadas por test( (base → cabeça): obito-error-vazio 17 → 21; cadastro-autorizacao-indisponivel 14 → 14; api-handlers-pets-obito 11 → 12. Nenhum skip, only nem todo nas linhas novas.'
+
+nada_afrouxou:
+  REL-FIX-046_AC6: >-
+    A regex da condição antiga virou a da condição nova (a mesma do inativar, :172, conferida por grep) e o
+    doesNotMatch(isMutationRefusedBeforeWrite) virou "exatamente uma vez no corpo". Ambas são consequência direta da
+    decisão; R1 (condição em várias linhas) continua reprovando, como antes.
+  REL-FIX-035_AC4_c: 'Só o nome isMutationRefusedBeforeWrite entrou em FUNCOES_DO_RESULTADO; o resto do corpo do teste igual. M12, M13 e Q7 (result passado a outra função) reprovam.'
+  REL-FIX-035_AC4_g: 'Só o nome entrou no conjunto de sombras; M14 reprova.'
+  REL-FIX-066_AC4_k: >-
+    Condição trocada pela nova; "nenhum outro if usa o predicado" alargado aos dois predicados e comparado por texto
+    em vez de nós (equivalente: um if fora da lista tem texto diferente da condição ou entra em verificacao e derruba
+    o length 1); bloco passou de "cada instrução uma vez" (aceitava extras) para "exatamente as três, nesta ordem"
+    (mais forte; M10 e Q11 reprovam).
+  REL-FIX-035_AC2_AC3: 'Tabelas só ganharam linhas (uma em RECUSA_POR_CODIGO, duas em RECUSA_COM_TEXTO); contagem 2*20+7*5+5 → 2*20+8*5+7 e o espelho usa a condição nova mais a igualdade de isMutationRefusedBeforeWrite com e sem o wrapper.'
+  api_handlers_pets_obito: 'Teste da cota ganhou a asserção do error exato; teste novo de autorização. Nada removido.'
+
+comportamento:
+  metodo: >-
+    Sonda qa-b116/head/web/sonda-qa.mts: extrai por regex do fonte real a condição do if de verificação e a
+    expressão const copy de handleRegistrarObito, da base (d7eba56) e da cabeça, e as executa (new Function) sobre o
+    resultado de withUsableServerError(requestJsonMutation(...)) reais com fetch falso. 50 respostas; saída em
+    qa-b116/sonda/tabela.txt.
+  mudou_contra_o_main: >-
+    12 de 50, todas de TRAVA para livre, todas com um dos dois códigos e status 5xx: 503 com texto (os dois
+    códigos), 503 RATE_LIMIT_UNAVAILABLE com error vazio, 503 AUTHORIZATION_UNAVAILABLE com error em branco e sem
+    error, 500/502/504 com cada um dos dois códigos (6 casos: a ampliação teórica já declarada na pendência 3 da
+    story, sem emissor no código) e 503 com corpo ok true e code RATE_LIMIT_UNAVAILABLE (response.ok falso manda o
+    code; continua sendo 503 com o código).
+  nao_mudou: >-
+    Continuam travando: código em minúsculas, com espaço antes ou depois, numérico ou array (REQUEST_FAILED), 503
+    sem code, sem corpo, HTML, JSON sem ok, ok "false" em texto (INVALID_RESPONSE), 409 e 503 STATE_CONFLICT, 500
+    DATABASE e INTERNAL, 503 RATE_LIMITED e CLINIC_REQUIRED, 200 malformado, 200 ok sem id, rede e timeout. Livres
+    como antes: os dois códigos com 429, 400, 401, 403, 409 e 200; 429 RATE_LIMITED; 400 VALIDATION; 403 FORBIDDEN.
+    Sucesso fecha o modal.
+  aviso: 'O par (título, mensagem) do toast é igual na base e na cabeça nos 50 casos; com texto do servidor aparece "Não foi possível registrar o óbito" e o texto dele.'
+  rota_e_proxy: >-
+    obito/route.ts: autorização :44-45 e cota :57-62 antes de createServiceClient :117 e da RPC :118; depois da RPC só
+    mapRecordPetDeathError (FORBIDDEN, NOT_FOUND, STATE_CONFLICT, VALIDATION, DATABASE), o sucesso e o catch
+    (CSRF_REJECTED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION, INTERNAL). proxy.ts não monta JSON com code
+    (redirecionamentos e "Invalid path" 400). grep dos dois códigos em web/src: os demais emissores são outras rotas
+    (active-clinic, tutores, pets, laudos, exames-manuais) e as bibliotecas de autorização e de cota, que a rota do
+    óbito só chama antes de :117. Nenhum emissor alcançável depois da gravação.
+
+mutations:
+  da_tabela_refeitos: >-
+    Cópia head, um por vez, três arquivos da story (51 testes; controle 51/51): M1, M2, M3, M4, M5 3/51 cada
+    (REL-FIX-046 AC6, REL-FIX-066 AC4 (k), REL-FIX-097 AC1); M6 2 (REL-FIX-035 AC4 (h), REL-FIX-046 AC6); M7 3
+    (REL-FIX-046 AC6, REL-FIX-066 AC4 (k), REL-FIX-097 AC6 óbito); M8 1 (REL-FIX-097 AC6 óbito); M10 1
+    (REL-FIX-066 AC4 (k)); M13 4; M14 2 (REL-FIX-035 AC4 (g), REL-FIX-046 AC6); M15 2; M20 1 (REL-FIX-097 AC7); R1 1
+    (só REL-FIX-046 AC6). Iguais à tabela da story. Não refeitos (amostra de 14): M7b, M8b, M9, M10b, M10c, M11, M12,
+    M16 a M19, R2.
+  proprios_do_qa: >-
+    Q1 tira o ! 3; Q2 STATE_CONFLICT dentro do parêntese 3; Q3 destrava por status !== 503 4; Q4 destrava também
+    todo 503 4; Q5 troca o texto mostrado 1 (REL-FIX-035 AC4 (h)); Q6 trava também RATE_LIMITED 3; Q7 predicado sobre
+    withUsableServerError(result) 5; Q8 reordenação equivalente 3 (falha fechado, por desenho); Q9 setDeathConfirm('')
+    na recusa 1; Q10 setDeathModal(false) antes do if de erro 1; Q11 tira router.refresh() do bloco 3; Q12 linha do
+    main 3; Q13 predicado só autorização (lib) 7; Q14 predicado só cota (lib) 7; Q15 setDeathModal(!result.ok) no
+    sucesso 1; Q16 rota com outro texto da cota 1; Q17 rota com a autorização depois da cota 3. Todos morreram.
+  nos_testes_novos: >-
+    TM1: AC1 sem a parte que prende a cópia ao fonte, com a linha do main no componente: AC1 verde (cai só o AC4 (k)),
+    como a story declara; a amarra é o que derruba os mutantes do componente no AC1. TM2: cópia e fonte, ambos com a
+    regra do main: AC1 cai pelo comportamento (os casos esperados "não trava" pinam a decisão). TM3: só a cópia com a
+    regra do main: AC1 cai. Com a regra apagada (Q12), AC6, AC7 e o AC8 ficam verdes por desenho (são controles de
+    modal, toast e rota, AC10 da story), não por frase falsa.
+
+frases_que_vao_para_o_main:
+  itens:
+  - '"o diff de nós da AST estoura a memória" (AC4 (k)): verdadeira por execução; forma de nós com M7, o processo do arquivo termina com código -9 (SIGKILL) em cerca de 14 s (qa-b116/sonda/mem.py).'
+  - 'Comentários do REL-FIX-046 AC6 e do AC4 (k) ("Antes este teste exigia ... aceitava instruções extras"): verdadeiros contra o texto de d7eba56.'
+  - '"o óbito não trava nesse código nem em AUTHORIZATION_UNAVAILABLE" e a mensagem rf097 ("não trava nos 503 de cota e de autorização"): verdadeiras pela sonda.'
+  - '"a autorização indisponível também recusa antes de gravar, sem consumir cota": verdadeira pelo teste novo (três tabelas, rateLimitCalls vazio, assertNothingWritten) e por Q17.'
+  - '"no óbito só aparece se o error vier vazio" (AUTORIZACAO_INDISPONIVEL): verdadeira lendo "vazio" como sem texto utilizável; pela sonda a reserva aparece com error vazio, em branco ou ausente (withUsableServerError). Nota OBS-RF97-01, não é frase falsa.'
+  - 'Títulos novos (AC1, AC6 óbito com "uma verificação e dois router.refresh()", AC6 inativar, AC7, rota): verdadeiros; testes verdes e mutantes correspondentes mortos.'
+  - 'Contagem 2 * 20 + 8 * 5 + 7: verdadeira (asserção verde).'
+  resultado: 'Nenhuma frase falsa.'
+
+ac_trace:
+  AC1: 'OK. 20 casos; amarra ao fonte; M1 a M5, Q1 a Q4, Q6, Q12 morrem.'
+  AC2: 'OK. Regex nova e predicado uma vez; REL-FIX-046 AC5 (inativar) verde sem edição.'
+  AC3: 'OK. Lista e sombras ampliadas; M12 (não refeito), M13, M14, Q7 morrem.'
+  AC4: 'OK. Condição nova, bloco exato em ordem; M10, M15, Q11 morrem.'
+  AC5: 'OK. Linhas novas nas tabelas; texto do servidor mantido (sonda: aviso igual ao main em 50 casos).'
+  AC6: 'OK. M7, M8, Q9, Q10, Q15 morrem (óbito); M19 não refeito (inativar), registrado pelo @dev.'
+  AC7: 'OK. M20 morre.'
+  AC8: 'OK. Teste da rota nas três tabelas; Q16 e Q17 morrem.'
+  AC9: 'OK. diff_scope.'
+  AC10: 'Não refeito pelo @qa com a suíte inteira; Q12 (a linha do main no componente, testes novos) dá as mesmas 3 falhas do AC10 nos três arquivos.'
+  AC11: 'OK na amostra (14 da tabela) e 17 próprios.'
+  AC12: 'OK. 2685/2685, piso OK, lint, typecheck, check:migrations.'
+  AC13: 'OK. Varredura Python (Cf, Zs fora de U+0020, CR) nos quatro arquivos, na story e neste gate: 0.'
+
+seven_checks:
+  1_codigo: 'OK. Uma linha, mesma forma do inativar, import já existente.'
+  2_testes: 'OK. 5 novos, 3 guardrails editados com título novo; mutantes mortos.'
+  3_acs: 'OK. AC1 a AC13.'
+  4_regressao: 'OK. 2680 → 2685, 0 fail; nomes da base preservados.'
+  5_desempenho: 'Não medido (testes de AST e funções puras).'
+  6_seguranca: 'OK. Nenhuma regra de autorização, cota ou tenancy muda; service role depois de autorizar provado de novo; sem PII; sem log novo.'
+  7_documentacao: 'OK. Story com File List real e Dev Agent Record conferidos (contagens de test( e nomes batem).'
+
+issues:
+  - id: OBS-RF97-01
+    severity: low
+    category: docs
+    owner: 'nenhum (observação)'
+    blocking: false
+    finding: >-
+      Comentário de AUTORIZACAO_INDISPONIVEL em obito-error-vazio.test.ts: "no óbito só aparece se o error vier
+      vazio". Pela sonda, a reserva também aparece com error em branco ou ausente. Verdadeiro lendo "vazio" como sem
+      texto utilizável (o mesmo sentido do título do REL-FIX-035 AC2); não aciona a regra de parada.
+    recommendation: 'Se o arquivo for tocado de novo (B-147), "se o error vier vazio, em branco ou ausente". Sem linha própria.'
+  - id: OBS-RF97-02
+    severity: low
+    category: behavior
+    owner: 'nenhum (pendência 3 da story)'
+    blocking: false
+    finding: >-
+      Medido: 500, 502 e 504 com um dos dois códigos também destravam (6 casos da sonda), e 503 com ok true e
+      code de cota destrava. É a ampliação teórica declarada na D1 e na pendência 3; nenhum emissor no código; o AC1
+      não fixa esses casos em nenhum sentido. Mesmo comportamento do cadastro e do inativar.
+    recommendation: 'Nenhuma; já registrada pelo @po.'
+
+not_executed:
+  - 'Navegador: modal liberado, campos preservados e texto na tela não vistos por ninguém (D5); não tentado teste de renderização (o harness só faz o primeiro render do servidor, L-B84-1).'
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5.'
+  - 'Mutantes M7b, M8b, M9, M10b, M10c, M11, M12, M16 a M19 e R2 não refeitos pelo @qa (registrados pelo @dev e pelo @po); mutantes medidos nos três arquivos da story, não na suíte inteira.'
+  - 'Vermelho antes (AC10) não refeito com os testes novos sobre o componente da base, além de Q12 (mesmas 3 falhas).'
+  - 'check:predeploy não rodado. CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+  - 'Camada fora do código (proxy da Vercel, rede) fabricando um desses corpos depois de gravar: não verificável aqui (risco residual da story).'
+
+next_steps:
+  - '@devops: rebasear sobre o main do momento se mudou, refazer o gate local e abrir o PR; CI verde com total = base do main no momento + 5 e "Piso de cobertura: OK.".'
+  - 'Orquestrador: no fechamento, linha B-116 com closure_proposals.linha_b_116 e linhas novas B-146 e B-147; B-148 não usada.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. Base: "Texto proposto para o plano" do @po
+    na story, com o resultado do gate e os números medidos pelo @qa; {PR}, {merge} e {CI} são marcadores. Cada linha:
+    6 colunas, 7 barras, uma linha física (conferido por script).
+  linha_b_116: |-
+    | B-116 | **Implementada em 2026-12-15** (story `REL-FIX-097` Done; mesclada pelo PR {PR}, {merge}; CI do PR e do `main` {CI}). Decisão do dono de 2026-12-15: no registro de óbito, o 503 `RATE_LIMIT_UNAVAILABLE` e o 503 `AUTHORIZATION_UNAVAILABLE` deixam o modal aberto e liberado, com o texto do servidor e os campos preservados (por leitura; não visto em navegador); os demais ambíguos e o `STATE_CONFLICT` continuam travando. Uma linha em `TutorPetActions.tsx:117`, a mesma forma do inativar. A rota recusa antes de gravar nos dois casos (cota e autorização, testes permanentes em `api-handlers-pets-obito.test.ts`, três tabelas da autorização). `REL-FIX-046 AC6`, `REL-FIX-035 AC4 (c)` e `REL-FIX-066 AC4 (k)` editados por decisão do dono, não apagados; TEST-RF63-02, TEST-RF66-02 e TEST-RF66-04 junto; TEST-RF63-01 na B-146; TEST-RF66-01, TEST-RF66-03 e o comentário de `client-mutation.ts` na B-147. GO 9/10 do `@po`; gate do `@qa` PASS (`docs/qa/gates/REL-FIX-097-modal-do-obito-nao-trava-na-recusa-antes-de-gravar.yml`), sem iteração: diff igual byte a byte ao texto exato; `npm test` 2685/2685 (base 2680), "Piso de cobertura: OK.", `lint`, `typecheck` e `check:migrations` verdes; em 50 respostas executadas pela condição real, só mudaram contra o `main` as com um dos dois códigos e status 5xx (inclui 500, 502 e 504, ampliação sem emissor no código); 14 mutantes da tabela e 17 do `@qa` mortos. Origem: `REL-FIX-063` (D3 do `@po`) | `@sm` `@po` `@dev` `@qa` | B-101 | 0,3 d (palpite) | Decisão do dono registrada; 503 de cota e de autorização no óbito sem trava, com o texto do servidor; os demais ambíguos do óbito e o `STATE_CONFLICT` continuam travando; guardrails do óbito editados por decisão, não apagados; `lint`, `typecheck` e `test` verdes |
+  linha_b_146: |-
+    | B-146 | Contrato 503 de cota das rotas de cadastro e de inativar em teste permanente (TEST-RF63-01, low, gate da `REL-FIX-063`), só teste: em `web/tests/unit/iter003-tutores-pets-routes.test.ts`, para `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]`, cota indisponível dá 503 com `code` `RATE_LIMIT_UNAVAILABLE`, `error` exato da rota, zero cliente service role e zero RPC de gravação (hoje `:225-237` só confere o 503 de `POST /api/pets` e o cliente service role, sem `code` nem `error`). Nenhuma rota muda. Baixa prioridade. Origem: `REL-FIX-097` (D2 do `@po`) | `@sm` `@po` `@dev` `@qa` | — | 0,1 d (palpite) | Os três contratos prendem status, `code`, `error` e a ausência de gravação; os mutantes Q8 e Q9 do gate da `REL-FIX-063` morrem; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_147: |-
+    | B-147 | Endurecer a prova por fonte do óbito e corrigir um comentário, depois da `REL-FIX-097` (B-116): (1) em `web/tests/unit/obito-error-vazio.test.ts`, proibir saída de fluxo (`return`, `throw`) entre `const copy` e o `toast` de erro em `handleRegistrarObito` (TEST-RF66-01, Q02 do gate da `REL-FIX-066`); (2) no mesmo arquivo, sombra local de `toast` e de `router` no conjunto do `AC4 (g)` (TEST-RF66-03, Q07); (3) só comentário em `web/src/lib/client-mutation.ts:110-118`: incluir a rota do óbito e dizer que no óbito a tela mostra o texto do servidor. Baixa prioridade. Origem: `REL-FIX-097` (D2 e pendência 4 do `@po`) | `@sm` `@po` `@dev` `@qa` | B-116 | 0,1 d (palpite) | Q02 e Q07 do gate da `REL-FIX-066` morrem; refatorações legítimas passam; o comentário confere com o código; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  linha_b_148: 'Não usada (nenhuma cobertura nova faltando sem frase falsa).'

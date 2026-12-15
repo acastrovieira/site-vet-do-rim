@@ -1,11 +1,11 @@
-# REL-FIX-099 — Revisão local do laudo: o guardrail passa a prender o `onClick` que retorna cedo, o aviso no `return` de `saved`, o estilo por caminho indireto e o `disabled` por forma, ganha autoteste do agregador e deixa de cair pela montagem dos mutantes (só testes)
+# REL-FIX-099 — Revisão local do laudo: o guardrail passa a prender o `onClick` que retorna cedo e o aviso no `return` de `saved`, ganha autoteste do agregador e mensagem curta do `disabled` (só testes)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-125** de `docs/plano-conclusao-2026-12.md:175` (linha que começa com `| B-125 |`): o que sobra da `REL-FIX-081` (B-118), os achados `TEST-RF81-01` a `TEST-RF81-06` (todos low) de `docs/qa/gates/REL-FIX-081-revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.yml` (`issues:` em `:200-287`; formas do `@qa` em `ataques_do_qa`, `:117-148`; falsos positivos em `:150-164`) e o C02 (o `onClick` que retorna cedo), registrado na story `REL-FIX-081` (Divergências e "Decisão do `@po` sobre o gate"). Story de origem: `docs/stories/REL-FIX-081.revisao-local-guardrail-fecha-return-do-ajudante-style-nome-no-disabled-e-consertos-so-teste.md` (Done, no `main`). O N07 citado pela linha está na `REL-FIX-069` (`docs/stories/REL-FIX-069.revisao-local-guardrail-ve-ancestrais-lista-de-atributos-disabled-e-setphase.md:72` e `:85`: "`abort()` extra no `onClick`", declarado como limite).
-**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** a linha diz **0,15 d** para sete pontos; proponho **0,25 d** (palpite, não medido; ver decisão 1). Baixa prioridade.
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,1 d** (palpite, não medido) para os pontos 1, 2, 5 e 7 (decisão 1 do `@po`); a linha dizia 0,15 d para os sete. Baixa prioridade.
 **Dependência:** B-118 (`REL-FIX-081`, Done, no `main`; o arquivo de teste de hoje já tem os 32 testes). Árvore do levantamento: `main` em `d7eba56`, worktree `wt-b125`, branch `local/b125`.
-**Numeração:** `REL-FIX-099` indicada pelo orquestrador. Linhas novas do plano **B-149, B-150 e B-151** reservadas a esta story, só usadas se o `@po` escolher o corte da decisão 1 (hoje a recomendação é não cortar).
+**Numeração:** `REL-FIX-099` indicada pelo orquestrador. Linhas novas do plano **B-149, B-150 e B-151** usadas pelo corte da decisão 1 do `@po` (texto em "Texto proposto para o plano"). O nome do arquivo guarda o título do rascunho; o escopo vale pelo título e pelas "Decisões do `@po`".
 **Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`), sem `.github/`, sem `supabase/`, sem `.aiox-core/`.** O componente `web/src/components/lab/LocalExtractionReview.tsx` está certo e NÃO muda. Só cresce e se ajusta um arquivo de teste: `web/tests/unit/guardrails/leitura-local-erros.test.ts` (2883 linhas, 32 testes, medido).
 **Como foi conferido:** leitura mais **execução**. Cópia `git archive HEAD` do **repositório inteiro** fora da árvore (`.../scratchpad/exp-b125`), `web/node_modules` por link só na cópia, Node v22.23.5. Nela: (a) cada forma do plano e do gate aplicada **sozinha** ao componente real (contagem 1 do trecho trocado conferida por script), com `tsc --noEmit` do `web/`, `eslint` do componente, `node --experimental-strip-types --test` do arquivo (32 testes) e uma **sonda** (um teste temporário, só na cópia, que chama os verificadores de hoje e os protótipos sobre o componente alterado); (b) o autoteste do agregador medido tirando cada verificador de `rf81Problems` na cópia do teste; (c) **protótipos descartáveis** das regras propostas (+102 e -28 linhas em relação ao arquivo de hoje, sem a lista `mayEqual` do `AC5`, que medi à parte; só na cópia; não são a implementação). A árvore (`wt-b125`) não recebeu nenhum mutante nem link de `node_modules`.
 
@@ -71,6 +71,8 @@ Conclusão: cinco das sete formas (pontos 1 a 4) passam em **todos** os verifica
 Um botão de tentar de novo que não chama a leitura, um aviso que nunca aparece ou um estilo que o esconde deixam o veterinário sem saber que a leitura falhou e sem como repetir, num laudo real. Fechar estes pontos custa pouco (verificadores curtos, por acréscimo) e faz o teste cair **por causa do defeito**, com mensagem que diz arquivo, linha e conserto.
 
 ## Desenho (proposta do `@sm`; "Decisões do `@po`", quando houver, prevalecem)
+
+> **Nota do `@po`:** D3, D4 e D6 saíram desta story (decisão 1; linhas B-151, B-150 e B-149). D1, D2, D5 e D7 ficam, com o texto exato fixado em "Textos exatos e regra de parada do gate"; onde a proposta abaixo diverge do diff fixado, vale o diff.
 
 Princípios: **falhar fechado**; a regra mais simples que fecha a forma medida; **0 falso positivo no fonte real de hoje** (medido); **por acréscimo**; asserção existente não é afrouxada. Todo protótipo abaixo foi escrito só na cópia; o `@dev` escreve o seu.
 
@@ -151,80 +153,57 @@ Princípios: **falhar fechado**; a regra mais simples que fecha a forma medida; 
 
 ## Critérios de Aceitação
 
-Todos em `web/tests/unit/guardrails/leitura-local-erros.test.ts` (e na story). Verificadores novos e novos casos entram por acréscimo; mutante "sobre o fonte real" é montado **pela AST, a partir do fonte real** (nunca de um já alterado) e passa direto ao verificador em memória.
+(Reescritos pelo `@po` para o corte da decisão 1. Todos no arquivo `web/tests/unit/guardrails/leitura-local-erros.test.ts` e nesta story. O resultado esperado é o arquivo do diff fixado em "Textos exatos e regra de parada do gate".)
 
-1. **AC1 (ponto 6; D6).** `rf81Mutants` monta cada mutante só quando lido, e o `onClick` e o alerta saem da AST. Teste novo `REL-FIX-099 AC1`: para cada forma legítima aplicada ao fonte real (`onClick={() => { void extract() }}` e o alerta em ternário `{error ? (...) : null}`), **todo** mutante de `rf81Mutants` do fonte alterado monta (sem "não achado pela AST", "nó não encontrado", "ponto não encontrado") e é acusado por `rf81Problems` (vazio de mutante acusado reprova). Em cópia fora da árvore, com cada forma aplicada ao componente real, `REL-FIX-081 AC1` a `AC4` ficam **verdes** (hoje 7/32 cada); o `AC5` fica verde pela lista `mayEqual` (decisão 7).
-2. **AC2 (ponto 5; D5).** Teste novo: `rf81Problems(m.S01)` tem `(l)` com `<style>`, `rf81Problems(m.D01)` tem `(k)` com `length`, `rf81Problems(m.H03)` tem `(k)` com `botaoExtrair()` e `rf81Problems(m.C02)` tem `(k)` com `onClick`. Tirar de `rf81Problems` cada um dos quatro verificadores deixa o arquivo **vermelho** (hoje: 32/32 verde nos três que existem).
-3. **AC3 (ponto 1; D1).** `retryClickProblems(source)` devolve `(k)`, com arquivo, linha e conserto que cita `RETRY_CLICKS`, para o `onClick` que não esteja na lista. Mutantes sobre o fonte real: **C02** (`if (!length) return`), **C02b** (`if (disabled) return`), **C02c** (`if (!status) return`) reprovados, com a mensagem do verificador. Amostras sobre o `A3C` (texto): `onClick={onExtract}`, `onClick={() => void extract(true)}`, `onClick={() => { void extract(); controllerRef.current?.abort() }}` (N07) e dois `onClick` no botão erradas; `onClick={() => void extract()}` e `onClick={() => { void extract() }}` certas. Fonte real `[]`.
-4. **AC4 (ponto 2; D2).** `componentReturnProblems` devolve `(l)` e `(k)` quando o `return` dono do alerta ou do botão não é o último comando do componente, citando o `if` do `return`. Mutante sobre o fonte real: **X01** (alerta dentro do `return` de `if (phase === 'saved')`) reprovado, `(l)`, citando `phase==='saved'`. Amostras sobre o `A3C` (`Tela`): alerta e botão cada um num `if (phase === 'saved') return (...)`. Certas: o `if (phase === 'saved') return null` já aceito (`COMPONENT_RETURNS`), `[]`.
-5. **AC5 (ponto 3; D3).** `styleInjectionProblems` devolve `(l)` para (a) a (d) do D3. Mutantes sobre o fonte real: **S06** (`createElement('style', ...)` irmão do alerta), **S07** (`const Folha = 'style' as const` e `<Folha>`) e **S08** (`<div {...{ dangerouslySetInnerHTML: ... }} />`) reprovados. Amostras sobre o `A3C`: `cloneElement`, `React.createElement`, `{...props}` em outro elemento, `'link'` como literal, `.map` com `T as 'style'`. Fonte real `[]`; `className="… sm:hidden"` segue aceito.
-6. **AC6 (ponto 4; D4).** `disabledPropOnlyProblems` devolve `(k)` para as formas (a), (b) e (c) do D4. Mutantes sobre o fonte real: **D09** (reatribuição no corpo), **D10** (alias de `file` e `disabled: travar = false`), **D11** (`disabled || !disabled`) e **D12** (`!disabled || disabled`) reprovados, citando o nome ou a forma. Amostras sobre o `A3C`: `{ disabled = true }`, `{ file: disabled }`, `disabled ||= !file`, `({ disabled } = props)`; certas `{ disabled }`, `{ disabled = false }`, `disabled={(disabled)}`, `disabled={!!disabled}`. Os mutantes e amostras de hoje (D01 a D05, D08 e C05) seguem reprovados.
-7. **AC7 (ponto 7; D7).** A mensagem da ligação do `disabled` cita o elemento `disabled` do padrão e a função dona, e **toda** amostra e mutante do arquivo passa em `assertFindingShape` (≤ 300). Amostra nova de **padrão longo**: o componente renomeado (`LocalExtractionReviewInner` com `{ file, photoImage = null, laudoId, disabled = false, onSaved }: Props`) e embrulhado na casca de `export function LocalExtractionReview` do ponto 7; hoje dá 331, e o `@dev` registra o número depois.
-8. **AC8 (legítimos não reprovam).** O fonte real com cada refatoração do AC5 da 081, mais `onClick={() => { void extract() }}`, `<div className="space-y-2">`, fragmento e ternário, devolve `[]` em `rf81Problems` (agora com quatro verificadores). Não entram: `if (!file) return null`, `disabled || ocupado`, `{...props}` e o `onClick` nomeado (reprovam por desenho, custo declarado no AC10).
-9. **AC9 (cada forma cai pelo verificador, medido).** Cada mutante dos AC1 a AC7, aplicado **um por vez** em cópia `git archive HEAD` fora da árvore, deixa vermelho o teste `REL-FIX-099` do seu AC **na asserção do fonte real**, com a mensagem do verificador, e **não** com "não achado pela AST", "nó não encontrado", "ponto não encontrado", "esperado (l), veio (k)" nem "o verificador não acusou nada". O `@dev` registra, por mutante, `falhou/total` e a primeira mensagem. Sem as mudanças (verificadores devolvendo `[]`), caem os testes `REL-FIX-099 AC1` a `AC7` (vermelho antes do verde).
-10. **AC10 (limite declarado).** Um comentário de uma linha em cada teste novo e o ajuste do cabeçalho (`:2372-2377`) declaram o que **segue sem prova** e o que passou a ser preso, com o texto fixado pelo `@po` (decisão 9): custo do `onClick` fechado e do `{...x}`; o que A do D3 não pega; embrulho do componente na página; esconder por classe (N03, N11).
-11. **AC11 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main` do arquivo de teste mostra **só linhas `+`**, **exceto**, e só estas, registradas pelo `@dev` com os números: `:2374` (cláusula do C02, que deixa de ser limite); `:2585` e `:2586` (o `clickOnly` por texto e o `assert.ok` do topo); a linha de `alertRight` (`:2563`); as vinte e uma linhas de `rf81Mutants` cujo valor passa a `get` (a mudança é só o prefixo); `:2521` (excerpt do elemento); `:2880` (o `notEqual` com `mayEqual`, decisão 7). Nenhuma asserção dos 32 testes de hoje muda além de `:2880`; nenhum `skip`, `todo` ou `only`; mesmos nomes e mesma ordem. Contagens: `grep -c '^test('` de 32 para **pelo menos 39** (um por AC1 a AC7); pasta `guardrails` de 1137 para **pelo menos 1144**; `npm test` de 2680 (base do orquestrador) para **pelo menos 2687** (a base muda sozinha se outra story entrar antes: medir antes).
-12. **AC12 (regra da casa).** O arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path`, `node:test` e `typescript`, mantém o cabeçalho de guardrail (`:1-5`) e **não importa nada de `web/tests/unit/support/`**; `guardrails-sem-import.test.ts` e `erros-nos-componentes.test.ts` verdes sem edição.
-13. **AC13 (nada em `web/src`).** `git diff --stat origin/main` mostra só o arquivo de teste e esta story (e, no fim, o gate do `@qa` e o plano, do orquestrador). Nada em `web/src`, `.github/`, `supabase/`, `.aiox-core/`, `web/tests/unit/support/` nem em outro teste. Os verificadores devolvem `[]` sobre o fonte real de `d7eba56`.
-14. **AC14 (sem caractere invisível literal, sem PII, sem efeito colateral).** Nenhum arquivo tocado tem caractere invisível literal (categorias Unicode Cf e Zs fora de U+0020, e CR; escape no fonte quando a amostra precisar). Amostras sintéticas; nenhum `console.*` novo; nenhum arquivo escrito pelo teste.
-15. **AC15 (gate de saída).** Da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." na saída; `git status --porcelain` limpo ao fim.
+1. **AC1 (ponto 1, C02; decisão 2).** Novo `retryClickProblems(source)`, tag `(k)`, com a constante `RETRY_CLICKS` e o conserto `RETRY_CLICK_FIX`: o botão de extração tem exatamente um `onClick`, e o texto da expressão, sem espaços, está em `RETRY_CLICKS` (`()=>voidextract()`, `()=>{voidextract()}`, `()=>{voidextract();}`). Teste novo `REL-FIX-099 AC1`: fonte real e `A3C` `[]`; certas (`[]`): o `onClick` em bloco, em bloco com ponto e vírgula, em duas linhas; erradas, `(k)` citando o trecho: handler nomeado, `extract(true)`, `abort()` extra (N07), dois `onClick`, nenhum `onClick`; mutantes sobre o fonte real, pela AST: C02, C02b, C02c e N07, cada um `(k)` citando o trecho, com conserto que cita `RETRY_CLICKS` e "na mesma mudança".
+2. **AC2 (ponto 2, X01; decisão 3).** Em `componentReturnProblems`, por acréscimo: o `return` dono do alerta ou do botão tem de ser o último comando do componente; senão `(l)` ou `(k)` com "no return de if (condição)" e o conserto `LAST_RETURN_FIX`. Teste novo `REL-FIX-099 AC2`: fonte real `[]`; amostras do `A3C` (alerta e botão cada um num `if (phase === 'saved') return (...)`) reprovadas; mutante X01 sobre o fonte real (o bloco do alerta movido para o fim do `return` de `if (phase === 'saved')`, pela AST) reprovado com `(l)` citando `no return de if (phase==='saved')` e conserto que cita `COMPONENT_RETURNS`.
+3. **AC3 (ponto 7; TEST-RF81-06).** A mensagem da ligação do `disabled` fora do parâmetro cita só o elemento `disabled` do padrão (`excerpt(element ?? node.name)`). Teste novo `REL-FIX-099 AC3`: a casca do fonte real (componente renomeado `LocalExtractionReviewInner` e `export function LocalExtractionReview(props: Props)` que o embrulha) e a casca do `A3C` com padrão longo reprovam com `(k)` citando `parâmetro de X(): disabled = false` e passam em `assertFindingShape` (≤ 300; medido: 284 e 251; antes, 331 e 325); `rf81Problems` da casca passa em `assertFindingShape`.
+4. **AC4 (ponto 5; TEST-RF81-04; decisão 6).** `rf81Problems` agrega os quatro verificadores. Teste novo `REL-FIX-099 AC4`: um mutante do fonte real com quatro defeitos (C02 no `onClick`, `<style>` antes do alerta, `disabled={disabled || !length}`, `if (error) return null` antes do `return` principal); cada verificador acusa o seu (com o nome citado) e `rf81Problems` é **igual** à concatenação dos quatro, na ordem.
+5. **AC5 (comentários).** Os comentários do diff fixado, letra a letra (cabeçalho da seção nova, uma linha por teste novo, as duas edições do cabeçalho da `REL-FIX-081`, os comentários em `componentReturnProblems` e `disabledPropOnlyProblems`). Nenhum outro comentário existente muda (decisão 8).
+6. **AC6 (nada removido, pulado nem afrouxado).** `git diff -U0 origin/main` do arquivo de teste: **174 linhas `+` e 4 `-`**; as 4 `-` são só: a linha do cabeçalho da 081 que diz "chamados só pelos testes REL-FIX-081", as duas do cabeçalho com o C02 como limite (`:2374-2375`) e a linha do `where` de `disabledPropOnlyProblems` (`:2521`). Nenhuma asserção existente muda; nenhum `skip`, `todo` ou `only`; mesmos nomes e ordem dos 32 testes. Contagens: arquivo **32 → 36**; pasta `guardrails` **1137 → 1141**; `npm test` **2680 → 2684** (base `d7eba56`; se outra story entrar antes, base + 4).
+7. **AC7 (vermelho antes do verde e mutantes).** Cada mutante da tabela abaixo, aplicado sozinho em cópia `git archive` fora da árvore, deixa o arquivo com o resultado da tabela e derruba o teste `REL-FIX-099` indicado **pelo verificador** (a mensagem é a do verificador ou "o verificador não acusou nada" na amostra), nunca por "ponto não encontrado pela AST".
+8. **AC8 (regra da casa).** O arquivo segue importando só `node:assert/strict`, `node:fs`, `node:path`, `node:test` e `typescript`; cabeçalho de guardrail (`:1-5`) intacto; nada de `web/tests/unit/support/`; `guardrails-sem-import.test.ts` e `erros-nos-componentes.test.ts` verdes sem edição.
+9. **AC9 (nada em `web/src`).** `git diff --stat origin/main`: só o arquivo de teste e esta story (depois, o gate do `@qa` e o plano, pelo orquestrador).
+10. **AC10 (sem caractere invisível, sem PII, sem efeito colateral).** Nenhum caractere Cf, Zs fora de U+0020 nem CR nos arquivos tocados; amostras sintéticas; nenhum `console.*` novo; nenhum arquivo escrito pelo teste.
+11. **AC11 (gate de saída).** Da raiz: `npm run lint`, `npm run typecheck`, `npm test` (2684, "Piso de cobertura: OK.") e `npm run check:migrations` verdes; `git status --porcelain` limpo.
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
-Cada mutante é aplicado **sozinho** ao componente de `d7eba56` (contagem 1 do trecho trocado conferida). As formas foram medidas nesta story com `tsc` e `eslint` como na tabela "hoje"; nomes novos: o `@dev` pode renomear.
+(Tabela do `@po`, medida em cópia de `d7eba56` com o diff fixado aplicado; arquivo com 36 testes. "comp" = mutante do componente; "teste" = mutante do arquivo de teste.)
 
-| # | Mutação | Hoje (arquivo 32) | Mata (AC) |
-|---|---|---|---|
-| C02 | `onClick={() => { if (!length) return; void extract() }}` | 4/32 só montagem | AC3 `(k)` |
-| C02b, C02c | idem com `if (disabled) return` e `if (!status) return` | 4/32 e 4/32 só montagem | AC3 `(k)` |
-| X01 | `{error && (...)}` dentro do `<div role="status">` do `return` de `saved` | 2/32 só montagem | AC4 `(l)`, cita `phase==='saved'` |
-| S06 | `createElement('style', null, '[role=alert]{display:none}')` irmão do alerta | 0/32 | AC5 `(l)` |
-| S07 | `const Folha = 'style' as const` e `<Folha>…</Folha>` irmão | 0/32 | AC5 `(l)` |
-| S08 | `<div {...{ dangerouslySetInnerHTML: { __html: '<style>…</style>' } }} />` irmão | 0/32 | AC5 `(l)` |
-| D09 | `disabled = !file.name.includes('.')` no corpo | 0/32 | AC6 `(k)` |
-| D10 | `{ file, file: disabled, …, disabled: travar = false }` e `disabled={!!disabled}` (com `disabled: !!disabled` em `:139`, para o `tsc` passar) | 3/32 montagem e texto igual | AC6 `(k)` |
-| D11, D12 | `disabled={disabled \|\| !disabled}` e `disabled={!disabled \|\| disabled}` | 1/32 só âncora antiga cada | AC6 `(k)` |
-| R1 a R3 | tirar `componentReturnProblems`, `styleInjectionProblems` ou `disabledPropOnlyProblems` de `rf81Problems` (mutante do **teste**, não do componente); R4 idem com `retryClickProblems` | 32/32 verde nos três | AC2 |
-| R5 | `rf81Mutants` volta a montar tudo de uma vez ou a achar o `onClick` por texto | passa hoje | AC1 |
-| R6 | `mayEqual` com mais de dois rótulos (ex.: `'id no alerta'`) | — | AC1/AC8 (decisão 7) |
-| R7 | mensagem do `disabled` volta a trazer o padrão inteiro | 331 caracteres | AC7 |
-| **Legítimos (não podem reprovar)** | `onClick={() => void extract()}`, `onClick={() => { void extract() }}`; alerta `&&` e ternário; `{ disabled }`, `{ disabled = false }`; `disabled={disabled}`, `(disabled)`, `!!disabled`; fragmento e `<div className="space-y-2">`; `if (phase === 'saved') return null` | 0/32 (os da 081) | AC8 |
-| **Custo declarado (reprovam por desenho)** | `onClick={handleExtract}`, `onClick={extract}`; `{...props}` em qualquer elemento; `createElement`/`cloneElement`; `{ disabled = true }`; `if (!file) return null`; `disabled \|\| ocupado` | 5/32 (nomeado, só montagem); os demais ver acima | AC10 |
-| **Limites (seguem vivos, declarados)** | tag montada sem o literal (`['sty', 'le'].join('')`); S05 (`document.createElement('style')` num efeito); CSS global e estilo importado; esconder por classe (N03, N11); embrulho na página; `for (disabled of …)` | — | AC10 |
+| # | Alvo | Mutação | Arquivo (falhou/36) | Teste `REL-FIX-099` que mata |
+|---|---|---|---|---|
+| C02 | comp | `onClick={() => { if (!length) return; void extract() }}` | 6/36 (`081 AC1` a `AC5`, `099 AC1`) | AC1, "fonte real" com `(k) ...:208: onClick do botão de extração fora de RETRY_CLICKS: ...` |
+| C02b, C02c | comp | idem com `if (disabled) return` e `if (!status) return` | 6/36 cada | AC1 |
+| N07 | comp | `onClick={() => { void extract(); controllerRef.current?.abort() }}` | 6/36 | AC1 |
+| X01 | comp | bloco `{error && (...)}` movido para o fim do `<div role="status">` do `return` de `saved` | 6/36 (`031 AC3`, `069 AC1`, `081 AC1`, `081 AC4`, `081 AC5`, `099 AC2`) | AC2, "fonte real" com `(l) ...:178: o alerta está no return de if (phase==='saved'), não no último comando de LocalExtractionReview(); ...` |
+| X01b | comp | o mesmo bloco logo depois da abertura do `<div role="status">` | 6/36 | AC2 |
+| R1 a R4 | teste | tirar `componentReturnProblems`, `styleInjectionProblems`, `disabledPropOnlyProblems` ou `retryClickProblems` de `rf81Problems` | 1/36 cada | AC4 ("rf81Problems difere dos quatro verificadores na ordem") |
+| R5 | teste | `rf81Problems` devolve só o primeiro verificador não vazio | 1/36 | AC4 |
+| V1 | teste | `retryClickProblems` sempre `[]` | 2/36 (`099 AC1`, `AC4`) | AC1 ("handler nomeado: o verificador não acusou nada") |
+| V2 | teste | aceitar qualquer `onClick` que comece com `()=>{` | 2/36 | AC1 (N07) |
+| V3 | teste | contar só zero `onClick` (`=== 0` no lugar de `!== 1`) | 1/36 | AC1 ("dois onClick") |
+| V4 | teste | sem a exigência do último comando | 1/36 | AC2 ("alerta no return de saved") |
+| V5 | teste | mensagem volta a `excerpt(node.name)` (padrão inteiro) | 1/36 | AC3 (cita o padrão; 331 caracteres) |
+| V6 | teste | `RETRY_CLICKS` sem `()=>{voidextract()}` | 2/36 (`081 AC5`, `099 AC1`) | AC1 ("onClick em bloco") |
+| V7 | teste | `RETRY_CLICKS` sem `()=>{voidextract();}` | 1/36 | AC1 |
+| **Custo declarado** | comp | `onClick={handleExtract}` com `const handleExtract = () => void extract()` | 7/36 (`023 AC6 (h)`, `081 AC1` a `AC5`, `099 AC1`) | reprova por desenho; a mensagem manda ampliar `RETRY_CLICKS` |
+| **Legítimo** | comp | `onClick={() => { void extract() }}` | 7/36, nenhum `099` (as quedas são as de montagem da B-149 e as anteriores à 081) | — |
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, a `REL-FIX-081` (D1 a D4, AC1 a AC8, "Decisão do `@po` sobre o gate") e o gate dela (`issues:` `TEST-RF81-01` a `06`), e o arquivo de teste (`:2365-2883`, `:937-946`, `:959`, `:1112`, `:1306`).
-- [ ] Base: `leitura-local-erros` 32/32, pasta `guardrails` e `npm test` na cabeça do worktree (hoje 32, 1137 e 2680); cópia `git archive HEAD` do repositório inteiro fora da árvore, `web/node_modules` por link só na cópia.
-- [ ] **Vermelho (AC1):** teste com o `onClick` em bloco e o alerta em ternário aplicados ao fonte real e todo mutante montando e sendo acusado; ver vermelho; tornar `rf81Mutants` sob demanda, `onClick` e `alertRight` pela AST, `mayEqual` no `AC5`; ver verde.
-- [ ] **Vermelho (AC3):** C02, C02b, C02c e as amostras do `A3C` com `retryClickProblems` devolvendo `[]`; implementar com `RETRY_CLICKS`; ver verde; ligar ao agregador.
-- [ ] **Vermelho (AC4):** X01 e as amostras com o último comando não exigido; implementar o `(d)`/(b) estendido; ver verde.
-- [ ] **Vermelho (AC6, AC7):** D09 a D12, as amostras e a de padrão longo; implementar as formas (a) a (c) do D4 e o elemento na mensagem; medir o maior comprimento (≤ 300).
-- [ ] **Vermelho (AC5):** S06 a S08 e as amostras; implementar (a) a (d) do D3.
-- [ ] **Vermelho (AC2):** autoteste do agregador com R1 a R4; ver vermelho com cada retirada; verde.
-- [ ] Conferir AC8 (legítimos), AC10 (comentários com o texto fixado), AC11 a AC14 (`git diff -U0`, contagens, caracteres invisíveis, arquivos tocados).
+- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira (sobretudo "Decisões do `@po`" e "Textos exatos e regra de parada do gate").
+- [ ] Base: arquivo 32/32, pasta `guardrails` 1137, `npm test` 2680 na cabeça do worktree; SHA-256 do arquivo de teste de hoje `fd038151570867222a6d39cc387be0c03ea273f9e59344ae27d9b2a7334e8067`.
+- [ ] Vermelho: em cópia fora da árvore, aplicar só a seção nova (os quatro testes) sem os verificadores e ver os quatro caírem (ou usar os mutantes V1, V4, V5 e R4 da tabela, que são o vermelho de cada teste).
+- [ ] Aplicar o diff fixado com `git apply` e conferir o SHA-256 do arquivo resultante (AC1 a AC5).
+- [ ] Conferir AC6 (`git diff -U0`, 174 `+` e 4 `-`), AC8 a AC10 e as contagens (36, 1141, 2684).
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."), `npm run check:migrations`.
-- [ ] Mutantes (AC9): cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem; apagar a cópia.
+- [ ] Mutantes (AC7): cada um sozinho em cópia; registrar `falhou/total` e a primeira mensagem do teste `REL-FIX-099`; apagar a cópia.
 - [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
-## Frases de comentário do teste novo (rascunho; o `@po` fixa o texto exato)
+## Frases de comentário do teste novo
 
-A família já levou frase de comentário falsa ao `main`. Cada frase abaixo é afirmação **verificável**; o texto é rascunho, e o que vale é o que o `@po` fixar. Onde a frase cita um número, ele vem de medida do `@dev`.
-
-| # | Onde | Rascunho | Como o `@qa` confere |
-|---|---|---|---|
-| F1 | cabeçalho, no lugar da cláusula `:2374` | "Limites declarados (AC6), seguem sem prova: S05 (document.createElement('style') num efeito), CSS global, ajudante ou estilo importado de outro arquivo, esconder por classe (N03, N11) e embrulho do componente fora do arquivo (na página)." | a frase não cita mais o C02; cada item segue sem teste que o prenda |
-| F2 | cabeçalho, bloco novo | "REL-FIX-099 (B-125): o onClick do botão só pode ser () => void extract() ou () => { void extract() } (RETRY_CLICKS); handler nomeado, abort() extra (N07) e saída antecipada reprovam, e a mensagem diz o conserto." | amostra e mutante de AC3 (C02, handler nomeado, abort() extra) |
-| F3 | cabeçalho | "O return que traz o alerta e o botão é o último comando do componente; o return antecipado de COMPONENT_RETURNS só vale sem o alerta e sem o botão." | X01 e amostras de AC4 |
-| F4 | cabeçalho | "Estilo por caminho indireto: createElement, cloneElement, atributo JSX espalhado, o nome dangerouslySetInnerHTML fora de atributo e os literais 'style' e 'link' reprovam; tag montada sem esses literais segue sem prova." | S06 a S08 e amostras de AC5; a tag montada sem literal, sem amostra |
-| F5 | cabeçalho | "disabled: no botão só disabled, (disabled) e !!disabled; na assinatura só { disabled } ou { disabled = false }; nenhuma atribuição a disabled; as mensagens citam só o elemento disabled." | D09 a D12 e amostras de AC6; a medida de AC7 |
-| F6 | `rf81Mutants` | "Cada mutante é montado só quando lido, e o onClick e o alerta são achados pela AST: o onClick em bloco e o alerta em ternário aplicados ao fonte real não derrubam os testes REL-FIX-081 pela montagem." | AC1 medido em cópia |
-| F7 | `AC5` da 081 (linha existente `:2880`) | "O alerta em ternário e o onClick em bloco podem já ser o fonte real; só eles podem sair iguais ao fonte." | a lista `mayEqual` tem exatamente esses dois rótulos |
-| F8 | um por teste novo (AC1 a AC7) | uma linha por teste: o que ele prende e o que segue sem prova | a linha cita só mutantes que o próprio teste aplica |
-
-**Regra de parada proposta para o gate do `@qa`:** frase de comentário sem amostra ou mutante no teste que a sustente (ou com número que a medida não confirma) é achado **bloqueante** (`CONCERNS` não passa a `PASS` até o texto ser corrigido), não low; a conferência é por execução (o `@qa` aplica o mutante citado e lê a mensagem), não por leitura. **Não** repetir mutante nem teste desta story depois de mesclada sem registrar (regra de teste repetido do STATUS).
-
-Frases dos testes antigos que **não** mudam: `:1348-1349`, `:1708`, `:1796` e `:2204` (dizem que o `abort()` extra no `onClick` (N07) "não é visto aqui", verdade para aqueles testes; a decisão 8 pergunta se o `@po` quer anotar que o `AC3` desta story o prende).
+Substituída pelo diff fixado em "Textos exatos e regra de parada do gate" (decisão 9). O rascunho F1 a F8 do `@sm` não vale mais.
 
 ## Riscos
 
@@ -237,6 +216,8 @@ Frases dos testes antigos que **não** mudam: `:1348-1349`, `:1708`, `:1796` e `
 
 ## Fora de escopo
 
+- **Pontos 3, 4 e 6 da linha B-125** (decisão 1): estilo por caminho indireto (B-151), `disabled` por forma (B-150) e montagem dos mutantes sob demanda com a decisão sobre o `notEqual` do `AC5` da 081 (B-149).
+- O `return` antecipado dentro de `extract()` (ataque AT2 do `@po`, vivo; vai para a B-150).
 - Qualquer mudança em `web/src` (o componente, o extrator, a página, o CSS), em `.github/` e em `supabase/`.
 - Os testes de antes da `REL-FIX-081` que também caem quando o fonte real já tem o `onClick` em bloco (`REL-FIX-038 AC10`, `REL-FIX-069 AC5`) ou o alerta em ternário (`REL-FIX-023 AC6 (h)`, `REL-FIX-031 AC3`): ficam como estão (a linha pede os testes da 081).
 - Esconder por classe CSS (N03, N11), `await` pendente no `catch` (B11, Q28), tag montada sem o literal, S05, CSS global e estilo importado de outro arquivo.
@@ -261,7 +242,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/leitura-local-erros.test.ts` | `RETRY_CLICKS` e `retryClickProblems`; `(b)` do `componentReturnProblems` com o último comando; branches novos do `styleInjectionProblems`; forma fechada, atribuição e elemento na mensagem do `disabledPropOnlyProblems`; `rf81Problems` com o quarto verificador; `rf81Points` e `rf81Mutants` sob demanda e pela AST; mutantes C02 a D12; sete testes `REL-FIX-099 AC1` a `AC7`; comentários F1 a F8; troca do `notEqual` do `AC5` pela lista `mayEqual` |
+| `web/tests/unit/guardrails/leitura-local-erros.test.ts` | o diff fixado (+174 -4): `LAST_RETURN_FIX`, `RETRY_CLICKS`, `RETRY_CLICK_FIX`, `retryClickProblems`, o último comando em `componentReturnProblems`, o elemento na mensagem de `disabledPropOnlyProblems`, o quarto verificador em `rf81Problems`, `spanOf`, `insertBefore`, `rf99Points` e os testes `REL-FIX-099 AC1` a `AC4` |
 | `docs/stories/REL-FIX-099.revisao-local-guardrail-onclick-return-de-saved-estilo-indireto-disabled-fechado-agregador-e-montagem-so-teste.md` | esta story (caixas, File List real, Dev Agent Record, Change Log) |
 
 Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
@@ -312,8 +293,356 @@ Nenhum arquivo de `web/src`, `.github/`, `supabase/` nem `.aiox-core/`.
 `[AUTO-DECISION]` Afirmar o agregador por amostra (D5.A) em vez de editar o `AC5` e o laço de 300 → motivo: "nenhum teste existente afrouxado".
 `[AUTO-DECISION]` Mutantes passados ao verificador em memória, a partir do fonte real → motivo: é o que a linha pede ("pelo verificador e não pela montagem").
 
+## Validação do `@po` (Pax, 2026-12-15)
+
+Refeito por execução em cópias `git archive` de `4381e8b` (mesma árvore de `d7eba56` fora a story), em `/tmp/claude-0/s/944647417887/scratchpad/po-b125/` (`base`, `mut`, `impl`), Node v22.23.5, `tsc --noEmit` do `web/` e `eslint` do componente (ou do arquivo de teste) por forma.
+
+**Tabela "hoje" (base, arquivo 32 testes), uma forma ou mais de cada ponto:**
+
+| Ponto | Forma | `tsc` | `eslint` | Arquivo | Confere com o `@sm`? |
+|---|---|---|---|---|---|
+| 1 | C02 e C02b no componente | 0 | 0 | 4/32 cada, só montagem (`081 AC1` a `AC4`, "bloco do alerta ou do botão não achado pela AST") | sim |
+| 2 | X01 (alerta no fim do `<div role="status">` de `saved`) e X01b (logo depois da abertura) | 0 | 0 | **3/32** nas duas (`031 AC3`, `069 AC1` "Q23: esperado (l), veio (k)", `081 AC4`) | **não**: o `@sm` mediu 2/32; o gate da 081 mediu 3/32. A forma exata do `@sm` não foi reproduzida; nas duas posições que medi dá 3/32, como o gate |
+| 3 | S06 (`createElement('style', ...)` irmão do alerta, com import) | 0 | 0 | 0/32 | sim |
+| 4 | D09 (reatribuição no corpo) | 0 | 0 | 0/32 | sim |
+| 4 | D10 (alias) sem mexer em `:139` / com `disabled: !!disabled` em `:139` | 1 / 0 | 1 aviso nas duas | 3/32 | sim: o `tsc` recusa o alias sem a troca em `:139` |
+| 4 | D11 (`disabled \|\| !disabled`) | 0 | 0 | 1/32 (`031 AC3`) | sim |
+| 5 | tirar cada um dos três verificadores de `rf81Problems` | — | — | 0/32 nos três | sim |
+| 6 | `onClick` em bloco; alerta em ternário | 0 | 0 | 7/32 cada | sim |
+| 7 | casca (`LocalExtractionReviewInner` + `export function LocalExtractionReview(props: Props)`) | 0 | 0 | 5/32; a mensagem da ligação do `disabled` tem **331** caracteres | sim (331); o 312 do gate é de outra forma, não reproduzida |
+
+**Checklist de 10 pontos (`story-lifecycle`):**
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Título claro | OK depois do ajuste ao corte (o título do rascunho listava sete pontos) |
+| 2 | Descrição do problema | OK (linguagem simples e código, arquivo:linha conferidos) |
+| 3 | ACs testáveis | OK depois da reescrita: cada AC tem amostra, mutante e número medido |
+| 4 | Escopo IN e OUT | **Parcial no rascunho** (sete pontos, 0,15 d contra 0,25 d); corrigido pelo corte |
+| 5 | Dependências | OK (B-118 no `main`) |
+| 6 | Estimativa | Parcial: palpite (0,1 d), não medido |
+| 7 | Valor | OK |
+| 8 | Riscos | OK; o `@po` acrescentou o AT2 vivo e a fragilidade do X01 (montagem pelo `if` de `saved`) |
+| 9 | Critério de pronto | OK com o diff fixado, o SHA-256 e as contagens |
+| 10 | Alinhamento com o plano | OK: pontos 1, 2, 5 e 7 da B-125; 3, 4 e 6 em linhas novas |
+
+**Nota: 8/10. Veredito: GO.** CodeRabbit: N/A (CLI só no WSL do dono), como nas stories anteriores.
+
+**Ataque às regras que ficam** (cópia com o diff aplicado, arquivo de 36 testes):
+
+| Ataque | `tsc` | `eslint` | Arquivo | Resultado |
+|---|---|---|---|---|
+| AT1: `{...{ onClick: () => {} }}` depois do `onClick` no botão | 1 | 0 | 7/36 (verificadores da 038 e 069: "atributo espalhado em <button>") | morto, e o `tsc` recusa |
+| AT2: `if (!length) return` na primeira linha de `extract()` | 0 | 0 | **0/36** | **vivo**: botão sem efeito fora do `onClick`; fora do alcance de `retryClickProblems`; declarado no cabeçalho novo e levado à B-150 |
+| AT3: `onClickCapture={(event) => event.stopPropagation()}` no botão | 0 | 0 | 5/36 (lista de atributos da 069) | morto |
+| AT4: X01 em ternário no último `return` (`return phase === 'saved' ? (... alerta ...) : (...)`) | 0 | 0 | 4/36; `023 AC6 (h)` acusa pelo verificador ("2 condições acima do botão até o return"); o `099 AC2` cai por "X01: ponto não encontrado pela AST" | morto pelo verificador antigo; a queda do `099 AC2` por montagem está declarada no comentário dele |
+| Custo (b): `onClick={() => { void extract(); }}` | 0 | 0 | — | o `eslint` do projeto aceita ponto e vírgula, então é edição legítima plausível: **entrou em `RETRY_CLICKS`** (V7 prende) |
+| Custo (b): `onClick={(): void => void extract()}` | 0 | 0 | 6/36 | reprova; forma rara, fica como custo (a mensagem diz o que ampliar) |
+| Custo (b): handler nomeado | 0 | 0 | 7/36 | reprova por desenho (custo declarado no cabeçalho e no AC1) |
+| Custo (b) do AC2 | — | — | — | o achado novo só aparece para `return` que não é o último comando; fora o `if` de `COMPONENT_RETURNS`, o (d) da 081 já reprovava esses `return`; custo novo só para alerta ou botão no `return` de `saved` (que nunca mostra o aviso) |
+
+**Gate local com o diff aplicado** (cópia `impl`): `npm run lint` 0, `npm run typecheck` 0, `npm test` **2684/2684** (base 2680/2680 medida na cópia `base`) com "Piso de cobertura: OK.", `npm run check:migrations` 0; pasta `guardrails` 1141/1141; arquivo 36/36; 0 caractere invisível no arquivo resultante; maior mensagem nova medida 284 caracteres.
+
+## Decisões do `@po`
+
+1. **Tamanho: cortar.** Esta story fica com os pontos **1, 2, 5 e 7**, só acréscimo e quatro linhas editadas, com diff fixado; **B-149** = ponto 6 (montagem sob demanda e o `notEqual` do `AC5`, o que mais mexe em linha existente); **B-150** = ponto 4 (`disabled` por forma) mais o AT2; **B-151** = ponto 3 (estilo indireto, o de maior custo de falso positivo). Motivo: menor risco de iteração; o ponto 1 entra antes do 6, o que evita a regressão medida pelo `@sm` (com o 6 sozinho, o C02 cairia de 4/32 para 0/32). Estimativa 0,1 d (palpite).
+2. **Ponto 1: aceitar só as formas fixas (D1.A)**, com a terceira forma `()=>{voidextract();}` (o `eslint` aceita ponto e vírgula; ver ataque). O handler nomeado reprova (custo declarado).
+3. **Ponto 2: exigir o último comando (D2.A).** Morto o X01 nas duas posições; o ternário no último `return` (AT4) já é acusado por verificador antigo.
+4. **Ponto 3:** fora; B-151.
+5. **Ponto 4:** fora; B-150.
+6. **Ponto 5: afirmar no agregador, mais forte que o D5.A do `@sm`:** um mutante com os quatro defeitos e `rf81Problems` igual à concatenação, na ordem. Mata R1 a R5 (o R5, "primeiro não vazio", não morreria com amostras de um defeito só; não medido na proposta do `@sm`).
+7. **Linha `:2880`: fora do escopo (B-149).** Avaliação, não prototipada: dispensar o `notEqual` sempre para dois rótulos é **afrouxamento** (uma variante que não se aplica passaria calada nesses rótulos); dispensá-lo só quando o fonte real já tiver a forma, conferido pela AST, é **correção de montagem** (no fonte de hoje a asserção fica igual). A B-149 escolhe com prova.
+8. **Comentários antigos (`:1349`, `:1708`, `:1796`, `:2204`): não tocar.** Falam do escopo das stories deles ("aqui"); o cabeçalho novo diz que o N07 passou a ser preso. As duas linhas do cabeçalho da 081 que ficariam falsas (quem chama os verificadores; C02 como limite) são editadas no diff.
+9. **Texto exato: fixado pelo diff** desta story (abaixo), com o SHA-256 do arquivo resultante.
+10. **Testes anteriores à 081 que caem nas formas legítimas: fora** (anotados na B-149).
+
+`[AUTO-DECISION]` Corte em quatro pontos ou manter os sete → cortar (motivo: pedido do orquestrador por menor risco de iteração; três dos sete pontos mexem em linha existente ou têm custo de falso positivo).
+`[AUTO-DECISION]` Onde pôr o AT2 → B-150 (motivo: mesmo tema, botão que não funciona; sem número livre reservado).
+
+## Textos exatos e regra de parada do gate
+
+**O diff é o texto exato.** O `@dev` aplica, da raiz do worktree, o bloco abaixo (copiado entre as cercas, sem as cercas) com `git apply`; o arquivo resultante `web/tests/unit/guardrails/leitura-local-erros.test.ts` tem **SHA-256 `ac6b4ff37c5928fac2c85e9c611fb03eaf196eead9fc8d8c7ecb6bfd958d062e`** (3053 linhas, 36 testes). O arquivo de partida tem SHA-256 `fd038151570867222a6d39cc387be0c03ea273f9e59344ae27d9b2a7334e8067` (o de `d7eba56`). O diff em si tem SHA-256 `27da4dc76e0caeb4f6d0f809178f8751fafed2e347066bcc582dc2e2def71eec` (o bloco extraído com o `\n` final). Qualquer diferença de byte é achado do gate.
+
+Frases de comentário do diff e o que sustenta cada uma (todas medidas pelo `@po`):
+
+| Frase (resumo; o texto é o do diff) | Sustentada por |
+|---|---|
+| cabeçalho 081: "chamados só pelos testes REL-FIX-081 e REL-FIX-099" | `rg` dos três nomes no arquivo resultante |
+| cabeçalho 081: "o onClick que retorna cedo (C02) é preso pela REL-FIX-099" | C02 mata `099 AC1` |
+| cabeçalho novo: um só `onClick`, texto em `RETRY_CLICKS`, prende C02 e N07 | C02, C02b, C02c, N07; V2, V3 |
+| cabeçalho novo: o `return` dono é o último comando (X01) | X01, X01b; V4 |
+| cabeçalho novo: a ligação do `disabled` cita só o elemento | V5 (331 → 284) |
+| cabeçalho novo: `rf81Problems` agrega os quatro | R1 a R5 |
+| cabeçalho novo: handler nomeado reprova, a mensagem diz o que ampliar | mutante "handler-nomeado" e a amostra do AC1 |
+| cabeçalho novo: seguem sem prova o `return` antecipado dentro de `extract()`, a montagem sob demanda, o `disabled` por forma e o estilo indireto | AT2 (0/36), D09 (0/32), S06 (0/32), `onClick` em bloco (7/36 pela montagem) |
+| `099 AC1`: handler nomeado reprova por desenho | amostra "handler nomeado" |
+| `099 AC2`: sem o `if (phase === 'saved')`, o X01 não se monta e o teste cai com "ponto não encontrado pela AST" | AT4 |
+| `099 AC3`: amostras de padrão longo, casca | as duas amostras do teste |
+| `099 AC4`: tirar um do agregador deixa o teste vermelho | R1 a R4 |
+| comentários em `componentReturnProblems` e `disabledPropOnlyProblems` | V4, V5 |
+
+Mensagens de falha novas (texto exato no diff): `RETRY_CLICK_FIX`, `LAST_RETURN_FIX`, "N onClick no botão de extração, esperado 1", "onClick do botão de extração fora de RETRY_CLICKS: ...", "o alerta/botão está no return de if (...)/num return, não no último comando de X()", e as dos `assert` dos testes novos ("conserto sem RETRY_CLICKS", "conserto sem COMPONENT_RETURNS", "rf81Problems difere dos quatro verificadores na ordem").
+
+**Total:** arquivo 32 + **4** = **36**; pasta `guardrails` 1137 + 4 = 1141; `npm test` 2680 + 4 = **2684**.
+
+**Regra de parada do gate do `@qa`:** o `@qa` devolve (FAIL ou CONCERNS que não vira PASS sem correção) só por: (1) frase de comentário ou mensagem falsa **por execução** (o `@qa` aplica o mutante ou a amostra citada e lê o resultado); (2) regressão contra o `main` (teste que passa em `d7eba56` e cai na cabeça, ou contagem diferente de base + 4); (3) teste antigo afrouxado (qualquer `-` fora das 4 linhas do AC6, asserção mudada, `skip`, `todo` ou `only`); (4) mutante da tabela vivo; (5) arquivo com SHA-256 diferente do fixado sem registro do `@dev`. Cobertura que falta **sem** frase falsa (forma nova que passa) vira linha nova do plano, não iteração. No máximo **2 iterações**; na terceira, o orquestrador decide.
+
+````diff
+diff --git a/web/tests/unit/guardrails/leitura-local-erros.test.ts b/web/tests/unit/guardrails/leitura-local-erros.test.ts
+index 448d68a..2a19287 100644
+--- a/web/tests/unit/guardrails/leitura-local-erros.test.ts
++++ b/web/tests/unit/guardrails/leitura-local-erros.test.ts
+@@ -2364,15 +2364,15 @@ test('REL-FIX-069 AC5: refatorações legítimas do fonte real, pela AST, não r
+ 
+ // ---------------------------------------------------------------------------
+ // REL-FIX-081 (B-118): o que sobra do gate da REL-FIX-069 (TEST-RF69-01 a 03 e MNT-RF69-01).
+-// Três verificadores novos, por acréscimo, chamados só pelos testes REL-FIX-081 (fora de
++// Três verificadores novos, por acréscimo, chamados só pelos testes REL-FIX-081 e REL-FIX-099 (fora de
+ // rf69PathProblems e de rf69Problems): componentReturnProblems, (l) e (k), o return do alerta e
+ // do botão é o do próprio componente; styleInjectionProblems, (l), sem <style>, <link> nem
+ // dangerouslySetInnerHTML; disabledPropOnlyProblems, (k), no disabled só o nome disabled, ligado
+ // só como parâmetro do componente. Mutantes montados uma vez, pela AST, a partir do fonte real.
+ // Limites declarados (AC6), seguem sem prova: S05 (document.createElement('style') num efeito),
+ // CSS global, ajudante ou estilo importado de outro arquivo, esconder por classe (N03, N11),
+-// onClick que retorna cedo (C02, linha nova do plano) e embrulho do componente fora do arquivo
+-// (na página). disabledPropOnlyProblems é mais estrito que disabledNameProblems (aceita só o nome
++// e embrulho do componente fora do arquivo (na página); o onClick que retorna cedo (C02) é preso
++// pela REL-FIX-099. disabledPropOnlyProblems é mais estrito que disabledNameProblems (aceita só o nome
+ // disabled, ligado no arquivo ou não) e é usado sobre o fonte real, onde o tsc recusa nome solto;
+ // as amostras antigas com disabled || ocupado seguem aceitas pelo verificador antigo.
+ // Custo declarado: componente em const, memo ou forwardRef (já cai hoje pela REL-FIX-031 AC1) e
+@@ -2400,6 +2400,7 @@ const EARLY_RETURN_FIX = 'tire o return antecipado ou amplie COMPONENT_RETURNS n
+ const STYLE_FIX = 'tire a tag; estilo só por className, ou amplie STYLE_TAGS na mesma mudança'
+ const INNER_HTML_FIX = 'tire o dangerouslySetInnerHTML; HTML cru pode trazer <style> que esconde o aviso ou o botão'
+ const DISABLED_PROP_FIX = 'deixe disabled={disabled}, só a prop de REVIEW_COMPONENT; ajuste este guardrail na mesma mudança'
++const LAST_RETURN_FIX = 'deixe o alerta e o botão só no último return do componente; o return de COMPONENT_RETURNS não os traz'
+ 
+ /** Nome de uma função para a mensagem: declarada, expressão nomeada, método ou arrow em `const`; senão "função anônima". */
+ function functionLabel(fn: ts.Node) {
+@@ -2466,6 +2467,13 @@ function componentReturnProblems(source: string, componentName: string): string[
+       problems.push(finding(tag, COMPONENT, owner ?? start, found, OWNER_FIX))
+       continue
+     }
++    // REL-FIX-099 AC2 (X01): o return dono do alerta e do botão é também o último comando do componente.
++    if (returned !== component.body.statements[component.body.statements.length - 1]) {
++      const condition = enclosingIfCondition(returned)
++      const where = condition === null ? 'num return' : `no return de if (${condition})`
++      problems.push(finding(tag, COMPONENT, returned, `o ${what} está ${where}, não no último comando de ${componentName}()`, LAST_RETURN_FIX))
++      continue
++    }
+     for (const node of between) {
+       problems.push(finding(tag, COMPONENT, node, `${ts.SyntaxKind[node.kind]} entre o ${what} e o return: ${excerpt(node)}`, RETURN_PATH_FIX))
+     }
+@@ -2518,16 +2526,38 @@ function disabledPropOnlyProblems(source: string, componentName: string): string
+   for (const binding of bindingsOf(sf, 'disabled')) {
+     const node = binding.node
+     if (ts.isParameter(node) && declarations.length === 1 && node.parent === declarations[0]) continue
+-    const where = ts.isParameter(node) ? `parâmetro de ${functionLabel(node.parent)}: ${excerpt(node.name)}` : excerpt(node)
++    // REL-FIX-099 AC3 (TEST-RF81-06): cita o elemento disabled do padrão, não o padrão inteiro.
++    const element = descendants(node).find((item) => ts.isBindingElement(item) && ts.isIdentifier(item.name) && item.name.text === 'disabled')
++    const where = ts.isParameter(node) ? `parâmetro de ${functionLabel(node.parent)}: ${excerpt(element ?? node.name)}` : excerpt(node)
+     problems.push(finding('k', COMPONENT, node, `disabled ligado fora dos parâmetros de ${componentName}(), ${where}`, DISABLED_PROP_FIX))
+   }
+   return problems
+ }
+ 
++/** REL-FIX-099 AC1 (C02): textos (sem espaços) aceitos no onClick do botão de extração; hoje só chamar extract(). */
++const RETRY_CLICKS: ReadonlyArray<string> = ['()=>voidextract()', '()=>{voidextract()}', '()=>{voidextract();}']
++const RETRY_CLICK_FIX = 'o clique só chama extract(), como () => void extract(), ou amplie RETRY_CLICKS na mesma mudança'
++
++/** REL-FIX-099 AC1 (C02), tag (k): um só onClick no botão de extração, com o texto em RETRY_CLICKS. */
++function retryClickProblems(source: string): string[] {
++  const button = retryButton(parse(COMPONENT, source))
++  if (typeof button === 'string') return [button]
++  const clicks = button.openingElement.attributes.properties
++    .filter((attribute): attribute is ts.JsxAttribute => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'onClick')
++  if (clicks.length !== 1) {
++    return [finding('k', COMPONENT, clicks[1] ?? button, `${clicks.length} onClick no botão de extração, esperado 1`, RETRY_CLICK_FIX)]
++  }
++  const value = clicks[0].initializer
++  const expression = value && ts.isJsxExpression(value) ? value.expression : undefined
++  if (expression && RETRY_CLICKS.includes(flat(expression))) return []
++  return [finding('k', COMPONENT, clicks[0], `onClick do botão de extração fora de RETRY_CLICKS: ${excerpt(clicks[0])}`, RETRY_CLICK_FIX)]
++}
++
+ const rf81Problems = (source: string) => [
+   ...componentReturnProblems(source, REVIEW_COMPONENT),
+   ...styleInjectionProblems(source),
+   ...disabledPropOnlyProblems(source, REVIEW_COMPONENT),
++  ...retryClickProblems(source),
+ ]
+ 
+ /** REL-FIX-081: aplica trocas [início, fim, texto] achadas pela AST no fonte real, da última para a primeira. */
+@@ -2881,3 +2911,143 @@ test('REL-FIX-081 AC5: refatorações legítimas do fonte real, pela AST, não r
+     assert.deepEqual(rf81Problems(altered), [], label)
+   }
+ })
++
++// ---------------------------------------------------------------------------
++// REL-FIX-099 (B-125): pontos 1, 2, 5 e 7 da linha B-125, o que sobra do gate da REL-FIX-081.
++// retryClickProblems, (k): o botão de extração tem um só onClick, e o texto dele, sem espaços,
++// está em RETRY_CLICKS; prende o onClick que retorna cedo (C02) e o abort() extra no onClick (N07).
++// componentReturnProblems passa a exigir que o return dono do alerta e do botão seja o último
++// comando do componente (X01). A ligação do disabled fora do parâmetro do componente cita só o
++// elemento disabled do padrão. rf81Problems agrega os quatro verificadores.
++// Custo declarado: onClick por handler nomeado (onClick={onExtract}) reprova; a mensagem diz o
++// que ampliar. Seguem sem prova aqui (linhas novas do plano): o return antecipado dentro de
++// extract(), montagem dos mutantes da REL-FIX-081 sob demanda, disabled por forma (reatribuição,
++// alias, tautologia) e estilo por caminho indireto (createElement, tag dinâmica,
++// dangerouslySetInnerHTML por atributo espalhado).
++// ---------------------------------------------------------------------------
++
++const spanOf = (node: ts.Node | undefined, text: string): [number | undefined, number | undefined, string] => [node?.getStart(), node?.getEnd(), text]
++const insertBefore = (position: number | undefined, text: string): [number | undefined, number | undefined, string] => [position, position, text]
++
++/** REL-FIX-099: o onClick do botão de extração e o fim do return de saved no fonte real, achados pela AST. */
++function rf99Points(source: string) {
++  const sf = parse(COMPONENT, source)
++  const button = retryButton(sf)
++  const click = typeof button === 'string'
++    ? undefined
++    : button.openingElement.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'onClick')
++  const component = functionsNamed(sf, REVIEW_COMPONENT)[0]
++  const saved = component?.body?.statements.find((statement) => ts.isIfStatement(statement) && flat(statement.expression) === "phase==='saved'")
++  const savedRoot = saved ? descendants(saved).find(ts.isJsxElement) : undefined
++  return { click, savedClose: savedRoot?.closingElement.getStart() }
++}
++
++test('REL-FIX-099 AC1 (C02): o onClick do botão de extração só chama extract(), com o texto em RETRY_CLICKS (C02, C02b, C02c, N07)', () => {
++  // AC5: o handler nomeado reprova por desenho (custo declarado); quem o quiser amplia RETRY_CLICKS na mesma mudança.
++  const source = read(COMPONENT)
++  assert.deepEqual(retryClickProblems(source), [], 'fonte real')
++  assert.deepEqual(retryClickProblems(A3C), [], 'A3C')
++  const click = 'onClick={() => void extract()}'
++  const good: Array<[string, string]> = [
++    ['onClick em bloco', mutate(A3C, click, 'onClick={() => { void extract() }}')],
++    ['onClick em bloco com ponto e vírgula', mutate(A3C, click, 'onClick={() => { void extract(); }}')],
++    ['onClick em duas linhas', mutate(A3C, click, 'onClick={() =>\n          void extract()}')],
++  ]
++  for (const [label, altered] of good) assert.deepEqual(retryClickProblems(altered), [], label)
++  const samples: Array<[string, string, string]> = [
++    ['handler nomeado', mutate(A3C, click, 'onClick={onExtract}'), 'onClick={onExtract}'],
++    ['extract(true)', mutate(A3C, click, 'onClick={() => void extract(true)}'), 'extract(true)'],
++    ['abort() extra (N07)', mutate(A3C, click, 'onClick={() => { void extract(); controllerRef.current?.abort() }}'), 'abort()'],
++    ['dois onClick', mutate(A3C, click, `${click} onClick={() => {}}`), '2 onClick'],
++    ['sem onClick', mutate(A3C, ` ${click}`, ''), '0 onClick'],
++  ]
++  for (const [label, altered, name] of samples) {
++    const problems = retryClickProblems(altered)
++    assertCaughtName(problems, '(k)', name, label)
++    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
++  }
++  const at = rf99Points(source)
++  const mutants: Array<[string, string, string]> = [
++    ['C02', 'onClick={() => { if (!length) return; void extract() }}', 'if (!length) return'],
++    ['C02b', 'onClick={() => { if (disabled) return; void extract() }}', 'if (disabled) return'],
++    ['C02c', 'onClick={() => { if (!status) return; void extract() }}', 'if (!status) return'],
++    ['N07', 'onClick={() => { void extract(); controllerRef.current?.abort() }}', 'abort()'],
++  ]
++  for (const [label, text, name] of mutants) {
++    const altered = editAt(source, [spanOf(at.click, text)], label)
++    const problems = retryClickProblems(altered)
++    assertCaughtName(problems, '(k)', name, label)
++    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
++    assert.ok(problems.every((problem) => fixOf(problem).includes('RETRY_CLICKS') && fixOf(problem).includes('na mesma mudança')), `${label}: conserto sem RETRY_CLICKS`)
++  }
++})
++
++test('REL-FIX-099 AC2 (TEST-RF81-01): o return dono do alerta e do botão é o último comando do componente (X01)', () => {
++  // AC5: o return antecipado de COMPONENT_RETURNS segue aceito só sem o alerta e sem o botão; sem o
++  // if (phase === 'saved') no fonte real, o X01 não se monta e este teste cai com "ponto não encontrado pela AST".
++  const source = read(COMPONENT)
++  assert.deepEqual(componentReturnProblems(source, REVIEW_COMPONENT), [], 'fonte real')
++  const inSaved = (block: string) => mutate(mutate(A3C, block, ''), A3C_RETURN,
++    `  if (phase === 'saved') return (\n    <div role="status">\n${block}    </div>\n  )\n${A3C_RETURN}`)
++  const samples: Array<[string, string, string]> = [
++    ['alerta no return de saved', inSaved(A3C_ALERT), '(l)'],
++    ['botão no return de saved', inSaved(A3C_BUTTON), '(k)'],
++  ]
++  for (const [label, altered, tag] of samples) {
++    const problems = componentReturnProblems(altered, 'Tela')
++    assertCaughtName(problems, tag, "no return de if (phase==='saved')", label)
++    assertFindingShape(problems, ['(l)', '(k)'], [COMPONENT], [altered], label)
++  }
++  const at = rf99Points(source)
++  const points = rf81Points(source)
++  const x01 = editAt(source, [spanOf(points.alertBlock, ''), insertBefore(at.savedClose, `${points.alertBlock?.getText()}\n      `)], 'X01')
++  const problems = componentReturnProblems(x01, REVIEW_COMPONENT)
++  assertCaughtName(problems, '(l)', "no return de if (phase==='saved')", 'X01')
++  assertFindingShape(problems, ['(l)', '(k)'], [COMPONENT], [x01], 'X01')
++  assert.ok(problems.every((problem) => fixOf(problem).includes('COMPONENT_RETURNS')), 'X01: conserto sem COMPONENT_RETURNS')
++})
++
++test('REL-FIX-099 AC3 (TEST-RF81-06): a ligação do disabled fora do parâmetro cita só o elemento disabled, dentro de 300 caracteres', () => {
++  // AC5: amostras de padrão longo, o componente renomeado e embrulhado por uma casca com o nome exportado.
++  const source = read(COMPONENT)
++  const points = rf81Points(source)
++  const shell = '\nexport function LocalExtractionReview(props: Props) {\n  return <div hidden><LocalExtractionReviewInner {...props} /></div>\n}\n'
++  const renamed = editAt(source, [spanOf(points.exportKeyword, ''), spanOf(points.component?.name, 'LocalExtractionReviewInner'),
++    insertBefore(source.length, shell)], 'casca')
++  const longPattern = mutate(A3C, 'export function Tela() {',
++    'function TelaInterna({ arquivoDoLaudoSelecionado, imagemDaFotoDoLaudo = null, identificadorDoLaudo, disabled = false, aoSalvar }) {')
++    + 'export function Tela(props) {\n  return <div hidden><TelaInterna {...props} /></div>\n}\n'
++  const samples: Array<[string, string, string, string]> = [
++    ['casca do fonte real', renamed, REVIEW_COMPONENT, 'parâmetro de LocalExtractionReviewInner(): disabled = false'],
++    ['casca do A3C com padrão longo', longPattern, 'Tela', 'parâmetro de TelaInterna(): disabled = false'],
++  ]
++  for (const [label, altered, name, cited] of samples) {
++    const problems = disabledPropOnlyProblems(altered, name)
++    assertCaughtName(problems, '(k)', cited, label)
++    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
++  }
++  assertFindingShape(rf81Problems(renamed), ['(l)', '(k)'], [COMPONENT], [renamed], 'casca do fonte real, quatro verificadores')
++})
++
++test('REL-FIX-099 AC4 (TEST-RF81-04): rf81Problems traz os achados dos quatro verificadores, na ordem, num mutante com os quatro defeitos', () => {
++  // AC5: cada verificador acusa sozinho um defeito do mutante; tirar um do agregador deixa este teste vermelho.
++  const source = read(COMPONENT)
++  const at = rf99Points(source)
++  const points = rf81Points(source)
++  const four = editAt(source, [
++    spanOf(at.click, 'onClick={() => { if (!length) return; void extract() }}'),
++    insertBefore(points.alertBlock?.getStart(), "<style>{'[role=alert]{display:none}'}</style>\n      "),
++    spanOf(points.disabled, 'disabled={disabled || !length}'),
++    insertBefore(points.mainReturn, 'if (error) return null\n\n  '),
++  ], 'quatro defeitos')
++  const parts: Array<[string, string[], string, string]> = [
++    ['componentReturnProblems', componentReturnProblems(four, REVIEW_COMPONENT), '(l)', 'if (error) return null'],
++    ['styleInjectionProblems', styleInjectionProblems(four), '(l)', '<style>'],
++    ['disabledPropOnlyProblems', disabledPropOnlyProblems(four, REVIEW_COMPONENT), '(k)', 'usa length'],
++    ['retryClickProblems', retryClickProblems(four), '(k)', 'if (!length) return'],
++  ]
++  for (const [label, problems, tag, name] of parts) assertCaughtName(problems, tag, name, label)
++  const all = rf81Problems(four)
++  assert.deepEqual(all, parts.flatMap(([, problems]) => problems), 'rf81Problems difere dos quatro verificadores na ordem')
++  assertFindingShape(all, ['(l)', '(k)'], [COMPONENT], [four], 'quatro defeitos')
++})
+````
+
+## Pendências registradas
+
+- **AT2 (vivo):** `if (!length) return` na primeira linha de `extract()` deixa o botão sem efeito e passa em tudo (0/36, `tsc` 0, `eslint` 0). Linha B-150.
+- **Fragilidade do X01:** o `099 AC2` monta o X01 a partir do `if (phase === 'saved')`; refatorar a tela de salvo derruba o teste por montagem (declarado no comentário; medido no AT4).
+- **`onClick={(): void => void extract()}`** e outras grafias raras reprovam (custo).
+- Formas do `@sm` não reproduzidas: o X01 de 2/32 e o 312 do gate.
+
+### Não conferido (`@po`)
+
+- CI, Node fora de v22.23.5, navegador e E2E. O efeito do AT2 na tela foi julgado por leitura (o `return` antes de `setPhase('extracting')`), não executado.
+- A proposta de correção do `notEqual` (decisão 7) não foi prototipada.
+- A estimativa (0,1 d) é palpite.
+
+## Texto proposto para o plano
+
+**B-125 (implementada; o orquestrador acrescenta no começo da coluna "Tarefa", com PR, data e CI):** `**Implementada pela REL-FIX-099 nos pontos (1), (2), (5) e (7)** (PR e CI a registrar); (6) passou à B-149, (4) à B-150 e (3) à B-151.`
+
+| B-149 | Revisão local do laudo, ponto (6) da B-125 (TEST-RF81-05, low), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: `rf81Mutants` monta os 21 mutantes de uma vez, acha o `onClick` do H05 pelo texto e afirma o alerta só em `&&` (`alertRight`); com o `onClick` em bloco ou o alerta em ternário (legítimos pelo AC5 da `REL-FIX-081`) aplicados ao componente, `REL-FIX-081 AC1` a `AC4` caem pela montagem e o `AC5` pelo `assert.notEqual(altered, source, label)` (medido pelo `@po` da `REL-FIX-099`: 7 de 32 em `d7eba56` e 7 de 36 com a `REL-FIX-099`, cada forma). Montar cada mutante sob demanda e achar o `onClick` e o alerta pela AST; no `AC5`, dispensar o `notEqual` só quando o fonte real já tiver a forma da variante, conferido pela AST (dispensa sempre, para dois rótulos, seria afrouxamento; proposta não prototipada). Os testes anteriores à 081 que também caem nessas formas (`REL-FIX-038 AC10`, `REL-FIX-069 AC5`, `REL-FIX-023 AC6 (h)`, `REL-FIX-031 AC3`) ficam fora. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | com o `onClick` em bloco e com o alerta em ternário aplicados ao componente em cópia, os testes `REL-FIX-081` ficam verdes pela montagem; os mutantes de hoje seguem mortos pelo verificador; o `notEqual` vale igual no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+| B-150 | Revisão local do laudo, ponto (4) da B-125 (TEST-RF81-03, low) e o `return` antecipado dentro de `extract()`, só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`. (1) Botão travado só com o nome `disabled` passa nos verificadores (medido pelo `@po` da `REL-FIX-099` em cópia de `d7eba56`): reatribuição no corpo (`disabled = !file.name.includes('.')`, `tsc` 0, `eslint` 0, 0 de 32), alias (`{ file, file: disabled, ..., disabled: travar = false }` com `disabled: !!disabled` em `canSaveLocalReview`; sem essa troca o `tsc` dá 1 erro; `eslint` 1 aviso; 3 de 32, só montagem e texto igual) e tautologia (`disabled` OU `!disabled` no valor do botão, 1 de 32, só âncora antiga); `{ disabled = true }` passa (INFO-RF81-02, medido pelo `@sm`). Aceitar só `{ disabled }` ou `{ disabled = false }`, nenhuma atribuição a `disabled` e no valor só `disabled`, `(disabled)` e `!!disabled`. (2) AT2 do `@po` da `REL-FIX-099`: `if (!length) return` na primeira linha de `extract()` deixa o botão sem efeito e passa em tudo (`tsc` 0, `eslint` 0, 0 de 36 com a `REL-FIX-099`); prender o começo de `extract()` ou declarar. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | testes que falham com cada forma, aplicada ao fonte real pela AST, pelo verificador e não pela montagem, e passam no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+| B-151 | Revisão local do laudo, ponto (3) da B-125 (TEST-RF81-02, low), só teste, em `web/tests/unit/guardrails/leitura-local-erros.test.ts`: folha de estilo por caminho indireto passa em tudo; medido pelo `@po` da `REL-FIX-099` em cópia de `d7eba56`: `createElement('style', null, '[role=alert]{display:none}')` irmão do alerta, com `createElement` importado de `react` (`tsc` 0, `eslint` 0, 0 de 32); tag dinâmica com o literal `'style'` e `dangerouslySetInnerHTML` por atributo espalhado (0 de 32, medido pelo `@sm`). Reprovar atributo espalhado, `createElement` e `cloneElement` e os literais `'style'` e `'link'` no componente (0 hoje), com custo declarado (`{...props}` em qualquer elemento reprova), ou só os três últimos, ou declarar; tag montada sem o literal segue sem prova. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-125 (REL-FIX-099) | 0,1 d (palpite, não medido) | testes que falham com as três formas, aplicadas ao fonte real pela AST, pelo verificador, e passam no fonte de hoje; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-15 | `@sm` (River) | Rascunho (Draft) do item B-125 a partir do gate da `REL-FIX-081`, com as sete formas e os protótipos medidos em cópia de `d7eba56`. |
+| 2026-12-15 | `@po` (Pax) | Validada **GO (8/10)**, Draft → Ready. Corte: pontos 1, 2, 5 e 7 aqui; 6, 4 e 3 para B-149, B-150 e B-151. ACs, mutantes e tarefas reescritos; diff exato fixado (SHA-256 do arquivo resultante `ac6b4ff3...`); regra de parada do gate; AT2 vivo registrado. |

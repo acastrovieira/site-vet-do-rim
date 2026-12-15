@@ -55,7 +55,10 @@ const FIX =
 
 type Group = { name: string; dependencyType?: string; patterns: string[]; excludes: string[] }
 
-const withoutComments = (text: string) => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+// Linhas mantidas (REL-FIX-118): `withoutComments` e `kept` (em `updateItems`) leem só esta função, onde estão a divisão
+// do texto cru por `\n` e o regex de comentário que as duas usam; cada linha mantida vem com o índice dela no texto cru.
+const keptLines = (text: string) => text.split('\n').flatMap((line, at) => (/^\s*#/.test(line) ? [] : [{ line, at }]))
+const withoutComments = (text: string) => keptLines(text).map(({ line }) => line).join('\n')
 const unquote = (value: string) => value.replace(/^(["'])(.*)\1$/, '$2')
 const globMatches = (pattern: string, name: string) =>
   new RegExp(`^${unquote(pattern).split('*').map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('.*')}$`).test(name)
@@ -69,7 +72,7 @@ const globMatchesAnyCase = (pattern: string, name: string) => globMatches(patter
 // de CR, U+2028 e U+2029, então um item pode começar no meio de uma linha crua: o número sai desta leitura, não de uma segunda.
 function updateItems(text: string) {
   const flat = withoutComments(text)
-  const kept = text.split('\n').flatMap((line, at) => (/^\s*#/.test(line) ? [] : [at]))
+  const kept = keptLines(text).map(({ at }) => at)
   const tops = [...flat.matchAll(/^updates:\s*$/gm)]
   if (tops.length === 0) return []
   const from = tops[0].index + tops[0][0].length
@@ -321,13 +324,16 @@ function analyze(text: string) {
   const unrecognized = fileShapeProblems(text)
   // Detalhes (REL-FIX-044): os da forma do arquivo e, com número e motivo, cada linha que só a regra do nome recusa
   // (J1, J2). O número (REL-FIX-082) é a posição da linha no item /web que `groupsOf` leu (`unrecognizedAt`), levada
-  // à linha crua por `rawAt` do mesmo item de `updateItems`, sem busca por texto. `rawAt` lê `kept`, que escreve de novo
-  // a divisão por `\n` e o regex de comentário de `withoutComments` (kept e withoutComments não derivam de uma função só).
+  // à linha crua por `rawAt` do mesmo item de `updateItems`, sem busca por texto. `rawAt` lê `kept`, o índice cru que
+  // `keptLines` guarda para cada linha mantida; `withoutComments` lê o texto da mesma função (REL-FIX-118). A divisão por
+  // `\n` e o regex de comentário das duas leituras estão escritos uma vez, em `keptLines`.
   // Formas com amostra que pina esse número: comentário de coluna 0 com espaço depois do `#` (REL-FIX-082 AC1, AC2);
   // `#c` sem espaço, `# c` com 2 espaços antes e tabulação antes de `# c`, antes do item /web; CR, U+2028 ou U+2029 no
   // meio da linha do item anterior com `# c` logo acima da linha recusada (REL-FIX-096 AC3); U+0085, U+000B ou U+000C
   // antes de `# z` na linha de `version: 2`, `# c` depois de U+00A0 ou de U+000C e linha em branco ou só de espaços, antes
-  // do item /web (REL-FIX-104 AC1). Forma sem amostra é pendência de linha do plano.
+  // do item /web (REL-FIX-104 AC1); linha de um espaço, linha só de tabulação e `# c` depois de U+00A0 ou de U+000C, dentro
+  // do item /web, e U+0085 antes de `x: 1` na linha de `version: 2` (REL-FIX-118 AC2). Forma sem amostra é pendência de
+  // linha do plano.
   const details = fileShapeDetails(text)
   const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
   const shapeAt = new Map(details.map(({ number, line }) => [number - 1, line]))
@@ -1629,6 +1635,34 @@ test('REL-FIX-104 AC1: U+0085, U+000C ou U+000B antes de # z na linha de version
   for (const [id, text, details] of samples) {
     const read = analyze(text)
     assert.equal(read.webItems.length, 1, `${id}: um item /web (analyze; withoutComments)`)
+    assert.deepEqual(
+      read.details.map(({ number, line, reason }) => [number, line, reason]),
+      details,
+      `${id}: número, linha e motivo de cada entrada de details, na ordem (analyze, kept)`,
+    )
+  }
+})
+
+// REL-FIX-118 (B-162): amostras do item /web e de `details` para o que a função única `keptLines` mantém ou tira: linha de
+// um espaço e linha só de tabulação dentro do item (Q1, Q2), `# c` depois de U+00A0 ou de U+000C dentro do item (K8, K8f) e
+// U+0085 seguido de texto que não é comentário na linha de `version: 2` (Q10). O texto do item é conferido inteiro: é ele
+// que muda se a função tirar ou mantiver a linha errada, e `details` confere o número de cada linha recusada.
+test('REL-FIX-118 AC2: linha de um espaço, linha só de tabulação, # c depois de U+00A0 ou U+000C e U+0085 antes de x: 1 dão o item /web e details esperados', () => {
+  const shapeName = 'nome de grupo fora da forma (6 espaços, nome sozinho antes dos dois-pontos)'
+  const head = 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n'
+  const tail = '    groups:\n      - x\n'
+  const item = (line: string) => `    package-ecosystem: npm\n    directory: /web\n${line}${tail}`
+  // [caso, texto, item /web inteiro, details inteiros]. Sintéticas; U+0009, U+000C, U+00A0 e U+0085 só por escape.
+  const samples: [string, string, string, [number, string, string][]][] = [
+    ['Q1 (linha de um espaço no item /web)', `${head} \n${tail}`, item(' \n'), [[7, '- x', shapeName]]],
+    ['Q2 (linha só de tabulação no item /web)', `${head}\t\n${tail}`, item('\t\n'), [[5, '\\u0009', CHAR_REASON], [7, '- x', shapeName]]],
+    ['K8 (U+00A0 e # c dentro do item /web)', `${head}\u00a0# c\n${tail}`, item(''), [[5, '\\u00a0# c', CHAR_REASON], [7, '- x', shapeName]]],
+    ['K8f (U+000C e # c dentro do item /web)', `${head}\u000c# c\n${tail}`, item(''), [[5, '\\u000c# c', CHAR_REASON], [7, '- x', shapeName]]],
+    ['Q10 (U+0085 e x: 1 na linha de version: 2)', `version: 2\u0085x: 1\nupdates:\n${head.slice(head.indexOf('  - '))}${tail}`, item(''), [[1, 'version: 2\\u0085x: 1', CHAR_REASON], [6, '- x', shapeName]]],
+  ]
+  for (const [id, text, webItem, details] of samples) {
+    const read = analyze(text)
+    assert.deepEqual(read.webItems, [webItem], `${id}: texto do item /web inteiro (analyze, withoutComments)`)
     assert.deepEqual(
       read.details.map(({ number, line, reason }) => [number, line, reason]),
       details,

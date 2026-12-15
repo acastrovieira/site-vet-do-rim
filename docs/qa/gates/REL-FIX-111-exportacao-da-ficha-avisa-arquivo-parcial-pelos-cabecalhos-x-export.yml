@@ -194,3 +194,20 @@ closure_proposals:
     | B-174 | Aviso de arquivo parcial na ficha (B-78, `REL-FIX-111`): prova em navegador. O teste de unidade cobre o módulo e o componente com React simulado; falta provar, em navegador, com um paciente de mais de 200 laudos concluídos ou com um laudo ilegível, que os cabeçalhos `X-Export-Truncated` e `X-Export-Skipped` chegam ao `fetch` (inclusive atrás da Vercel) e que a região `role="status"` anuncia o aviso. Depende de paciente real ou massa de teste e de decisão do dono (junto da A-09, como a COND-LF16-01). Baixa prioridade | `@qa` `@dev` | B-78 | 0,25 d (palpite) | Teste Playwright escrito e execução registrada; se não executado, condição com o dono; sem dado clínico real no repositório |
   linha_b_170: |-
     | B-170 | Achado low OBS-RF111-01 do gate do `@qa` da `REL-FIX-111` (B-78), só comentário de teste: com `Response` e `Headers` reais (Node v22.23.5) o valor do cabeçalho chega aparado, e `X-Export-Skipped` " 3 " vira "3" e gera o aviso; os casos " 3", "3 " e "total=250; limit=200 " do AC2 só são inválidos com o `Map` sintético de `web/tests/unit/lab-export-download.test.ts`. Sem risco (a rota nunca manda espaço, `route.ts:224-227`). Ação proposta: comentário no teste dizendo que esses três casos só valem para cabeçalho sintético. Navegador não conferido. Baixa prioridade | `@dev` `@qa` | B-78 | 0,05 d (palpite) | Comentário no teste sem mudar asserção; nenhum teste removido ou afrouxado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-15'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 184
+  merge: 'bd946b2'
+  ci: >-
+    CI do PR run `49586818225` (cabeça `e57f1d7`), tentativa 1: 11 jobs success e 1 skipped, 2748 testes, "Piso
+    de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três navegadores, sem
+    repetição; CI do `main`, run `49588800153` (`bd946b2`), tentativa 1, 11 jobs success e 1 skipped, 2748
+    testes, "Piso de cobertura: OK.", "E2E Public" 226 passed e 4 skipped, "E2E Smoke" 3 passed nos três
+    navegadores, sem repetição; deployment de Production `8573649829` success
+  achados: >-
+    Gate PASS sem iteração. CI do PR verde com a base do main (2736) + 12, piso OK. A condição de parada do
+    merge (D5) não foi acionada: o dono não pediu texto genérico para o cabeçalho inválido antes do merge; a
+    pergunta segue aberta. Story Done; linha B-78 fechada; sobras na linha B-174. O mesmo PR levou o registro de
+    pós-merge do PR #183.

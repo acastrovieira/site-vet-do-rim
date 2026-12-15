@@ -1,0 +1,198 @@
+schema: 1
+storyId: REL-FIX-123
+story: 'REL-FIX-123'
+title: 'Hook que nega edição de migration do main: parte A da D-18, quatro casos novos (T-E7, T-E8, T-E9, T-P10) para ramos sem amostra (só teste; parte B na D-23, depende do dono)'
+verdict: CONCERNS
+gate: CONCERNS
+status_reason: >-
+  Regra de parada da story conferida por inteiro e por execução própria: nenhum item de FAIL acionado (SHA-256,
+  numstat 40 0, 25 casos antigos como prefixo exato de bytes, 29 de 29, Q7, Q8, Q9 e Q14 cada um derrubando só o seu
+  caso, 2782 = 2778 + 4, gate local verde, 0 invisível, comentários verdadeiros). O teto vem de um achado low fora da
+  lista fechada: o mutante X11 (sem ^{commit} na escolha da referência) vive na base e na cabeça.
+decision_for_orchestrator: >-
+  APPROVED com ressalva: CONCERNS não bloqueante, sem retorno ao @dev (iteração 1). O patch fixado pelo @po entrou sem
+  mudança de byte; nenhum caso antigo mudou; os quatro comentários dizem o que foi medido. TEST-RF123-01 (low) vai para
+  a linha nova D-24 (closure_proposals), sem reabrir a story. Libera o PR depois do rebase sobre o main e do CI
+  (COND-RF123-01), com as linhas D-18, D-23 e D-24 no plano (COND-RF123-02).
+scope: technical
+iteration: 1
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-15T20:39:24Z'
+base: 477e044
+head: 68d8415
+branch: 'local/d18 (worktree wt-d18; sem push, sem PR)'
+commits_reviewed: >-
+  9826cf7 (Draft do @sm), 484f2dd (GO do @po, só a parte A), 1027280 (teste), 68d8415 (story InReview). Cadeia linear
+  sobre 477e044 (ancestral de HEAD e de origin/main 8cc1b12).
+story_status_transition: >-
+  [AUTO-DECISION] Status fica InReview, linha de Status sem edição; o veredito fica em QA Results (motivo: CONCERNS não bloqueante aprova, mas o Done é do
+  orquestrador depois do merge, como na REL-FIX-120 e na REL-FIX-116; o @qa só edita QA Results e o Change Log).
+
+environment:
+  worktree: >-
+    No worktree: git, leitura e o gate da raiz (lint, typecheck, test, check:migrations) com link temporário de
+    web/node_modules, removido em seguida (git status --short: 0 linhas antes da edição do @qa). Node v22.23.5, git
+    2.43.0.
+  copias: >-
+    Pasta de mktemp -d /tmp/claude-0/s/944647417887/scratchpad/qa-d18.APZf4x (prefixo conferido antes de qualquer
+    escrita): cópias git archive base (477e044) e head (68d8415), web/node_modules por link só nas cópias. Ferramentas
+    próprias em qa-d18.APZf4x/tools/: qamut.py (mutantes escritos a partir das tabelas da story mais 13 do @qa; cada
+    troca casa exatamente 1 vez no script da cópia head; roda o arquivo antigo de 477e044, copiado na cópia como
+    zz-qa-old.test.ts, e o arquivo novo com node --experimental-strip-types --test; restaura e confere o SHA-256 do
+    script, a89d9a092285), probe.mjs (script instrumentado que registra cada chamada ao git; sonda do X11) e
+    probe2.mjs (frases (1) e (2) da linha D-18). Sondas em pastas próprias de mktemp -d (qa-d18.probe.*,
+    qa-d18.tmp.*), apagadas no fim.
+
+diff_scope: >-
+  git diff --numstat 477e044 68d8415: web/tests/unit/hook-migration-existente.test.ts 40 0 e a story 387 0; git diff
+  --name-only: só esses dois; git diff --stat 477e044 HEAD -- .claude .aiox-core: vazio.
+
+texto_exato:
+  sha256_arquivo: '2372abaa9b7c20407fcff0ff3efd186ff9253677fcb8ab554202dc0585b67807 (326 linhas) na cabeça: igual ao fixado. Base aaacb1c73b5eb601a03e6f24a04092d1db6615233a4cec7ad9b08443084a307c (286 linhas), igual à story.'
+  diff_da_story: 'As 40 linhas + do bloco diff da seção "Texto exato das amostras" da story, extraídas por script, são iguais, na ordem, às 40 de git diff 477e044 68d8415 do arquivo; 0 linhas −.'
+  prefixo: 'O arquivo de 477e044 (11023 bytes) é prefixo exato de bytes do arquivo da cabeça (13214 bytes): nenhum byte antigo mudou.'
+  script_e_settings: '.claude/hooks/block-existing-migration-edit.cjs a89d9a092285708ef65de2249fc0dd0d4905996e86760493905af69c3f65adb3 e .claude/settings.json ed462eca018c3aaad0d82ef9e8ed928170f157b0d371167f7b1e6afc0bea672e iguais em 477e044 e 68d8415. Os três arquivos sem diff entre 53e940f e 477e044 e entre 477e044 e 8cc1b12.'
+  invisiveis: 'Python, categorias Cf e Zs fora de U+0020 e CR: 0 no arquivo de teste, 0 na story e 0 neste gate (depois da edição do @qa).'
+
+nada_afrouxou:
+  testes: '25 nomes test(...) em 477e044, 29 na cabeça; os 25 primeiros iguais e na mesma ordem; 4 novos (T-E7, T-E8, T-E9, T-P10); 0 .skip/.todo/.only e 0 opção skip/todo/only no arquivo.'
+  linhas_removidas: '0 (prefixo exato de bytes).'
+
+gates_run_by_qa:
+  arquivo_isolado: 'Cópia head, no web/: 29 tests, 29 pass, 0 fail, 0 skipped. Arquivo antigo (477e044) contra o mesmo script: 25 de 25.'
+  test: 'Worktree (68d8415), da raiz: ℹ tests 2782, pass 2782, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."; exit 0. Cópia base 477e044, rodada pelo @qa: tests 2778, pass 2778, fail 0, "Piso de cobertura: OK.", exit 0. Base + 4.'
+  lint: 'exit 0 (worktree, npm run lint da raiz).'
+  typecheck: 'exit 0 (worktree, npm run typecheck da raiz).'
+  check_migrations: 'exit 0, "Migration integrity PASS: 46 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)".'
+
+mutations:
+  lista_fechada: >-
+    Arquivo antigo / arquivo novo, contra o script da cópia com o mutante: sem mutante 25/25 e 29/29. Q7 25/25 e
+    28/29 (cai só T-E8). Q8 25/25 e 28/29 (só T-E7). Q9 25/25 e 28/29 (só T-P10). Q14 25/25 e 28/29 (só T-E9). Q9b
+    25/25 e 29/29 (equivalente, fora da lista, como a story). Igual ao relato do @dev e à tabela do @po.
+  do_qa_mortos: >-
+    X1 (tool_name == null no lugar do typeof), X2 a X5 (o typeof aceita, um de cada vez, número, null, lista e
+    ausente): 25/25 e 28/29, só T-E9 cada; cada uma das quatro entradas de T-E9 mata um mutante que as outras três
+    não matam. X6 (:101 R2 → R1): só T-E7. X7 (:104 R2 → R1): só T-E8. X8 (:91 null → R2): só T-P10. Os casos novos
+    fixam a razão (R2) e não só a negação.
+  do_qa_equivalentes: >-
+    X9 (:91 startsWith → includes) 25/25 e 29/29: equivalente por leitura, como Q9b (o ls-tree com pathspec
+    supabase/migrations/ só devolve nomes que começam pelo prefixo). X10 (:101 ref = 'HEAD' no lugar de return R2)
+    25/25 e 29/29: sem origin/main nem HEAD resolvível, o ls-tree de HEAD falha e a :104 nega com R2; equivalente por
+    leitura no comportamento observável.
+  do_qa_vivo: 'X11 (:96 sem ^{commit}): 25/25 e 29/29, vivo na base e na cabeça. Ver TEST-RF123-01.'
+  controles: 'X13 (:88 R2 → null) mata T-E5 e T-E6 nos dois arquivos; X14 (:62 null → R2) mata T-P8 nos dois. Critério duro (nenhum mutante que morre na base vive na cabeça): atendido; o patch só acrescenta (prefixo de bytes) e cada mutante dá na cabeça as mesmas falhas antigas mais, no máximo, um caso novo.'
+
+probe:
+  t_e8_comentario: >-
+    Script da cópia instrumentado (registra args e status de cada git), cenário igual ao de T-E8: rev-parse
+    --show-toplevel 0; rev-parse --verify --quiet refs/remotes/origin/main^{commit} 1 (o repositório nunca teve
+    origin/main, antes e depois do apagamento); rev-parse --verify --quiet HEAD^{commit} 0; ls-tree -r -z --name-only
+    HEAD -- supabase/migrations/ 128; decisão R2. git count-objects -v: count 4, in-pack 0, packs 0 (objetos soltos).
+  t_e7: 'Mesmo script instrumentado, repositório só com git init e a migration no disco: show-toplevel 0, origin/main 1, HEAD 1, sem ls-tree; decisão R2.'
+  escrita: >-
+    Os 4 casos novos (--test-name-pattern) com TMPDIR = pasta própria de mktemp -d: 4 de 4; a pasta ficou com 0
+    entradas depois; strace -f (openat com escrita, mkdir, unlink, rename, link, symlink, rmdir, chdir): todo caminho
+    absoluto escrito está dentro do TMPDIR (fora dele só /dev/null); os 36 chdir dos processos git vão para dentro do
+    TMPDIR (o outro chdir é do executor de testes para web/); find -newer na cópia head: 0 arquivos novos.
+  linha_d_18: >-
+    probe2.mjs contra o script de 477e044, repositório de brinquedo: controle Edit e Write R1; 1a (link de diretório +
+    ..), 1b (link pendente para migration do main ausente do disco), 1c (link físico), GIT_DIR de outro repositório e
+    GIT_WORK_TREE de outra pasta: passam (código 0, stdout vazio) em Edit e Write; a migration do brinquedo ficou
+    intacta (o hook não escreve). As frases (1) e (2) do texto fixado da D-18 conferem.
+  x11: >-
+    Brinquedo com refs/remotes/origin/main apontando para uma árvore (não commit) sem a migration e HEAD com ela:
+    script da base 0:R1 (o ^{commit} recusa a árvore e cai para HEAD); mutante X11 0:passa (usa a árvore).
+
+plataforma:
+  ci_linux_node_22: >-
+    Os casos novos não usam link simbólico nem físico (os links do arquivo são do before() antigo, de 477e044). Usam
+    mkdtempSync dentro de base, git init/add/commit/rev-parse/ls-tree com envLimpo() e rmSync de um objeto solto.
+    Risco declarado: T-E8 supõe a árvore como objeto solto em .git/objects/xx/; se uma configuração global do git
+    empacotar logo no commit, o rmSync lança ENOENT e o caso fica vermelho (falso vermelho, nunca falso verde). Com
+    SHA-256 como formato de objeto o caminho xx/resto continua valendo. Node 22.18.0 do CI: não rodado.
+
+comentarios:
+  cabecalho_1: '"um caso por ramo do script que nenhum caso acima protegia": verdadeira; Q7, Q8, Q9, Q14 e X1 a X8 dão 25/25 no arquivo antigo.'
+  cabecalho_2: '"Cada caso morre com um mutante nomeado na story (Q8, Q7, Q14, Q9)": verdadeira na ordem dos casos (T-E7 Q8, T-E8 Q7, T-E9 Q14, T-P10 Q9), medida acima.'
+  cabecalho_3: '"Os repositórios novos ficam dentro de base, apagada pelo after; o git e o hook rodam com envLimpo(). Nenhum caso acima mudou.": verdadeira; mkdtempSync(join(base, ...)) em T-E7 e T-E8, T-E9 e T-P10 não criam repositório; git(), executar() e o spawnSync do ls-tree usam envLimpo(); TMPDIR vazio depois; prefixo exato de bytes.'
+  t_e8: >-
+    "O commit continua legível (o rev-parse do script acha HEAD); só o ls-tree falha.": verdadeira pelo registro
+    instrumentado (HEAD^{commit} 0, ls-tree 128). Leitura: o rev-parse de origin/main também sai 1, mas porque o
+    repositório nunca teve essa referência (antes e depois do apagamento); a frase fala do efeito do apagamento. Não é
+    achado.
+
+ac_trace:
+  AC1: 'OK. Patch sem mudança de byte (40 linhas iguais às da story); SHA-256 2372abaa9b7c...b67807; 326 linhas; numstat 40 0; 29 de 29.'
+  AC2: 'OK. Q7 T-E8, Q8 T-E7, Q9 T-P10, Q14 T-E9, 28/29 cada; 25/25 cada sem o patch; Q9b fora.'
+  AC3: 'OK. 0 linhas removidas; acréscimo depois da linha 286; 25 nomes iguais; 0 skip/todo/only; nenhuma asserção mudou (prefixo de bytes).'
+  AC4: 'OK. Nada sob .claude/ nem .aiox-core/ no diff; script e settings.json com o SHA-256 da base; envLimpo() e escrita só em base (strace).'
+  AC5: 'OK sobre 477e044: 2782 = 2778 + 4, 0 fail, "Piso de cobertura: OK."; lint 0, typecheck 0, check:migrations PASS (46). Sobre 8cc1b12: não rodado (COND-RF123-01, esperado 2783).'
+  AC10: 'Textos D-18 e D-23 copiados byte a byte da story para closure_proposals; marcadores para o orquestrador.'
+  AC11: 'OK. 0 invisível no teste, na story e no gate.'
+  parte_b: 'AC6 a AC9 fora desta story (D-23); não avaliados.'
+
+seven_checks:
+  1_codigo: 'OK. Só teste; script do hook intacto.'
+  2_testes: 'OK com ressalva: lista fechada morta, 8 mutantes próprios mortos; X11 vivo (TEST-RF123-01).'
+  3_acs: 'OK. AC1 a AC5, AC10, AC11.'
+  4_regressao: 'OK. 2782/2782, base 477e044 2778 rodada pelo @qa, + 4.'
+  5_desempenho: 'Não medido à parte (arquivo isolado 29 testes em cerca de 1 s).'
+  6_seguranca: 'OK. Protege quatro ramos do hook que nega edição de migration; nada sob .claude/ alterado; amostras sintéticas, sem PII.'
+  7_documentacao: 'OK. File List, Dev Agent Record e Change Log presentes; comentários verdadeiros.'
+
+issues:
+  - id: TEST-RF123-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (linha nova D-24)'
+    blocking: false
+    finding: >-
+      Fora da lista fechada: o mutante X11 (tirar ^{commit} do rev-parse --verify da escolha da referência, script
+      :96) fica vivo na base (25/25) e na cabeça (29/29). Muda o comportamento quando refs/remotes/origin/main aponta
+      para um objeto que não é commit: com uma árvore sem a migration e HEAD com ela, a base nega com R1 e o mutante
+      deixa passar. Não é regressão (vivo também na base) e não toca o critério duro; caso real não visto.
+    recommendation: 'Amostra no fim do arquivo de teste (sem dono) ou limite declarado com frase verdadeira (D-24).'
+
+conditions:
+  - id: COND-RF123-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Rebasear sobre o main do momento (8cc1b12 ou posterior), conferir que o arquivo de teste, o script e o
+      settings.json não mudaram no main (de 477e044 a 8cc1b12: sem diff, medido) e que o SHA-256 do arquivo continua
+      2372abaa9b7c...b67807; se mudaram, a regra de parada devolve ao @po. CI do PR verde com total = base do main no
+      momento + 4 (2783 se o main tiver 2779) e "Piso de cobertura: OK."; nada sob .claude/ nem .aiox-core/ no PR.
+  - id: COND-RF123-02
+    owner: 'orquestrador'
+    blocking: true
+    status: open
+    condition: 'As linhas D-18 (substituída), D-23 (nova) e D-24 (nova) entram no plano no mesmo PR (closure_proposals).'
+
+not_executed:
+  - 'CI do PR e Node 22.18.0: sem push nem PR; só v22.23.5. macOS e Windows: não rodados.'
+  - 'Suíte sobre 8cc1b12 (2779 é número do orquestrador) e rebase: não rodados.'
+  - 'Mutantes medidos por arquivo isolado (antigo e novo), não pela suíte inteira.'
+  - 'Varredura de mutantes não exaustiva: 5 da story e 13 do @qa (X1 a X11, X13, X14) nas linhas 61, 62, 88, 91, 96, 101 e 104; o resto do script (resolução de caminho :68-80, :83, :86-89, :105-107, main()) não foi mutado nesta rodada.'
+  - 'Comportamento do Claude Code (normalização de file_path, GIT_* no ambiente do hook, se honra a negação): o claude não roda aqui; parte B (D-23).'
+  - 'Números livres D-23 e D-24: lidos no plano de 8cc1b12 (última linha D é a D-22); o plano não foi lido depois de 8cc1b12.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR de local/d18 depois do rebase (COND-RF123-01).'
+  - 'Orquestrador: no fechamento, D-18 com closure_proposals.linha_d_18 (trocar {PR}, {merge} e {CI}), D-23 e D-24 novas (COND-RF123-02).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador; o @qa NÃO editou o plano nem o STATUS. linha_d_18 e linha_d_23 são cópia byte a byte
+    dos blocos da seção "Textos fixados das linhas do plano" da story (@po), conferida por script: uma linha física
+    cada, 7 barras, 0 invisível; a D-18 tem {PR}, {merge} e {CI}. Frases conferidas pelo @qa: (1) e (2) por sonda no
+    script de 477e044; (3) pelos mutantes; "script, settings.json e teste iguais aos de 53e940f" por git diff vazio.
+    linha_d_24 é nova, do @qa (uma linha física, 7 barras).
+  linha_d_18: |-
+    | D-18 | **Item (3) implementado pela `REL-FIX-123` (PR #{PR}, `{merge}`; CI do PR {CI}); itens (1) e (2) seguem abertos na D-23 (pergunta ao dono).** Resíduos do gate da `REL-FIX-098` (D-14), sem frase falsa, refeitos em `477e044` (script, `settings.json` e teste iguais aos de `53e940f`): (1) um link criado antes (só por `Bash` ou fora do Claude Code) leva `Write` ou `Edit` a uma migration do `main` sem negação: link de diretório seguido de `..`, link pendente e link físico; se o Claude Code normaliza o `file_path` antes do hook: não conferido; (2) `GIT_DIR` ou `GIT_WORK_TREE` no ambiente do hook faz a migration do `main` passar (o script não limpa `GIT_*`); (1) e (2) sem amostra de limite até o dono responder; (3) quatro casos novos no fim de `web/tests/unit/hook-migration-existente.test.ts` (T-E7 repositório sem commit, T-E8 `ls-tree` que falha, T-E9 `tool_name` que não é texto, T-P10 `supabase/migrations/` aninhada fora da raiz), cada um morto pelo seu mutante (Q8, Q7, Q14, Q9), nenhum caso existente editado, nada sob `.claude/` alterado. Baixa prioridade | `@po` prioriza; `@dev` `@qa` | D-14 | 0,25 d (palpite, não medido) | Item (3) feito: 4 casos novos, Q7, Q8, Q9 e Q14 mortos, nenhum caso existente editado, `lint`, `typecheck` e `test` verdes; itens (1) e (2) transferidos à D-23 |
+  linha_d_23: |-
+    | D-23 | **[Dono]** Itens (1) e (2) da D-18, que só se fecham mudando o script do "porteiro" das migrations (`.claude/hooks/block-existing-migration-edit.cjs`, arquivo sob `.claude/` que nenhum agente edita sem o senhor). (a) O senhor autoriza editar o script para que ele reconheça o atalho de pasta seguido de `..` (1a) e o atalho que aponta para migration ausente do disco (1b), e para que ele ignore as variáveis `GIT_*` do ambiente (2)? Resposta por item. (b) O link físico (1c: dois nomes para o mesmo arquivo) não tem correção medida: prefere uma regra nova (candidata: recusar arquivo com mais de um nome, não medida) ou aceita o limite, com o seu motivo? Sem resposta, os três seguem abertos e declarados, e a rede de trás (o `check:migrations` do CI) continua valendo | Dono responde; `@sm` `@po` `@dev` `@qa` se autorizado | D-18 (item 3) | sem estimativa (depende da resposta do dono) | Resposta do dono por item registrada no STATUS; se autorizado, story nova com amostra vermelha antes do código e o arquivo de teste inteiro verde; se aceito, a frase de limite com o motivo do dono |
+  linha_d_24: |-
+    | D-24 | Resíduo do gate da `REL-FIX-123` (D-18 item 3, gate `docs/qa/gates/REL-FIX-123-hook-migration-residuos-da-d14-links-git-dir-e-ramos-sem-amostra-d18.yml`), low, só teste: mutante fora da lista fechada do `@po`, vivo na base `477e044` (arquivo 25 de 25) e na cabeça `68d8415` (29 de 29) de `web/tests/unit/hook-migration-existente.test.ts`, nenhum revivido pela `REL-FIX-123`: X11, tirar o `^{commit}` do `rev-parse --verify` da escolha da referência (`.claude/hooks/block-existing-migration-edit.cjs:96`); em repositório de brinquedo com `refs/remotes/origin/main` apontando para uma árvore (não commit) sem a migration e `HEAD` com ela, o script da base nega com R1 (cai para `HEAD`) e o mutante deixa passar (usa a árvore); caso real só se `origin/main` apontar para objeto que não é commit (não visto). Equivalentes por leitura, fora da linha: Q9b, `startsWith` trocado por `includes` na `:91` e `ref = 'HEAD'` no lugar do R2 da `:101` (o `ls-tree` falha e nega com R2). Decidir amostra que mata (só no fim do arquivo de teste, sem dono) ou limite declarado com frase verdadeira. Baixa prioridade | `@po` prioriza; `@dev` `@qa` | D-18 (item 3) | 0,05 d (palpite, não medido) | X11 morto por amostra nova ou declarado como limite com frase verdadeira; nenhum mutante morto na base revive; nenhum caso existente editado; nada sob `.claude/` alterado; `lint`, `typecheck` e `test` verdes |

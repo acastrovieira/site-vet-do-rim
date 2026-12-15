@@ -378,6 +378,36 @@ Dex (`@dev`), `develop-story` em modo YOLO, só a parte A. Worktree `wt-d18`, br
 - Contagem sobre o `main` de hoje (`8cc1b12`): a branch não foi refeita; 2782 é sobre `477e044`.
 - Rastreio de chamadas de sistema das amostras (escrita só dentro de `base`): só por leitura do patch.
 
+## QA Results
+
+### Data da revisão: 2026-12-15
+
+### Revisado por: Quinn (`@qa`), gate da parte A, iteração 1
+
+**Decisão: CONCERNS (não bloqueante; aprova sem retorno ao `@dev`).** Gate: `docs/qa/gates/REL-FIX-123-hook-migration-residuos-da-d14-links-git-dir-e-ramos-sem-amostra-d18.yml`.
+
+Medido pelo `@qa` (worktree `68d8415` e cópias `git archive` de `477e044` e `68d8415` em `/tmp/claude-0/s/944647417887/scratchpad/qa-d18.APZf4x`, pasta de `mktemp -d` com prefixo conferido; Node v22.23.5, git 2.43.0):
+
+| Medida | Resultado |
+|---|---|
+| Arquivo de teste | sha256 `2372abaa9b7c20407fcff0ff3efd186ff9253677fcb8ab554202dc0585b67807`, 326 linhas, numstat 40 0; as 40 linhas iguais às do patch da story; o arquivo de `477e044` é prefixo exato de bytes do novo |
+| Casos | 25 nomes antigos iguais e na mesma ordem, 4 novos; 0 `skip`, `todo`, `only` |
+| `.claude/` e `.aiox-core/` | sem diff; script `a89d9a092285...` e `settings.json` `ed462eca018c...` iguais à base |
+| Arquivo isolado | 29 de 29 (antigo: 25 de 25) |
+| Gate da raiz (worktree) | `lint` 0, `typecheck` 0, `npm test` 2782 pass, 0 fail, "Piso de cobertura: OK.", `check:migrations` PASS (46); base `477e044` rodada pelo `@qa`: 2778 |
+| Lista fechada | Q7 só T-E8, Q8 só T-E7, Q9 só T-P10, Q14 só T-E9 (28 de 29 cada; 25 de 25 cada no arquivo antigo); Q9b 29 de 29 (equivalente) |
+| Mutantes do `@qa` | X1 a X5 (cada entrada de T-E9 mata um), X6, X7, X8 (razão trocada) mortos só pelo seu caso; X9 e X10 equivalentes por leitura; **X11 (sem `^{commit}` na `:96`) vivo na base e na cabeça** (TEST-RF123-01, low, linha D-24 proposta) |
+| Comentários | os quatro verdadeiros; o de T-E8 conferido por script instrumentado (`HEAD^{commit}` 0, `ls-tree` 128) |
+| Escrita | os 4 casos novos com `TMPDIR` próprio: pasta vazia depois; `strace -f`: nenhuma escrita fora do `TMPDIR` |
+| Plataforma | casos novos sem link; T-E8 supõe objeto solto (falha vira vermelho, nunca verde falso) |
+| Invisíveis | 0 no teste, na story e no gate |
+
+Não conferido: CI e Node 22.18.0, suíte sobre `8cc1b12` (esperado 2783), mutantes pela suíte inteira, varredura de mutantes exaustiva, comportamento do Claude Code, CodeRabbit. Condições para o PR: rebase com o CI = base do `main` + 4 (COND-RF123-01) e linhas D-18, D-23 e D-24 do gate no plano (COND-RF123-02). [AUTO-DECISION] Status fica InReview; o Done é do orquestrador depois do merge, como nas stories anteriores.
+
+### Gate Status
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-123-hook-migration-residuos-da-d14-links-git-dir-e-ramos-sem-amostra-d18.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -385,3 +415,4 @@ Dex (`@dev`), `develop-story` em modo YOLO, só a parte A. Worktree `wt-d18`, br
 | 2026-12-15 | 0.1.0 | Draft: medidas refeitas em `477e044`, opções por item, partes A e B, linhas D-18 e D-23 propostas | River (`@sm`) |
 | 2026-12-15 | 0.2.0 | Validated GO (9/10), só a parte A: Status Draft → Ready; parte B fora (D-23); patch das amostras fixado (sha256 final `2372abaa9b7c`, 40/0, 2778 + 4 = 2782 medido), lista fechada Q7, Q8, Q9, Q14 com texto exato, regra de parada do gate, caracterização dos itens 1 e 2 adiada, linhas D-18 e D-23 fixadas | Pax (`@po`) |
 | 2026-12-15 | 0.3.0 | Parte A implementada: patch aplicado sem mudança de byte (`1027280`; sha256 `2372abaa9b7c`, 40/0, 29 de 29), Q7, Q8, Q9 e Q14 mortos cada um no seu caso, gate 2782 verde; Status Ready → InReview | Dex (`@dev`) |
+| 2026-12-15 | 0.3.1 | QA gate da parte A: CONCERNS não bloqueante (lista fechada morta, 2782 verde, comentários verdadeiros; X11 vivo vira D-24); Status segue InReview | Quinn (`@qa`) |

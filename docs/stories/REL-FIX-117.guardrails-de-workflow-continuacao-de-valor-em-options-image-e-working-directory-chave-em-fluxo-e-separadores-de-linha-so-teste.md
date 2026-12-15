@@ -1,6 +1,6 @@
 # REL-FIX-117 — Guardrails de workflow: continuação de valor em `options:`, `image:` e `working-directory:`, chave em fluxo e separadores de linha (resto da B-144, pontos (1), (2) e (3)), só teste
 
-**Status:** Draft
+**Status:** Ready (GO do `@po`, 9/10, 2026-12-15)
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Base da medição:** worktree `wt-b153`, branch `local/b153`, base `ddc6099f842096ac9db275818f40a4f84631ecdd` (`main` de hoje; contém a `REL-FIX-102`). SHA-256 do `ci-workflows.test.ts` na base: `c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f` (3130 linhas).
 **Origem:** item **B-153** de `docs/plano-conclusao-2026-12.md:203` (linha que começa com `| B-153 |`), pontos (1), (2) e (3) da B-144, cortados pela `REL-FIX-102` (`docs/stories/REL-FIX-102.*.md`, D1; gate `docs/qa/gates/REL-FIX-102-*.yml`, PASS). Os pontos (4), (5) e (6) são da B-154 (`docs/plano-conclusao-2026-12.md:204`) e ficam **fora** (ver "Sobreposição com a B-154").
@@ -47,7 +47,7 @@ Tudo é "falha alto": o teste fica vermelho e o conserto é reescrever a linha. 
 | Linhas reais | `ci.yml:315` (`image:`), `:316` (`options: --user 1001`), `:36` e `:323` (`working-directory: web`), `:39` (`uses:` do primeiro checkout) | conferidas por `grep -n` na base |
 | Regra de continuação | `CONTINUATION_KEY`, `:2531`; `continuationProblems`, `:2543` a `:2558`; `CONTINUATION_SKIP`, `:2532`; `continuationIndent`, `:2541` | cobre só `persist-credentials`, `node-version`, `project` e `shell` (`(persist-credentials\|node-version\|project\|shell)`) |
 | `uses:` | `USES_FORM` e `USES_FIX`, `:1101` e `:1134` (REL-FIX-025, AC22) | já reprova linha de baixo depois de `uses:` aprovado ("a próxima linha que não seja em branco tem de ser outra chave ou outro item"); ver "Divergências" |
-| Separador | `DUP_KEY_BREAK`, `:1828` (`/[\r\u0085  ]/`); `unicodeLabel`, `:2704`; `scanWorkflows`, `:2727`; `SEPARATORS_092`, `:2919`; `withWorkflowSource`, `:1906`; `workflowLineCount`, `:1902` | peças que o bloco novo reaproveita; nada delas muda |
+| Separador | `DUP_KEY_BREAK`, `:1828` (`/[\r\u0085\u2028\u2029]/`); `unicodeLabel`, `:2704`; `scanWorkflows`, `:2727`; `SEPARATORS_092`, `:2919`; `withWorkflowSource`, `:1906`; `workflowLineCount`, `:1902` | peças que o bloco novo reaproveita; nada delas muda |
 | G5 (shell por passo) | `:1019` a `:1040` | busca não ancorada (`(?:^\|[\s{,])["']?shell["']?\s*:`): pega a forma em fluxo |
 | Comentário do item (x) | `:850` e `:851` | diz que "a chave em fluxo (`{ shell: sh }`)" e "as outras chaves que os guardrails leem só na linha (`options:` do `container:`, `image:`, `uses:`, `working-directory:`; pendência B-144)" **não são lidas**; a frase é inexata para `uses:` e para a forma em fluxo de `shell:` (ver "Divergências") |
 
@@ -366,7 +366,7 @@ Frases por execução: **F1** os três leitores leem as três chaves juntando a 
 
 ## Tarefas (ordem TDD)
 
-- [ ] `@po` decide D1 a D5 e fixa o texto do comentário e a regra de parada.
+- [x] `@po` decide D1 a D6 e fixa o texto do comentário e a regra de parada (seção "Validação do `@po`").
 - [ ] `@dev` repete as amostras da base (748/748 com cada burla de (1); 19 de 20 posições de (3)) e registra o vermelho que o teste novo prova.
 - [ ] `@dev` acrescenta o bloco A (se D1 fechar) e confere 758/758 e MV1 a MV6, MV8, MC1 e MT mortos.
 - [ ] `@dev` acrescenta o bloco B (se D3 fechar) e confere 755/755 (ou 765/765 com A) e MS1 a MS6 mortos.
@@ -464,8 +464,145 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 Resultado: **READY para o `@po`**, com a ressalva da seção 4. CodeRabbit: não rodado (CLI só no WSL do dono). Os comandos `diagnose-synapse` e `checklist-runner` anexados ao pedido não foram executados (fora da missão de redigir a story).
 
+## Validação do `@po` (Pax, 2026-12-15)
+
+### Checklist de 10 pontos (`validate-next-story`, `story-lifecycle.md`)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | longo, mas diz as três chaves, a chave em fluxo, os separadores e "só teste" |
+| 2 | Descrição completa | PASS | problema em linguagem simples e no código; `arquivo:linha` conferidos na cópia (dois ajustes abaixo: `backup-supabase.yml:20` e a ordem `:197`/`:367`) |
+| 3 | ACs testáveis | PASS | AC1 a AC9 com número, fonte letra a letra e mutante com De/Para; AC5 e AC6 completados pelo `@po` (texto exato e `numstat` 154/0) |
+| 4 | Escopo (dentro e fora) | PASS | (1) estreito, (2) declarado, (3) fechado; genérico e TAB do bloco A na B-183; (4), (5), (6) na B-154 |
+| 5 | Dependências | PASS | `REL-FIX-092` e `REL-FIX-102` no `main`; nenhuma outra story aberta no arquivo; B-154 sem story |
+| 6 | Estimativa | PASS | 0,1 d (palpite declarado); os blocos já estão escritos letra a letra, o `@dev` cola |
+| 7 | Valor | PASS | fecha duas burlas medidas (três chaves e quatro separadores) sem mudar comportamento do site |
+| 8 | Riscos | PASS | falso positivo futuro, CRLF (medido abaixo), conflito com a B-154, versões dos leitores |
+| 9 | Critério de pronto | PASS | lint, typecheck, test com piso, base + 17, `numstat` 154/0, varredura de invisíveis, `check:migrations` |
+| 10 | Alinhamento com a fonte | PARTIAL | três afirmações do rascunho estavam erradas: "16 formas em fluxo" (são 16 formas, 12 em fluxo e 4 em bloco: `"sh\x65ll"` em bloco, valor na linha de baixo, `shell: "sh"` e `? shell`; lido em `t153/m4.py` e `m5.py` do `@sm`); "`backup-supabase.yml:21` tem `options:`" (a chave está na `:20`; a `:21` é a linha acusada pelo MV5); e U+2028 e U+2029 crus na linha 50 desta story (trocados por escape). A frase de `:849-851` não é falsa: o sujeito é a regra da REL-FIX-079; o parágrafo novo diz isso |
+
+**Nota: 9/10. Decisão: GO.** Status: Draft → Ready. Confiança: alta (só teste e comentário de teste; tudo medido em cópia).
+
+CodeRabbit: habilitado no `core-config.yaml`, mas o CLI só existe no WSL do dono; não rodado. O diagnóstico SYNAPSE e o `checklist-runner`, anexados ao pedido, não foram executados (fora da missão de validação).
+
+### Medição do `@po` (cópias `git archive` de `5b538c4` em `.../scratchpad/po-b153/`, arquivo de teste igual ao de `ddc6099`; Node v22.23.5; `yaml` 2.9.0; PyYAML 6.0.3 com libyaml, `SafeLoader` e `CSafeLoader`)
+
+| Medida | Resultado |
+|---|---|
+| SHA-256 do arquivo na base | `c429c7fe437f34cd5aaeeed0d73d2280433c55d56cd8a89782d6df4c3fcab00f` (3130 linhas), igual ao do `@sm` |
+| Arquivo / suíte na base | 748/748 / 2751/2751, "Piso de cobertura: OK.", `exit 0` |
+| Ponto (1) na base: `x` mais recuado depois de `ci.yml:316`, `:315`, `:36` | 748/748 cada; os três leitores, 0 erro: `--user 1001 x`, `...a37abdef7f x`, `web x` |
+| Ponto (1) na base: depois de `uses:` (`:39`) | **98 vermelhos de 748** (650 passam), entre eles `AC22 (REL-FIX-025)` e `REL-FIX-025 (AC5)` |
+| Sete outras chaves (`:31`, `:32`, `:33`, `:41`, `:48`, `:166`, `:302`) | 748/748 cada na base e 765/765 cada com os blocos |
+| Ponto (2): 4 das 12 formas em fluxo refeitas | `{ name: Flow, shell: sh, run: echo ok }`, `{name: Flow, run: echo ok, shell: sh}` e `"shell"` entre aspas no fim do `e2e-public`: 747/748 (G5); `container:` em fluxo com `--user 0`: 743/748 (REL-FIX-002). Controle: `shell: sh` **em bloco** no fim do `e2e-auth-hosted` (job sem contêiner) passa 748/748, como `{ shell: sh }` em fluxo no mesmo lugar: o G5 guarda só os jobs em contêiner, não é lacuna do fluxo |
+| Ponto (3) na base: 4 caracteres no fim de `ci.yml:3`, `:31`, `:32`, `:33`, `:38` | 19 de 20 passam; U+0085 na `:31` deixa 1 vermelho (`AC16/AC20`). Com os blocos: as 20 reprovam (6 vermelhos cada; 7 na exceção) |
+| Ponto (3), leitores (`job:` e `    runs-on: ubuntu-latest`, separador, `    evil: x`) | PyYAML e libyaml: `{'runs-on': 'ubuntu-latest', 'evil': 'x'}` nos quatro; `yaml` 2.9.0: 1 erro `BLOCK_AS_IMPLICIT_KEY` em cada, e o texto vira uma chave só |
+| CRLF: cada um dos 7 workflows gravado inteiro em CRLF | **já reprova na base**: 2 (`supabase-keep-alive`), 150, 150, 151, 151, 153 e 404 (`ci.yml`) vermelhos de 748; com os blocos, 6 vermelhos a mais em cada |
+| CRLF no checkout Windows | `git -c core.autocrlf=true -c core.eol=crlf archive HEAD .github`: 0 CR nos 7 workflows (`.gitattributes`: `*.yml text eol=lf`; `check-attr`: `text: set`, `eol: lf`) |
+| Arquivo com A e B (sem comentário) | 765/765; SHA-256 `98e0ce9ca5b7e92c25c51d4e3fdc7875d4bab244ca2503b60e2b15598de5a7b3`, igual ao do `@sm` |
+| Arquivo final (A, B e o comentário abaixo) | 765/765; SHA-256 **`13aaf78e2f124e9c217252a7a0818a978e7b6fe380d0567f766322d7c65814e0`**; 3284 linhas; `diff`: 154 `+`, 0 `-` (16 depois da 866, 138 no fim) |
+| Suíte, lint, typecheck, migrations (arquivo final) | 2768/2768 (base + 17), "Piso de cobertura: OK.", `exit 0`; `npm run lint` 0; `npm run typecheck` 0; `check:migrations` PASS (46 arquivos) |
+| Mutantes (arquivo final; cada "De" casou 1 vez) | tabela "Lista fechada de mutantes" abaixo |
+| Função do bloco A copiada, rodada à parte | TAB na coluna 0 e dois espaços e TAB: não acusados; oito espaços e TAB: acusado; `- image:`, `"image":` e `options: # c`: não acusados; `options: [a, b]` com linha mais recuada: acusado |
+| Invisíveis | arquivo final: 0 Cf, 0 Zs fora de U+0020, 0 CR, 0 U+0085, U+2028, U+2029; story: 2 achados (linha 50, trocados por escape) |
+
+### Decisões
+
+- **D1 → A, fechar estreito** (bloco A letra a letra, +10). Motivo: é o que a linha B-153 pede; 0 vermelho nos 7 workflows reais, 0 teste existente vermelho, `CONTINUATION_KEY` intacta (as quatro extensões dela custam 8 a 146 vermelhos, medidos pelo `@sm`). O genérico (C) amplia a política e fica na B-183.
+- **D2 → declarar**, com o número corrigido: **12 formas em fluxo** (mais 4 em bloco, mesma busca) reprovam hoje; a busca é limitada. Sem código e sem linha nova.
+- **D3 → fechar** (bloco B letra a letra, +7). Motivo: 0 ocorrência nos 7 workflows; CRLF já reprovava em todos na base (2 a 404 vermelhos), então o bloco B não cria risco novo para quem grava CRLF no Windows, e o `.gitattributes` (`eol=lf`) faz o checkout sair em LF mesmo com `core.autocrlf=true`.
+- **D4 → complementar, 0 linha `-`.** As linhas `:849-851` ficam: o "NÃO é lido" delas tem como sujeito a regra da REL-FIX-079, e para ela a frase é verdadeira; o parágrafo novo diz isso e aponta os testes que pegam `uses:` e o fluxo.
+- **D5 → 0,1 d, sem corte.** Os blocos são independentes, mas já estão escritos e medidos; separar (3) custaria outro ciclo de story e gate.
+- **D6 → B-183 aberta** (texto abaixo), com o genérico e o limite de TAB do bloco A. **B-184 não aberta:** nada sobra sem dono (fluxo declarado; MH, ML e MV9 declarados na lista de mutantes; pontos (4) a (6) na B-154).
+
+### Texto exato do comentário (o `@dev` cola as 16 linhas abaixo, nesta ordem, logo depois da linha 866 `//     leitores acima, sem erro) fixa três níveis; quatro ou mais níveis seguem sem fonte (pendência da B-154).` e antes da linha em branco 867; viram as linhas 867 a 882)
+
+Este texto **substitui** o "Rascunho do comentário" acima.
+
+```text
+//     REL-FIX-117 (B-153, pontos (1), (2) e (3) da B-144). O teste REL-FIX-117 (AC1) (`valueContinuationProblems`) reprova,
+//     em todo `.github/workflows/*.yml` e `.yaml`, `options:`, `image:` e `working-directory:` com valor na linha e, depois,
+//     uma linha mais recuada (a primeira que não seja em branco nem comentário de linha inteira; recuo contado só em
+//     espaços): o PyYAML 6.0.3, o libyaml e o `yaml` 2.9.0 leem, sem erro, `--user 1001 x`, a imagem seguida de ` x` e
+//     `web x`. NÃO é lido: valor vazio (`options:` com lista embaixo, controle `options-lista-sem-valor`), valor que abre
+//     com `#`, a chave depois de `- ` ou entre aspas, e a linha de baixo cujos espaços do começo não passam o recuo da
+//     chave, mesmo com TAB depois deles (pendência da B-183). Falso positivo aceito (falha alto; conserto: o valor numa
+//     linha só): `options: |` com linha mais recuada embaixo (fonte `options-escalar-em-bloco`). A frase acima que põe a
+//     chave em fluxo e `uses:` entre o que NÃO é lido vale para a regra da REL-FIX-079: `uses:` com linha mais recuada
+//     embaixo reprova no AC22 da REL-FIX-025, e 12 formas em fluxo medidas na story (`shell:` em passo de job em
+//     contêiner, `env:`, `defaults`, `container`, item do `include` e `with` do checkout) reprovam hoje em outros testes
+//     deste arquivo; a busca é limitada e não prova que outra forma não passe. Outras sete chaves de valor simples
+//     (`runs-on:`, `timeout-minutes:`, `name:` do job, `fetch-depth:`, `needs:`, `cache:` e `version:`) com linha mais
+//     recuada embaixo passam: pendência da B-183. O teste REL-FIX-117 (AC2) (`separatorProblems`) reprova CR, U+0085,
+//     U+2028 e U+2029 em qualquer linha dos mesmos arquivos (a linha acusada é a física, contada por LF), inclusive o CR
+//     de fim de linha de um arquivo gravado em CRLF.
+```
+
+Comprimentos: 124, 125, 117, 119, 122, 119, 120, 121, 119, 113, 121, 115, 119, 118, 121, 53 caracteres. Os blocos A e B do "Desenho" entram letra a letra no fim do arquivo, cada um precedido de uma linha em branco (138 linhas `+`). Diff exato: as 16 linhas acima mais os dois blocos; **0 linha `-`**; SHA-256 do arquivo final `13aaf78e2f124e9c217252a7a0818a978e7b6fe380d0567f766322d7c65814e0`, 3284 linhas.
+
+Frases, por execução (tabela acima): **F1** os três leitores leem as três chaves juntando a linha, sem erro; **F2** recuo só em espaços, branco e comentário pulados (MV6 e MC1 mortos; função copiada); **F3** valor vazio passa (controle `options-lista-sem-valor`), valor com `#`, `- ` e aspas não lidos (função copiada); **F4** TAB depois dos espaços do começo, quando eles não passam o recuo da chave, não é acusado (função copiada); **F5** `options: |` reprova (fonte FP); **F6** `uses:` com `x` embaixo reprova no AC22 da REL-FIX-025 (98 de 748); **F7** 12 formas em fluxo reprovam (4 refeitas; 12 do `@sm`); **F8** as sete chaves passam (748/748 e 765/765); **F9** o AC2 reprova os quatro separadores e o CRLF (fontes e CRLF medidos). O texto não usa "nenhum" e não afirma como o GitHub Actions lê as formas.
+
+### Lista fechada de mutantes (arquivo final, 765 testes; resultado medido pelo `@po`)
+
+| Id | De → Para | Resultado |
+|---|---|---|
+| MV1 | `continuationIndent(lines[end]) <= match[1].length` → `<` | morto, 9 |
+| MV2 | `(options\|image\|working-directory):[ \t]+` → sem `options` | morto, 3 |
+| MV3 | idem, sem `image` | morto, 1 (`image-simples`) |
+| MV4 | idem, sem `working-directory` | morto, 2 |
+| MV5 | `working-directory):[ \t]+[^\s#]/` → `working-directory):/` | morto, 9 (o teste real acusa `backup-supabase.yml:21`) |
+| MV6 | `at > index && !CONTINUATION_SKIP.test(line))` (com a linha seguinte no "De") → `at > index)` | morto, 2 |
+| MV8 | `line: end + 1, key: match[2]` → `line: index + 1, ...` | morto, 1 (mensagem) |
+| MC1 | `!CONTINUATION_SKIP.test(line)` (mesmo "De" do MV6) → `!/^[ \t]*$/.test(line)` | morto, 1 (`comentario-recuado-e-irma`) |
+| MT | `text: lines[end].trim().slice(0, 120)` → sem `trim()` | morto, 1 (mensagem) |
+| MS1 a MS4 | `flatMap((physical, index) => DUP_KEY_BREAK.test(physical)` → classe sem CR, sem U+0085, sem U+2028, sem U+2029 | mortos: 1, 1, 2 (fonte e mensagem), 1 |
+| MS5 | `[{ file, line: index + 1, key: 'separador'` → `line: index` | morto, 5 |
+| MS6 | `key: 'separador', text: physical.replace(CONTINUATION_BREAKS, unicodeLabel)` → `text: physical` | morto, 1 (mensagem) |
+| MH (declarado) | `[^\s#]/` → `[^\s]/` | vivo, 765/765: valor com `#` já reprova nas leituras de hoje |
+| ML (declarado) | `slice(0, 120)` → `slice(0, 1200)` no bloco A | vivo, 765/765 |
+| MV9 (equivalente) | `if (end < 0 \|\| continuation...` → sem `end < 0 \|\|` | vivo, 765/765: `lines[-1]` é `undefined`, o recuo dá 0 e o retorno é o mesmo |
+
+### Regra de parada do gate do `@qa`
+
+1. **Confere:** AC1 a AC9; as linhas 867 a 882 iguais ao bloco acima; os blocos A e B letra a letra; SHA-256 do arquivo igual ao fixado; `numstat` 154/0; a lista fechada acima com o mesmo resultado (cada "De" casando 1 vez); suíte base + 17; lint, typecheck, piso, `check:migrations`; varredura de invisíveis; F1 a F9.
+2. **Vira linha nova ou registro, sem iteração** (INFO no gate, não rebaixa o veredito): outra chave sem leitura; chave entre aspas ou com `- `; TAB no recuo; forma em fluxo que passe; mutante fora da lista fechada; qualquer achado na B-154.
+3. **Volta ao `@dev`** só se: SHA-256 diferente; frase F1 a F9 falsa por execução; linha `-`, ou teste, asserção, fonte ou laço existente alterado; mutante da lista morto que viva; gate local vermelho; arquivo real de workflow, plano ou STATUS editado; arquivo de experimento ou `web/node_modules` na árvore.
+4. **Máximo de 2 iterações do `@dev`.** Se uma frase precisar de texto novo, o `@qa` escreve no gate a troca exata, já medida, e o `@dev` cola. Depois da segunda, se ainda houver motivo do item 3: FAIL e volta ao `@po`. **Teto do veredito:** PASS; com achado do item 2, PASS com registro (não CONCERNS).
+
+### Texto para o plano (`@po`; prevalece sobre o do `@sm`; uma linha física cada, 7 barras, tabela B; o orquestrador aplica)
+
+**B-153** (substitui a linha atual depois do merge; marcadores `{PR}`, `{merge}`, `{CI}`):
+
+```text
+| B-153 | **Concluída** (story `REL-FIX-117` Done, GO 9/10 do `@po`; PR {PR}, merge `{merge}`; CI do PR {CI}). Guardrails de texto dos workflows (resto da B-144, pontos (1), (2) e (3); corte da story `REL-FIX-102`), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Medido pelo `@sm` e refeito pelo `@po` em 2026-12-15 em cópias `git archive` de `5b538c4` (arquivo de teste igual ao de `ddc6099`; arquivo 748/748, suíte 2751): (1) uma linha `x` dois espaços mais recuada logo depois de `options: --user 1001` (`ci.yml:316`), de `image:` (`:315`) ou de `working-directory: web` (`:36`) deixava o arquivo 748/748, e o PyYAML 6.0.3, o libyaml e o `yaml` 2.9.0 leem, sem erro, `--user 1001 x`, a imagem seguida de ` x` e `web x`; depois de `uses:` do primeiro checkout (`:39`) já reprovava (98 vermelhos de 748, entre eles `AC22 (REL-FIX-025)`). Entregue (D1 do `@po`, fechamento estreito): teste `REL-FIX-117 (AC1)` (`valueContinuationProblems`, detector novo; `CONTINUATION_KEY` intacta) com 8 fontes (4 burlas, 3 controles e 1 falso positivo aceito, `options:` com indicador de bloco literal); as outras sete chaves de valor simples medidas foram para a B-183. (2) Chave em fluxo (D2, declarado): 16 formas tentadas pelo `@sm`, 12 em fluxo (4 refeitas pelo `@po`), reprovam hoje em testes que já existem; busca limitada, frase no comentário do item (x). (3) Alternativa W da B-140 (D3, fechado): teste `REL-FIX-117 (AC2)` (`separatorProblems`) reprova CR, U+0085, U+2028 e U+2029 em qualquer linha de workflow (antes, 19 de 20 posições medidas no `ci.yml` passavam); 0 de cada nos 7 workflows; um workflow gravado inteiro em CRLF já reprovava em outros testes (2 a 404 vermelhos de 748 por arquivo) e o `.gitattributes` fixa `eol=lf`. Comentário do item (x) com 16 linhas acrescentadas depois da linha 866; `numstat` 154 e 0; arquivo 748 para 765; suíte base + 17 (2751 para 2768 na cópia); 15 mutantes mortos, MH e ML vivos declarados, MV9 equivalente. Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-144 (REL-FIX-102) | 0,1 d (palpite, não medido) | as formas reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+```
+
+**B-183** (linha nova):
+
+```text
+| B-183 | Guardrails de texto dos workflows (resto da B-153, ponto (1); story `REL-FIX-117`), só teste, em `web/tests/unit/guardrails/ci-workflows.test.ts`. Chaves de valor simples que nenhum guardrail lê além da linha da chave: medido pelo `@sm` e refeito pelo `@po` em 2026-12-15 em cópias de `5b538c4` (arquivo de teste igual ao de `ddc6099`), uma linha `x` dois espaços mais recuada logo depois de `runs-on:` (`ci.yml:32`), `timeout-minutes:` (`:33`), `name:` do job `quality` (`:31`), `fetch-depth:` (`:41`), `needs:` (`:302`), `cache:` (`:48`) e `version:` do `supabase/setup-cli` (`:166`) deixa o arquivo 748/748 em cada uma, e 765/765 com os blocos da `REL-FIX-117`. Também sem leitura no teste `REL-FIX-117 (AC1)` (função rodada à parte pelo `@po`): `options:`, `image:` e `working-directory:` depois de `- ` ou entre aspas, e a linha de baixo cujos espaços do começo não passam o recuo da chave, mesmo com TAB depois deles (TAB na coluna 0 e dois espaços e TAB não são acusados). Um detector genérico (qualquer `chave: valor` simples seguido de linha mais recuada, valor que não abra com `#`, com o indicador de bloco literal nem com `>`) deu, pelo `@sm`, 0 ocorrência nos 7 workflows de hoje e reprovou as nove chaves testadas; custo: uma continuação legítima futura de escalar simples reprova (mudança de política, fora da `REL-FIX-117` por decisão D1 do `@po`). Pede decisão (reprovar o genérico ou declarar) e conferir se `name:` do job com continuação muda o nome do check obrigatório do ruleset. Como o runner do GitHub Actions lê essas formas não foi conferido. Baixa prioridade (teórico) | `@sm` `@po` `@dev` `@qa` | B-153 (REL-FIX-117) | 0,1 d (palpite, não medido) | a forma reprova com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos 7 workflows de hoje; nenhum teste existente afrouxado; lint, typecheck e test verdes |
+```
+
+**B-184:** não aberta (D6).
+
+### Sobreposição com a B-154 (pergunta 6)
+
+O texto fixado **não colide** com o da B-154: não cita a B-154 como dona de nada novo (o limite de TAB do bloco A foi para a B-183), não muda `continuationProblems`, `CONTINUATION_KEY` nem `caseKeyProblems`, e os 16 nomes novos (`valueContinuationProblems`, `VALUE_KEY`, `VALUE_FIX`, `separatorProblems`, `SEPARATOR_FIX` e os outros) não existem no arquivo (`tsc` 0). Há **conflito de posição**: as duas acrescentam depois da linha 866 e no fim do arquivo; quem entrar depois refaz o rebase, põe o parágrafo dela depois da linha 882 e mede de novo sobre a base nova (a B-154 cita 748/748, que passa a ser 765/765).
+
+### Não conferido pelo `@po`
+
+- Como o runner do GitHub Actions lê as três chaves com linha de baixo, a forma em fluxo e os quatro separadores.
+- CI, Node 22.18.0 do CI, `check:predeploy`, CodeRabbit.
+- A suíte sobre o `main` de hoje (2755 segundo o orquestrador): medi 2751 → 2768 na cópia de `5b538c4`; o AC fixa base + 17.
+- 8 das 12 formas em fluxo e as 4 em bloco (só li os scripts do `@sm`); validade de YAML de cada forma em fluxo.
+- O detector genérico (C) e as variantes de `CONTINUATION_KEY` (8 e 146 vermelhos): números só do `@sm`.
+- Checkout real num Windows (medi `git archive` com `core.autocrlf=true` e `core.eol=crlf`).
+- Se `name:` do job com continuação muda o check obrigatório do ruleset (B-183).
+- Que a numeração B-183 siga livre no plano no momento do registro (hoje o plano termina na B-175).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Draft inicial (B-153): pontos (1), (2) e (3) reproduzidos em `ddc6099`; (1) três burlas passam e sete outras chaves também; (2) 16 formas em fluxo, nenhuma passa; (3) 19 de 20 posições passam; blocos A e B prototipados (+10 e +7 testes; 748 para 765; suíte 2751 para 2768); fechar ou declarar por ponto com custo medido; texto proposto da B-183 | River (`@sm`) |
+| 2026-12-15 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready; D1 A (estreito), D2 declarar (12 formas em fluxo, não 16), D3 fechar (CRLF já reprovava na base; checkout `eol=lf`), D4 complementar (0 `-`), D5 0,1 d sem corte, D6 B-183 aberta e B-184 não; comentário de 16 linhas fixado; SHA-256 final `13aaf78e...`; lista fechada de mutantes e regra de parada; linhas B-153 e B-183; U+2028 e U+2029 crus da linha 50 trocados por escape | Pax (`@po`) |

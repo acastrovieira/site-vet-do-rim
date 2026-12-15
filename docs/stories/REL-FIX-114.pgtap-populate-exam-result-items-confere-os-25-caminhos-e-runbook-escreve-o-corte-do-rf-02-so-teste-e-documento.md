@@ -1,6 +1,6 @@
 # REL-FIX-114 — O pgTAP de `populate_exam_result_items` passa a conferir os 25 caminhos do `resultado_ia` (hoje confere 3) e o RF-02 do runbook da `REL-FIX-107` ganha critério escrito para "recente" (só teste SQL e documento)
 
-**Status:** Ready (2026-12-15; `@po` GO 8/10; as Decisões do `@po` prevalecem sobre o Desenho)
+**Status:** InReview (2026-12-15; implementada pelo `@data-engineer`, ver "Dev Agent Record"; antes Ready, `@po` GO 8/10; as Decisões do `@po` prevalecem sobre o Desenho)
 **Tipo:** reforço de teste pgTAP e correção de texto de runbook (SDC) · **Data:** 2026-12-15
 **Origem:** item **B-160** de `docs/plano-conclusao-2026-12.md:210` (linha que começa com `| B-160 |`), achados low **TEST-RF107-01** e **OBS-RF107-02** do gate `docs/qa/gates/REL-FIX-107-populate-exam-result-items-so-numeros-sem-faixa-e-sem-status-calculado.yml` (`issues`, e `seven_checks.2_testes`).
 **Executor:** `@data-engineer` (pgTAP e runbook) · **Gate:** `@qa` · **Estimativa:** 0,05 d (a do plano; palpite, não medido). Prioridade baixa.
@@ -140,11 +140,11 @@ Os seis primeiros são o ganho (vivos hoje, mortos depois). M11 e M15 são contr
 
 ## Tarefas
 
-- [ ] T1 (AC1, AC2, AC3): acrescentar a fixture e o caso (c2) ao pgTAP com o texto exato de D3, `plan(32)`.
-- [ ] T2 (AC4): rodar o arquivo no Postgres descartável com o corpo da migration (32/32) e com cada mutante da lista D4 (falha na 18); registrar os números e o comando de cada mutante.
-- [ ] T3 (AC5, AC9): aplicar ao runbook as três edições de "Texto exato do runbook" (D2); SQL do RF-02 sem diff; nenhuma data de corte no runbook.
-- [ ] T4 (AC6, AC8): `npm run lint`, `npm run typecheck`, `npm test` (total e piso), `npm run check:migrations`.
-- [ ] T5 (AC7): varredura de caracteres invisíveis (Cf, Zs fora do espaço, CR) e de PII nos arquivos tocados.
+- [x] T1 (AC1, AC2, AC3): acrescentar a fixture e o caso (c2) ao pgTAP com o texto exato de D3, `plan(32)`.
+- [x] T2 (AC4): rodar o arquivo no Postgres descartável com o corpo da migration (32/32) e com cada mutante da lista D4 (falha na 18); registrar os números e o comando de cada mutante.
+- [x] T3 (AC5, AC9): aplicar ao runbook as três edições de "Texto exato do runbook" (D2); SQL do RF-02 sem diff; nenhuma data de corte no runbook.
+- [x] T4 (AC6, AC8): `npm run lint`, `npm run typecheck`, `npm test` (total e piso), `npm run check:migrations`.
+- [x] T5 (AC7): varredura de caracteres invisíveis (Cf, Zs fora do espaço, CR) e de PII nos arquivos tocados.
 - [ ] T6: PR pelo `@devops`; anexar o link do CI com "Database Contract" verde (pgTAP com o arquivo novo ok).
 
 ## Critério de pronto
@@ -200,6 +200,12 @@ Cópia `git archive HEAD supabase` de `0926b9f` em `/tmp/claude-0/s/944647417887
 - `docs/runbooks/rel-fix-107-aplicacao-producao.md` (RF-02)
 - `docs/stories/REL-FIX-114.*.md` (esta story)
 - Gate do `@qa`: `docs/qa/gates/REL-FIX-114-*.yml`
+
+Arquivos alterados na implementação (`@data-engineer`, branch `local/b160`):
+
+- `supabase/tests/populate_exam_result_items_so_numeros_test.sql` (commit `c826228`; numstat 119/1, a única linha removida é `SELECT plan(29);`, trocada por `SELECT plan(32);`)
+- `docs/runbooks/rel-fix-107-aplicacao-producao.md` (commit `1b5df10`; as três edições de D2; numstat 10/1, a única linha removida é o parágrafo antigo do RF-02)
+- `docs/stories/REL-FIX-114.pgtap-populate-exam-result-items-confere-os-25-caminhos-e-runbook-escreve-o-corte-do-rf-02-so-teste-e-documento.md` (Status, tarefas, File List e Dev Agent Record)
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -505,6 +511,39 @@ Linha B-160 (substitui a atual, `docs/plano-conclusao-2026-12.md:210`; marcadore
 ```text
 | B-160 | **Story escrita (`REL-FIX-114`, Draft):** só teste SQL e documento, sem migration nova e sem aplicar nada em banco (a `20261216120000` da `REL-FIX-107` segue **não aplicada**). (1) TEST-RF107-01: o caso (c) do pgTAP `supabase/tests/populate_exam_result_items_so_numeros_test.sql` confere o valor de só 3 dos 25 caminhos do `resultado_ia` (`:64-72`, `:194-213`); a story acrescenta o caso (c2), laudo sintético com um número distinto em cada um dos 25 caminhos e `results_eq` dos 25 (`plan(29)` para `plan(32)`, nenhuma asserção existente editada). Medido pelo `@sm` em Postgres 16 local descartável: o mutante M9 (`alt_tgp` lendo o caminho de `ast_tgo`) passa 29/29 hoje e falha 1/32 no arquivo proposto; mais 5 mutantes de caminho e de categoria (M10, M12, M13, M14, M16) vivos hoje e mortos; M11 e M15 já morriam. (2) OBS-RF107-02: o RF-02 do runbook `docs/runbooks/rel-fix-107-aplicacao-producao.md:109` manda parar se `ultima_gravacao` for "recente"; a story escreve o critério com data de corte (proposta 2026-12-04, app `dd392a3` sem chamada; `docs/STATUS.md:8`) e uma coluna booleana no SQL do RF-02, sujeita à resposta do dono sobre a Edge Function `parse-laudo` publicada (v11 de 2026-11-05, não conferida). Implementação: {PR}, merge {merge}, CI {CI}. Baixa prioridade | `@sm` `@po` `@data-engineer` `@qa`; `@devops` no PR; dono na data de corte | B-137 | 0,05 d (palpite, não medido) | o mutante de caminho morre no caso (c2); o critério do RF-02 escrito no runbook com data; nenhum teste existente afrouxado; `check:migrations` PASS sem migration nova; pgTAP verde no job Database Contract do CI; `lint`, `typecheck` e `test` verdes (base do `main` + 0) |
 ```
+
+## Dev Agent Record
+
+**Agente:** Dara (`@data-engineer`), 2026-12-15, modo autônomo, worktree `wt-b160`, branch `local/b160` (cabeça de partida `2be886b`, base `0926b9f946ca71bd06d8f63b6cc70cbc9d09d2d5`).
+
+**Como foi aplicado.** As duas edições foram feitas por script que extrai os blocos das seções "Texto exato do caso (c2)" e "Texto exato do runbook" desta story e os insere nas âncoras indicadas por D3 e D2 (nenhum texto redigitado). Conferência: o arquivo pgTAP resultante é idêntico byte a byte ao rascunho do `@po` (`scratchpad/po-b160/proposto.sql`) e o runbook resultante é idêntico ao `scratchpad/po-b160/rb/novo.md` (`diff` vazio nos dois). `git diff` do pgTAP: única linha removida é `SELECT plan(29);`. Bloco SQL do RF-02 sem diff; `grep -c '2026-12-04'` = 0 e `grep -c 'recente'` = 0 no runbook; a linha 6 do runbook ("Este runbook não foi executado") segue igual.
+
+**pgTAP local** (PostgreSQL 16.15, pgTAP 1.3.2, cluster descartável próprio em `/tmp/de-b160-pg`, porta 55462, parado no fim; cópia `git archive 0926b9f supabase` fora da árvore, `MAINTAIN` retirado só da cópia de `20260717114916_restrict_data_api_table_privileges.sql:3`; esqueleto `scratchpad/qa-b137/skeleton.sql`):
+
+| Medida | Resultado |
+|---|---|
+| Migrations sobre o esqueleto | 46 aplicam sem erro; `md5(prosrc)` = `69c1196955949d712d2091198f599608` |
+| Arquivo de `0926b9f`, corpo verdadeiro | 29/29, `Result: PASS` |
+| Arquivo de `c826228`, corpo verdadeiro | 32/32, `Result: PASS`; 16, 17 e 18 são as do (c2) |
+
+**Mutantes (lista fechada D4)**, script do `@po` copiado com só host, porta e caminhos trocados; cada mutante difere da migration em 1 linha (M17 em 2), aplicado por `psql -f` sobre `CREATE DATABASE mut TEMPLATE base`:
+
+| Mutante | Atual (29) | Proposto (32) | Papel |
+|---|---|---|---|
+| M9, M10, M12, M13, M14, M16, M17, M20 | 0 falhas, 29 ok (vivos) | 1 falha, a 18; 31 ok | obrigatórios: todos mortos |
+| M11 | falham 10 e 11 | falham 10, 11 e 18 | controle |
+| M18 | falha a 10 | falham 10 e 18 | controle |
+| M19 | falham 10, 11 e 12 | falham 10, 11, 12 e 18 | controle |
+| M15 | 0 rodadas | 0 rodadas; `pg_prove`: `exam_result_items_parametro_check` violada e "Bad plan. You planned 32 tests but ran 0." | fora da contagem |
+
+**Gate local** (cópia `git archive HEAD` mais os dois arquivos alterados, fora da árvore, com link para o `node_modules`): `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` exit 0, 2736 testes, 2736 ok, 0 falha, "Piso de cobertura: OK.". `npm run check:migrations` com `MIGRATION_BASE_REF=0926b9f946ca71bd06d8f63b6cc70cbc9d09d2d5`: PASS, 46 arquivos ativos (rodado no worktree, porque o script precisa de git; link temporário do `node_modules` removido em seguida). `git diff 0926b9f` em `supabase/migrations`, `supabase/migration-integrity.json`, `web/`, `supabase/functions` e `.github/`: vazio.
+
+**Varredura (T5).** Os três arquivos tocados: 0 caractere Cf, 0 Zs fora de U+0020, 0 CR; nenhum e-mail, CPF ou telefone nas linhas acrescentadas. UUIDs novos no padrão `74000000-...-000000000006`; números sintéticos `1001.0001` a `1025.0025`.
+
+[AUTO-DECISION] `check:migrations` falhou na cópia sem `.git` ("not a git repository") → rodado no worktree com o link temporário, removido antes do commit (motivo: o script lê o manifesto pelo git; só leitura).
+[AUTO-DECISION] Havia outro cluster PostgreSQL rodando em `/tmp/b160-pg` (porta 55460), que não foi iniciado por mim → não parado (motivo: só paro o que iniciei; ver relatório ao orquestrador).
+
+**Não conferido.** Job "Database Contract" do CI (Supabase real, `db lint`, advisors): só no PR (T6, `@devops`). CodeRabbit (só no WSL do dono). Colação ICU (medida só pelo `@po`; aqui só a padrão do cluster). Contrato de chaves da `parse-laudo` contra as 25 chaves da função SQL. Nada consultado em staging ou produção.
 
 ## Change Log
 

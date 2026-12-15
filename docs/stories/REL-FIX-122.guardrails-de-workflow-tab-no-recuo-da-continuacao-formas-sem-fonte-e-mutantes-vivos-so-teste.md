@@ -1,6 +1,6 @@
 # REL-FIX-122 — Guardrails de workflow: TAB no recuo da continuação, formas sem fonte e mutantes vivos (resto da B-144, pontos (4), (5) e (6)), só teste
 
-**Status:** Ready (2026-12-15; GO 9/10 do `@po`, ver "Validação do `@po`")
+**Status:** InReview (2026-12-15; GO 9/10 do `@po`, ver "Validação do `@po`"; patch exato aplicado pelo `@dev`, ver "Dev Agent Record")
 **Tipo:** só teste e comentário de teste (SDC) · **Data:** 2026-12-15
 **Base da medição:** worktree `wt-b154`, branch `local/b154`, base `477e044` (`main` de hoje; contém a `REL-FIX-102` e a `REL-FIX-117`). SHA-256 do `ci-workflows.test.ts` na base: `fcdf6b66ced9366282047bc6b2299552a886a27cffddefd2bbea20492e0637d6` (3303 linhas; é o arquivo final da `REL-FIX-117`).
 **Origem:** item **B-154** de `docs/plano-conclusao-2026-12.md:204` (linha que começa com `| B-154 |`), pontos (4), (5) e (6) da B-144, cortados pela `REL-FIX-102` (`docs/stories/REL-FIX-102.*.md`; gate `docs/qa/gates/REL-FIX-102-*.yml`, PASS, `INFO-RF102-01`). Modelo de forma: `REL-FIX-117` (`docs/stories/REL-FIX-117.*.md`; gate `docs/qa/gates/REL-FIX-117-*.yml`).
@@ -312,14 +312,14 @@ Se D1 = declarar (4), a segunda a quinta linha viram uma frase "TAB no recuo da 
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler a "Validação do `@po`" (decisões D1 a D6, patch exato, texto do comentário, lista fechada de mutantes, regra de parada).
-- [ ] Extrair o patch exato com o comando da seção "Patch exato", conferir o SHA-256 do patch e aplicar com `git apply` (AC1, AC2, AC3, AC5).
-- [ ] Conferir o SHA-256 do arquivo final e as 3435 linhas; `git diff --numstat`: 132 e 0 (AC6).
-- [ ] Vermelho: em cópia `git archive`, conferir que a base passa T1 a T3 (0 vermelho) e a cabeça os reprova; rodar a lista fechada de mutantes (AC4).
-- [ ] Contagens: arquivo 792/792, suíte base + 22 (AC6).
-- [ ] `npm run lint`, `npm run typecheck`, `npm test` (total e "Piso de cobertura: OK."), `npm run check:migrations`; remover o link de `node_modules` antes do commit.
-- [ ] Varredura de invisíveis (Cf, Zs fora de U+0020, CR) no arquivo e na story.
-- [ ] Atualizar a File List e o Dev Agent Record; sem push.
+- [x] Ler a "Validação do `@po`" (decisões D1 a D6, patch exato, texto do comentário, lista fechada de mutantes, regra de parada).
+- [x] Extrair o patch exato com o comando da seção "Patch exato", conferir o SHA-256 do patch e aplicar com `git apply` (AC1, AC2, AC3, AC5).
+- [x] Conferir o SHA-256 do arquivo final e as 3435 linhas; `git diff --numstat`: 132 e 0 (AC6).
+- [x] Vermelho: em cópia `git archive`, conferir que a base passa T1 a T3 (0 vermelho) e a cabeça os reprova; rodar a lista fechada de mutantes (AC4).
+- [x] Contagens: arquivo 792/792, suíte base + 22 (AC6).
+- [x] `npm run lint`, `npm run typecheck`, `npm test` (total e "Piso de cobertura: OK."), `npm run check:migrations`; remover o link de `node_modules` antes do commit.
+- [x] Varredura de invisíveis (Cf, Zs fora de U+0020, CR) no arquivo e na story.
+- [x] Atualizar a File List e o Dev Agent Record; sem push.
 
 ## Riscos
 
@@ -383,7 +383,7 @@ Só teste e comentário de teste. Nada em `web/src`, `.github/`, `supabase/`, `.
 
 ## File List
 
-- `web/tests/unit/guardrails/ci-workflows.test.ts` (patch exato do `@po`: 19 linhas de comentário depois da linha 887 e 113 linhas no fim; 132 `+`, 0 `-`; entrega do `@dev`)
+- `web/tests/unit/guardrails/ci-workflows.test.ts` (patch exato do `@po`: 19 linhas de comentário depois da linha 887 e 113 linhas no fim; 132 `+`, 0 `-`; entrega do `@dev`, aplicado com `git apply`)
 - `docs/stories/REL-FIX-122.guardrails-de-workflow-tab-no-recuo-da-continuacao-formas-sem-fonte-e-mutantes-vivos-so-teste.md` (esta story)
 - `docs/qa/gates/REL-FIX-122-*.yml` (gate do `@qa`, depois)
 
@@ -742,9 +742,35 @@ Base = `477e044` (770 testes). Cabeça = base mais o patch (792 testes). Número
 - Primeira rodada da lista de mutantes: duas execuções (MV9 na base, MB8 na cabeça) ficaram presas com 8 em paralelo e foram interrompidas pelo `@po`; refeitas sozinhas e na rodada completa com 4 em paralelo e limite de tempo, deram o resultado da tabela (nenhuma estourou o limite). A causa do travamento não foi investigada.
 - Que a numeração B-190 siga livre no momento do registro.
 
+## Dev Agent Record (Dex, `@dev`, 2026-12-15)
+
+**Modo:** YOLO, 1 iteração. Worktree `wt-b154`, branch `local/b154`, cabeça de partida `12bc1d2` (base `477e044`). Node v22.23.5. Ferramentas e cópias fora da árvore, em pastas de `mktemp -d`: `/tmp/claude-0/s/944647417887/scratchpad/dev-b154.ldWBer/` (cópias `git archive` `base` e `head`, logs do gate) e `/tmp/claude-0/s/944647417887/scratchpad/dev-b154-tools.kahYOv/` (`mut.py`, `tforms.sh`, `inv.py`, `mut-res.json`, `mut-out.txt`).
+
+**IDS:** ADAPT nenhum, CREATE nenhum: o `@dev` só aplicou o patch exato do `@po` (REUSE); nenhum código escrito fora dele.
+
+| Medida | Resultado |
+|---|---|
+| Patch extraído com o comando da story | SHA-256 `04a104f4e37a8108eaec659f9a527cec732d355b8cd149676712b327bf9774c3`, 147 linhas; `cmp` igual à cópia `po-b154.CM2Y/tools/rel-fix-122.patch` |
+| Arquivo antes | SHA-256 `fcdf6b66ced9366282047bc6b2299552a886a27cffddefd2bbea20492e0637d6` |
+| `git apply --check` e `git apply` | limpos |
+| Arquivo depois | SHA-256 `a4ba4d322fbd4a0ffba69206cbcf1636545ba96ea9896b889175fb6349f6b0cb`, 3435 linhas; `git diff --numstat`: 132 e 0 |
+| Linhas 888 a 906 | `cmp` igual ao bloco da seção "Texto exato do comentário" (AC5) |
+| Arquivo isolado | base 770/770; cabeça 792/792 |
+| T1, T2, T3 (fim do `ci.yml`, uma cópia nova por forma) | base 770/770 nas três (0 vermelho); cabeça 11 vermelhos em cada, com o teste `REL-FIX-122 (AC1)` sobre os workflows vermelho |
+| Lista fechada de mutantes (script próprio, 4 em paralelo, limite de 240 s por execução) | 59 mutantes, 105 execuções, 0 estouro de tempo; todo "De" casou (1 vez; 2 vezes na cabeça em MT, ML, MB1, MB2, MB3 e MB9, trocada a primeira). Resultado igual à coluna "Cabeça" da tabela: M-ult 2, M-aspa 4, M-h2 1 e 3, M-h3 0 e 2, M-h4 0 e 1, M-h5 e M-h9 vivos, M-env2 0 e 1, M-name2 2 e 3, M-env1 1 e 1, M-name1 1 e 1, M-t1 1, M-t2 6, M-t3 3, M-t4 7, M-t5 1, M-t6 1, M-b1 1, M-b2 1, M-b3 2, M-b4 1, M-msg, M-l e M-end vivos; lista da `REL-FIX-117`: 28 mortos e 7 vivos (MH, ML, MV9, MB10 a MB13) nos dois lados, mesma contagem de vermelhos, menos MB4 (1 na base, 2 na cabeça) |
+| Morre na base e vive na cabeça | **0** (AC4) |
+| `npm run lint` / `npm run typecheck` (raiz) | exit 0 / exit 0 |
+| `npm test` (raiz) | exit 0; `tests 2800`, `pass 2800`, `fail 0` (base 2778 + 22); "Piso de cobertura: OK." |
+| `npm run check:migrations` | exit 0; "Migration integrity PASS: 46 active file(s)" |
+| Escopo | `git status`: só o arquivo de teste e esta story; `web/src`, `.github/`, `supabase/`, `.aiox-core/`, `.claude/`, plano e `docs/STATUS.md` sem diff; link `web/node_modules` removido antes do commit |
+| Invisíveis (`inv.py`) | arquivo de teste e story: 0 Cf, 0 Zs fora de U+0020, 0 CR, 0 U+0085, U+2028, U+2029, 0 TAB cru |
+
+**Não conferido pelo `@dev`:** como o runner do GitHub Actions lê as formas; CI do PR e Node 22.18.0; `check:predeploy`; CodeRabbit (CLI só no WSL do dono); as formas F1 a F15, P1 a P3, N1 a N3 e a leitura pelos três leitores YAML (medidas do `@po`, não refeitas); o `main` `8cc1b12` (só `477e044`). Os comandos `diagnose-synapse`, `coderabbit-review` e `checklist-runner` anexados ao pedido não foram executados (fora da missão de aplicar o patch).
+
 ## Change Log
 
 | Versão | Data | Mudança | Autor |
 |---|---|---|---|
 | 0.1 | 2026-12-15 | Draft: medidas refeitas sobre `477e044`, opções por ponto sem escolha, protótipo, mutantes, texto para o plano | River (`@sm`) |
 | 0.2 | 2026-12-15 | Validação: GO 9/10, Ready; D1 a D6 decididas, detector de TAB estreitado e mensagem própria, patch exato (SHA-256 do arquivo `a4ba4d32...49f6b0cb`, 792/792, base + 22), texto do comentário, lista fechada de 59 mutantes, regra de parada, linha B-154 | Pax (`@po`) |
+| 0.3 | 2026-12-15 | Implementação: patch exato aplicado (SHA-256 do arquivo `a4ba4d32...49f6b0cb`, 3435 linhas, `numstat` 132 e 0), arquivo 792/792, suíte 2800/2800, 59 mutantes iguais à tabela, gate da raiz verde; InReview | Dex (`@dev`) |
